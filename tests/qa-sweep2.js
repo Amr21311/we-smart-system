@@ -307,6 +307,45 @@ function moneyStr(v) { return S.fmtMoney(v); }
   check('17 gold-staff-matrix', t3.indexOf('799.29') !== -1, t3.slice(0, 160));
 })();
 
+/* 18) usage-driven recommendations (YouTube/gaming/social understanding) */
+(function () {
+  var t1 = strip(Chat.answer(S, 'أنا بفتح يوتيوب كتير اقترحلى باقه', {}).html);
+  check('18 yt-recommend', t1.indexOf('180 جيجا') !== -1 && /SUPER (200|250)GB/.test(t1) && t1.indexOf('*222#') === -1 && t1.indexOf('نموذج') === -1, t1.slice(0, 200));
+  var t2 = strip(Chat.answer(S, 'بشاهد يوتيوب ٤ ساعات يوميا', {}).html);
+  check('18 yt-4h', t2.indexOf('240 جيجا') !== -1 && t2.indexOf('SUPER 250GB') !== -1 && t2.indexOf('450.30') !== -1, t2.slice(0, 200));
+  var t3 = strip(Chat.answer(S, 'بشاهد يوتيوب ساعتين يوميا على الموبايل بس', {}).html);
+  check('18 yt-mobile', t3.indexOf('Gold Home') === -1 && (t3.indexOf('Standalone 2300') !== -1 || t3.indexOf('Nitro') !== -1), t3.slice(0, 200));
+  var t4 = strip(Chat.answer(S, 'بحب ألعب أونلاين كتير', {}).html);
+  check('18 gaming', /Sonic|GAMERZ|70 ميجا|80 ميجا|100 ميجا|150 ميجا/.test(t4) && (t4.indexOf('تحميل الألعاب') !== -1 || t4.indexOf('تحميلات ألعاب') !== -1), t4.slice(0, 200));
+  var t5 = strip(Chat.answer(S, 'نتفليكس كل يوم', {}).html);
+  check('18 netflix', t5.indexOf('180 جيجا') !== -1 && t5.indexOf('SUPER') !== -1, t5.slice(0, 200));
+  var t6 = strip(Chat.answer(S, 'سعر WE Life 375', {}).html);
+  check('18 price-unaffected', t6.indexOf('428.00') !== -1, t6.slice(0, 160));
+})();
+
+/* 19) household scenarios: any sudden question gets a reasoned recommendation */
+(function () {
+  var cases = [
+    ['احنا اربع اشخاص بنذاكر ع النت ترشحلى ايه', ['440 جيجا', 'الترشيح']],
+    ['انا ومراتي بنتفرج على نتفليكس كتير', ['360 جيجا', 'الترشيح']],
+    ['والدتي بتستخدم النت مكالمات وسوشيال بس', ['الترشيح', 'Ardy']],
+    ['بشتغل من البيت اجتماعات زووم كل يوم', ['120 جيجا', 'الترشيح']],
+    ['عيله من خمس افراد يوتيوب والعاب', ['الترشيح', 'تحميلات ألعاب']],
+    ['انا لوحدي طالب جامعة محتاج نت للمذاكرة على الموبايل', ['110 جيجا', 'الترشيح']],
+    ['عندي اطفال بيتفرجوا على يوتيوب كتير', ['الترشيح', 'باقة الطفل']],
+    ['احنا ٣ اشخاص بنلعب اونلاين وبنتفرج على افلام', ['الترشيح']],
+    ['محتاج نت للبيت عيله كبيره تحميلات كتير', ['الترشيح']],
+    ['تنصحني بايه انا واخويا بنذاكر وبنلعب', ['الترشيح']]
+  ];
+  cases.forEach(function (c, i) {
+    var txt = strip(Chat.answer(S, c[0], {}).html);
+    var okAll = c[1].every(function (s) { return txt.indexOf(s) !== -1; });
+    check('19 scenario-' + (i + 1), okAll && txt.indexOf('*222#') === -1 && txt.indexOf('أقرب نتائج') === -1, txt.slice(0, 220));
+  });
+  var priceStill = strip(Chat.answer(S, 'سعر WE Gold 600', {}).html);
+  check('19 price-unaffected', priceStill.indexOf('751.86') !== -1 && priceStill.indexOf('452.41') !== -1, priceStill.slice(0, 160));
+})();
+
 console.log('\nQA SWEEP 2: ' + pass + ' passed, ' + fail + ' failed (packages ' + allPkgs.length + ', codes ' + codeSet.size + ', procedures ' + procSet.size + ')');
   failures.forEach(f => console.log('FAIL ' + f));
   console.log('total failures:', failures.length);

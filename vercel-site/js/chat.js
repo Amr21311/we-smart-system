@@ -416,6 +416,163 @@
   /* ---------- main answer ---------- */
   function monthlyEqQuota(S, p) { var qq = S.quotaGB(p); if (qq == null) return null; return p.period === 'annual' ? qq / 12 : qq; }
   function monthlyEqPrice(S, p) { var pr = S.priceOf(p); if (pr == null) return null; return p.period === 'annual' ? pr / 12 : pr; }
+  /* household scenario recommendation: people x activities -> monthly GB + speed need -> grounded pick */
+  function scenarioAnswer(S, raw, q, ctx) {
+    var prev = (ctx && ctx.scenario) || {};
+    var people = null;
+    var pm = q.match(/(\d+)\s*(اشخاص|افراد|أشخاص|أفراد|عيال|اولاد|أولاد|بنات|شباب)/);
+    if (pm) people = +pm[1];
+    else if (/شخصين|اتنين|انا و(مراتي|جوزي|اخويا|اختي)/.test(q)) people = 2;
+    else if (/(تلات|ثلاث|تلاته|ثلاثه)\s*(اشخاص|افراد|أشخاص|أفراد)?/.test(q) && /(اشخاص|افراد|أشخاص|أفراد|عيال|احنا|نحن)/.test(q)) people = 3;
+    else if (/(اربع|أربع|اربعه|أربعة)\s*(اشخاص|افراد|أشخاص|أفراد)?/.test(q) && /(اشخاص|افراد|أشخاص|أفراد|عيال|احنا|نحن)/.test(q)) people = 4;
+    else if (/(خمس|خمسه|خمسة)\s*(اشخاص|افراد|أشخاص|أفراد)?/.test(q) && /(اشخاص|افراد|أشخاص|أفراد|عيال|احنا|نحن)/.test(q)) people = 5;
+    else if (/(ست|سته|ستة)\s*(اشخاص|افراد|أشخاص|أفراد)?/.test(q) && /(اشخاص|افراد|أشخاص|أفراد|عيال|احنا|نحن)/.test(q)) people = 6;
+    else if (/(عيله|عائله|اسره|أسرة|البيت كله)/.test(q)) people = 4;
+    else if (/(لوحدي|شخص واحد|انا بس)/.test(q)) people = 1;
+    if (people == null) people = prev.people || null;
+    var acts = [];
+    if (/(مذاكر|دراس|محاضرات|كورسات|جامعه|مدرسه|تعليم|بنذاكر|بيذاكر)/.test(q)) acts.push('study');
+    if (/(شغل من البيت|اجتماعات|زووم|zoom|شغل اونلاين|ريموت|ميتينج)/.test(q)) acts.push('wfh');
+    if (/(يوتيوب|youtube|نتفليكس|netflix|فيديو|افلام|مسلسلات|مشاهده|بتفرج|اتفرج|شاهد|watchit|ستريمنج)/.test(q)) acts.push('video');
+    if (/(لعب|جيمينج|gaming|العاب|بلايستيشن|فيفا|بابجي)/.test(q)) acts.push('gaming');
+    if (/(سوشيال|فيسبوك|تيك توك|انستجرام|واتساب|سناب)/.test(q)) acts.push('social');
+    if (/(تحميل|داونلود|تنزيل|تورنت)/.test(q)) acts.push('download');
+    if (/(مكالمات فيديو|مكالمات)/.test(q)) acts.push('calls');
+    if (!acts.length && prev.acts) acts = prev.acts;
+    var elderly = /(والدتي|والدي|كبار السن|امي|ابويا|جدتي|جدي|ستي)/.test(q);
+    var kids = /(اطفال|عيال صغير|ولاد صغير|اطفالي|اولادي)/.test(q);
+    if (!people && !acts.length && !elderly) return null;
+    if (!people) people = (elderly || /(بشتغل|بتفرج|بشاهد|بلعب|العب|بستخدم|بحب|انا )/.test(q)) ? 1 : 2;
+    if (!acts.length) acts = elderly ? ['social'] : ['video'];
+    var hours = null;
+    var hm = q.match(/(\d+(?:\.\d+)?)\s*(ساعات|ساعه|ساعة)/);
+    if (hm) hours = parseFloat(hm[1]); else if (/ساعتين/.test(q)) hours = 2;
+    var perAct = { study: 110, video: 180, gaming: 40, social: 60, wfh: 120, download: 200, calls: 30 };
+    if (hours) { perAct.video = Math.ceil(hours * 2 * 30); perAct.study = Math.ceil(hours * 1.2 * 30); perAct.wfh = Math.ceil(hours * 1.2 * 30); }
+    var gbGiven = q.match(/(\d+)\s*(جيجا|gb)/);
+    if (gbGiven && acts.indexOf('download') !== -1) perAct.download = +gbGiven[1];
+    var sorted = acts.map(function (a) { return perAct[a]; }).sort(function (a, b) { return b - a; });
+    var perPerson = sorted[0] + (sorted[1] ? Math.round(sorted[1] * 0.3) : 0);
+    var needGB = perPerson * people;
+    if (acts.indexOf('gaming') !== -1) needGB += 150;
+    needGB = Math.max(needGB, 30);
+    var speedNeed = (people >= 4 || acts.indexOf('gaming') !== -1) ? 70 : people >= 2 ? 50 : 30;
+    var _qNoWfh = q.replace(/شغل من البيت/g, 'شغل');
+    var mobile = /(نت موبايل|باقه موبايل|موبايل|شريحه|خطي|بره البيت)/.test(_qNoWfh) && !/(نت البيت|نت بيت|منزل|ارضي|واي فاي|راوتر)/.test(_qNoWfh);
+    if (/(على الموبايل بس|موبايل بس)/.test(q)) mobile = true;
+    var budgetM = q.match(/(?:ميزانيتي|ميزانيه|معايا|حدود|لحد)\s*(\d+)/);
+    var budget = budgetM ? +budgetM[1] : (prev.budget || null);
+    var pool = allPackages(S).filter(function (x) {
+      if (S.isGrandfather(x.p)) return false;
+      var pr = S.priceOf(x.p); if (pr == null || pr <= 0) return false;
+      if (x.p.category === 'addon' || x.p.category === 'device') return false;
+      if (/business|enterprise|شركات/.test(x.sys.id + ' ' + (x.sys.name_en || ''))) return false;
+      return mobile ? (x.sys.division === 'Mobile' && x.p.variant !== 'Home') : (x.sys.division === 'FBB' || x.sys.id === 'we-life' || x.sys.id === 'we-onehome');
+    }).map(function (x) { return { p: x.p, sys: x.sys, pr: S.priceOf(x.p), quota: S.quotaGB(x.p, mobile ? 'mobile' : undefined) }; })
+      .filter(function (x) { return x.quota != null && x.quota > 0; });
+    if (budget) pool = pool.filter(function (x) { return x.pr <= budget; });
+    var adequate = pool.filter(function (x) { return x.quota >= needGB; }).sort(function (a, b) { return a.pr - b.pr; });
+    var fastPick = null;
+    if (!mobile && adequate.length) {
+      var fast = adequate.filter(function (x) { return (x.p.speed_mbps || 0) >= speedNeed; });
+      if (fast.length && (adequate[0].p.speed_mbps || 0) < speedNeed && (acts.indexOf('gaming') !== -1 || fast[0].pr <= adequate[0].pr * 1.4)) { fastPick = fast[0]; adequate = [fast[0]].concat(adequate.filter(function (x) { return x.p.id !== fast[0].p.id; })); }
+      else if (fast.length && (adequate[0].p.speed_mbps || 0) < speedNeed) fastPick = fast[0];
+    }
+    var actNames = { study: 'مذاكرة ومحاضرات', video: 'مشاهدة فيديو', gaming: 'لعب أونلاين', social: 'سوشيال ميديا', wfh: 'شغل من البيت', download: 'تحميلات', calls: 'مكالمات' };
+    var h = '🧮 حسب حالتك: <b>' + people + (people === 1 ? ' شخص' : ' أشخاص') + '</b> × (' + acts.map(function (a) { return actNames[a]; }).join(' + ') + ') ≈ <b>' + perPerson + ' جيجا للفرد</b>' + (acts.indexOf('gaming') !== -1 ? ' + 150 جيجا تحميلات ألعاب' : '') + ' = احتياج حوالي <b>' + needGB + ' جيجا/شهر</b>' + (!mobile ? ' وسرعة مناسبة ' + speedNeed + ' ميجا عشان الاستخدام المتزامن' : '') + '.<br>';
+    var chips = [
+      { label: 'شخصين بس', send: 'احنا شخصين ' + (acts.indexOf('study') !== -1 ? 'بنذاكر على النت' : 'بنستخدم النت') },
+      { label: '٤ أشخاص', send: 'احنا اربع اشخاص ' + (acts.indexOf('study') !== -1 ? 'بنذاكر على النت' : 'بنستخدم النت') },
+      { label: 'ميزانيتي ٥٠٠ جنيه', send: 'ميزانيتي ٥٠٠ جنيه' },
+      { label: mobile ? '🏠 نت بيت' : '📱 على الموبايل بس', send: mobile ? 'عاوز نت بيت' : 'على الموبايل بس' }
+    ];
+    if (!adequate.length) {
+      var biggest = pool.sort(function (a, b) { return b.quota - a.quota; })[0];
+      if (!biggest) return null;
+      h += 'أكبر سعة متاحة ' + (budget ? 'جوه ميزانيتك ' : '') + 'هي <b>' + esc(biggest.p.name) + '</b> (' + S.quotaLabel(biggest.p, mobile ? 'mobile' : undefined) + ' بـ' + money(S, biggest.pr) + '/شهر) — هتغطي جزء من الاحتياج (' + Math.round(biggest.quota / needGB * 100) + '%)، فزوّد الميزانية أو قلل الجودة.';
+      return { html: h, llm: true, ctx: { scenario: { people: people, acts: acts, budget: budget }, lastPackages: [biggest.p.id], lastSystem: biggest.sys.id }, chips: chips };
+    }
+    var main = adequate[0];
+    h += '🏆 الترشيح: <b>' + esc(main.p.name) + '</b> — ' + money(S, main.pr) + '/شهر شامل الضريبة — 📦 ' + S.quotaLabel(main.p, mobile ? 'mobile' : undefined) + (main.p.speed_mbps ? ' — 🚀 ' + main.p.speed_mbps + ' ميجا' : '') + ' — بيغطي احتياجكم بهامش أمان (' + Math.round(main.quota / needGB * 100) + '%).';
+    if (/GAMERZ|STREAMERZ/.test(main.p.name) && acts.indexOf('gaming') === -1) h += ' (رغم اسمها فهي باقة نت بسرعة عالية تنفع أي استخدام)';
+    var alt = adequate.filter(function (x) { return x.p.id !== main.p.id && x.quota > main.quota; }).sort(function (a, b) { return a.pr - b.pr; })[0];
+    if (alt) h += '<br>🔼 لو الاستخدام هيزيد: <b>' + esc(alt.p.name) + '</b> — ' + money(S, alt.pr) + '/شهر — 📦 ' + S.quotaLabel(alt.p, mobile ? 'mobile' : undefined) + '.';
+    if (fastPick && fastPick.p.id !== main.p.id) h += '<br>⚡ أسرع للاستخدام المتزامن: <b>' + esc(fastPick.p.name) + '</b> — ' + money(S, fastPick.pr) + '/شهر — 🚀 ' + fastPick.p.speed_mbps + ' ميجا.';
+    if (elderly) h += '<br>☎️ ولو الخط الأرضي مهم للمكالمات، باقات WE Ardy بتبدأ من 45.60 ج — اسألني «قولي باقات الأرضي».';
+    if (kids) h += '<br>🧒 للأطفال فيه «باقة الطفل» للتحكم الأبوي — اسألني عنها لو عاوز تفاصيلها.';
+    if (acts.indexOf('video') !== -1 && !mobile) h += '<br>📺 ولو عاوزين قنوات تلفزيون (beIN/OSN) مع النت، WE Life فيها سعة Streaming إضافية — اسألني «قولي باقات WE Life».';
+    h += '<div class="chat-actions"><button class="btn sm" data-detail="' + esc(main.p.id) + '">التفاصيل الكاملة</button><button class="btn secondary sm" data-chat-send="قارن ' + esc(main.p.name) + ' مع بديل">⚖️ قارنها</button></div>';
+    return { html: h, llm: true, ctx: { scenario: { people: people, acts: acts, budget: budget }, lastPackages: [main.p.id], lastSystem: main.sys.id }, chips: chips };
+  }
+  /* usage-driven recommendation: understand the usage (YouTube hours, gaming, social) and estimate monthly GB */
+  function usageAnswer(S, raw, q, ctx) {
+    var prev = (ctx && ctx.usage) || {};
+    var act = /(يوتيوب|youtube|نتفليكس|netflix|فيديو|مشاهده|بتفرج|اتفرج|افلام|مسلسلات|شاهد|watchit|ستريمنج|بث)/.test(q) ? 'video'
+      : /(لعب|جيمينج|gaming|العاب|بلايستيشن|فيفا|بابجي)/.test(q) ? 'gaming'
+      : /(سوشيال|فيسبوك|تيك توك|انستجرام|انستا|واتساب|سناب)/.test(q) ? 'social'
+      : /(زووم|اجتماعات|محاضرات|دراسه|كورسات)/.test(q) ? 'calls'
+      : /(تحميل|داونلود|تنزيل)/.test(q) ? 'download' : (prev.activity || null);
+    if (!act) return null;
+    var hours = null;
+    var hm = q.match(/(\d+(?:\.\d+)?)\s*(ساعات|ساعه|ساعة)/);
+    if (hm) hours = parseFloat(hm[1]);
+    else if (/ساعتين/.test(q)) hours = 2;
+    else if (/(تلات|ثلاث|٣)\s*ساعات/.test(q)) hours = 3;
+    else if (/(اربع|٤)\s*ساعات/.test(q)) hours = 4;
+    else if (/(خمس|٥)\s*ساعات/.test(q)) hours = 5;
+    else if (/(ست|٦)\s*ساعات/.test(q)) hours = 6;
+    else if (/نص ساعه/.test(q)) hours = 0.5;
+    else if (/(ساعه|ساعة)(\s|$)/.test(q)) hours = 1;
+    if (hours == null) hours = prev.hours || (/(كتير|كثير|يوميا|كل يوم|دايما|طول اليوم)/.test(q) ? 3 : 2);
+    var assumed = !hm && !/(ساعتين|ساعات|نص ساعه)/.test(q);
+    var rate = act === 'video' ? (/(4k|فور كي|جوده عاليه جدا)/.test(q) ? 7 : /(720|جوده متوسطه)/.test(q) ? 1 : 2)
+      : act === 'gaming' ? 0.4 : act === 'social' ? 0.6 : act === 'calls' ? 1.2 : 0;
+    var gbGiven = q.match(/(\d+)\s*(جيجا|gb)/);
+    var needGB = act === 'download' ? (gbGiven ? +gbGiven[1] : 100) : Math.ceil(hours * rate * 30);
+    if (act === 'gaming') needGB = Math.max(needGB, 150); /* game downloads/updates dominate */
+    var _qNoWfh2 = q.replace(/شغل من البيت/g, 'شغل');
+    var mobile = /(نت موبايل|باقه موبايل|موبايل|شريحه|خطي|بره البيت)/.test(_qNoWfh2) && !/(نت البيت|نت بيت|منزل|ارضي|واي فاي|راوتر)/.test(_qNoWfh2);
+    if (/(على الموبايل بس|موبايل بس)/.test(q)) mobile = true;
+    var budgetM = q.match(/(?:ميزانيتي|ميزانيه|معايا|حدود|لحد)\s*(\d+)/);
+    var budget = budgetM ? +budgetM[1] : (prev.budget || null);
+    var pool = allPackages(S).filter(function (x) {
+      if (S.isGrandfather(x.p)) return false;
+      var pr = S.priceOf(x.p); if (pr == null || pr <= 0) return false;
+      if (x.p.category === 'addon' || x.p.category === 'device') return false;
+      if (/business|enterprise|شركات/.test(x.sys.id + ' ' + (x.sys.name_en || ''))) return false;
+      return mobile ? (x.sys.division === 'Mobile' && x.p.variant !== 'Home') : (x.sys.division === 'FBB' || x.sys.id === 'we-life' || x.sys.id === 'we-onehome');
+    }).map(function (x) { return { p: x.p, sys: x.sys, pr: S.priceOf(x.p), quota: S.quotaGB(x.p, mobile ? 'mobile' : undefined) }; })
+      .filter(function (x) { return x.quota != null && x.quota > 0; });
+    if (budget) pool = pool.filter(function (x) { return x.pr <= budget; });
+    var adequate = pool.filter(function (x) { return x.quota >= needGB; }).sort(function (a, b) { return a.pr - b.pr; });
+    if (act === 'gaming' && !mobile) { var fast = adequate.filter(function (x) { return (x.p.speed_mbps || 0) >= 70; }); if (fast.length) adequate = fast; }
+    var actTxt = act === 'video' ? 'مشاهدة فيديو/يوتيوب' : act === 'gaming' ? 'لعب أونلاين' : act === 'social' ? 'سوشيال ميديا' : act === 'calls' ? 'اجتماعات ومحاضرات أونلاين' : 'تحميلات';
+    var h = '📺 حسب استخدامك (' + actTxt + (act === 'download' ? '' : ' ~' + hours + ' ساعات يوميًا' + (act === 'video' ? ' بجودة 1080p تقريبًا' : '')) + ') استهلاكك المتوقع حوالي <b>' + needGB + ' جيجا/شهر</b>' + (assumed && act !== 'download' ? ' (افترضت ' + hours + ' ساعات — عدّلها من الأزرار تحت لو مختلفة)' : '') + '.<br>';
+    if (!adequate.length) {
+      var biggest = pool.sort(function (a, b) { return b.quota - a.quota; })[0];
+      if (!biggest) return null;
+      h += 'أكبر سعة متاحة ' + (budget ? 'جوه ميزانيتك ' : '') + 'هي <b>' + esc(biggest.p.name) + '</b> (' + S.quotaLabel(biggest.p) + ' بـ' + money(S, biggest.pr) + '/شهر) — مش هتغطي الـ' + needGB + ' جيجا بالكامل، فقلل الجودة لـ720p أو زوّد الميزانية.';
+      return { html: h, llm: true, ctx: { usage: { activity: act, hours: hours, budget: budget }, lastPackages: [biggest.p.id], lastSystem: biggest.sys.id }, chips: usageChips(act, mobile) };
+    }
+    var main = adequate[0];
+    h += '🏆 الترشيح: <b>' + esc(main.p.name) + '</b> — ' + money(S, main.pr) + '/شهر شامل الضريبة — 📦 ' + S.quotaLabel(main.p, mobile ? 'mobile' : undefined) + (main.p.speed_mbps ? ' — 🚀 ' + main.p.speed_mbps + ' ميجا' : '') + ' — بيغطي احتياجك بهامش أمان (' + Math.round(main.quota / needGB * 100) + '% من الاحتياج).';
+    var alt = adequate.filter(function (x) { return x.p.id !== main.p.id && x.quota > main.quota; }).sort(function (a, b) { return a.pr - b.pr; })[0];
+    if (alt) h += '<br>🔼 لو الاستخدام هيزيد: <b>' + esc(alt.p.name) + '</b> — ' + money(S, alt.pr) + '/شهر — 📦 ' + S.quotaLabel(alt.p, mobile ? 'mobile' : undefined) + '.';
+    if (act === 'video' && !mobile) h += '<br>📺 ملحوظة: باقات WE Life مخصصة أساسًا للي عاوز قنوات تلفزيون (beIN/OSN) مع النت، وفيها سعة Streaming إضافية لليوتيوب/نتفليكس — لو التلفزيون مهم عندك اسألني «قولي باقات WE Life».';
+    if (act === 'gaming') h += '<br>🎮 اللعب نفسه استهلاكه قليل، اللي بياكل السعة هو تحميل الألعاب والتحديثات — باقة بسعة كبيرة وسرعة عالية أنسب.';
+    if (mobile && main.pr > 1200) h += '<br>💡 بصراحة: استهلاكك ده على الموبايل لوحده غالي — نت البيت (WE Space) هيغطيه بجزء بسيط من السعر، والموبايل خليه للطوارئ بره البيت.';
+    h += '<div class="chat-actions"><button class="btn sm" data-detail="' + esc(main.p.id) + '">التفاصيل الكاملة</button><button class="btn secondary sm" data-chat-send="قارن ' + esc(main.p.name) + ' مع بديل">⚖️ قارنها</button></div>';
+    return { html: h, llm: true, ctx: { usage: { activity: act, hours: hours, budget: budget }, lastPackages: [main.p.id], lastSystem: main.sys.id }, chips: usageChips(act, mobile) };
+  }
+  function usageChips(act, mobile) {
+    var chips = [
+      { label: 'ساعتين بس يوميًا', send: act === 'video' ? 'بشاهد يوتيوب ساعتين يوميا' : 'استخدامي ساعتين يوميا' },
+      { label: '٤ ساعات أو أكتر', send: act === 'video' ? 'بشاهد يوتيوب ٤ ساعات يوميا' : 'استخدامي ٤ ساعات يوميا' }
+    ];
+    if (!mobile) chips.push({ label: '📱 على الموبايل بس', send: 'على الموبايل بس' });
+    chips.push({ label: 'ميزانيتي ٥٠٠ جنيه', send: 'ميزانيتي ٥٠٠ جنيه' });
+    return chips;
+  }
   function directQuotaBudget(S, raw, q) {
     var gm = q.match(/(\d+)\s*(جيجا|gb|giga)/); if (!gm) return null;
     var bm = q.match(/(?:ميزانيتي|ميزانيه|معايا|حد اقصي|بحد اقصي|تحت|اقل من)\s*(\d{2,6})/) || q.match(/(\d{2,6})\s*(جنيه|جم|egp)/);
@@ -541,7 +698,11 @@
     }
     if (q.length <= 24 && /(شكرا|تسلم|تمام كده|خلاص كده)/.test(q) && !/(كود|سعر|باقه|اوراق)/.test(q)) return { html: 'العفو يا عمرو 🙏 لو احتجت أي سعر أو مقارنة أنا موجود.', ctx: ctx };
     if (/(تقدر تعمل|بتعمل ايه|مساعده|help|ازاي استخدمك)/.test(q)) return { html: HELP, ctx: ctx };
-    if (/(رشح|رشحلي|عايز باقه|محتاج باقه|انسب باقه|اختارلي)/.test(q)) {
+    if (/(رشح|اقترح|انصح|عايز باقه|عاوز باقه|محتاج باقه|انسب باقه|اختارلي|اختار لي|ساعدني اختار|تنصحني|ايه المناسب|انهي افضل)/.test(q) || (/(اشخاص|افراد|عيله|عائله|بنذاكر|والدتي|اطفال|لوحدي|شخصين)/.test(q)) || (/(يوتيوب|youtube|نتفليكس|فيديو|مشاهده|بتفرج|لعب|جيمينج|سوشيال|تحميل|زووم|مذاكر|دراس|محاضرات|شغل من البيت)/.test(q) && /(كتير|يوميا|كل يوم|ساعات|ساعتين|عاوز|عايز|محتاج|افضل|انهي|ترشح|رشح|احنا|بنذاكر|بنستخدم|بتستخدم|بيستخدم|بستخدم|استخدامي|بس)/.test(q)) || ((ctx.usage || ctx.scenario) && /(ساعات|ساعتين|موبايل بس|ميزانيتي|اشخاص|نت بيت)/.test(q))) {
+      var _sc = scenarioAnswer(S, raw, q, ctx);
+      if (_sc) return _sc;
+      var _ua = usageAnswer(S, raw, q, ctx);
+      if (_ua) return _ua;
       var _dq = directQuotaBudget(S, raw, q);
       if (_dq) return _dq;
       return flowStart();
@@ -756,8 +917,9 @@
     // generic search summary
     var bits = [];
     if (res.packages.length) bits.push(listAnswer(S, res.packages.slice(0, 3).map(function (r) { return { p: r.item, sys: r.system }; }), 'أقرب نتائج لطلبك:<br>').html);
-    if (res.codes.length) { var cb = codeAnswer(S, res); if (cb) bits.push(cb.html); }
-    if (res.procedures.length) { var pb = procedureAnswer(S, res, raw); if (pb) bits.push(pb.html); }
+    var _wantCode = /(كود|اكواد|تفعيل|اشتراك|الغاء)/.test(q), _wantProc = /(اوراق|خطوات|اجراء|ازاي|كيف|طريقه)/.test(q);
+    if (res.codes.length && (!bits.length || _wantCode)) { var cb = codeAnswer(S, res); if (cb) bits.push(cb.html); }
+    if (res.procedures.length && (!bits.length || _wantProc)) { var pb = procedureAnswer(S, res, raw); if (pb) bits.push(pb.html); }
     if (res.systems.length && !bits.length) return systemAnswer(S, res.systems[0].system);
     if (bits.length) {
       var _web = /(احدث|عروض|اخبار|جديد)/.test(q) && /(فودافون|اورنج|اورانج|اتصالات|منافس)/.test(q);
