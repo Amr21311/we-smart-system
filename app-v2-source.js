@@ -906,6 +906,18 @@
           var metaLeak = /(Conflict mentioned|Links format|\*\s\*|مسودة|ملاحظة داخلية)/i.test(gt);
           if (gt.length < 40 || metaLeak || !endsOk) return false;
           if (ruleHasPrice && !/\d/.test(gt)) return false;
+          /* numeric grounding: a smart reply must never invent a price/number — every decimal or >=32 number must exist in the rule answer or facts */
+          if (!web) {
+            var _normNum = function (s) { return String(s).replace(/[٠-٩]/g, function (c) { return '٠١٢٣٤٥٦٧٨٩'.indexOf(c); }).replace(/,/g, ''); };
+            var _ground = _normNum((r.html || '').replace(/<[^>]+>/g, ' ') + ' ' + (factsTxt || ''));
+            var _nums = _normNum(gt).match(/\d+(?:\.\d+)?/g) || [];
+            for (var _ni = 0; _ni < _nums.length; _ni++) {
+              var _nv = _nums[_ni];
+              if (_nv.indexOf('.') === -1 && +_nv < 32) continue; /* small counts/dates */
+              var _variants = [_nv, _nv.replace(/\.?0+$/, ''), (+_nv).toFixed(2)];
+              if (!_variants.some(function (v) { return v && _ground.indexOf(v) !== -1; })) return false;
+            }
+          }
           if (!web && /غير متاحة في البيانات/.test(gt)) return false;
           var srcHtml = '';
           if (web && j.sources && j.sources.length) srcHtml = '<div class="muted small" style="margin-top:6px">🌐 مصادر البحث: ' + j.sources.map(function (u) { return '<a href="' + esc(u) + '" target="_blank" rel="noopener">' + esc(String(u).replace(/^https?:\/\//, '').split('/')[0]) + '</a>'; }).join('، ') + '</div>';
