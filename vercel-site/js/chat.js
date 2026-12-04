@@ -223,11 +223,22 @@
       var r = root.WEAdvisor.recommend(S, adv);
       if (!r.top) return { html: 'مفيش باقة مطابقة للميزانية دي. جرّب تزود الميزانية شوية أو قولي «رشحلي» ونبدأ من جديد.', ctx: ctx };
       var main = r.top, overNote = '';
-      if (r.top.price > adv.budget) {
-        var within = r.alternatives.filter(function (x) { return x.price <= adv.budget; });
-        var adequate = within.filter(function (x) { return x.quota != null && x.quota >= r.neededGB * 0.7; });
+      if (adv.budget && r.top.price > adv.budget * 1.25) {
+        /* budget reality leads: never headline a package several times the budget */
+        var wb = r.withinBest;
+        var adq = r.cheapestAdequate || r.top;
+        if (wb && wb.quota >= Math.max(10, r.neededGB * 0.2)) {
+          main = wb;
+          overNote = '<br>⚠️ بصراحة: ميزانية ' + adv.budget + ' جنيه مش هتغطي احتياج ' + S.fmtQuota(r.neededGB) + ' بالكامل. اللي فوق ده أقرب اختيار جوه الميزانية (سعته ' + S.fmtQuota(wb.quota) + '). واللي بيغطي الاحتياج فعليًا هو ' + esc(adq.p.name) + ' بـ' + money(S, adq.price) + ' — فوق الميزانية بـ' + money(S, adq.price - adv.budget) + '، فالعميل يختار: يزود الميزانية أو يقبل سعة أقل مع باقة إضافية عند الحاجة.';
+        } else {
+          main = adq;
+          overNote = '<br>⚠️ مفيش باقة جوه ميزانية ' + adv.budget + ' جنيه بسعة معقولة لاحتياج ' + S.fmtQuota(r.neededGB) + ' — أرخص باقة بتغطيه فعليًا هي اللي فوق بـ' + money(S, adq.price) + '.';
+        }
+      } else if (r.top.price > adv.budget) {
+        var within = r.alternatives.filter(function (x) { return x.price <= adv.budget && x.quota != null && x.quota >= Math.max(10, r.neededGB * 0.25); });
+        var adequate = within.filter(function (x) { return x.quota >= r.neededGB * 0.7; });
         if (adequate.length) { main = adequate[0]; overNote = '<br>💡 الترشيح الأقوى للسعة هو ' + esc(r.top.p.name) + ' بـ' + money(S, r.top.price) + ' لكنه فوق ميزانية ' + adv.budget + ' جنيه، فاخترت لك الأنسب جوه الميزانية.'; }
-        else if (within.length) { overNote = '<br>💡 فيه اختيار أرخص جوه الميزانية: ' + esc(within[0].p.name) + ' بـ' + money(S, within[0].price) + ' لكن سعته (' + (within[0].quota ? S.fmtQuota(within[0].quota) : 'غير معلنة') + ') أقل من الاحتياج التقديري (' + S.fmtQuota(r.neededGB) + ') — الترشيح الأساسي فوق بيغطي الاحتياج فعليًا.'; }
+        else if (within.length) { overNote = '<br>💡 فيه اختيار أرخص جوه الميزانية: ' + esc(within[0].p.name) + ' بـ' + money(S, within[0].price) + ' لكن سعته (' + S.fmtQuota(within[0].quota) + ') أقل من الاحتياج التقديري (' + S.fmtQuota(r.neededGB) + ').'; }
       }
       adv._neededGB = r.neededGB;
       var h = '🧮 الاحتياج التقديري: ' + esc(r.math) + '<br>🏆 ترشيحي: ' + pkgLine(S, { p: main.p, sys: main.system }) + overNote;

@@ -131,6 +131,21 @@ check('coach competitor', rc4.html.includes('المنافس') || rc4.html.includ
   check('chat flow heavy home: no Super Kix', !strip(rf.html).includes('Super Kix 29'), strip(rf.html).slice(0, 200));
   check('chat flow heavy home: recommends FBB', /Space|Life|OneHome|سوبر|لايف/.test(strip(rf.html)), strip(rf.html).slice(0, 200));
 
+  // --- budget honesty regression (Amr screenshot: mobile 4 users, budget 500) ---
+  let ctxB = {};
+  let rb = ask('رشحلي باقة', ctxB); ctxB = rb.ctx;
+  rb = ask('__need:mobile', ctxB); ctxB = rb.ctx;
+  rb = ask('__users:4', ctxB); ctxB = rb.ctx;
+  rb = ask('__budget:500', ctxB);
+  let rbTxt = strip(rb.html);
+  check('budget honesty: warns budget cannot cover need', rbTxt.includes('مش هتغطي') || rbTxt.includes('مفيش باقة جوه ميزانية'), rbTxt.slice(0, 300));
+  check('budget honesty: Gold 2300 not headlined as main pick', !/ترشيحي:[^<]*Gold Standalone 2300/.test(rb.html) || rbTxt.includes('مش هتغطي'), rbTxt.slice(0, 300));
+  check('budget honesty: math shows per-line cap', rbTxt.includes('60 جيجا للخط') || rbTxt.includes('= 240'), rbTxt.slice(0, 200));
+  let advB = Adv.recommend(S, { need: 'mobile', users: 4, profileId: 'video', budget: 500 });
+  check('budget honesty: withinBest exists within 500', advB.withinBest && advB.withinBest.price <= 500, advB.withinBest && advB.withinBest.p.name);
+  let pitchB = Adv.pitchFor(S, advB.top, { _neededGB: advB.neededGB });
+  check('pitch honesty: no false covers claim', advB.top.quota >= advB.neededGB || !pitchB.includes('بيغطي احتياجك الشهري التقديري.'), pitchB.slice(0, 200));
+
   // --- objections coach v3 ---
   let ro1 = WEChat.answer(S, 'العميل بيقول إنتو بتسرقوا الجيجات', {});
   check('objection quota-theft', ro1.html.includes('يوم بيوم'), strip(ro1.html).slice(0,120));
@@ -144,4 +159,3 @@ check('coach competitor', rc4.html.includes('المنافس') || rc4.html.includ
   console.log(`\n${pass} passed, ${fail} failed`);
   process.exit(fail ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });
-

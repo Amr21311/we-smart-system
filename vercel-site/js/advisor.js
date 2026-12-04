@@ -139,9 +139,11 @@
     if (a.need === 'business') docs.push('سجل تجاري وبطاقة ضريبية', 'بطاقة المفوض بالتوقيع');
     if (a.billing === 'postpaid') docs.push('إثبات قدرة على الدفع (ATP) أو مبلغ تأمين حسب الباقة');
 
+    var _wb = a.budget ? scored.filter(function (s) { return s.price <= a.budget && s.quota != null; }).sort(function (x, y) { return (y.quota - x.quota) || (y.score - x.score); })[0] : null;
+    var _adequate = scored.filter(function (s) { return s.quota != null && neededGB > 0 && s.quota >= neededGB; }).sort(function (x, y) { return x.price - y.price; })[0] || null;
     return {
-      neededGB: neededGB, neededSpeed: neededSpeed, profile: profile,
-      math: (a.users || 1) + ' مستخدم × ' + profile.gb_per_user_month + ' جيجا (' + profile.label + ') = ' + neededGB + ' جيجا/شهر',
+      neededGB: neededGB, neededSpeed: neededSpeed, profile: profile, withinBest: _wb || null, cheapestAdequate: _adequate,
+      math: (a.users || 1) + ' مستخدم × ' + profile.gb_per_user_month + ' جيجا (' + profile.label + ')' + (a.need === 'mobile' && (a.users || 1) * profile.gb_per_user_month > neededGB ? ' = ' + ((a.users || 1) * profile.gb_per_user_month) + '، وبحد تقديري 60 جيجا للخط الواحد = ' : ' = ') + neededGB + ' جيجا/شهر',
       top: top3[0] || null, alternatives: top3.slice(1), all: scored.slice(0, 8), documents: docs
     };
   }
@@ -151,8 +153,9 @@
     var p = rec.p, lines = [];
     lines.push('بناءً على استخدامك، أنسب باقة ليك هي ' + p.name + ' من نظام ' + rec.system.name_ar + ' بسعر ' + S.fmtMoney(rec.price) + ' جنيه شهريًا شامل الضريبة.');
     if (rec.quota) {
-      var covers = !a || !a._neededGB || rec.quota >= a._neededGB * 0.7;
-      lines.push('سعتها ' + S.fmtQuota(rec.quota) + (p.speed_mbps ? ' بسرعة ' + p.speed_mbps + ' ميجا' : '') + (covers ? '، وده بيغطي احتياجك الشهري التقديري.' : '، وخلي بالك إن سعتها أقل من احتياجك التقديري فممكن تحتاج باقة إضافية آخر الشهر.'));
+      var _need = a && a._neededGB, _ratio = _need ? rec.quota / _need : 1;
+      var _covTxt = !_need || _ratio >= 1 ? '، وده بيغطي احتياجك الشهري التقديري.' : _ratio >= 0.7 ? '، وهي قريبة من احتياجك التقديري بس أقل منه شوية، فخلي بالك من استهلاك آخر الشهر.' : '، وخلي بالك إن سعتها أقل من احتياجك التقديري فممكن تحتاج باقة إضافية آخر الشهر.';
+      lines.push('سعتها ' + S.fmtQuota(rec.quota) + (p.speed_mbps ? ' بسرعة ' + p.speed_mbps + ' ميجا' : '') + _covTxt);
     }
     lines.push('أول دفعة عند التعاقد ' + S.fmtMoney(rec.first) + ' جنيه، وبعد كده ' + S.fmtMoney(rec.price) + ' جنيه كل شهر.');
     if (rec.savingVsSeparate > 0) lines.push('وكمان هتوفر ' + S.fmtMoney(rec.savingVsSeparate) + ' جنيه شهريًا مقارنة بشراء الخدمات منفصلة.');
