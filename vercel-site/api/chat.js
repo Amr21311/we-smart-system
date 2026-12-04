@@ -8,7 +8,26 @@ module.exports = async (req, res) => {
   const q = String((body && body.q) || '').slice(0, 500);
   const facts = String((body && body.facts) || '').slice(0, 6000);
   if (!q) { res.status(400).json({ ok: false, reason: 'empty' }); return; }
-  const prompt =
+  let prompt;
+  if (body && body.mode === 'roleplay') {
+    const persona = body.persona || {};
+    const pName = String(persona.name || 'عميل').slice(0, 60);
+    const pDesc = String(persona.desc || '').slice(0, 200);
+    const hist = Array.isArray(body.history) ? body.history.slice(-8) : [];
+    const histTxt = hist.map(h => (h && h.role === 'customer' ? 'العميل' : 'الموظف') + ': ' + String((h && h.text) || '').slice(0, 300)).join('\n');
+    prompt =
+      'أنت في تدريب تمثيلي لموظف مبيعات في WE (المصرية للاتصالات). العب دور العميل التالي بالعامية المصرية الطبيعية:\n' +
+      'الشخصية: ' + pName + ' — ' + pDesc + '\n' +
+      'قواعد الدور:\n' +
+      '- اتكلم كعميل حقيقي في فرع: جمل قصيرة واقعية، ورد على كلام الموظف مباشرة.\n' +
+      '- لو الموظف تعامل بهدوء واحترافية واداك خطوة عملية، اهدى تدريجيًا وابدأ تتعاون. لو تجاهلك أو رد ببرود أو وعد وعودًا عامة، صعّد انزعاجك.\n' +
+      '- ممنوع اختراع أسعار أو أرقام باقات محددة؛ لو احتجت سعر اسأل الموظف عنه.\n' +
+      '- متخرجش من الدور ومتقولش إنك نموذج لغوي.\n\n' +
+      (histTxt ? 'الحوار حتى الآن:\n' + histTxt + '\n\n' : '') +
+      'آخر رد من الموظف: ' + q + '\n\n' +
+      'اكتب رد العميل أولًا (سطرين أو ثلاثة بالكثير)، وبعدين سطر فيه --- لوحده، وبعدين سطر يبدأ بـ «🎓 ملاحظة المدرب:» فيه تقييم قصير لأداء الموظف في رده الأخير: إيه اللي عمله صح، ونقطة واحدة يتحسن فيها.';
+  } else {
+  prompt =
     'أنت «المساعد الذكي» لموظف مبيعات في WE (المصرية للاتصالات). رد بالعامية المصرية باختصار ووضوح.\n' +
     'قواعد صارمة:\n' +
     '- استخدم الحقائق المرفقة فقط. ممنوع اختراع أي سعر أو رقم أو معلومة غير موجودة فيها.\n' +
@@ -20,6 +39,7 @@ module.exports = async (req, res) => {
     '- لو الحقائق فيها رابط رسمي على te.eg اذكره في آخر الرد بصيغة: المصدر الرسمي: <الرابط>.\n' +
     '- لا تذكر أنك نموذج لغوي ولا تشرح طريقة عملك.\n\n' +
     'الحقائق من قاعدة بيانات الأنظمة:\n' + facts + '\n\nسؤال الموظف: ' + q;
+  }
   const models = ['gemini-flash-latest', 'gemini-3.6-flash', 'gemini-3.5-flash', 'gemini-3.1-flash-lite', 'gemini-3-flash-preview'];
   let data = null, lastStatus = 0; const statuses = [];
   for (const model of models) {
