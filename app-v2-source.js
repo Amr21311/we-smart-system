@@ -179,8 +179,10 @@
   function destroyCharts() { Object.keys(charts).forEach(function (k) { try { charts[k].destroy(); } catch (e) {} }); charts = {}; }
 
   function render() { ensureFab();
+    document.body.classList.toggle('chat-mode', !!session && view === 'advisor' && advMode === 'chat');
     destroyCharts();
     var el = $('#view');
+    document.body.classList.toggle('login-mode', !session);
     if (!session) { renderLogin(el); return; }
     if (!state.K) { /* knowledge still loading — never render views against empty data */
       el.innerHTML = '<div class="card"><p>⏳ جارٍ تحميل قاعدة المعرفة…</p></div>';

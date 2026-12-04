@@ -359,3 +359,7 @@ body{padding-bottom:104px}
 .login-card input:focus{outline:none;border-color:var(--purple);box-shadow:0 0 0 3px rgba(123,45,139,.15);background:#fff}
 .login-card #liBtn{padding:14px;font-size:16px;border-radius:14px;background:var(--grad)}
 .login-card .alert.ok{background:#f3edfb;border:1px solid #e0d2f5;color:#4a2a72;border-radius:14px}
+
+body.login-mode #view{padding:0!important}
+body.login-mode{padding:0!important}
+body.login-mode .topbar,body.login-mode nav.bottomnav{display:none!important}
