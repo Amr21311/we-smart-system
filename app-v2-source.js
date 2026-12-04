@@ -143,7 +143,7 @@
   }
   function go(v) { view = v; viewParam = null; renderNav(); render(); window.scrollTo(0, 0); }
   function goDivision(id) { view = 'division'; viewParam = id; renderNav(); render(); window.scrollTo(0, 0); }
-  function goSystem(id) { view = 'system'; viewParam = id; sysFilters = { period: 'all', billing: 'all', sort: 'price', q: '' }; renderNav(); render(); window.scrollTo(0, 0); }
+  function goSystem(id) { view = 'system'; viewParam = id; sysFilters = { period: 'all', billing: 'all', sort: 'price', q: '' }; try { history.replaceState(null, '', '#sys/' + id); } catch (e) {} renderNav(); render(); window.scrollTo(0, 0); }
   function destroyCharts() { Object.keys(charts).forEach(function (k) { try { charts[k].destroy(); } catch (e) {} }); charts = {}; }
 
   function render() {
@@ -152,7 +152,11 @@
     if (!session) { renderLogin(el); return; }
     if (!state.K) { /* knowledge still loading — never render views against empty data */
       el.innerHTML = '<div class="card"><p>⏳ جارٍ تحميل قاعدة المعرفة…</p></div>';
-      knowledgeReady.then(function () { render(); })
+      knowledgeReady.then(function () {
+      render();
+      var m = /^#(sys|pkg)\/(.+)$/.exec(location.hash || '');
+      if (m) { if (m[1] === 'sys') goSystem(m[2]); else openDetail(m[2]); }
+    })
         .catch(function (err) { el.innerHTML = '<div class="alert err">حصلت مشكلة في تحميل قاعدة المعرفة: ' + esc(err.message) + '</div>'; });
       return;
     }
@@ -379,7 +383,7 @@
       (sys._hidden ? '<div class="alert warn">النظام ده مخفي عن الزوار (يظهر لك كمدير فقط).</div>' : '') +
       (isAdmin() ? '<div class="card adminbar"><b>🛠️ تحكم المدير:</b> <button class="btn sm" id="admEditSys">✏️ تعديل النظام</button> <button class="btn secondary sm" id="admAddPkg">➕ إضافة باقة</button> <button class="btn ghost sm" id="admCustomSys">➕ حقول مخصصة</button> <button class="btn ghost sm" id="admHideSys">' + (sys._hidden ? 'إظهار' : 'إخفاء') + '</button>' +
         (sys._adminAdded ? ' <button class="btn danger sm" id="admDelSys">حذف النظام</button>' : '') + '</div>' : '') +
-      '<div class="card"><h3>📖 نبذة النظام</h3><p>' + esc(sys.description || '') + '</p>' + officialLink(sys) +
+      '<div class="card"><h3>📖 نبذة النظام</h3><p>' + esc(sys.description || '') + '</p>' + officialLink(sys) + '<p><button class="btn ghost sm" id="shareSys">🔗 انسخ رابط النظام</button></p>' +
       (sys.source_notes || []).map(function (n) { return '<div class="alert warn">📌 ' + esc(n) + '</div>'; }).join('') +
       (customSys.length ? '<h3>بيانات إضافية</h3>' + customSys.map(function (f) { return '<div class="kv"><span>' + esc(f.label) + '</span><b>' + esc(f.value) + '</b></div>'; }).join('') : '') + '</div>' +
       '<div class="card"><h3>📦 الباقات (' + filtered.length + ')</h3>' +
@@ -410,6 +414,7 @@
       (related.length ? '<div class="card"><h3>🔗 أنظمة مرتبطة</h3>' + related.map(function (r) { return '<div class="kv" style="align-items:flex-start"><button class="chip" data-sys="' + r.sys.id + '">' + esc(r.sys.name_ar) + '</button>' + (r.note ? '<span class="muted small" style="text-align:left;flex:1">' + esc(r.note) + '</span>' : '') + '</div>'; }).join('') + '</div>' : '') +
       '<p class="muted small">' + S.SOURCE_NOTE + '</p>';
     bindCrumbs(el); bindCopyCodes(el); bindPkgButtons(el);
+    var shs = $('#shareSys'); if (shs) shs.onclick = function () { copyText(location.origin + location.pathname + '#sys/' + sys.id, 'اتنسخ رابط النظام ✅'); };
     $all('[data-fperiod]').forEach(function (b) { b.onclick = function () { sysFilters.period = b.dataset.fperiod; renderSystem(el); }; });
     $all('[data-fbilling]').forEach(function (b) { b.onclick = function () { sysFilters.billing = b.dataset.fbilling; renderSystem(el); }; });
     $('#sysSort').value = sysFilters.sort;
@@ -507,6 +512,9 @@
       '<p>' + (e._edited ? '<span class="badge amber">معدّل يدويًا</span> <span class="muted small">آخر تعديل: ' + esc(e._updated_at || '') + '</span>' : '<span class="badge">البيانات من ملف All In One</span>') +
       (e.source_page ? ' <span class="muted small">(صفحة ' + e.source_page + ')</span>' : '') + '</p>' +
       '<div class="kv"><span>💰 العميل هيدفع أول مرة</span><b>' + S.fmtMoney(S.firstPayment(p)) + ' ج</b></div>' +
+      (p.official ? '<div class="kv"><span>🌐 سعر الموقع الرسمي te.eg</span><b>' + S.fmtMoney(p.official.excl) + ' ج بدون ضريبة ≈ ' + S.fmtMoney(p.official.incl) + ' شامل الضريبة</b></div>' +
+        (Math.abs(S.priceOf(p) - p.official.incl) > 1 ? '<div class="alert warn">⚠️ فرق عن سعر الموقع الرسمي: سعرنا ' + S.fmtMoney(S.priceOf(p)) + ' ج (من ملف الشركة) مقابل الرسمي ' + S.fmtMoney(p.official.incl) + ' ج شامل الضريبة — آخر فحص ' + esc(p.official.checked) + '. أكّد من السيستم الحي قبل البيع.</div>' : '<div class="alert ok">✅ مطابق لسعر الموقع الرسمي (آخر فحص ' + esc(p.official.checked) + ')</div>') : '') +
+      (p.official_note ? '<div class="alert ok">📌 ' + esc(p.official_note) + '</div>' : '') +
       '<div class="kv"><span>تكلفة 12 شهر</span><b>' + S.fmtMoney(S.twelveMonth(p)) + ' ج</b></div>' +
       rows.map(function (r) { return '<div class="kv"><span>' + esc(r.label) + '</span><b>' + (r.key === 'code' || r.key === 'cancel_code' ? ussd(r.raw) : esc(r.value)) + '</b></div>'; }).join('') +
       (e.code ? '<p>الكود: ' + ussdCopy(e.code) + '</p>' : '') +
@@ -518,7 +526,7 @@
       (upsell ? '<p>⬆️ ترقية مقترحة في نفس النظام: <b>' + esc(upsell.name) + '</b> بـ' + S.fmtMoney(S.priceOf(upsell)) + ' ج <button class="btn ghost sm" data-detail="' + upsell.id + '">عرض</button></p>' : '') +
       '<p class="muted small">البيع ده بيتحسب في تارجت: ' + S.targetCats(p).map(function (c) { return CAT_LABEL[c] || c; }).join(' + ') + '</p>' +
       officialLink(sys) +
-      '<div class="actions"><button class="btn sm" id="dCopy">📋 انسخ ملخص للعميل</button><button class="btn secondary sm" id="dCompare">⚖️ أضف للمقارنة</button>' +
+      '<div class="actions"><button class="btn sm" id="dCopy">📋 انسخ ملخص للعميل</button><button class="btn ghost sm" id="dShare">🔗 رابط الباقة</button><button class="btn secondary sm" id="dCompare">⚖️ أضف للمقارنة</button>' +
       (sys ? '<button class="btn ghost sm" id="dSys">🗂️ صفحة النظام</button>' : '') + '</div>' +
       (isAdmin() ? '<div class="card adminbar"><b>🛠️ تحكم المدير:</b> <button class="btn sm" id="dEdit">✏️ تعديل الباقة</button> <button class="btn ghost sm" id="dCustom">➕ حقول مخصصة</button> <button class="btn ghost sm" id="dHide">' + (state.admin.hiddenPackages[id] ? 'إظهار' : 'إخفاء') + '</button>' +
         (e._edited || custom.length ? ' <button class="btn ghost sm" id="dReset">استعادة الأصلي</button>' : '') +
@@ -526,6 +534,7 @@
     );
     bindCrumbs($('#modalRoot')); bindCopyCodes($('#modalRoot'));
     $('#dCopy').onclick = function () { copyText(pkgSummaryText(p), 'اتنسخ ملخص الباقة ✅'); };
+    var dsh = $('#dShare'); if (dsh) dsh.onclick = function () { copyText(location.origin + location.pathname + '#pkg/' + p.id, 'اتنسخ رابط الباقة ✅'); };
     $('#dCompare').onclick = function () { if (compareSet.indexOf(p.id) === -1) { if (compareSet.length >= 4) { toast('المقارنة بحد أقصى 4'); return; } compareSet.push(p.id); } closeModal(); go('compare'); };
     var dsy = $('#dSys'); if (dsy) dsy.onclick = function () { closeModal(); goSystem(sys.id); };
     $all('[data-detail]', $('#modalRoot')).forEach(function (b) { b.onclick = function () { openDetail(b.dataset.detail); }; });
@@ -1450,6 +1459,33 @@
       }).join('') : '<p class="muted">لا توجد تعارضات مسجلة.</p>') + '</div>';
   }
 
+  function officialCard() {
+    var diffs = [];
+    S.getSystems(true).forEach(function (s) {
+      (s.packages || []).forEach(function (p) {
+        if (p.official && S.priceOf(p) != null && Math.abs(S.priceOf(p) - p.official.incl) > 1) diffs.push({ p: p, sys: s });
+      });
+    });
+    var h = '<div class="card"><h3>🌐 مراجعة الأسعار الرسمية te.eg</h3>' +
+      '<p class="muted">أسعار الموقع الرسمي بدون ضريبة، محولة ×1.14 للمقارنة. آخر فحص: 2026-12-04. الاعتماد يغير السعر المعروض عندك فقط (تعديل مدير) ولا يغير ملف الشركة الأصلي.</p>';
+    if (!diffs.length) h += '<p class="muted">لا توجد فروقات أكبر من جنيه واحد.</p>';
+    else h += diffs.map(function (x) {
+      return '<div class="kv"><span><b>' + esc(x.p.name) + '</b> <span class="muted small">' + esc(x.sys.name_ar) + '</span><br><span class="muted small">عندنا ' + S.fmtMoney(S.priceOf(x.p)) + ' ج — الرسمي ' + S.fmtMoney(x.p.official.incl) + ' ج شامل الضريبة (' + S.fmtMoney(x.p.official.excl) + ' بدون)</span></span>' +
+        (isAdmin() ? '<button class="btn sm" data-offaccept="' + esc(x.p.id) + '">اعتماد الرسمي</button>' : '') + '</div>';
+    }).join('');
+    return h + '</div>';
+  }
+  function bindOfficial(root) {
+    $all('[data-offaccept]', root).forEach(function (b) {
+      b.onclick = function () {
+        var p = S.getPackage(b.dataset.offaccept); if (!p || !p.official) return;
+        var o = state.admin.pkgOverrides[p.id] || {};
+        o.price_incl = p.official.incl; o._updated_at = new Date().toISOString().slice(0, 10); o._source = 'te.eg';
+        state.admin.pkgOverrides[p.id] = o; S.saveAdmin();
+        toast('اتعمد السعر الرسمي لـ' + p.name + ' ✅'); render();
+      };
+    });
+  }
   function renderSettings(el) {
     var st = window.WEAdmin.adminStats();
     var mapKeys = Object.keys(state.mappings);
@@ -1474,8 +1510,9 @@
         '<div class="actions"><button class="btn secondary sm" id="goAdmin">فتح لوحة التحكم</button><button class="btn danger sm" id="admResetAll2">↩️ استعادة البيانات الأصلية</button></div></div>' +
         '<div class="card"><h3>🧭 قواعد تصنيف العمليات (' + mapKeys.length + ')</h3>' +
         (mapKeys.length ? mapKeys.map(function (k) { return '<div class="kv"><span>' + esc(k) + ' ← ' + esc(CAT_LABEL[state.mappings[k].category] || state.mappings[k].category) + '</span><button class="btn ghost sm" data-mapdel="' + esc(k) + '">حذف</button></div>'; }).join('') : '<p class="muted">لا توجد قواعد محفوظة بعد.</p>') + '</div>' : '') +
-      conflictsCard() +
+      conflictsCard() + officialCard() +
       (isAdmin() ? '<div class="card"><h3>⚠️ منطقة الخطر</h3><button class="btn danger" id="wipeAll">مسح كل البيانات</button><p class="muted small">يمسح التارجت والمبيعات والإعدادات من الموبايل نهائيًا. اعمل نسخة احتياطية الأول.</p></div>' : '');
+    bindOfficial(el);
     $('#setLogout').onclick = function () { A.logout(); session = null; renderNav(); render(); };
     if (isAdmin()) {
       $('#pwSave').onclick = function () {

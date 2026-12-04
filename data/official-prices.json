@@ -1,0 +1,570 @@
+{
+ "checked_at": "2026-12-04",
+ "source": "te.eg official site",
+ "vat_rate": 0.14,
+ "prices": {
+  "space-super-100": {
+   "excl": 150,
+   "incl": 171.0,
+   "note": ""
+  },
+  "space-super-150": {
+   "excl": 260,
+   "incl": 296.4,
+   "note": ""
+  },
+  "space-super-200": {
+   "excl": 330,
+   "incl": 376.2,
+   "note": ""
+  },
+  "space-super-250": {
+   "excl": 395,
+   "incl": 450.3,
+   "note": ""
+  },
+  "space-super-300": {
+   "excl": 460,
+   "incl": 524.4,
+   "note": ""
+  },
+  "space-super-400": {
+   "excl": 580,
+   "incl": 661.2,
+   "note": ""
+  },
+  "space-super-500": {
+   "excl": 660,
+   "incl": 752.4,
+   "note": ""
+  },
+  "space-super-750": {
+   "excl": 925,
+   "incl": 1054.5,
+   "note": ""
+  },
+  "space-super-1500": {
+   "excl": 1650,
+   "incl": 1881.0,
+   "note": ""
+  },
+  "space-mega-250": {
+   "excl": 590,
+   "incl": 672.6,
+   "note": ""
+  },
+  "space-mega-500": {
+   "excl": 900,
+   "incl": 1026.0,
+   "note": ""
+  },
+  "space-mega-750": {
+   "excl": 1175,
+   "incl": 1339.5,
+   "note": ""
+  },
+  "space-mega-1500": {
+   "excl": 2000,
+   "incl": 2280.0,
+   "note": ""
+  },
+  "space-ultra-250": {
+   "excl": 785,
+   "incl": 894.9,
+   "note": ""
+  },
+  "space-ultra-500": {
+   "excl": 1150,
+   "incl": 1311.0,
+   "note": ""
+  },
+  "space-ultra-750": {
+   "excl": 1425,
+   "incl": 1624.5,
+   "note": ""
+  },
+  "space-max-1500": {
+   "excl": 2350,
+   "incl": 2679.0,
+   "note": ""
+  },
+  "space-maxplus-1500": {
+   "excl": 2700,
+   "incl": 3078.0,
+   "note": ""
+  },
+  "space-a-super-1800": {
+   "excl": 3120,
+   "incl": 3556.8,
+   "note": ""
+  },
+  "space-a-super-2400": {
+   "excl": 3960,
+   "incl": 4514.4,
+   "note": ""
+  },
+  "space-a-super-3000": {
+   "excl": 4345,
+   "incl": 4953.3,
+   "note": ""
+  },
+  "space-a-super-3600": {
+   "excl": 5060,
+   "incl": 5768.4,
+   "note": ""
+  },
+  "space-a-super-4800": {
+   "excl": 6380,
+   "incl": 7273.2,
+   "note": ""
+  },
+  "space-a-super-6000": {
+   "excl": 6930,
+   "incl": 7900.2,
+   "note": ""
+  },
+  "space-a-super-9000": {
+   "excl": 9715,
+   "incl": 11075.1,
+   "note": ""
+  },
+  "space-a-super-18000": {
+   "excl": 16500,
+   "incl": 18810.0,
+   "note": ""
+  },
+  "space-a-mega-3000": {
+   "excl": 6490,
+   "incl": 7398.6,
+   "note": ""
+  },
+  "space-a-mega-6000": {
+   "excl": 9450,
+   "incl": 10773.0,
+   "note": ""
+  },
+  "space-a-mega-9000": {
+   "excl": 12340,
+   "incl": 14067.6,
+   "note": ""
+  },
+  "space-a-mega-18000": {
+   "excl": 20000,
+   "incl": 22800.0,
+   "note": ""
+  },
+  "space-a-max-3000": {
+   "excl": 8635,
+   "incl": 9843.9,
+   "note": ""
+  },
+  "space-a-max-6000": {
+   "excl": 12075,
+   "incl": 13765.5,
+   "note": ""
+  },
+  "space-a-max-9000": {
+   "excl": 14965,
+   "incl": 17060.1,
+   "note": ""
+  },
+  "space-a-ultra-18000": {
+   "excl": 23500,
+   "incl": 26790.0,
+   "note": ""
+  },
+  "life-375": {
+   "excl": 375,
+   "incl": 427.5,
+   "note": "السعة على الموقع الرسمي 220 جيجا (أساسي + ستريمنج)"
+  },
+  "life-570": {
+   "excl": 570,
+   "incl": 649.8,
+   "note": "السعة على الموقع الرسمي 290 جيجا (أساسي + ستريمنج)"
+  },
+  "life-800": {
+   "excl": 800,
+   "incl": 912.0,
+   "note": "السعة على الموقع الرسمي 400 جيجا (أساسي + ستريمنج)"
+  },
+  "life-1100": {
+   "excl": 1100,
+   "incl": 1254.0,
+   "note": "السعة على الموقع الرسمي 570 جيجا (أساسي + ستريمنج)"
+  },
+  "life-1450": {
+   "excl": 1450,
+   "incl": 1653.0,
+   "note": "السعة على الموقع الرسمي 850 جيجا (أساسي + ستريمنج)"
+  },
+  "life-1850": {
+   "excl": 1850,
+   "incl": 2109.0,
+   "note": "السعة على الموقع الرسمي 1350 جيجا (أساسي + ستريمنج)"
+  },
+  "life-2850": {
+   "excl": 2850,
+   "incl": 3249.0,
+   "note": "السعة على الموقع الرسمي 2200 جيجا (أساسي + ستريمنج)"
+  },
+  "air-pre-290": {
+   "excl": 290,
+   "incl": 330.6,
+   "note": "سعر الباقة على الموقع الرسمي بدون ضريبة"
+  },
+  "air-post-290": {
+   "excl": 290,
+   "incl": 330.6,
+   "note": "سعر الباقة على الموقع الرسمي بدون ضريبة"
+  },
+  "air-pre-460": {
+   "excl": 460,
+   "incl": 524.4,
+   "note": "سعر الباقة على الموقع الرسمي بدون ضريبة"
+  },
+  "air-post-460": {
+   "excl": 460,
+   "incl": 524.4,
+   "note": "سعر الباقة على الموقع الرسمي بدون ضريبة"
+  },
+  "air-pre-690": {
+   "excl": 690,
+   "incl": 786.6,
+   "note": "سعر الباقة على الموقع الرسمي بدون ضريبة"
+  },
+  "air-post-690": {
+   "excl": 690,
+   "incl": 786.6,
+   "note": "سعر الباقة على الموقع الرسمي بدون ضريبة"
+  },
+  "air-pre-1040": {
+   "excl": 1040,
+   "incl": 1185.6,
+   "note": "سعر الباقة على الموقع الرسمي بدون ضريبة"
+  },
+  "air-post-1040": {
+   "excl": 1040,
+   "incl": 1185.6,
+   "note": "سعر الباقة على الموقع الرسمي بدون ضريبة"
+  },
+  "air-pre-1270": {
+   "excl": 1270,
+   "incl": 1447.8,
+   "note": "سعر الباقة على الموقع الرسمي بدون ضريبة"
+  },
+  "air-post-1270": {
+   "excl": 1270,
+   "incl": 1447.8,
+   "note": "سعر الباقة على الموقع الرسمي بدون ضريبة"
+  },
+  "air-pre-1600": {
+   "excl": 1600,
+   "incl": 1824.0,
+   "note": "سعر الباقة على الموقع الرسمي بدون ضريبة"
+  },
+  "air-post-1600": {
+   "excl": 1600,
+   "incl": 1824.0,
+   "note": "سعر الباقة على الموقع الرسمي بدون ضريبة"
+  },
+  "onehome-super-150": {
+   "excl": 300,
+   "incl": 342.0,
+   "note": "600 دقيقة"
+  },
+  "onehome-super-200": {
+   "excl": 370,
+   "incl": 421.8,
+   "note": "600 دقيقة"
+  },
+  "onehome-super-250": {
+   "excl": 435,
+   "incl": 495.9,
+   "note": "600 دقيقة"
+  },
+  "onehome-super-300": {
+   "excl": 500,
+   "incl": 570.0,
+   "note": "600 دقيقة"
+  },
+  "onehome-super-400": {
+   "excl": 620,
+   "incl": 706.8,
+   "note": "600 دقيقة"
+  },
+  "onehome-super-500": {
+   "excl": 700,
+   "incl": 798.0,
+   "note": "600 دقيقة"
+  },
+  "onehome-super-750": {
+   "excl": 965,
+   "incl": 1100.1,
+   "note": "600 دقيقة"
+  },
+  "onehome-super-1500": {
+   "excl": 1690,
+   "incl": 1926.6,
+   "note": "600 دقيقة"
+  },
+  "onehome-mega-250": {
+   "excl": 630,
+   "incl": 718.2,
+   "note": "600 دقيقة"
+  },
+  "onehome-mega-500": {
+   "excl": 940,
+   "incl": 1071.6,
+   "note": "600 دقيقة"
+  },
+  "onehome-mega-750": {
+   "excl": 1215,
+   "incl": 1385.1,
+   "note": "600 دقيقة"
+  },
+  "onehome-mega-1500": {
+   "excl": 2040,
+   "incl": 2325.6,
+   "note": "600 دقيقة"
+  },
+  "onehome-ultra-250": {
+   "excl": 825,
+   "incl": 940.5,
+   "note": "600 دقيقة"
+  },
+  "onehome-ultra-500": {
+   "excl": 1190,
+   "incl": 1356.6,
+   "note": "600 دقيقة"
+  },
+  "onehome-ultra-750": {
+   "excl": 1465,
+   "incl": 1670.1,
+   "note": "600 دقيقة"
+  },
+  "onehome-max-1500": {
+   "excl": 2390,
+   "incl": 2724.6,
+   "note": "600 دقيقة"
+  },
+  "onehome-max+-1500": {
+   "excl": 2740,
+   "incl": 3123.6,
+   "note": "600 دقيقة"
+  },
+  "onehome50-super-150": {
+   "excl": 310,
+   "incl": 353.4,
+   "note": "3750 دقيقة"
+  },
+  "onehome50-super-200": {
+   "excl": 380,
+   "incl": 433.2,
+   "note": "3750 دقيقة"
+  },
+  "onehome50-super-250": {
+   "excl": 445,
+   "incl": 507.3,
+   "note": "3750 دقيقة"
+  },
+  "onehome50-super-300": {
+   "excl": 510,
+   "incl": 581.4,
+   "note": "3750 دقيقة"
+  },
+  "onehome50-super-400": {
+   "excl": 630,
+   "incl": 718.2,
+   "note": "3750 دقيقة"
+  },
+  "onehome50-super-500": {
+   "excl": 710,
+   "incl": 809.4,
+   "note": "3750 دقيقة"
+  },
+  "onehome50-super-750": {
+   "excl": 975,
+   "incl": 1111.5,
+   "note": "3750 دقيقة"
+  },
+  "onehome50-super-1500": {
+   "excl": 1700,
+   "incl": 1938.0,
+   "note": "3750 دقيقة"
+  },
+  "onehome50-mega-250": {
+   "excl": 640,
+   "incl": 729.6,
+   "note": "3750 دقيقة"
+  },
+  "onehome50-mega-500": {
+   "excl": 950,
+   "incl": 1083.0,
+   "note": "3750 دقيقة"
+  },
+  "onehome50-mega-750": {
+   "excl": 1225,
+   "incl": 1396.5,
+   "note": "3750 دقيقة"
+  },
+  "onehome50-mega-1500": {
+   "excl": 2050,
+   "incl": 2337.0,
+   "note": "3750 دقيقة"
+  },
+  "onehome50-ultra-250": {
+   "excl": 835,
+   "incl": 951.9,
+   "note": "3750 دقيقة"
+  },
+  "onehome50-ultra-500": {
+   "excl": 1200,
+   "incl": 1368.0,
+   "note": "3750 دقيقة"
+  },
+  "onehome50-ultra-750": {
+   "excl": 1475,
+   "incl": 1681.5,
+   "note": "3750 دقيقة"
+  },
+  "onehome50-max-1500": {
+   "excl": 2400,
+   "incl": 2736.0,
+   "note": "3750 دقيقة"
+  },
+  "onehome50-maxplus-1500": {
+   "excl": 2750,
+   "incl": 3135.0,
+   "note": "3750 دقيقة"
+  }
+ },
+ "diffs": [
+  {
+   "pkg": "onehome50-mega-250",
+   "name": "WE OneHome MEGA 70 250GB (صوت 50)",
+   "sys": "we-onehome",
+   "ours": 731,
+   "official_incl": 729.6,
+   "official_excl": 640,
+   "diff": 1.4
+  },
+  {
+   "pkg": "onehome50-ultra-250",
+   "name": "WE OneHome ULTRA 100 250GB (صوت 50)",
+   "sys": "we-onehome",
+   "ours": 953,
+   "official_incl": 951.9,
+   "official_excl": 835,
+   "diff": 1.1
+  },
+  {
+   "pkg": "air-pre-290",
+   "name": "WE Air 290 Prepaid",
+   "sys": "we-air",
+   "ours": 414.28,
+   "official_incl": 330.6,
+   "official_excl": 290,
+   "diff": 83.68
+  },
+  {
+   "pkg": "air-post-290",
+   "name": "WE Air 290 Postpaid",
+   "sys": "we-air",
+   "ours": 370.18,
+   "official_incl": 330.6,
+   "official_excl": 290,
+   "diff": 39.58
+  },
+  {
+   "pkg": "air-pre-460",
+   "name": "WE Air 460 Prepaid",
+   "sys": "we-air",
+   "ours": 657.14,
+   "official_incl": 524.4,
+   "official_excl": 460,
+   "diff": 132.74
+  },
+  {
+   "pkg": "air-post-460",
+   "name": "WE Air 460 Postpaid",
+   "sys": "we-air",
+   "ours": 579.49,
+   "official_incl": 524.4,
+   "official_excl": 460,
+   "diff": 55.09
+  },
+  {
+   "pkg": "air-pre-690",
+   "name": "WE Air 690 Prepaid",
+   "sys": "we-air",
+   "ours": 985.72,
+   "official_incl": 786.6,
+   "official_excl": 690,
+   "diff": 199.12
+  },
+  {
+   "pkg": "air-post-690",
+   "name": "WE Air 690 Postpaid",
+   "sys": "we-air",
+   "ours": 862.66,
+   "official_incl": 786.6,
+   "official_excl": 690,
+   "diff": 76.06
+  },
+  {
+   "pkg": "air-pre-1040",
+   "name": "WE Air 1040 Prepaid",
+   "sys": "we-air",
+   "ours": 1485.71,
+   "official_incl": 1185.6,
+   "official_excl": 1040,
+   "diff": 300.11
+  },
+  {
+   "pkg": "air-post-1040",
+   "name": "WE Air 1040 Postpaid",
+   "sys": "we-air",
+   "ours": 1293.58,
+   "official_incl": 1185.6,
+   "official_excl": 1040,
+   "diff": 107.98
+  },
+  {
+   "pkg": "air-pre-1270",
+   "name": "WE Air 1270 Prepaid",
+   "sys": "we-air",
+   "ours": 1814.29,
+   "official_incl": 1447.8,
+   "official_excl": 1270,
+   "diff": 366.49
+  },
+  {
+   "pkg": "air-post-1270",
+   "name": "WE Air 1270 Postpaid",
+   "sys": "we-air",
+   "ours": 1576.76,
+   "official_incl": 1447.8,
+   "official_excl": 1270,
+   "diff": 128.96
+  },
+  {
+   "pkg": "air-pre-1600",
+   "name": "WE Air 1600 Prepaid",
+   "sys": "we-air",
+   "ours": 2285.71,
+   "official_incl": 1824.0,
+   "official_excl": 1600,
+   "diff": 461.71
+  },
+  {
+   "pkg": "air-post-1600",
+   "name": "WE Air 1600 Postpaid",
+   "sys": "we-air",
+   "ours": 1983.06,
+   "official_incl": 1824.0,
+   "official_excl": 1600,
+   "diff": 159.06
+  }
+ ]
+}

@@ -64,7 +64,8 @@
     return '<b>' + esc(p.name) + '</b> <span class="badge">' + esc(x.sys.name_ar) + '</span><br>' +
       '💰 ' + money(S, pr) + perTxt(p) + ' شامل الضريبة' +
       (q ? ' — 📦 ' + S.fmtQuota(q) : '') + (p.speed_mbps ? ' — 🚀 ' + p.speed_mbps + ' ميجا' : '') +
-      (S.egpPerGB(p, pr) ? ' — ' + S.egpPerGB(p, pr).toFixed(2) + ' ج/جيجا' : '');
+      (S.egpPerGB(p, pr) ? ' — ' + S.egpPerGB(p, pr).toFixed(2) + ' ج/جيجا' : '') +
+      (p.official && pr != null && Math.abs(pr - p.official.incl) > 1 ? '<br>🌐 الرسمي على te.eg: ' + money(S, p.official.incl) + ' شامل الضريبة — أكّد من السيستم الحي' : '');
   }
   function pkgActions(x) {
     return '<div class="chat-actions"><button class="btn sm" data-detail="' + esc(x.p.id) + '">التفاصيل الكاملة</button>' +
@@ -108,6 +109,8 @@
     var h = head + items.map(function (x, i) { return '<div class="chat-item">' + (i === 0 ? '🏆 ' : '') + pkgLine(S, x) + '</div>'; }).join('');
     if (tail) h += tail;
     h += '<div class="chat-actions">' + items.slice(0, 3).map(function (x) { return '<button class="btn secondary sm" data-detail="' + esc(x.p.id) + '">' + esc(x.p.name) + '</button>'; }).join('') + '</div>';
+    var _seen = {};
+    items.forEach(function (x) { if (x.sys && !_seen[x.sys.id] && Object.keys(_seen).length < 2) { _seen[x.sys.id] = 1; h += offLink(x.sys); } });
     return { html: h, ctx: { lastPackages: items.map(function (x) { return x.p.id; }) } };
   }
   function codeAnswer(S, res) {
@@ -145,6 +148,7 @@
     var h = '🗂️ <b>' + esc(sys.name_ar) + '</b> — ' + S.visiblePackages(sys).length + ' باقة<br>' + esc(sys.description || '');
     if (pkgs.length) h += '<br>أرخص باقة: ' + pkgLine(S, pkgs[0]);
     if (sys.conflict_banner) h += '<div class="chat-warn">⚠️ ' + esc(sys.conflict_banner) + '</div>';
+    h += offLink(sys);
     h += '<div class="chat-actions"><button class="btn sm" data-sys="' + esc(sys.id) + '">افتح صفحة النظام</button><button class="btn secondary sm" data-chat-send="أرخص باقة في ' + esc(sys.name_ar) + '">الأرخص</button></div>';
     return { html: h, ctx: { lastSystem: sys.id, lastPackages: pkgs.slice(0, 3).map(function (x) { return x.p.id; }) } };
   }
@@ -405,7 +409,7 @@
       var p = r.item, pr = S.priceOf(p);
       lines.push('باقة: ' + p.name + ' | نظام: ' + r.system.name_ar + ' | السعر شامل الضريبة: ' + (pr != null ? pr : 'غير محدد') + ' جنيه' + perTxt(p) +
         (S.quotaGB(p) ? ' | السعة: ' + S.fmtQuota(S.quotaGB(p)) : '') + (p.speed_mbps ? ' | السرعة: ' + p.speed_mbps + ' ميجا' : '') +
-        ' | أول فاتورة: ' + S.firstPayment(p) + ' جنيه' + (p.source_page ? ' | مصدر: ص' + p.source_page : '') +
+        ' | أول فاتورة: ' + S.firstPayment(p) + ' جنيه' + (p.official ? ' | سعر الموقع الرسمي te.eg: ' + p.official.excl + ' بدون ضريبة ≈ ' + p.official.incl + ' شامل الضريبة (فحص ' + p.official.checked + ')' : '') + (p.source_page ? ' | مصدر: ص' + p.source_page : '') +
         (p.conflict_note ? ' | تنبيه تعارض: ' + p.conflict_note : ''));
     });
     res.systems.slice(0, 3).forEach(function (r) { lines.push('نظام: ' + r.system.name_ar + ' — ' + (r.system.description || '').slice(0, 160) + (r.system.official_url ? ' | الرابط الرسمي: ' + r.system.official_url : '')); });
