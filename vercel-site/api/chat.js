@@ -9,7 +9,18 @@ module.exports = async (req, res) => {
   const facts = String((body && body.facts) || '').slice(0, 6000);
   if (!q) { res.status(400).json({ ok: false, reason: 'empty' }); return; }
   let prompt;
-  if (body && body.mode === 'roleplay') {
+  const searchMode = body && body.mode === 'search';
+  if (searchMode) {
+    prompt =
+      'أنت «المساعد الذكي» لموظف مبيعات في WE (المصرية للاتصالات). ابحث على الإنترنت ورد بالعامية المصرية باختصار ووضوح.\n' +
+      'قواعد صارمة:\n' +
+      '- أسعار وباقات WE الموجودة في «حقائق قاعدة البيانات» أدناه هي المرجع الأول ولا تتجاوزها أبدًا؛ البحث للمعلومات غير الموجودة فيها فقط (عروض جديدة، أخبار، أسعار منافسين، قرارات NTRA).\n' +
+      '- أي معلومة من البحث اذكر مصدرها وتاريخها إن ظهر، ولو تعارضت مع حقائق قاعدة البيانات قدّم حقائق قاعدة البيانات ونبّه للتعارض.\n' +
+      '- ممنوع اختراع أرقام؛ لو البحث ما جابش نتيجة مؤكدة قول كده صراحة.\n' +
+      '- أسعار المنافسين والعروض المؤقتة تتغير بسرعة: نبّه إنها تحتاج تأكيدًا في نفس اليوم قبل استخدامها مع العميل.\n' +
+      '- اكتب الرد النهائي فقط بصيغة جاهزة، واختم بجملة كاملة.\n\n' +
+      'حقائق قاعدة بيانات الأنظمة (مرجع أسعار WE):\n' + (facts || 'لا توجد حقائق مطابقة') + '\n\nسؤال الموظف: ' + q;
+  } else if (body && body.mode === 'roleplay') {
     const persona = body.persona || {};
     const pName = String(persona.name || 'عميل').slice(0, 60);
     const pDesc = String(persona.desc || '').slice(0, 200);
@@ -75,7 +86,12 @@ module.exports = async (req, res) => {
       data.candidates[0].content.parts && data.candidates[0].content.parts.map(p => p.text || '').join('').trim();
     if (text) text = text.split('\n').filter(l => !/(Conflict mentioned|Links format|^\s*\*\s\*)/i.test(l)).join('\n').trim();
     if (!text) { res.status(200).json({ ok: false, reason: 'empty_reply' }); return; }
-    res.status(200).json({ ok: true, text: text.replace(/\*\*/g, '').replace(/^#+\s*/gm, '').slice(0, 3000) });
+    let sources = [];
+    try {
+      const gm = data.candidates[0].groundingMetadata;
+      if (gm && gm.groundingChunks) sources = gm.groundingChunks.map(c => c.web && c.web.uri).filter(Boolean).slice(0, 4);
+    } catch (e) {}
+    res.status(200).json({ ok: true, text: text.replace(/\*\*/g, '').replace(/^#+\s*/gm, '').slice(0, 3000), sources: sources });
   } catch (e) {
     res.status(200).json({ ok: false, reason: 'network' });
   }

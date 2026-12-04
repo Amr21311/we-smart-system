@@ -893,22 +893,35 @@
       b2.innerHTML = chatMsgs.map(chatBubble).join(''); b2.scrollTop = b2.scrollHeight;
       bindChatActions(b2); renderChatChips(r.chips);
       if (r.llm) {
-        fetch('api/chat', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ q: text, facts: window.WEChat.factsFor(S, text) }) })
-          .then(function (resp) { return resp.json(); })
-          .then(function (j) {
-            if (!j || !j.ok || !j.text) return;
-            /* quality guard: never replace a correct rule answer with a truncated/garbled smart reply */
-            var gt = String(j.text).trim();
-            var ruleHasPrice = /\d/.test(r.html || '');
-            var endsOk = /[.!؟»)]\s*$/.test(gt) || /\d\s*$/.test(gt) || gt.length > 400;
-            var metaLeak = /(Conflict mentioned|Links format|\*\s\*|مسودة|ملاحظة داخلية)/i.test(gt);
-            if (gt.length < 40 || metaLeak || !endsOk) return;
-            if (ruleHasPrice && !/\d/.test(gt)) return;
-            chatMsgs[chatMsgs.length - 1] = { role: 'bot', html: esc(j.text).replace(/\n/g, '<br>') + '<div class="muted small" style="margin-top:6px">✨ رد ذكي مبني على بيانات الأنظمة المدققة</div>' };
-            saveChat();
-            var b3 = $('#chatBox'); if (!b3) return;
-            b3.innerHTML = chatMsgs.map(chatBubble).join(''); b3.scrollTop = b3.scrollHeight; bindChatActions(b3);
-          }).catch(function () {});
+        var factsTxt = window.WEChat.factsFor(S, text);
+        var showSmart = function (j, web) {
+          if (!j || !j.ok || !j.text) return false;
+          /* quality guard: never replace a correct rule answer with a truncated/garbled smart reply */
+          var gt = String(j.text).trim();
+          var ruleHasPrice = /\d/.test(r.html || '');
+          var endsOk = /[.!؟»)]\s*$/.test(gt) || /\d\s*$/.test(gt) || gt.length > 400;
+          var metaLeak = /(Conflict mentioned|Links format|\*\s\*|مسودة|ملاحظة داخلية)/i.test(gt);
+          if (gt.length < 40 || metaLeak || !endsOk) return false;
+          if (ruleHasPrice && !/\d/.test(gt)) return false;
+          if (!web && /غير متاحة في البيانات/.test(gt)) return false;
+          var srcHtml = '';
+          if (web && j.sources && j.sources.length) srcHtml = '<div class="muted small" style="margin-top:6px">🌐 مصادر البحث: ' + j.sources.map(function (u) { return '<a href="' + esc(u) + '" target="_blank" rel="noopener">' + esc(String(u).replace(/^https?:\/\//, '').split('/')[0]) + '</a>'; }).join('، ') + '</div>';
+          chatMsgs[chatMsgs.length - 1] = { role: 'bot', html: esc(j.text).replace(/\n/g, '<br>') + srcHtml + '<div class="muted small" style="margin-top:6px">' + (web ? '🌐 رد ذكي مدعوم ببحث الإنترنت — أسعار WE من بياناتنا المدققة، ومعلومات الويب تحتاج تأكيدًا قبل البيع' : '✨ رد ذكي مبني على بيانات الأنظمة المدققة') + '</div>' };
+          saveChat();
+          var b3 = $('#chatBox'); if (!b3) return true;
+          b3.innerHTML = chatMsgs.map(chatBubble).join(''); b3.scrollTop = b3.scrollHeight; bindChatActions(b3);
+          return true;
+        };
+        var llmCall = function (mode) {
+          return fetch('api/chat', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ q: text, facts: factsTxt, mode: mode || undefined }) })
+            .then(function (resp) { return resp.json(); });
+        };
+        /* thin facts -> go straight to web search; otherwise grounded first, web as fallback */
+        if (factsTxt.length < 350) {
+          llmCall('search').then(function (j) { if (!showSmart(j, true)) llmCall().then(function (j2) { showSmart(j2, false); }); }).catch(function () {});
+        } else {
+          llmCall().then(function (j) { if (!showSmart(j, false)) llmCall('search').then(function (j2) { showSmart(j2, true); }); }).catch(function () {});
+        }
       }
     }, 450);
   }
