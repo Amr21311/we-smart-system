@@ -485,3 +485,7 @@ main{padding:14px 12px 20px}
   .hero3-hi{font-size:17px}
 }
 @media(min-width:900px){#aiFab{width:60px;height:60px;bottom:24px;left:24px}}
+
+/* v6.1: orphan-word protection on all card text */
+.svc b,.divcard h3,.divcard p,.gb-txt span,.hero3-sub,.pkg-name,.pkg-desc,.coach-card p,.card p,.card span.muted{text-wrap:pretty}
+.svc b,.divcard h3,.gb-txt b{text-wrap:balance}
