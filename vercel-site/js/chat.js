@@ -282,9 +282,13 @@
   }
   function resolveSystemForList(S, raw, q, ctx) {
     var fs = findSystem(S, raw);
+    var _mobileHint = /(للموبايل|نت الموبايل|انترنت الموبايل|نت موبايل|انترنت موبايل|بيانات الموبايل|باقات الموبايل|الانترنت للموبايل|نت الخط|باقات الخط)/.test(q) || (/(موبايل)/.test(q) && /(انترنت|نت|باقات|بيانات)/.test(q) && !/(بيت|منزلي|ارضي|راوتر|واي فاي)/.test(q));
+    var _homeHint = /(نت البيت|انترنت البيت|النت الارضي|انترنت ارضي|نت ارضي|المنزلي|للببيت|للبيت|نت المنزل)/.test(q);
+    if (_mobileHint && !(fs && fs.sys && fs.sys.division === 'Mobile' && fs.score >= 20)) return S.getSystem('nitro');
+    if (_homeHint && !(fs && fs.sys && fs.sys.division === 'FBB' && fs.score >= 20)) return S.getSystem('we-space');
     if (fs && fs.score >= 20) return fs.sys;
-    if (/(نت الموبايل|انترنت الموبايل|نت موبايل|انترنت موبايل|بيانات الموبايل)/.test(q)) return S.getSystem('nitro');
-    if (/(نت البيت|انترنت البيت|النت الارضي|انترنت ارضي|نت ارضي)/.test(q)) return S.getSystem('we-space');
+    if (_mobileHint) return S.getSystem('nitro');
+    if (_homeHint) return S.getSystem('we-space');
     if (/(جولد|gold)/.test(q)) return S.getSystem('we-gold');
     if (/(وان هوم|ون هوم|onehome)/.test(q)) return S.getSystem('we-onehome');
     if (/(نيترو|nitro)/.test(q)) return S.getSystem('nitro');

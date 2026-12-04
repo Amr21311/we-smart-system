@@ -361,6 +361,22 @@ function moneyStr(v) { return S.fmtMoney(v); }
   check('20 ctx-refine-budget', strip(r4.html).indexOf('440 جيجا') !== -1, strip(r4.html).slice(0, 200));
 })();
 
+/* 21) mobile vs home internet list routing (Amr screenshot regression) */
+(function () {
+  var cases = [
+    ['اشرحلى باقات الانترنت للموبايل', 'Nitro', 'SUPER 100GB'],
+    ['قولي باقات نت الموبايل', 'Nitro', 'SUPER 100GB'],
+    ['اشرحلى باقات الانترنت المنزلى', 'WE Space', '1,375 ميجا'],
+    ['قولي باقات نت البيت', 'WE Space', '1,375 ميجا'],
+    ['اشرحلى باقات WE Space', 'WE Space', null],
+    ['اشرحلى باقات النيترو', 'Nitro', null]
+  ];
+  cases.forEach(function (c, i) {
+    var txt = strip(Chat.answer(S, c[0], {}).html);
+    check('21 route-' + (i + 1), txt.indexOf(c[1]) !== -1 && (!c[2] || txt.indexOf(c[2]) === -1), txt.slice(0, 180));
+  });
+})();
+
 console.log('\nQA SWEEP 2: ' + pass + ' passed, ' + fail + ' failed (packages ' + allPkgs.length + ', codes ' + codeSet.size + ', procedures ' + procSet.size + ')');
   failures.forEach(f => console.log('FAIL ' + f));
   console.log('total failures:', failures.length);
