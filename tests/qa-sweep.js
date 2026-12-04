@@ -225,7 +225,7 @@ function moneyStr(v) { return S.fmtMoney(v); }
   let m4 = Chat.answer(S, 'قولي كل الباقات', m3.ctx);
   check('N multi-turn list keeps system', m4.ctx && m4.ctx.lastSystem === 'we-space', strip(m4.html).slice(0, 160));
   r = ask('انا بتفرج يوتيوب كتير تنصحني بايه');
-  check('N advice -> llm with facts', r.llm === true && Chat.factsFor(S, 'انا بتفرج يوتيوب كتير تنصحني بايه').length > 100, '');
+  check('N advice -> grounded recommendation (rule-final, no llm overwrite)', strip(r.html).includes('180 جيجا') && strip(r.html).includes('SUPER') && !r.llm && Chat.factsFor(S, 'انا بتفرج يوتيوب كتير تنصحني بايه').length > 100, strip(r.html).slice(0, 160));
   r = ask('ايه الفرق بين جولد هوم وجولد ستاندالون');
   check('N gold variants explained', strip(r.html).includes('Gold') && (strip(r.html).includes('383') || strip(r.html).includes('752') || r.llm), strip(r.html).slice(0, 200));
   r = ask('عندي عميل عايز نت للبيت وميزانيته 300');

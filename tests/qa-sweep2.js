@@ -346,6 +346,21 @@ function moneyStr(v) { return S.fmtMoney(v); }
   check('19 price-unaffected', priceStill.indexOf('751.86') !== -1 && priceStill.indexOf('452.41') !== -1, priceStill.slice(0, 160));
 })();
 
+/* 20) scenario context reset + rule-final recommendations */
+(function () {
+  var r1 = Chat.answer(S, 'احنا اربع اشخاص بنذاكر ع النت ترشحلى ايه', {});
+  check('20 ctx-4people', strip(r1.html).indexOf('440 جيجا') !== -1, strip(r1.html).slice(0, 160));
+  var r2 = Chat.answer(S, 'بشاهد يوتيوب ٤ ساعات يوميا', r1.ctx);
+  var t2 = strip(r2.html);
+  check('20 ctx-reset-solo', t2.indexOf('240 جيجا') !== -1 && t2.indexOf('960') === -1 && t2.indexOf('SUPER 250GB') !== -1, t2.slice(0, 200));
+  var r3 = Chat.answer(S, 'والدتي بتستخدم النت مكالمات وسوشيال بس', r1.ctx);
+  var t3 = strip(r3.html);
+  check('20 ctx-reset-elderly', t3.indexOf('SUPER 100GB') !== -1 && t3.indexOf('171.00') !== -1, t3.slice(0, 200));
+  check('20 rule-final', !r1.llm && !r2.llm && !r3.llm, 'llm flags: ' + [r1.llm, r2.llm, r3.llm].join(','));
+  var r4 = Chat.answer(S, 'ميزانيتي ٥٠٠ جنيه', r1.ctx);
+  check('20 ctx-refine-budget', strip(r4.html).indexOf('440 جيجا') !== -1, strip(r4.html).slice(0, 200));
+})();
+
 console.log('\nQA SWEEP 2: ' + pass + ' passed, ' + fail + ' failed (packages ' + allPkgs.length + ', codes ' + codeSet.size + ', procedures ' + procSet.size + ')');
   failures.forEach(f => console.log('FAIL ' + f));
   console.log('total failures:', failures.length);

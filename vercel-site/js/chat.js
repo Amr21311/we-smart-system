@@ -429,7 +429,8 @@
     else if (/(ست|سته|ستة)\s*(اشخاص|افراد|أشخاص|أفراد)?/.test(q) && /(اشخاص|افراد|أشخاص|أفراد|عيال|احنا|نحن)/.test(q)) people = 6;
     else if (/(عيله|عائله|اسره|أسرة|البيت كله)/.test(q)) people = 4;
     else if (/(لوحدي|شخص واحد|انا بس)/.test(q)) people = 1;
-    if (people == null) people = prev.people || null;
+    var _ownSignal = people != null || /(والدتي|والدي|كبار السن|امي|ابويا|جدتي|بشتغل|بتفرج|بشاهد|بلعب|العب|بستخدم|بحب|لوحدي|شخصين|اطفال|عيله|عائله)/.test(q);
+    if (people == null && !_ownSignal) people = prev.people || null;
     var acts = [];
     if (/(مذاكر|دراس|محاضرات|كورسات|جامعه|مدرسه|تعليم|بنذاكر|بيذاكر)/.test(q)) acts.push('study');
     if (/(شغل من البيت|اجتماعات|زووم|zoom|شغل اونلاين|ريموت|ميتينج)/.test(q)) acts.push('wfh');
@@ -438,7 +439,7 @@
     if (/(سوشيال|فيسبوك|تيك توك|انستجرام|واتساب|سناب)/.test(q)) acts.push('social');
     if (/(تحميل|داونلود|تنزيل|تورنت)/.test(q)) acts.push('download');
     if (/(مكالمات فيديو|مكالمات)/.test(q)) acts.push('calls');
-    if (!acts.length && prev.acts) acts = prev.acts;
+    if (!acts.length && prev.acts && !_ownSignal) acts = prev.acts;
     var elderly = /(والدتي|والدي|كبار السن|امي|ابويا|جدتي|جدي|ستي)/.test(q);
     var kids = /(اطفال|عيال صغير|ولاد صغير|اطفالي|اولادي)/.test(q);
     if (!people && !acts.length && !elderly) return null;
@@ -490,7 +491,7 @@
       var biggest = pool.sort(function (a, b) { return b.quota - a.quota; })[0];
       if (!biggest) return null;
       h += 'أكبر سعة متاحة ' + (budget ? 'جوه ميزانيتك ' : '') + 'هي <b>' + esc(biggest.p.name) + '</b> (' + S.quotaLabel(biggest.p, mobile ? 'mobile' : undefined) + ' بـ' + money(S, biggest.pr) + '/شهر) — هتغطي جزء من الاحتياج (' + Math.round(biggest.quota / needGB * 100) + '%)، فزوّد الميزانية أو قلل الجودة.';
-      return { html: h, llm: true, ctx: { scenario: { people: people, acts: acts, budget: budget }, lastPackages: [biggest.p.id], lastSystem: biggest.sys.id }, chips: chips };
+      return { html: h, ctx: { scenario: { people: people, acts: acts, budget: budget }, lastPackages: [biggest.p.id], lastSystem: biggest.sys.id }, chips: chips };
     }
     var main = adequate[0];
     h += '🏆 الترشيح: <b>' + esc(main.p.name) + '</b> — ' + money(S, main.pr) + '/شهر شامل الضريبة — 📦 ' + S.quotaLabel(main.p, mobile ? 'mobile' : undefined) + (main.p.speed_mbps ? ' — 🚀 ' + main.p.speed_mbps + ' ميجا' : '') + ' — بيغطي احتياجكم بهامش أمان (' + Math.round(main.quota / needGB * 100) + '%).';
@@ -502,7 +503,7 @@
     if (kids) h += '<br>🧒 للأطفال فيه «باقة الطفل» للتحكم الأبوي — اسألني عنها لو عاوز تفاصيلها.';
     if (acts.indexOf('video') !== -1 && !mobile) h += '<br>📺 ولو عاوزين قنوات تلفزيون (beIN/OSN) مع النت، WE Life فيها سعة Streaming إضافية — اسألني «قولي باقات WE Life».';
     h += '<div class="chat-actions"><button class="btn sm" data-detail="' + esc(main.p.id) + '">التفاصيل الكاملة</button><button class="btn secondary sm" data-chat-send="قارن ' + esc(main.p.name) + ' مع بديل">⚖️ قارنها</button></div>';
-    return { html: h, llm: true, ctx: { scenario: { people: people, acts: acts, budget: budget }, lastPackages: [main.p.id], lastSystem: main.sys.id }, chips: chips };
+    return { html: h, ctx: { scenario: { people: people, acts: acts, budget: budget }, lastPackages: [main.p.id], lastSystem: main.sys.id }, chips: chips };
   }
   /* usage-driven recommendation: understand the usage (YouTube hours, gaming, social) and estimate monthly GB */
   function usageAnswer(S, raw, q, ctx) {
@@ -552,7 +553,7 @@
       var biggest = pool.sort(function (a, b) { return b.quota - a.quota; })[0];
       if (!biggest) return null;
       h += 'أكبر سعة متاحة ' + (budget ? 'جوه ميزانيتك ' : '') + 'هي <b>' + esc(biggest.p.name) + '</b> (' + S.quotaLabel(biggest.p) + ' بـ' + money(S, biggest.pr) + '/شهر) — مش هتغطي الـ' + needGB + ' جيجا بالكامل، فقلل الجودة لـ720p أو زوّد الميزانية.';
-      return { html: h, llm: true, ctx: { usage: { activity: act, hours: hours, budget: budget }, lastPackages: [biggest.p.id], lastSystem: biggest.sys.id }, chips: usageChips(act, mobile) };
+      return { html: h, ctx: { usage: { activity: act, hours: hours, budget: budget }, lastPackages: [biggest.p.id], lastSystem: biggest.sys.id }, chips: usageChips(act, mobile) };
     }
     var main = adequate[0];
     h += '🏆 الترشيح: <b>' + esc(main.p.name) + '</b> — ' + money(S, main.pr) + '/شهر شامل الضريبة — 📦 ' + S.quotaLabel(main.p, mobile ? 'mobile' : undefined) + (main.p.speed_mbps ? ' — 🚀 ' + main.p.speed_mbps + ' ميجا' : '') + ' — بيغطي احتياجك بهامش أمان (' + Math.round(main.quota / needGB * 100) + '% من الاحتياج).';
@@ -562,7 +563,7 @@
     if (act === 'gaming') h += '<br>🎮 اللعب نفسه استهلاكه قليل، اللي بياكل السعة هو تحميل الألعاب والتحديثات — باقة بسعة كبيرة وسرعة عالية أنسب.';
     if (mobile && main.pr > 1200) h += '<br>💡 بصراحة: استهلاكك ده على الموبايل لوحده غالي — نت البيت (WE Space) هيغطيه بجزء بسيط من السعر، والموبايل خليه للطوارئ بره البيت.';
     h += '<div class="chat-actions"><button class="btn sm" data-detail="' + esc(main.p.id) + '">التفاصيل الكاملة</button><button class="btn secondary sm" data-chat-send="قارن ' + esc(main.p.name) + ' مع بديل">⚖️ قارنها</button></div>';
-    return { html: h, llm: true, ctx: { usage: { activity: act, hours: hours, budget: budget }, lastPackages: [main.p.id], lastSystem: main.sys.id }, chips: usageChips(act, mobile) };
+    return { html: h, ctx: { usage: { activity: act, hours: hours, budget: budget }, lastPackages: [main.p.id], lastSystem: main.sys.id }, chips: usageChips(act, mobile) };
   }
   function usageChips(act, mobile) {
     var chips = [
