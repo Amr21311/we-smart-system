@@ -89,7 +89,7 @@
     return '<b>' + esc(p.name) + '</b> <span class="badge">' + esc(x.sys.name_ar) + '</span><br>' +
       '💰 ' + money(S, pr) + perTxt(p) + ' شامل الضريبة' +
       (q ? ' — 📦 ' + S.quotaLabel(p) : '') + (p.speed_mbps ? ' — 🚀 ' + p.speed_mbps + ' ميجا' : '') +
-      (S.egpPerGB(p, pr) ? ' — ' + S.egpPerGB(p, pr).toFixed(2) + ' ج/جيجا' : '') +
+      (S.unitPriceLabel(p, pr) ? ' — ' + S.unitPriceLabel(p, pr) : '') +
       (p.official && pr != null && Math.abs(pr - p.official.incl) > 1 ? '<br>🌐 الرسمي على te.eg: ' + money(S, p.official.incl) + ' شامل الضريبة — أكّد من السيستم الحي' : '');
   }
   function pkgActions(x) {
@@ -148,13 +148,13 @@
       row('السعر شامل', money(S, pa) + perTxt(a.p), money(S, pb) + perTxt(b.p)) +
       row('السعة', qa ? S.quotaLabel(a.p) : '—', qb ? S.quotaLabel(b.p) : '—') +
       row('السرعة', a.p.speed_mbps ? a.p.speed_mbps + ' ميجا' : '—', b.p.speed_mbps ? b.p.speed_mbps + ' ميجا' : '—') +
-      row('ج/جيجا', S.egpPerGB(a.p, pa) ? S.egpPerGB(a.p, pa).toFixed(2) : '—', S.egpPerGB(b.p, pb) ? S.egpPerGB(b.p, pb).toFixed(2) : '—') +
+      row((S.isMBNative(a.p) || S.isMBNative(b.p)) ? 'سعر الوحدة' : 'ج/جيجا', S.unitPriceLabel(a.p, pa) || '—', S.unitPriceLabel(b.p, pb) || '—') +
       row('أول فاتورة', money(S, S.firstPayment(a.p)), money(S, S.firstPayment(b.p))) + '</table>';
     var verdict = [];
     if (pa != null && pb != null) verdict.push((pa < pb ? a.p.name : b.p.name) + ' أرخص بـ' + money(S, Math.abs(pa - pb)));
     if (qa && qb && qa !== qb) verdict.push((qa > qb ? a.p.name : b.p.name) + ' سعتها أكبر');
     var ea = S.egpPerGB(a.p, pa), eb = S.egpPerGB(b.p, pb);
-    if (ea && eb) verdict.push((ea < eb ? a.p.name : b.p.name) + ' أفضل قيمة للجيجا');
+    if (ea && eb) verdict.push((ea < eb ? a.p.name : b.p.name) + ((S.isMBNative(a.p) || S.isMBNative(b.p)) ? ' أفضل قيمة للوحدة' : ' أفضل قيمة للجيجا'));
     if (verdict.length) h += '🏆 الخلاصة: ' + verdict.join('، ') + '.';
     h += conflictHtml(a.p) + conflictHtml(b.p);
     h += '<div class="chat-actions"><button class="btn sm" data-detail="' + esc(a.p.id) + '">' + esc(a.p.name) + '</button><button class="btn secondary sm" data-detail="' + esc(b.p.id) + '">' + esc(b.p.name) + '</button></div>';
@@ -805,7 +805,7 @@
       var seen = {};
       all.forEach(function (x) {
         if (seen[x.sys.id] || Object.keys(seen).length >= 4) return; seen[x.sys.id] = 1;
-        lines.push('أكبر سعة في ' + x.sys.name_ar + ': ' + x.p.name + ' | السعة: ' + S.quotaLabel(x.p) + ' | السعر شامل الضريبة: ' + x.pr + ' جنيه' + perTxt(x.p) + ' | سعر الجيجا: ' + (x.pr / x.g).toFixed(2) + ' جنيه');
+        lines.push('أكبر سعة في ' + x.sys.name_ar + ': ' + x.p.name + ' | السعة: ' + S.quotaLabel(x.p) + ' | السعر شامل الضريبة: ' + x.pr + ' جنيه' + perTxt(x.p) + ' | سعر الوحدة: ' + (S.unitPriceLabel(x.p, x.pr) || '—'));
       });
       var mid = all.filter(function (x) { return x.g >= 250 && x.g <= 600; }).sort(function (a, b) { return (a.pr / a.g) - (b.pr / b.g); })[0];
       if (mid) lines.push('خيار متوازن (أفضل سعر للجيجا في سعات 250-600): ' + mid.p.name + ' | السعة: ' + S.quotaLabel(mid.p) + ' | السعر شامل الضريبة: ' + mid.pr + ' جنيه' + perTxt(mid.p));

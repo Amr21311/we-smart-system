@@ -179,6 +179,17 @@
 
   /* ---------- formatters ---------- */
   function fmtMoney(n) { if (n == null || isNaN(n)) return '—'; return Number(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+  function isMBNative(p) {
+    var e = effectivePackage(p);
+    return e.quota_mb != null || e.mobile_internet_mb != null;
+  }
+  function unitPriceLabel(p, price, ctx) {
+    var e = effectivePackage(p);
+    var mb = (ctx === 'mobile' && e.mobile_internet_mb != null) ? e.mobile_internet_mb : (e.quota_mb != null ? e.quota_mb : e.mobile_internet_mb);
+    if (mb != null && price > 0) return (Math.round(price * 1000 / mb * 100) / 100).toFixed(2) + ' ج/1000 ميجا';
+    var eg = egpPerGB(p, price, ctx);
+    return eg != null ? eg.toFixed(2) + ' ج/جيجا' : null;
+  }
   function quotaLabel(p, ctx) {
     var e = effectivePackage(p);
     if (ctx === 'mobile' && e.mobile_internet_mb != null) return fmtNum(e.mobile_internet_mb) + ' ميجا';
@@ -302,7 +313,7 @@
     getSystems: getSystems, getSystem: getSystem, getPackage: getPackage, systemOfPackage: systemOfPackage,
     allPackages: allPackages, visiblePackages: visiblePackages, effectivePackage: effectivePackage,
     divisionOf: divisionOf, priceOf: priceOf, priceExclOf: priceExclOf, setupOf: setupOf,
-    quotaGB: quotaGB, quotaLabel: quotaLabel, egpPerGB: egpPerGB, firstPayment: firstPayment, twelveMonth: twelveMonth,
+    quotaGB: quotaGB, quotaLabel: quotaLabel, isMBNative: isMBNative, unitPriceLabel: unitPriceLabel, egpPerGB: egpPerGB, firstPayment: firstPayment, twelveMonth: twelveMonth,
     targetCats: targetCats, fmtMoney: fmtMoney, fmtQuota: fmtQuota, fmtNum: fmtNum, fmtDate: fmtDate,
     periodLabel: periodLabel, billingLabel: billingLabel, specRows: specRows, fieldValueText: fieldValueText,
     FIELD_LABELS: FIELD_LABELS, priceRange: priceRange, refreshIndex: refreshIndex,
