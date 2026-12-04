@@ -919,7 +919,10 @@
         };
         /* thin facts or explicit live-info intent -> web search; otherwise grounded first, web as fallback */
         if (r.webAppend || factsTxt.length < 350) {
-          llmCall('search').then(function (j) { if (!showSmart(j, true)) llmCall().then(function (j2) { showSmart(j2, false); }); }).catch(function () {});
+          llmCall('search').then(function (j) {
+            if (showSmart(j, true)) return;
+            llmCall('search').then(function (j2) { if (!showSmart(j2, true)) llmCall().then(function (j3) { showSmart(j3, false); }); }).catch(function () {});
+          }).catch(function () {});
         } else {
           llmCall().then(function (j) { if (!showSmart(j, false)) llmCall('search').then(function (j2) { showSmart(j2, true); }); }).catch(function () {});
         }

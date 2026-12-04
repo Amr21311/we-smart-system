@@ -58,7 +58,7 @@ module.exports = async (req, res) => {
   for (const model of models) {
     try {
       const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + model + ':generateContent', {
-        method: 'POST', signal: AbortSignal.timeout(12000),
+        method: 'POST', signal: AbortSignal.timeout(searchMode ? 25000 : 12000),
         headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
         body: JSON.stringify({
           contents: [{ parts: [{ text: prompt }] }],
@@ -73,7 +73,7 @@ module.exports = async (req, res) => {
     await new Promise(r => setTimeout(r, 1500));
     try {
       const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent', {
-        method: 'POST', signal: AbortSignal.timeout(12000), headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
+        method: 'POST', signal: AbortSignal.timeout(searchMode ? 25000 : 12000), headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
         body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], generationConfig: { temperature: 0.2, maxOutputTokens: 3000 } })
       });
       statuses.push('retry:' + r.status);
