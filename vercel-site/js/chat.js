@@ -313,7 +313,13 @@
     ctx = ctx || {};
     var q = N(text), raw = String(text || '');
     if (ctx.flow) { var fs = flowStep(S, raw, ctx); if (fs) return fs; }
-    var _cm = coachMatch(S, q); if (_cm) return coachAnswer(S, _cm);
+    var _cm = coachMatch(S, q);
+    if (_cm) {
+      var _ca = coachAnswer(S, _cm);
+      /* live-info questions (current offers/news/competitor prices) also get a web-search layer appended */
+      if (/(احدث|عروض|اخبار|جديد|اسعار فودافون|اسعار اورانج|اسعار اتصالات|سعر فودافون|عرض فودافون|عرض اورانج)/.test(q)) { _ca.llm = true; _ca.webAppend = true; }
+      return _ca;
+    }
     if (/^(السلام|سلام|اهلا|هلا|مرحبا|صباح|مساء|hi|hello)/.test(q)) return { html: 'أهلًا بيك 👋 أنا المساعد الذكي. ' + HELP, ctx: ctx };
     if (/(شكرا|تسلم|تمام كده|خلاص)/.test(q)) return { html: 'العفو يا عمرو 🙏 لو احتجت أي سعر أو مقارنة أنا موجود.', ctx: ctx };
     if (/(تقدر تعمل|بتعمل ايه|مساعده|help|ازاي استخدمك)/.test(q)) return { html: HELP, ctx: ctx };

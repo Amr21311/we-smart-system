@@ -906,7 +906,8 @@
           if (!web && /غير متاحة في البيانات/.test(gt)) return false;
           var srcHtml = '';
           if (web && j.sources && j.sources.length) srcHtml = '<div class="muted small" style="margin-top:6px">🌐 مصادر البحث: ' + j.sources.map(function (u) { return '<a href="' + esc(u) + '" target="_blank" rel="noopener">' + esc(String(u).replace(/^https?:\/\//, '').split('/')[0]) + '</a>'; }).join('، ') + '</div>';
-          chatMsgs[chatMsgs.length - 1] = { role: 'bot', html: esc(j.text).replace(/\n/g, '<br>') + srcHtml + '<div class="muted small" style="margin-top:6px">' + (web ? '🌐 رد ذكي مدعوم ببحث الإنترنت — أسعار WE من بياناتنا المدققة، ومعلومات الويب تحتاج تأكيدًا قبل البيع' : '✨ رد ذكي مبني على بيانات الأنظمة المدققة') + '</div>' };
+          var webBlock = esc(j.text).replace(/\n/g, '<br>') + srcHtml + '<div class="muted small" style="margin-top:6px">' + (web ? '🌐 رد ذكي مدعوم ببحث الإنترنت — أسعار WE من بياناتنا المدققة، ومعلومات الويب تحتاج تأكيدًا قبل البيع' : '✨ رد ذكي مبني على بيانات الأنظمة المدققة') + '</div>';
+          chatMsgs[chatMsgs.length - 1] = { role: 'bot', html: (r.webAppend && web) ? (r.html + '<hr style="border:none;border-top:1px dashed #cbb8e8;margin:10px 0"><b>🌐 أحدث المعلومات من الإنترنت:</b><br>' + webBlock) : webBlock };
           saveChat();
           var b3 = $('#chatBox'); if (!b3) return true;
           b3.innerHTML = chatMsgs.map(chatBubble).join(''); b3.scrollTop = b3.scrollHeight; bindChatActions(b3);
@@ -916,8 +917,8 @@
           return fetch('api/chat', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ q: text, facts: factsTxt, mode: mode || undefined }) })
             .then(function (resp) { return resp.json(); });
         };
-        /* thin facts -> go straight to web search; otherwise grounded first, web as fallback */
-        if (factsTxt.length < 350) {
+        /* thin facts or explicit live-info intent -> web search; otherwise grounded first, web as fallback */
+        if (r.webAppend || factsTxt.length < 350) {
           llmCall('search').then(function (j) { if (!showSmart(j, true)) llmCall().then(function (j2) { showSmart(j2, false); }); }).catch(function () {});
         } else {
           llmCall().then(function (j) { if (!showSmart(j, false)) llmCall('search').then(function (j2) { showSmart(j2, true); }); }).catch(function () {});
