@@ -142,6 +142,31 @@
     var lb = $('#logoutBtn'); if (lb) lb.style.display = '';
   }
   function go(v) { view = v; viewParam = null; renderNav(); render(); window.scrollTo(0, 0); }
+  var _fabGreeted = false;
+  function ensureFab() {
+    var fab = document.getElementById('aiFab');
+    if (!fab) {
+      fab = document.createElement('button');
+      fab.id = 'aiFab'; fab.type = 'button'; fab.setAttribute('aria-label', 'المساعد الذكي');
+      fab.innerHTML = '<span class="fab-ring"></span>' +
+        '<svg viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="fabg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7b2d8b"/><stop offset="1" stop-color="#c2187a"/></linearGradient></defs>' +
+        '<line x1="32" y1="6" x2="32" y2="14" stroke="#fff" stroke-width="3" stroke-linecap="round"/><circle cx="32" cy="5" r="3.5" fill="#ffd54d"/>' +
+        '<rect x="10" y="14" width="44" height="34" rx="12" fill="url(#fabg)"/>' +
+        '<rect x="16" y="21" width="32" height="18" rx="8" fill="#2b1140"/>' +
+        '<circle class="fab-eye" cx="25" cy="30" r="3.2" fill="#7df0ff"/><circle class="fab-eye" cx="39" cy="30" r="3.2" fill="#7df0ff"/>' +
+        '<path d="M25 36 q7 4 14 0" stroke="#7df0ff" stroke-width="2.4" fill="none" stroke-linecap="round"/>' +
+        '<rect x="6" y="26" width="5" height="10" rx="2.5" fill="#7b2d8b"/><rect x="53" y="26" width="5" height="10" rx="2.5" fill="#7b2d8b"/></svg>' +
+        '<span class="fab-label">المساعد الذكي</span><span class="fab-greet" id="fabGreet">أهلًا! اسألني عن أي باقة أو كود 👋</span>';
+      fab.onclick = function () { go('advisor'); };
+      document.body.appendChild(fab);
+    }
+    fab.style.display = (!session || view === 'advisor') ? 'none' : 'flex';
+    if (!_fabGreeted && view !== 'advisor') {
+      _fabGreeted = true;
+      setTimeout(function () { var g = document.getElementById('fabGreet'); if (g) g.classList.add('show'); }, 1200);
+      setTimeout(function () { var g = document.getElementById('fabGreet'); if (g) g.classList.remove('show'); }, 7500);
+    }
+  }
   function goDivision(id) { view = 'division'; viewParam = id; renderNav(); render(); window.scrollTo(0, 0); }
   function applyHash() {
     var m = /^#(sys|pkg)\/(.+)$/.exec(location.hash || '');
@@ -153,7 +178,7 @@
   function goSystem(id) { view = 'system'; viewParam = id; sysFilters = { period: 'all', billing: 'all', sort: 'price', q: '' }; try { history.replaceState(null, '', '#sys/' + id); } catch (e) {} renderNav(); render(); window.scrollTo(0, 0); }
   function destroyCharts() { Object.keys(charts).forEach(function (k) { try { charts[k].destroy(); } catch (e) {} }); charts = {}; }
 
-  function render() {
+  function render() { ensureFab();
     destroyCharts();
     var el = $('#view');
     if (!session) { renderLogin(el); return; }
