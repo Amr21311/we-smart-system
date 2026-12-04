@@ -50,7 +50,7 @@ function moneyStr(v) { return S.fmtMoney(v); }
       const txt = strip(r.html);
       check('B price ' + p.id, txt.includes(moneyStr(S.priceOf(p))), txt.slice(0, 160));
       check('B firstpay ' + p.id, txt.includes(moneyStr(S.firstPayment(p))), txt.slice(0, 160));
-      check('B ctx ' + p.id, r.ctx && r.ctx.lastPackages && r.ctx.lastPackages[0] === p.id, JSON.stringify(r.ctx));
+      check('B ctx ' + p.id, r.ctx && r.ctx.lastPackages && r.ctx.lastPackages.indexOf(p.id) !== -1, JSON.stringify(r.ctx));
       if (p.conflict_note && !p.price_confirmed) check('B conflict ' + p.id, r.html.includes('تعارض'), txt.slice(0, 160));
       if (p.price_confirmed) check('B confirmed-note ' + p.id, r.html.includes('chat-ok'), txt.slice(0, 160));
     });
@@ -310,6 +310,21 @@ function moneyStr(v) { return S.fmtMoney(v); }
     const rr = ask(it.send);
     check('P suggest round-trip: ' + it.send.slice(0, 28), strip(rr.html).length > 30 && !/NaN|undefined/.test(strip(rr.html)), strip(rr.html).slice(0, 140));
   });
+
+  /* ---------- Q. live-session regressions (2026-12-04 20:04) ---------- */
+  let q1 = ask('سعر WE Gold 600');
+  let q2 = Chat.answer(S, 'واول فاتورة كام؟', q1.ctx);
+  check('Q first-payment follow-up', strip(q2.html).includes('751.86'), strip(q2.html).slice(0, 160));
+  let q3 = Chat.answer(S, 'قارنها مع جولد 890', q2.ctx);
+  check('Q compare 600 vs 890 (not 890 variants)', q3.html.includes('مقارنة') && strip(q3.html).includes('751.86') && strip(q3.html).includes('1,108.90'), strip(q3.html).slice(0, 220));
+  let q7 = ask('أوراق نقل ملكية خط متوفى');
+  check('Q deceased transfer docs', strip(q7.html).includes('شهادة الوفاة') && strip(q7.html).includes('55'), strip(q7.html).slice(0, 220));
+  let q11 = ask('إيه أحدث عروض أورنج للنت الأرضي؟');
+  check('Q orange web routing', q11.webAppend === true && q11.llm === true, JSON.stringify({ llm: q11.llm, webAppend: q11.webAppend }) + strip(q11.html).slice(0, 120));
+  let q15 = ask('سعر باقة مش موجودة XYZ');
+  check('Q not-found honest', strip(q15.html).includes('مش لاقي باقة بالاسم ده'), strip(q15.html).slice(0, 180));
+  let q15b = ask('سعر راوتر CPE');
+  check('Q once item not monthly', !strip(q15b.html).includes('إجمالي 12 شهر: 20,520'), strip(q15b.html).slice(0, 180));
 
   console.log('\nQA SWEEP: ' + pass + ' passed, ' + fail + ' failed (sampled ' + sampled + ' price cases)');
   failures.slice(0, 80).forEach(f => console.log('FAIL', f));

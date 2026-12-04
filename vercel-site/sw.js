@@ -1,5 +1,5 @@
 /* WE Smart service worker — network-first for data/API, cache-first for static shell. */
-var CACHE = 'wesmart-20261204195304';
+var CACHE = 'wesmart-20261204202134';
 var CORE = ['./', 'index.html', 'css/style.css', 'manifest.json', 'icon-192.png', 'icon-512.png',
   'js/auth.js', 'js/store.js', 'js/search.js', 'js/advisor.js', 'js/chat.js', 'js/parser.js', 'js/admin.js', 'js/forms.js', 'js/app-loader.js'];
 self.addEventListener('install', function (e) {
