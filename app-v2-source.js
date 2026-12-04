@@ -244,23 +244,34 @@
     var behind = main5.filter(function (c) { return pace(mk, c.id).status === 'behind'; });
     var recent = state.events.slice().sort(function (a, b) { return (b.date + (b.time || '')).localeCompare(a.date + (a.time || '')); }).slice(0, 5);
     var divs = state.K.divisions || [];
-    el.innerHTML = '<h1 class="view-title">' + (isAdmin() ? 'أهلاً يا عمرو 👋' : 'أهلاً بيك 👋') + '</h1>' +
+    el.innerHTML =
+      '<section class="hero"><div class="hero-deco d1"></div><div class="hero-deco d2"></div>' +
+      '<div class="hero-logo">WE <span>Smart</span></div>' +
+      '<h1 class="hero-title">' + (isAdmin() ? 'أهلاً يا عمرو 👋' : 'أهلاً بيك 👋') + '</h1>' +
+      '<p class="hero-sub">مساعدك الذكي في سنترال أسوان الرئيسي — كل الأنظمة والباقات والأسعار في مكان واحد</p>' +
+      '<div class="searchbar hero-search"><input id="dashSearch" placeholder="مثال: أرخص انترنت للبيت / كود إلغاء الباقة / WE Gold 600"><button class="btn" id="dashSearchBtn">ابحث</button></div></section>' +
       (behind.length ? '<div class="alert warn">⚠️ فئات متأخرة عن المعدل: ' + behind.map(function (c) { return c.label; }).join('، ') + ' — راجع مركز التارجت لمعرفة المطلوب يوميًا.</div>' : '') +
-      '<div class="card"><h3>🎯 تارجت ' + mk + '</h3><div class="rings">' +
+      '<h2 class="sec-title">خدمات سريعة</h2><div class="tiles">' +
+      '<button class="tile t-purple" data-act="advisor"><span class="tile-ic">💬</span><b>المساعد الذكي</b><span>اسأل عن أي باقة أو كود</span></button>' +
+      '<button class="tile t-blue" data-act="compare"><span class="tile-ic">⚖️</span><b>مقارنة الباقات</b><span>قارن لحد 4 باقات</span></button>' +
+      '<button class="tile t-pink" data-act="forms"><span class="tile-ic">📄</span><b>مكتبة النماذج</b><span>74 نموذج رسمي</span></button>' +
+      '<button class="tile t-red" data-act="target"><span class="tile-ic">🎯</span><b>مركز التارجت</b><span>مبيعاتك ومعدلك اليومي</span></button>' +
+      '</div>' +
+      '<h2 class="sec-title">🎯 تارجت ' + mk + '</h2><div class="card"><div class="rings">' +
       main5.map(function (c) { var p = pace(mk, c.id); return ring(p.pct, c.icon + ' ' + c.label, p.achieved + ' / ' + (p.target || '—')); }).join('') +
       '</div><div class="actions"><button class="btn sm" data-act="target">مركز التارجت</button>' +
       (isAdmin() ? '<button class="btn secondary sm" data-act="import">📥 استيراد شيت</button><button class="btn secondary sm" data-act="add">➕ بيع يدوي</button>' : '') + '</div></div>' +
-      (S.coach() ? '<div class="card coach-hero"><h3>🎓 مساعدة موظف المبيعات — نصيحة اليوم</h3><p>' + esc(coachTip()) + '</p><div class="actions"><button class="btn sm" data-act="coach">افتح الدليل</button><button class="btn secondary sm" data-act="roleplay">🎭 تدريب تمثيلي</button></div></div>' : '') +
-      '<div class="card"><h3>🔍 بحث ذكي</h3><div class="searchbar"><input id="dashSearch" placeholder="مثال: أرخص انترنت للبيت / كود إلغاء الباقة / WE Gold 600"><button class="btn" id="dashSearchBtn">ابحث</button></div></div>' +
-      '<div class="card"><h3>🗂️ أقسام الأنظمة</h3><div class="grid cols3">' +
-      divs.map(function (d) {
+      (S.coach() ? '<h2 class="sec-title">الدعم والمبيعات</h2><div class="card coach-hero"><h3>🎓 مساعدة موظف المبيعات — نصيحة اليوم</h3><p>' + esc(coachTip()) + '</p><div class="actions"><button class="btn sm" data-act="coach">افتح الدليل</button><button class="btn secondary sm" data-act="roleplay">🎭 تدريب تمثيلي</button></div></div>' : '') +
+      '<h2 class="sec-title">أقسام الأنظمة</h2><div class="grid cols3 divgrid">' +
+      divs.map(function (d, di) {
         var count = S.getSystems(false).filter(function (s) { return s.division === d.id; }).length;
-        return '<button class="divcard" data-div="' + d.id + '"><span class="ic">' + d.icon + '</span><b>' + esc(d.name_ar) + '</b><span class="muted small">' + count + ' نظام</span></button>';
+        var pk = S.getSystems(false).filter(function (s) { return s.division === d.id; }).reduce(function (a, s) { return a + S.visiblePackages(s).length; }, 0);
+        return '<button class="divcard dc' + (di % 4) + '" data-div="' + d.id + '"><span class="ic">' + d.icon + '</span><b>' + esc(d.name_ar) + '</b><span class="muted small">' + count + ' نظام • ' + pk + ' باقة</span><span class="div-desc">' + esc(d.desc || '') + '</span></button>';
       }).join('') +
-      '<button class="divcard" data-div="GEN"><span class="ic">📄</span><b>خدمات عامة</b><span class="muted small">نماذج وأكواد وإجراءات</span></button>' +
-      '</div><div class="actions"><button class="btn sm" data-act="advisor">💬 المساعد الذكي</button><button class="btn secondary sm" data-act="forms">📄 مكتبة النماذج</button><button class="btn secondary sm" data-act="compare">⚖️ مقارنة الباقات</button></div></div>' +
-      (state.favorites.length ? '<div class="card"><h3>⭐ المفضلة</h3><div class="chips">' + state.favorites.map(function (id) { var p = S.getPackage(id); return p ? '<button class="chip" data-detail="' + id + '">' + esc(p.name) + '</button>' : ''; }).join('') + '</div></div>' : '') +
-      (recent.length ? '<div class="card"><h3>🧾 آخر المبيعات</h3>' + recent.map(eventRow).join('') + '</div>' : '<div class="card"><p class="muted">لسه مفيش مبيعات مسجلة. ' + (isAdmin() ? 'استورد شيت BSS من مركز التارجت أو ضيف بيع يدوي.' : '') + '</p></div>');
+      '<button class="divcard dc4" data-div="GEN"><span class="ic">📄</span><b>خدمات عامة</b><span class="muted small">نماذج وأكواد وإجراءات</span><span class="div-desc">كل ما يخص نقل الملكية والأكواد والخدمات المشتركة</span></button>' +
+      '</div>' +
+      (state.favorites.length ? '<h2 class="sec-title">⭐ المفضلة</h2><div class="card"><div class="chips">' + state.favorites.map(function (id) { var p = S.getPackage(id); return p ? '<button class="chip" data-detail="' + id + '">' + esc(p.name) + '</button>' : ''; }).join('') + '</div></div>' : '') +
+      (recent.length ? '<h2 class="sec-title">🧾 آخر المبيعات</h2><div class="card">' + recent.map(eventRow).join('') + '</div>' : '<div class="card"><p class="muted">لسه مفيش مبيعات مسجلة. ' + (isAdmin() ? 'استورد شيت BSS من مركز التارجت أو ضيف بيع يدوي.' : '') + '</p></div>');
     $('#dashSearchBtn').onclick = function () { var q = $('#dashSearch').value; go('search'); setTimeout(function () { runSearch(q); }, 30); };
     $('#dashSearch').addEventListener('keydown', function (e) { if (e.key === 'Enter') $('#dashSearchBtn').click(); });
     $all('[data-div]').forEach(function (b) { b.onclick = function () { if (b.dataset.div === 'GEN') go('general'); else goDivision(b.dataset.div); }; });
