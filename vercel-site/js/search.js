@@ -135,6 +135,7 @@
         var price = S.priceOf(p);
         var text = pkgText(p, s);
         var sc = docScore(expanded, tokens(text)) + sysBoost;
+        if (S.isGrandfather(p) && !sysBoost) sc -= 3; /* grandfather packages rank after current ones unless their system is named */
         if (normalize(p.name).indexOf(normalize(query)) !== -1 && normalize(query).length > 3) sc += 6;
         return { kind: 'package', item: p, system: s, price: price, score: sc };
       }).filter(function (r) { return r.score > 0.8; });
@@ -159,6 +160,10 @@
 
     var flat = [];
     groups.forEach(function (g) { g.items.forEach(function (r) { flat.push(r); }); });
+    if (intent.type === 'cheapest' || intent.type === 'biggest' || intent.type === 'fastest') {
+      var _avail = flat.filter(function (r) { return !S.isGrandfather(r.item); });
+      if (_avail.length) flat = _avail; /* selling intents consider available packages only */
+    }
     if (intent.type === 'cheapest') {
       flat.sort(function (a, b) { return (a.price || 1e9) - (b.price || 1e9); });
       if (intent.divisionHint === 'FBB') {

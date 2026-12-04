@@ -78,6 +78,19 @@
   }
 
   /* ---------- answer builders ---------- */
+  function gfHtml(S, p) {
+    var a = S.availabilityOf(p);
+    if (a !== 'grandfather' && a !== 'check') return '';
+    var sys = S.systemOfPackage(p.id);
+    var suc = S.successorOf(p);
+    var h = '<div class="chat-warn">🕰️ <b>' + (a === 'grandfather' ? 'باقة Grandfather موقوفة — مش متاحة للبيع للعملاء الجدد ولا للتحويل إليها للعملاء الحاليين. المعلومات دي مرجع للعملاء المشتركين فيها فعليًا بس.' : 'توفر الباقة دي قيد التأكيد — اتأكد من BSS قبل البيع.') + '</b>';
+    if (sys && sys.availability_note) h += '<br>الدليل: ' + esc(sys.availability_note) + '.';
+    if (suc) {
+      var sp = S.visiblePackages(suc).filter(function (x) { return S.priceOf(x) > 0; }).sort(function (x, y) { return S.priceOf(x) - S.priceOf(y); })[0];
+      h += '<br>البديل الحالي: <b>' + esc(suc.name_ar) + '</b>' + (sp ? ' (يبدأ من ' + esc(sp.name) + ' بـ' + money(S, S.priceOf(sp)) + ')' : '') + ' — اسألني «سعر ' + esc(sp ? sp.name : suc.name_ar) + '» أو افتح صفحة النظام.';
+    }
+    return h + '</div>';
+  }
   function conflictHtml(p) {
     if (!p.conflict_note) return '';
     /* resolved conflicts (confirmed from BSS) are confirmations, not warnings */
@@ -89,7 +102,7 @@
     return '<b>' + esc(p.name) + '</b> <span class="badge">' + esc(x.sys.name_ar) + '</span><br>' +
       '💰 ' + money(S, pr) + perTxt(p) + ' شامل الضريبة' +
       (q ? ' — 📦 ' + S.quotaLabel(p) : '') + (p.speed_mbps ? ' — 🚀 ' + p.speed_mbps + ' ميجا' : '') +
-      (S.unitPriceLabel(p, pr) ? ' — ' + S.unitPriceLabel(p, pr) : '') +
+      (S.unitPriceLabel(p, pr) ? ' — ' + S.unitPriceLabel(p, pr) : '') + (S.gfBadge(p) ? ' — <span class="badge amber">' + S.gfBadge(p) + '</span>' : '') +
       (p.official && pr != null && Math.abs(pr - p.official.incl) > 1 ? '<br>🌐 الرسمي على te.eg: ' + money(S, p.official.incl) + ' شامل الضريبة — أكّد من السيستم الحي' : '');
   }
   function pkgActions(x) {
@@ -108,7 +121,7 @@
     var dep = (x.sys.fees || []).filter(function (f) { return /تأمين|deposit/i.test(f.name || ''); })[0];
     if (dep) h += '<br>🔒 ' + esc(dep.name) + ': ' + (dep.amount_incl != null ? money(S, dep.amount_incl) : 'حسب الشروط') + (dep.note ? ' (' + esc(dep.note) + ')' : '') + (dep.amount_incl != null ? ' — يضاف عند التعاقد حسب تقييم ATP، فيكون المستحق تقريبًا ' + money(S, S.firstPayment(p) + dep.amount_incl) : '');
     if (p.source_page) h += '<br><span class="muted small">المصدر: ملف الشركة ص' + p.source_page + ' — الأسعار النهائية تُؤكد من السيستم الحي عند البيع.</span>';
-    h += conflictHtml(p) + pkgActions(x);
+    h += conflictHtml(p) + gfHtml(S, p) + pkgActions(x);
     return { html: h, ctx: { lastPackages: [x.p.id], lastSystem: x.sys.id } };
   }
   function tierHonesty(S, raw, found) {
@@ -156,7 +169,7 @@
     var ea = S.egpPerGB(a.p, pa), eb = S.egpPerGB(b.p, pb);
     if (ea && eb) verdict.push((ea < eb ? a.p.name : b.p.name) + ((S.isMBNative(a.p) || S.isMBNative(b.p)) ? ' أفضل قيمة للوحدة' : ' أفضل قيمة للجيجا'));
     if (verdict.length) h += '🏆 الخلاصة: ' + verdict.join('، ') + '.';
-    h += conflictHtml(a.p) + conflictHtml(b.p);
+    h += conflictHtml(a.p) + conflictHtml(b.p) + gfHtml(S, a.p) + gfHtml(S, b.p);
     h += '<div class="chat-actions"><button class="btn sm" data-detail="' + esc(a.p.id) + '">' + esc(a.p.name) + '</button><button class="btn secondary sm" data-detail="' + esc(b.p.id) + '">' + esc(b.p.name) + '</button></div>';
     return { html: h, ctx: { lastPackages: [a.p.id, b.p.id], lastSystem: a.sys.id } };
   }
@@ -228,6 +241,21 @@
   function offLink(sys) {
     return sys && sys.official_url ? '<div style="margin-top:6px"><a href="' + sys.official_url + '" target="_blank" rel="noopener">🔗 ' + (sys.official_url_type === 'direct' ? 'المصدر الرسمي على te.eg' : 'ابحث عنه على te.eg') + '</a></div>' : '';
   }
+  function grandfatherAnswer(S) {
+    var systems = S.getSystems(false);
+    function sysLine(s) {
+      var pkgs = S.visiblePackages(s).filter(function (p) { return S.priceOf(p) > 0; });
+      var suc = s.successor ? systems.filter(function (x) { return x.id === s.successor; })[0] : null;
+      var cheapest = pkgs.length ? pkgs.slice().sort(function (a, b) { return S.priceOf(a) - S.priceOf(b); })[0] : null;
+      return '<div class="chat-item">🕰️ <b>' + esc(s.name_ar) + '</b> — ' + S.visiblePackages(s).length + ' باقة' + (cheapest ? ' (تبدأ ' + money(S, S.priceOf(cheapest)) + ')' : '') + (suc ? ' ← البديل الحالي: <b>' + esc(suc.name_ar) + '</b>' : '') + '</div>';
+    }
+    var gf = systems.filter(function (s) { return s.availability === 'grandfather'; });
+    var ck = systems.filter(function (s) { return s.availability === 'check'; });
+    var h = '🕰️ <b>باقات Grandfather القديمة</b> — أنظمة وباقات موقوفة: مش متاحة للبيع للعملاء الجدد ولا للتحويل إليها للعملاء الحاليين، وبتخدم المشتركين فيها فعليًا بس. المساعد مش بيعرضها ولا بيرشحها أبدًا:<br>' + gf.map(sysLine).join('');
+    if (ck.length) h += '<br>⏳ <b>قيد التأكيد</b> (محتاجة تأكيد توفر قبل البيع):<br>' + ck.map(sysLine).join('');
+    h += '<br>اسألني عن أي نظام منها بالاسم (مثلًا «قولي باقات Indigo Open») أو عن بديله الحالي.';
+    return { html: h, ctx: {} };
+  }
   function listSystemPackages(S, sys, intro) {
     var pkgs = S.visiblePackages(sys).map(function (p) { return { p: p, sys: sys }; }).filter(function (x) { return S.priceOf(x.p) != null; });
     if (!pkgs.length) return systemAnswer(S, sys);
@@ -240,6 +268,8 @@
     }
     var prices = pkgs.map(function (x) { return S.priceOf(x.p); });
     var h = '🗂️ <b>باقات ' + esc(sys.name_ar) + '</b> — ' + pkgs.length + ' باقة، من ' + money(S, Math.min.apply(null, prices)) + ' لحد ' + money(S, Math.max.apply(null, prices)) + ' شامل الضريبة:';
+    if (sys.availability === 'grandfather') h += '<br><span class="badge amber">🕰️ نظام Grandfather موقوف — مش متاح للبيع ولا للتحويل إليه</span>';
+    else if (sys.availability === 'check') h += '<br><span class="badge amber">🕰️ توفر النظام قيد التأكيد — اتأكد من BSS قبل البيع</span>';
     if (intro) h += '<br>' + intro;
     if (monthly.length) h += '<br><b>شهري:</b>' + monthly.map(row).join('');
     if (annual.length) h += '<br><b>سنوي:</b>' + annual.map(row).join('');
@@ -390,7 +420,7 @@
     if (!bm) return null;
     var needGB = +gm[1], budget = +bm[1];
     var mobile = /(موبايل|شريحه|خطوط)/.test(q) && !/(بيت|منزل|ارضي)/.test(q);
-    var pool = allPackages(S).filter(function (x) {
+    var pool = allPackages(S).filter(function (x) { if (S.isGrandfather(x.p)) return false;
       var pr = monthlyEqPrice(S, x.p); if (pr == null || pr <= 0) return false;
       if (x.p.category === 'addon' || x.p.category === 'device' || /add-?on/i.test(x.p.name)) return false;
       if (/(extra|addons)/.test(x.sys.id)) return false;
@@ -495,6 +525,18 @@
       return _ca;
     }
     if (/^(السلام|سلام|اهلا|هلا|مرحبا|صباح|مساء|hi|hello)/.test(q)) return { html: 'أهلًا بيك 👋 أنا المساعد الذكي. ' + HELP, ctx: ctx };
+    if (/(grandfather|جراند فاذر|الجراند|الباقات القديم|الانظمه القديم|باقات الجد|الانظمه الموقوف|الباقات الموقوف)/.test(q)) {
+      var _gfNamed = findSystem(S, raw);
+      var _gfDistinct = _gfNamed && (_gfNamed.sys.availability === 'grandfather' || _gfNamed.sys.availability === 'check') && WS.tokens(N((_gfNamed.sys.name_en || '') + ' ' + String(_gfNamed.sys.name_ar || '').split('—')[0])).some(function (t) { return t.length >= 3 && q.indexOf(t) !== -1 && ['موبايل', 'باقه', 'انترنت', 'نت', 'ارضي', 'نظام', 'we'].indexOf(t) === -1; });
+      if (!_gfDistinct) return grandfatherAnswer(S);
+    }
+    if (/(احول|حوّل|حول|انقل|نقل|اشترك|اشتراك|ابيع|بيع)/.test(q) && !/(كود|اكواد|اجراء|اوراق|خطوات|الغاء|تجديد|استفسار|معرفه)/.test(q)) {
+      var _gfSys = S.getSystems(false).filter(function (s) { return s.availability === 'grandfather'; }).filter(function (s) { return q.indexOf(N(s.name_ar)) !== -1 || q.indexOf(N(s.name_en || '')) !== -1 || (s.id === 'indigo-open' && /انديجو|indigo/.test(q)) || (s.id === 'tazbeet-old' && /تظبيط القديم/.test(q)) || (s.id === 'old-kix' && /كيكس القديم/.test(q)) || (s.id === 'telephonet' && /تليفونت/.test(q)) || (s.id === 'ahlawy' && /اهلاوي/.test(q)); })[0];
+      if (_gfSys) {
+        var _suc = _gfSys.successor ? S.getSystem(_gfSys.successor) : null;
+        return { html: '🕰️ نظام <b>' + esc(_gfSys.name_ar) + '</b> من باقات Grandfather الموقوفة — <b>مش متاح للبيع للعملاء الجدد ولا للتحويل إليه للعملاء الحاليين</b>، فمش هينفع نعرضه على العميل.' + (_suc ? '<br>البديل الحالي اللي تقدر تبيعه: <b>' + esc(_suc.name_ar) + '</b> — اسألني «قولي باقات ' + esc(_suc.name_ar) + '» وأعرضهالك بالأسعار.' : ''), ctx: { lastSystem: _suc ? _suc.id : null } };
+      }
+    }
     if (q.length <= 24 && /(شكرا|تسلم|تمام كده|خلاص كده)/.test(q) && !/(كود|سعر|باقه|اوراق)/.test(q)) return { html: 'العفو يا عمرو 🙏 لو احتجت أي سعر أو مقارنة أنا موجود.', ctx: ctx };
     if (/(تقدر تعمل|بتعمل ايه|مساعده|help|ازاي استخدمك)/.test(q)) return { html: HELP, ctx: ctx };
     if (/(رشح|رشحلي|عايز باقه|محتاج باقه|انسب باقه|اختارلي)/.test(q)) {
@@ -610,7 +652,7 @@
       var _twin = found.length && found[0].score >= 8 ? found.filter(function (x) { return x.p.id !== found[0].p.id && _baseName(x.p.name) === _baseName(found[0].p.name) && x.sys.id !== found[0].sys.id; })[0] : null;
       if (_twin) {
         var bothSys = 'الباقة دي موجودة في نظامين:<br>' +
-          '<div class="chat-item">' + pkgLine(S, found[0]) + '</div><div class="chat-item">' + pkgLine(S, _twin) + '</div>' +
+          '<div class="chat-item">' + pkgLine(S, found[0]) + '</div><div class="chat-item">' + pkgLine(S, _twin) + '</div>' + gfHtml(S, found[0].p) + gfHtml(S, _twin.p) +
           '<div class="chat-actions"><button class="btn sm" data-detail="' + esc(found[0].p.id) + '">' + esc(found[0].sys.name_ar) + '</button><button class="btn secondary sm" data-detail="' + esc(_twin.p.id) + '">' + esc(_twin.sys.name_ar) + '</button></div>';
         return { html: bothSys, ctx: { lastPackages: [found[0].p.id, _twin.p.id], lastSystem: found[0].sys.id } };
       }
@@ -651,7 +693,7 @@
       var _alt = found.length >= 2 && found[0].score >= 14 ? found.slice(1).filter(function (x) { return x.sys.id !== found[0].sys.id && x.score >= found[0].score - 2; })[0] : null;
       if (_alt) {
         var _both = 'قصدك أنهي واحدة؟ دول أقرب اتنين:<br><div class="chat-item">' + pkgLine(S, found[0]) + '</div><div class="chat-item">' + pkgLine(S, _alt) + '</div>' +
-          '<div class="chat-actions"><button class="btn sm" data-detail="' + esc(found[0].p.id) + '">' + esc(found[0].p.name) + '</button><button class="btn secondary sm" data-detail="' + esc(_alt.p.id) + '">' + esc(_alt.p.name) + '</button></div>';
+          gfHtml(S, found[0].p) + gfHtml(S, _alt.p) + '<div class="chat-actions"><button class="btn sm" data-detail="' + esc(found[0].p.id) + '">' + esc(found[0].p.name) + '</button><button class="btn secondary sm" data-detail="' + esc(_alt.p.id) + '">' + esc(_alt.p.name) + '</button></div>';
         return { html: _both, ctx: { lastPackages: [found[0].p.id, _alt.p.id], lastSystem: found[0].sys.id } };
       }
       if (found.length) { var _th2 = tierHonesty(S, raw, found); if (_th2) return _th2; return priceAnswerFlagged(S, found[0], raw); }
@@ -665,11 +707,18 @@
     var quotaNeed = null;
     var qm = q.match(/(\d+)\s*(جيجا|gb|giga)/); if (qm) quotaNeed = +qm[1];
     if (intent.type === 'cheapest' || intent.type === 'biggest' || intent.type === 'fastest' || intent.budget || quotaNeed) {
-      var pool = allPackages(S).filter(function (x) { var pr = S.priceOf(x.p); return pr != null && pr > 0; });
+      var pool = allPackages(S).filter(function (x) { if (S.isGrandfather(x.p)) return false; var pr = S.priceOf(x.p); return pr != null && pr > 0; });
       if (/(موبايل|شريحه)/.test(q) && !/(بيت|منزل|ارضي)/.test(q)) intent.divisionHint = 'Mobile';
       if (!/(اضافيه|اكسترا|extra|اضافات)/.test(q)) pool = pool.filter(function (x) { return !/(extra|addons|features)/.test(x.sys.id) && !/add-?on/i.test(x.p.name); });
       if (!/(جهاز|راوتر|تليفون لاسلكي|onu|patch)/.test(q)) pool = pool.filter(function (x) { return x.p.category !== 'device' && !/(routers|devices)/.test(x.sys.id); });
       var _namedSys = findSystem(S, raw);
+      if (_namedSys && _namedSys.score >= 20) {
+        var _gen = { 'موبايل': 1, 'باقه': 1, 'انترنت': 1, 'نت': 1, 'ارضي': 1, 'نظام': 1, 'وي': 1, 'we': 1, 'باقات': 1, 'البيت': 1, 'منزلي': 1 };
+        var _nameToks = WS.tokens(N((_namedSys.sys.name_en || '') + ' ' + String(_namedSys.sys.name_ar || '').split('—')[0]));
+        var _dist = _nameToks.filter(function (t) { return t.length >= 3 && !_gen[t]; });
+        var _matched = _nameToks.filter(function (t) { return t.length >= 3 && q.indexOf(t) !== -1; });
+        if (!_dist.some(function (t) { return q.indexOf(t) !== -1; }) && _matched.length < 2) _namedSys = null;
+      }
       if (_namedSys && _namedSys.score >= 20) {
         pool = allPackages(S).filter(function (x) { return x.sys.id === _namedSys.sys.id && S.priceOf(x.p) != null; });
         intent.systemHint = _namedSys.sys.id;
@@ -687,6 +736,7 @@
       if (intent.type === 'biggest') { pool.sort(function (a, b) { var qa = S.quotaGB(a.p, qctx) || 0, qb = S.quotaGB(b.p, qctx) || 0; if (a.p.period === 'annual') qa /= 12; if (b.p.period === 'annual') qb /= 12; return qb - qa || (a.p.period === 'annual' ? 1 : -1); }); head = '📦 أكبر سعات متاحة:<br>'; }
       else if (intent.type === 'fastest') { pool.sort(function (a, b) { return (b.p.speed_mbps || 0) - (a.p.speed_mbps || 0); }); head = '🚀 أسرع باقات:<br>'; }
       else { pool.sort(function (a, b) { return S.priceOf(a.p) - S.priceOf(b.p); }); head = (intent.budget ? '💰 أنسب باقات في حدود ' + intent.budget + ' جنيه:<br>' : '💰 الأرخص:<br>'); }
+      if (_namedSys && _namedSys.score >= 20 && (_namedSys.sys.availability === 'grandfather' || _namedSys.sys.availability === 'check')) head = '🕰️ نظام <b>' + esc(_namedSys.sys.name_ar) + '</b> ' + (_namedSys.sys.availability === 'grandfather' ? 'من باقات Grandfather الموقوفة — مش متاح للبيع ولا للتحويل إليه، والمعلومات دي مرجع للمشتركين فيه فعليًا.' : 'توفره قيد التأكيد — اتأكد قبل البيع.') + '<br>' + head;
       var lb = listAnswer(S, pool.slice(0, 3), head);
       if (lb) return lb;
       return { html: 'مفيش باقة مطابقة للشروط دي في البيانات. جرّب توسع الميزانية أو قلل السعة المطلوبة.', ctx: ctx };
@@ -780,7 +830,7 @@
     res.packages.slice(0, 5).forEach(function (r) {
       var p = r.item, pr = S.priceOf(p);
       lines.push('باقة: ' + p.name + ' | نظام: ' + r.system.name_ar + ' | السعر شامل الضريبة: ' + (pr != null ? pr : 'غير محدد') + ' جنيه' + perTxt(p) +
-        (S.quotaGB(p) ? ' | السعة: ' + S.quotaLabel(p) : '') + (p.speed_mbps ? ' | السرعة: ' + p.speed_mbps + ' ميجا' : '') +
+        (S.quotaGB(p) ? ' | السعة: ' + S.quotaLabel(p) : '') + (S.availabilityOf(p) === 'grandfather' ? ' | التوفر: Grandfather موقوف — ممنوع عرضه أو ترشيحه للبيع أو التحويل إليه لأي عميل؛ يُذكر فقط كمرجع للمشتركين فيه فعليًا مع توجيه العميل للبديل الحالي' : (S.availabilityOf(p) === 'check' ? ' | التوفر: قيد التأكيد — لا ترشحه قبل التأكد' : '')) + (p.speed_mbps ? ' | السرعة: ' + p.speed_mbps + ' ميجا' : '') +
         ' | أول فاتورة: ' + S.firstPayment(p) + ' جنيه' + (p.official ? ' | سعر الموقع الرسمي te.eg: ' + p.official.excl + ' بدون ضريبة ≈ ' + p.official.incl + ' شامل الضريبة (فحص ' + p.official.checked + ')' : '') + (p.source_page ? ' | مصدر: ص' + p.source_page : '') +
         (p.conflict_note ? (p.price_confirmed ? ' | تأكيد سعر (محسوم): ' : ' | تنبيه تعارض: ') + p.conflict_note : ''));
     });

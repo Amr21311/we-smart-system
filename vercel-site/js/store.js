@@ -179,6 +179,25 @@
 
   /* ---------- formatters ---------- */
   function fmtMoney(n) { if (n == null || isNaN(n)) return '—'; return Number(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+  function availabilityOf(p) {
+    var e = effectivePackage(p);
+    if (e.availability) return e.availability;
+    var s = systemOfPackage(p.id);
+    return (s && s.availability) || 'current';
+  }
+  function isGrandfather(p) { var a = availabilityOf(p); return a === 'grandfather' || a === 'check'; }
+  function gfBadge(p) {
+    var a = availabilityOf(p);
+    if (a === 'grandfather') return '🕰️ Grandfather — غير متاحة للاشتراك الجديد';
+    if (a === 'check') return '🕰️ قيد التأكيد — تأكد من التوفر قبل البيع';
+    return '';
+  }
+  function successorOf(p) {
+    var s = systemOfPackage(p.id);
+    if (!s || !s.successor) return null;
+    var ss = sysById[s.successor];
+    return ss || null;
+  }
   function isMBNative(p) {
     var e = effectivePackage(p);
     return e.quota_mb != null || e.mobile_internet_mb != null;
@@ -313,7 +332,7 @@
     getSystems: getSystems, getSystem: getSystem, getPackage: getPackage, systemOfPackage: systemOfPackage,
     allPackages: allPackages, visiblePackages: visiblePackages, effectivePackage: effectivePackage,
     divisionOf: divisionOf, priceOf: priceOf, priceExclOf: priceExclOf, setupOf: setupOf,
-    quotaGB: quotaGB, quotaLabel: quotaLabel, isMBNative: isMBNative, unitPriceLabel: unitPriceLabel, egpPerGB: egpPerGB, firstPayment: firstPayment, twelveMonth: twelveMonth,
+    quotaGB: quotaGB, quotaLabel: quotaLabel, availabilityOf: availabilityOf, isGrandfather: isGrandfather, gfBadge: gfBadge, successorOf: successorOf, isMBNative: isMBNative, unitPriceLabel: unitPriceLabel, egpPerGB: egpPerGB, firstPayment: firstPayment, twelveMonth: twelveMonth,
     targetCats: targetCats, fmtMoney: fmtMoney, fmtQuota: fmtQuota, fmtNum: fmtNum, fmtDate: fmtDate,
     periodLabel: periodLabel, billingLabel: billingLabel, specRows: specRows, fieldValueText: fieldValueText,
     FIELD_LABELS: FIELD_LABELS, priceRange: priceRange, refreshIndex: refreshIndex,

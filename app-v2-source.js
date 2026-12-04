@@ -334,7 +334,7 @@
     var list = pkgs.slice().sort(sorts[sysFilters.sort] || sorts.price);
     var bestEg = null;
     list.forEach(function (p) { var e = S.egpPerGB(p, S.priceOf(p)); if (e != null && (bestEg == null || e < bestEg)) bestEg = e; });
-    return '<div class="tblwrap"><table class="tbl pkgtable"><tr><th>الباقة</th><th>شامل الضريبة</th><th>قبل الضريبة</th><th>التعاقد</th><th>السعة</th><th>السرعة</th><th>ج/جيجا</th><th>الكود</th><th></th></tr>' +
+    return '<div class="tblwrap"><table class="tbl pkgtable"><tr><th>الباقة</th><th>شامل الضريبة</th><th>قبل الضريبة</th><th>التعاقد</th><th>السعة</th><th>السرعة</th><th>سعر الوحدة</th><th>الكود</th><th></th></tr>' +
       list.map(function (p) {
         var e = S.effectivePackage(p);
         var eg = S.egpPerGB(p, S.priceOf(p));
@@ -344,8 +344,8 @@
           '<br><span class="muted small">' + esc(S.billingLabel(e)) + (e.period ? ' — ' + ({ monthly: 'شهري', annual: 'سنوي', quarterly: 'ربع سنوي', once: 'مرة واحدة' }[e.period] || e.period) : '') + '</span></td>' +
           '<td><b>' + S.fmtMoney(S.priceOf(p)) + ' ج</b><span class="muted small">' + S.periodLabel(e) + '</span></td>' +
           '<td>' + S.fmtMoney(S.priceExclOf(p)) + '</td><td>' + (S.setupOf(p) ? S.fmtMoney(S.setupOf(p)) : '—') + '</td>' +
-          '<td>' + (q != null ? S.fmtQuota(q) : '—') + '</td><td>' + (e.speed_mbps ? e.speed_mbps + ' ميجا' : '—') + '</td>' +
-          '<td class="' + (eg != null && eg === bestEg ? 'best' : '') + '">' + (eg != null ? eg.toFixed(2) : '—') + '</td>' +
+          '<td>' + (q != null ? S.quotaLabel(p) : '—') + '</td><td>' + (e.speed_mbps ? e.speed_mbps + ' ميجا' : '—') + '</td>' +
+          '<td class="' + (eg != null && eg === bestEg ? 'best' : '') + '">' + (S.unitPriceLabel(p, S.priceOf(p)) || '—') + '</td>' +
           '<td>' + (e.code ? ussd(e.code) : '—') + '</td>' +
           '<td><button class="btn sm" data-detail="' + p.id + '">التفاصيل</button> <button class="btn secondary sm" data-compare="' + p.id + '">' + (compareSet.indexOf(p.id) !== -1 ? '✓' : '⚖️') + '</button>' +
           (isAdmin() ? ' <button class="btn ghost sm" data-pkgedit="' + p.id + '">✏️</button>' : '') + '</td></tr>';
@@ -392,6 +392,8 @@
       '<h1 class="view-title">' + esc(sys.name_ar) + '</h1>' +
       '<p class="muted">' + esc(sys.name_en || '') + (sys.source_pages && sys.source_pages.length ? ' — صفحات الملف: ' + sys.source_pages.join('، ') : '') + '</p>' +
       (sys._hidden ? '<div class="alert warn">النظام ده مخفي عن الزوار (يظهر لك كمدير فقط).</div>' : '') +
+      (sys.availability === 'grandfather' ? '<div class="alert warn">🕰️ <b>نظام Grandfather قديم</b> — غير متاح للاشتراك الجديد، بيخدم العملاء الحاليين فقط.' + (sys.availability_note ? '<br>الدليل: ' + esc(sys.availability_note) : '') + (sys.successor && S.getSystem(sys.successor) ? '<br>البديل الحالي: <button class="btn sm" data-sys="' + sys.successor + '">' + esc(S.getSystem(sys.successor).name_ar) + '</button>' : '') + '</div>' : '') +
+      (sys.availability === 'check' ? '<div class="alert warn">⏳ <b>توفر النظام قيد التأكيد</b> — اتأكد من BSS قبل البيع.' + (sys.availability_note ? '<br>' + esc(sys.availability_note) : '') + '</div>' : '') +
       (isAdmin() ? '<div class="card adminbar"><b>🛠️ تحكم المدير:</b> <button class="btn sm" id="admEditSys">✏️ تعديل النظام</button> <button class="btn secondary sm" id="admAddPkg">➕ إضافة باقة</button> <button class="btn ghost sm" id="admCustomSys">➕ حقول مخصصة</button> <button class="btn ghost sm" id="admHideSys">' + (sys._hidden ? 'إظهار' : 'إخفاء') + '</button>' +
         (sys._adminAdded ? ' <button class="btn danger sm" id="admDelSys">حذف النظام</button>' : '') + '</div>' : '') +
       '<div class="card"><h3>📖 نبذة النظام</h3><p>' + esc(sys.description || '') + '</p>' + officialLink(sys) + '<p><button class="btn ghost sm" id="shareSys">🔗 انسخ رابط النظام</button></p>' +
@@ -465,7 +467,7 @@
     var e = S.effectivePackage(p), sys = S.systemOfPackage(p.id);
     var price = S.priceOf(p), q = S.quotaGB(p);
     var L = ['📦 ' + e.name + (sys ? ' — ' + sys.name_ar : ''), 'السعر: ' + S.fmtMoney(price) + ' جنيه ' + (e.period === 'annual' ? 'سنويًا' : 'شهريًا') + ' شامل الضريبة'];
-    if (q) L.push('السعة: ' + S.fmtQuota(q));
+    if (q) L.push('السعة: ' + S.quotaLabel(p));
     if (e.speed_mbps) L.push('السرعة: ' + e.speed_mbps + ' ميجا');
     if (e.minutes_local_gov) L.push('دقائق محلي ومحافظات: ' + e.minutes_local_gov);
     if (e.units) L.push('الوحدات: ' + e.units);
@@ -482,9 +484,9 @@
     var fav = state.favorites.indexOf(p.id) !== -1;
     return '<div class="card pkg-card"><div style="display:flex;justify-content:space-between;gap:8px"><div class="pkg-name">' + esc(e.name) + '</div>' +
       '<button class="btn ghost sm" data-fav="' + p.id + '" title="مفضلة">' + (fav ? '⭐' : '☆') + '</button></div>' +
-      '<div>' + (sys ? '<span class="badge">' + esc(sys.name_ar) + '</span> ' : '') + '<span class="badge">' + esc(S.billingLabel(e)) + '</span>' + (e._edited ? ' <span class="badge amber">معدّل</span>' : '') + '</div>' +
+      '<div>' + (sys ? '<span class="badge">' + esc(sys.name_ar) + '</span> ' : '') + '<span class="badge">' + esc(S.billingLabel(e)) + '</span>' + (S.gfBadge(p) ? ' <span class="badge amber">' + S.gfBadge(p) + '</span>' : '') + (e._edited ? ' <span class="badge amber">معدّل</span>' : '') + '</div>' +
       '<div class="pkg-price">' + S.fmtMoney(price) + ' ج <span class="per">' + S.periodLabel(e) + ' شامل الضريبة</span></div>' +
-      '<div class="specrow">' + (q != null ? '<span>📊 ' + S.fmtQuota(q) + '</span>' : '') + (e.speed_mbps ? '<span>⚡ ' + e.speed_mbps + ' ميجا</span>' : '') + (eg ? '<span>💲 ' + eg.toFixed(2) + ' ج/جيجا</span>' : '') + (e.minutes_local_gov ? '<span>📞 ' + e.minutes_local_gov + ' دقيقة</span>' : '') + (e.units ? '<span>🔢 ' + e.units + ' وحدة</span>' : '') + '</div>' +
+      '<div class="specrow">' + (q != null ? '<span>📊 ' + S.quotaLabel(p) + '</span>' : '') + (e.speed_mbps ? '<span>⚡ ' + e.speed_mbps + ' ميجا</span>' : '') + (eg ? '<span>💲 ' + S.unitPriceLabel(p, price) + '</span>' : '') + (e.minutes_local_gov ? '<span>📞 ' + e.minutes_local_gov + ' دقيقة</span>' : '') + (e.units ? '<span>🔢 ' + e.units + ' وحدة</span>' : '') + '</div>' +
       (e.code ? '<div>الكود: ' + ussd(e.code) + '</div>' : '') +
       '<div class="actions"><button class="btn sm" data-detail="' + p.id + '">التفاصيل</button>' +
       '<button class="btn secondary sm" data-compare="' + p.id + '">' + (inCompare ? '✓ في المقارنة' : '⚖️ قارن') + '</button>' +
@@ -595,7 +597,7 @@
         html += res.direct.items.slice(1).map(function (r) { return '<div class="kv"><span>' + esc(r.item.service) + (r.item.system ? ' <span class="badge">' + esc(r.item.system.name_ar) + '</span>' : '') + '</span><span>' + ussdCopy(r.item.code) + '</span></div>'; }).join('');
       } else if (res.direct.type === 'packages') {
         html += res.direct.items.map(function (r, i) {
-          return '<div class="kv"><span>' + (i === 0 ? '🏆 ' : '') + '<b>' + esc(r.item.name) + '</b> <span class="badge">' + esc(r.system.name_ar) + '</span>' + (S.quotaGB(r.item) ? ' — ' + S.fmtQuota(S.quotaGB(r.item)) : '') + (r.item.speed_mbps ? ' — ' + r.item.speed_mbps + ' ميجا' : '') + (S.egpPerGB(r.item, r.price) ? ' — ' + S.egpPerGB(r.item, r.price).toFixed(2) + ' ج/جيجا' : '') + '</span><b>' + S.fmtMoney(r.price) + ' ج</b></div>';
+          return '<div class="kv"><span>' + (i === 0 ? '🏆 ' : '') + '<b>' + esc(r.item.name) + '</b> <span class="badge">' + esc(r.system.name_ar) + '</span>' + (S.quotaGB(r.item) ? ' — ' + S.quotaLabel(r.item) : '') + (S.gfBadge(r.item) ? ' <span class="badge amber">' + S.gfBadge(r.item) + '</span>' : '') + (r.item.speed_mbps ? ' — ' + r.item.speed_mbps + ' ميجا' : '') + (S.unitPriceLabel(r.item, r.price) ? ' — ' + S.unitPriceLabel(r.item, r.price) : '') + '</span><b>' + S.fmtMoney(r.price) + ' ج</b></div>';
         }).join('');
       } else if (res.direct.type === 'compare') {
         html += res.direct.items.map(function (r) { return '<div class="kv"><span><b>' + esc(r.item.name) + '</b> <span class="badge">' + esc(r.system.name_ar) + '</span></span><b>' + S.fmtMoney(r.price) + ' ج</b></div>'; }).join('') +
@@ -695,9 +697,9 @@
       row('السعر شامل الضريبة', prices.map(function (v) { return S.fmtMoney(v) + ' ج'; }), bestOf(prices, 'min')) +
       row('قبل الضريبة', ps.map(function (p) { return S.fmtMoney(S.priceExclOf(p)) + ' ج'; }), bestOf(ps.map(function (p) { return S.priceExclOf(p); }), 'min')) +
       row('تكلفة التعاقد', ps.map(function (p) { return S.fmtMoney(S.setupOf(p)) + ' ج'; }), bestOf(ps.map(function (p) { return S.setupOf(p); }), 'min')) +
-      row('السعة', quotas.map(function (v) { return v != null ? S.fmtQuota(v) : '—'; }), bestOf(quotas, 'max')) +
+      row('السعة', ps.map(function (p) { return S.quotaGB(p) != null ? S.quotaLabel(p) : '—'; }), bestOf(quotas, 'max')) +
       row('السرعة', speeds.map(function (v) { return v ? v + ' ميجا' : '—'; }), bestOf(speeds, 'max')) +
-      row('سعر الجيجا', egps.map(function (v) { return v ? v.toFixed(2) + ' ج' : '—'; }), bestOf(egps, 'min')) +
+      row('سعر الوحدة', ps.map(function (p) { return S.unitPriceLabel(p, S.priceOf(p)) || '—'; }), bestOf(egps, 'min')) +
       row('الدقائق/الوحدات', ps.map(function (p) { return p.minutes_local_gov ? p.minutes_local_gov + ' دقيقة' : (p.units ? p.units + ' وحدة' : (p.local_minutes_and_sms ? p.local_minutes_and_sms + ' دقيقة/رسالة' : '—')); }), -1) +
       row('تكلفة أول شهر', firsts.map(function (v) { return S.fmtMoney(v) + ' ج'; }), bestOf(firsts, 'min')) +
       row('تكلفة 12 شهر', years.map(function (v) { return S.fmtMoney(v) + ' ج'; }), bestOf(years, 'min')) +
@@ -709,7 +711,7 @@
     $('#cmpBack').onclick = function () { go('systems'); };
     $('#cmpCopy').onclick = function () {
       var L = ['⚖️ مقارنة باقات WE'];
-      ps.forEach(function (p, i) { var s = S.systemOfPackage(p.id); L.push('• ' + p.name + ' (' + (s ? s.name_ar : '') + '): ' + S.fmtMoney(prices[i]) + ' ج' + (quotas[i] != null ? ' — ' + S.fmtQuota(quotas[i]) : '') + (speeds[i] ? ' — ' + speeds[i] + ' ميجا' : '') + ' — أول شهر ' + S.fmtMoney(firsts[i]) + ' ج'); });
+      ps.forEach(function (p, i) { var s = S.systemOfPackage(p.id); L.push('• ' + p.name + ' (' + (s ? s.name_ar : '') + '): ' + S.fmtMoney(prices[i]) + ' ج' + (quotas[i] != null ? ' — ' + S.quotaLabel(p) : '') + (speeds[i] ? ' — ' + speeds[i] + ' ميجا' : '') + ' — أول شهر ' + S.fmtMoney(firsts[i]) + ' ج'); });
       L.push(S.SOURCE_NOTE);
       copyText(L.join('\n'), 'اتنسخت المقارنة ✅');
     };
@@ -1040,7 +1042,7 @@
       '<div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px"><h3>' + (isTop ? '🏆 ' : '') + esc(p.name) + '</h3><span class="badge blue">تطابق ' + rec.score + '%</span></div>' +
       '<p><span class="badge">' + esc(rec.system.name_ar) + '</span>' + (rec.withinBudget ? ' <span class="badge green">جوه الميزانية</span>' : ' <span class="badge amber">فوق الميزانية</span>') + '</p>' +
       '<div class="pkg-price">' + S.fmtMoney(rec.price) + ' ج <span class="per">/شهر شامل الضريبة</span></div>' +
-      '<div class="specrow">' + (rec.quota != null ? '<span>📊 ' + S.fmtQuota(rec.quota) + '</span>' : '') + (p.speed_mbps ? '<span>⚡ ' + p.speed_mbps + ' ميجا</span>' : '') + (rec.egpGB ? '<span>💲 ' + rec.egpGB.toFixed(2) + ' ج/جيجا</span>' : '') + '</div>' +
+      '<div class="specrow">' + (rec.quota != null ? '<span>📊 ' + S.quotaLabel(p) + '</span>' : '') + (p.speed_mbps ? '<span>⚡ ' + p.speed_mbps + ' ميجا</span>' : '') + (rec.egpGB ? '<span>💲 ' + S.unitPriceLabel(p, rec.price) + '</span>' : '') + '</div>' +
       '<div class="kv"><span>أول دفعة</span><b>' + S.fmtMoney(rec.first) + ' ج</b></div>' +
       '<div class="kv"><span>تكلفة 12 شهر</span><b>' + S.fmtMoney(rec.year) + ' ج</b></div>' +
       (rec.savingVsSeparate != null ? '<div class="kv"><span>التوفير مقابل الشراء منفصل</span><b>' + (rec.savingVsSeparate > 0 ? S.fmtMoney(rec.savingVsSeparate) + ' ج/شهر' : 'لا يوجد') + '</b></div>' + (rec.separateNote ? '<p class="muted small">' + esc(rec.separateNote) + '</p>' : '') : '') +
@@ -1580,7 +1582,7 @@
       });
       fits.sort(function (a, b) { return S.priceOf(a.p) - S.priceOf(b.p); });
       $('#capOut').innerHTML = '<p>الاحتياج التقديري: <b>' + S.fmtQuota(need) + '/شهر</b> (' + u + ' × ' + prof.gb_per_user_month + ')</p>' +
-        (fits.length ? fits.slice(0, 5).map(function (x) { return '<div class="kv"><span>' + esc(x.p.name) + ' <span class="badge">' + esc(x.s.name_ar) + '</span> — ' + S.fmtQuota(S.quotaGB(x.p)) + '</span><b>' + S.fmtMoney(S.priceOf(x.p)) + ' ج</b></div>'; }).join('') : '<p class="muted">مفيش باقة شهرية بتغطي الاحتياج ده — شوف الباقات الأكبر أو أضف باقة إضافية.</p>');
+        (fits.length ? fits.slice(0, 5).map(function (x) { return '<div class="kv"><span>' + esc(x.p.name) + ' <span class="badge">' + esc(x.s.name_ar) + '</span> — ' + S.quotaLabel(x.p) + '</span><b>' + S.fmtMoney(S.priceOf(x.p)) + ' ج</b></div>'; }).join('') : '<p class="muted">مفيش باقة شهرية بتغطي الاحتياج ده — شوف الباقات الأكبر أو أضف باقة إضافية.</p>');
     }
     function calcAnn() {
       var sys = S.getSystem($('#annSys').value);

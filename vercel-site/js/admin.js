@@ -50,6 +50,7 @@
     U().openModal('<h2>✏️ تعديل باقة — ' + esc(e.name) + '</h2><p class="muted">' + esc(sys ? sys.name_ar : '') + '</p>' +
       EDITABLE_MAIN.map(function (x) { return fieldRow(x[0], x[1], x[2]); }).join('') +
       '<label class="lbl">نظام الدفع</label><select data-f="billing"><option value="">—</option><option value="prepaid"' + (e.billing === 'prepaid' ? ' selected' : '') + '>كارت</option><option value="postpaid"' + (e.billing === 'postpaid' ? ' selected' : '') + '>فاتورة</option><option value="cash"' + (e.billing === 'cash' ? ' selected' : '') + '>كاش</option></select>' +
+      '<label class="lbl">التوفر (Grandfather)</label><select data-f="availability"><option value="">حسب النظام</option><option value="current"' + (e.availability === 'current' ? ' selected' : '') + '>متاح للبيع الجديد</option><option value="grandfather"' + (e.availability === 'grandfather' ? ' selected' : '') + '>Grandfather — عملاء حاليين فقط</option><option value="check"' + (e.availability === 'check' ? ' selected' : '') + '>قيد التأكيد</option></select>' +
       '<label class="lbl">الفترة</label><select data-f="period"><option value="">—</option><option value="monthly"' + (e.period === 'monthly' ? ' selected' : '') + '>شهري</option><option value="quarterly"' + (e.period === 'quarterly' ? ' selected' : '') + '>ربع سنوي</option><option value="annual"' + (e.period === 'annual' ? ' selected' : '') + '>سنوي</option><option value="once"' + (e.period === 'once' ? ' selected' : '') + '>مرة واحدة</option></select>' +
       (extraKeys.length ? '<h3>حقول إضافية موجودة</h3>' + extraKeys.map(function (k) { return fieldRow(k, S.FIELD_LABELS[k] || k, typeof e[k] === 'number' ? 'number' : 'text'); }).join('') : '') +
       '<label class="lbl">المزايا (سطر لكل ميزة)</label><textarea data-f="features" rows="4">' + esc((e.features || []).join('\n')) + '</textarea>' +
@@ -123,6 +124,7 @@
     U().openModal('<h2>➕ إضافة باقة — ' + esc(sys.name_ar) + '</h2>' +
       EDITABLE_MAIN.map(function (x) { return '<label class="lbl">' + x[1] + '</label>' + (x[2] === 'number' ? '<input type="number" step="any" data-f="' + x[0] + '">' : '<input type="text" data-f="' + x[0] + '">'); }).join('') +
       '<label class="lbl">نظام الدفع</label><select data-f="billing"><option value="prepaid">كارت</option><option value="postpaid">فاتورة</option><option value="cash">كاش</option></select>' +
+      '<label class="lbl">التوفر (Grandfather)</label><select data-f="availability"><option value="">حسب النظام</option><option value="current"' + (e.availability === 'current' ? ' selected' : '') + '>متاح للبيع الجديد</option><option value="grandfather"' + (e.availability === 'grandfather' ? ' selected' : '') + '>Grandfather — عملاء حاليين فقط</option><option value="check"' + (e.availability === 'check' ? ' selected' : '') + '>قيد التأكيد</option></select>' +
       '<label class="lbl">الفترة</label><select data-f="period"><option value="monthly">شهري</option><option value="quarterly">ربع سنوي</option><option value="annual">سنوي</option><option value="once">مرة واحدة</option></select>' +
       '<label class="lbl">المزايا (سطر لكل ميزة)</label><textarea data-f="features" rows="3"></textarea>' +
       '<label class="lbl">ملاحظات</label><textarea data-f="notes" rows="2"></textarea>' +
@@ -150,6 +152,8 @@
       '<label class="lbl">نبذة النظام</label><textarea id="seDesc" rows="4">' + esc(sys.description || '') + '</textarea>' +
       '<label class="lbl">المزايا (سطر لكل ميزة)</label><textarea id="seFeats" rows="5">' + esc((sys.system_features || []).join('\n')) + '</textarea>' +
       '<label class="lbl">الشروط (سطر لكل شرط)</label><textarea id="seConds" rows="5">' + esc((sys.conditions || []).join('\n')) + '</textarea>' +
+      '<label class="lbl">التوفر (Grandfather)</label><select id="seAvail"><option value="current"' + ((sys.availability || 'current') === 'current' ? ' selected' : '') + '>متاح للبيع الجديد</option><option value="grandfather"' + (sys.availability === 'grandfather' ? ' selected' : '') + '>Grandfather — عملاء حاليين فقط</option><option value="check"' + (sys.availability === 'check' ? ' selected' : '') + '>قيد التأكيد</option></select>' +
+      '<label class="lbl">القسم</label><select id="seDiv">' + (S.state.K.divisions || []).map(function (d) { return '<option value="' + d.id + '"' + (sys.division === d.id ? ' selected' : '') + '>' + esc(d.name_ar) + '</option>'; }).join('') + '</select>' +
       '<div class="actions"><button class="btn" id="seSave">💾 حفظ</button>' +
       (Object.keys(ov).length ? '<button class="btn danger sm" id="seReset">استعادة الأصلي</button>' : '') +
       '<button class="btn ghost sm" id="seCustom">➕ حقول مخصصة</button></div>');
@@ -160,6 +164,8 @@
         description: $('#seDesc').value.trim(),
         system_features: $('#seFeats').value.split('\n').map(function (x) { return x.trim(); }).filter(Boolean),
         conditions: $('#seConds').value.split('\n').map(function (x) { return x.trim(); }).filter(Boolean),
+        availability: $('#seAvail').value,
+        division: $('#seDiv').value,
         _updated_at: today()
       };
       S.saveAdmin(); S.refreshIndex(); U().closeModal(); U().toast('اتحفظ تعديل النظام ✅'); U().rerender();
