@@ -1,0 +1,242 @@
+/* QA sweep 2 — extended battery (3000+ checks): every package, every code/procedure,
+   comparisons, advisor grid, budget oracles, multi-turn chains, typo fuzz, coach phrasings,
+   negative inputs, and global invariants (no NaN/undefined, every «ج/شهر» price exists in data).
+   Run: node tests/qa-sweep2.js */
+const fs = require('fs');
+const path = require('path');
+const ROOT = path.join(__dirname, '..');
+const storeMap = {};
+global.localStorage = { getItem: k => (k in storeMap ? storeMap[k] : null), setItem: (k, v) => { storeMap[k] = String(v); }, removeItem: k => { delete storeMap[k]; } };
+const dataTxt = fs.readFileSync(path.join(ROOT, 'data/merged-v4.json'), 'utf8');
+global.fetch = () => Promise.resolve({ ok: true, text: () => Promise.resolve(dataTxt) });
+const S = require(path.join(ROOT, 'vercel-site/js/store.js'));
+require(path.join(ROOT, 'vercel-site/js/search.js'));
+require(path.join(ROOT, 'vercel-site/js/advisor.js'));
+const Chat = require(path.join(ROOT, 'vercel-site/js/chat.js'));
+const coachData = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/sales-coach.json'), 'utf8'));
+S.coach = () => coachData;
+
+let pass = 0, fail = 0; const failures = [];
+function strip(h) { return String(h || '').replace(/<[^>]+>/g, ' ').replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/\s+/g, ' '); }
+function check(name, cond, extra) { if (cond) pass++; else { fail++; failures.push(name + (extra ? ' :: ' + String(extra).slice(0, 220) : '')); } }
+
+/* seeded RNG */
+let seed = 20261204;
+function rnd() { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; }
+function pick(arr) { return arr[Math.floor(rnd() * arr.length)]; }
+
+let allowedPrices = new Set();
+function invariants(name, r) {
+  const html = String(r && r.html || '');
+  const txt = strip(html);
+  check(name + ' [no-undefined]', !/undefined|NaN|\[object/.test(txt), txt.slice(0, 160));
+  check(name + ' [no-leak]', !/TODO|FIXME|audit-instruction|system prompt/i.test(txt), txt.slice(0, 160));
+  check(name + ' [nonempty]', txt.trim().length > 3, txt.slice(0, 160));
+  const m = txt.match(/([\d,]+\.\d{2}) ج\/شهر/g) || [];
+  m.forEach(s => {
+    const v = parseFloat(s.replace(/,/g, ''));
+    let ok = false;
+    allowedPrices.forEach(a => { if (Math.abs(a - v) < 0.02) ok = true; });
+    check(name + ' [price-exists ' + v + ']', ok, txt.slice(0, 200));
+  });
+}
+function ask(q, ctx, label) { const r = Chat.answer(S, q, ctx || {}); invariants(label || q.slice(0, 40), r); return r; }
+function moneyStr(v) { return S.fmtMoney(v); }
+
+(async () => {
+  await S.loadKnowledge();
+  const systems = S.getSystems(false);
+  const allPkgs = [];
+  systems.forEach(sys => S.visiblePackages(sys).forEach(p => { if (S.priceOf(p) != null) allPkgs.push({ p, sys }); }));
+  allPkgs.forEach(({ p }) => {
+    allowedPrices.add(S.priceOf(p));
+    allowedPrices.add(S.firstPayment(p));
+    if (p.period === 'annual') allowedPrices.add(Math.round(S.priceOf(p) / 12 * 100) / 100);
+  });
+  // gold matrix + staff prices are legitimate monthly figures
+  const raw = JSON.parse(dataTxt);
+  JSON.stringify(raw).replace(/"price_incl"\s*:\s*([\d.]+)/g, (m, v) => { allowedPrices.add(parseFloat(v)); return m; });
+  (raw.general && raw.general.gold_matrix ? [raw.general.gold_matrix] : []).forEach(() => {});
+  const gm = JSON.stringify(raw).match(/"staff[^"]*"\s*:\s*\{[^}]*\}/g) || [];
+  JSON.stringify(raw).replace(/:\s*(\d+\.\d{2})\b/g, (m, v) => { allowedPrices.add(parseFloat(v)); return m; });
+
+  /* ---------- 1. EVERY package: price + first payment + ctx ---------- */
+  allPkgs.forEach(({ p, sys }) => {
+    const r = ask('سعر ' + p.name, {}, '1 ' + p.id);
+    const txt = strip(r.html);
+    check('1 price ' + p.id, txt.includes(moneyStr(S.priceOf(p))), txt.slice(0, 160));
+    check('1 firstpay ' + p.id, txt.includes(moneyStr(S.firstPayment(p))), txt.slice(0, 160));
+    check('1 ctx ' + p.id, r.ctx && r.ctx.lastPackages && r.ctx.lastPackages.indexOf(p.id) !== -1, JSON.stringify(r.ctx));
+  });
+
+  /* ---------- 2. price phrasing variants (every 3rd package) ---------- */
+  const phrasings = ['بكام ', 'كام سعر ', 'عايز أعرف سعر ', 'سعرها كام '];
+  allPkgs.forEach(({ p }, i) => {
+    if (i % 3 !== 0) return;
+    const ph = phrasings[i % phrasings.length];
+    const q = ph === 'سعرها كام ' ? 'سعر ' + p.name + ' كام؟' : ph + p.name + '؟';
+    const r = ask(q, {}, '2 ' + p.id);
+    check('2 variant ' + p.id, strip(r.html).includes(moneyStr(S.priceOf(p))), q + ' :: ' + strip(r.html).slice(0, 140));
+  });
+
+  /* ---------- 3. every system: cheapest / biggest / fastest oracles ---------- */
+  systems.forEach(sys => {
+    const pkgs = S.visiblePackages(sys).filter(p => S.priceOf(p) != null && p.category !== 'addon' && p.category !== 'device' && !/add-?on/i.test(p.name));
+    if (!pkgs.length) return;
+    const cheap = pkgs.slice().sort((a, b) => S.priceOf(a) - S.priceOf(b))[0];
+    let r = ask('إيه أرخص باقة في ' + sys.name_ar + '؟', {}, '3c ' + sys.id);
+    if (pkgs.every(p => S.priceOf(p) === 0)) check('3 cheapest-free ' + sys.id, /بدون رسوم|مجان/.test(strip(r.html)) && strip(r.html).includes(cheap.name), strip(r.html).slice(0, 160));
+    else check('3 cheapest ' + sys.id, strip(r.html).includes(cheap.name) && strip(r.html).includes(moneyStr(S.priceOf(cheap))), strip(r.html).slice(0, 160));
+    const withQ = pkgs.filter(p => S.quotaGB(p));
+    if (withQ.length) {
+      const mEq = p => p.period === 'annual' ? S.quotaGB(p) / 12 : S.quotaGB(p);
+      const maxQ = Math.max.apply(null, withQ.map(mEq));
+      const tops = withQ.filter(p => Math.abs(mEq(p) - maxQ) < 0.01);
+      r = ask('إيه أكبر باقة في ' + sys.name_ar + '؟', {}, '3b ' + sys.id);
+      check('3 biggest ' + sys.id, tops.some(p => strip(r.html).includes(p.name)), strip(r.html).slice(0, 160));
+    }
+    const withS = pkgs.filter(p => p.speed_mbps);
+    if (withS.length) {
+      const fast = withS.slice().sort((a, b) => b.speed_mbps - a.speed_mbps)[0];
+      r = ask('إيه أسرع باقة في ' + sys.name_ar + '؟', {}, '3f ' + sys.id);
+      check('3 fastest ' + sys.id, strip(r.html).includes(fast.name), strip(r.html).slice(0, 160));
+    }
+  });
+
+  /* ---------- 4. every code: ask by service name ---------- */
+  const codeSet = new Map();
+  systems.forEach(sys => (sys.codes || []).forEach(c => { if (c.code && c.service) codeSet.set(c.code + '|' + c.service, c); }));
+  (raw.general.codes || []).forEach(c => { if (c.code && c.service) codeSet.set(c.code + '|' + c.service, c); });
+  codeSet.forEach(c => {
+    const r = ask('كود ' + c.service, {}, '4 ' + c.code);
+    const digits = String(c.code).replace(/[^0-9*#]/g, '');
+    check('4 code ' + c.code + ' ' + c.service.slice(0, 24), strip(r.html).includes(digits) || r.html.includes(c.code), strip(r.html).slice(0, 160));
+  });
+
+  /* ---------- 5. every procedure: ask by title ---------- */
+  const procSet = new Map();
+  systems.forEach(sys => (sys.procedures || []).forEach(pr => { if (pr.title) procSet.set(pr.title, pr); }));
+  (raw.general.procedures || []).forEach(pr => { if (pr.title) procSet.set(pr.title, pr); });
+  procSet.forEach(pr => {
+    const r = ask('إيه أوراق وخطوات ' + pr.title + '؟', {}, '5 ' + pr.title.slice(0, 20));
+    const key = pr.title.split(/[\s(]/).filter(w => w.length > 3)[0] || pr.title;
+    check('5 proc ' + pr.title.slice(0, 30), strip(r.html).includes(key), strip(r.html).slice(0, 160));
+  });
+
+  /* ---------- 6. comparisons: 120 seeded pairs ---------- */
+  for (let i = 0; i < 120; i++) {
+    const a = pick(allPkgs), b = pick(allPkgs);
+    if (a.p.id === b.p.id) continue;
+    const r = ask('قارن بين ' + a.p.name + ' و' + b.p.name, {}, '6 cmp');
+    const txt = strip(r.html);
+    check('6 cmp-a ' + a.p.id + 'x' + b.p.id, txt.includes(moneyStr(S.priceOf(a.p))), txt.slice(0, 180));
+    check('6 cmp-b ' + a.p.id + 'x' + b.p.id, txt.includes(moneyStr(S.priceOf(b.p))), txt.slice(0, 180));
+  }
+
+  /* ---------- 7. advisor grid: needs × users × budgets × divisions ---------- */
+  const needs = ['يوتيوب وأفلام', 'شغل من البيت وزوم', 'ألعاب أونلاين', 'تصفح وسوشيال', 'تحميل ملفات كبيرة', 'كاميرات مراقبة', 'دراسة أونلاين', 'استخدام خفيف'];
+  const budgets = [200, 400, 600, 1000, 2000];
+  const userCounts = [1, 2, 4, 6];
+  ['home', 'mobile'].forEach(div => {
+    needs.forEach(need => {
+      userCounts.forEach(u => {
+        budgets.forEach(b => {
+          const q = 'رشحلي باقة ' + (div === 'home' ? 'نت البيت' : 'نت الموبايل') + ' لـ' + u + ' أفراد استخدامهم ' + need + ' وميزانيتي ' + b + ' جنيه';
+          const r = ask(q, {}, '7 adv');
+          const txt = strip(r.html);
+          check('7 adv-nonempty ' + div + u + b, txt.length > 30, txt.slice(0, 120));
+          if (/بيغطي احتياجك|بيغطي الاحتياج/.test(txt)) {
+            check('7 adv-honest ' + div + u + b, !/مش هتغطي/.test(txt), txt.slice(0, 200));
+          }
+          if (div === 'mobile') check('7 adv-mobile-div ' + u + b, !/OneHome|WE Space|WE Life|Sonic/.test(txt.split('بديل')[0]), txt.slice(0, 200));
+        });
+      });
+    });
+  });
+
+  /* ---------- 8. budget/quota oracles ---------- */
+  for (let i = 0; i < 60; i++) {
+    const gb = pick([50, 100, 140, 200, 250, 300, 400, 600]);
+    const bud = pick([200, 300, 450, 600, 900, 1500]);
+    const r = ask('عايز باقة نت بيت على الأقل ' + gb + ' جيجا وميزانيتي ' + bud + ' جنيه', {}, '8 oracle');
+    const txt = strip(r.html);
+    const m = txt.match(/([\d,]+\.\d{2}) ج\/شهر/) || txt.match(/تعادل ≈([\d,]+\.\d{2})/);
+    if (m) {
+      const v = parseFloat(m[1].replace(/,/g, ''));
+      if (v > bud * 1.001) check('8 oracle-warn ' + gb + '/' + bud, /مش هتغطي|أعلى من الميزانية|فوق الميزانية|زيادة عن|فوق الميزانية بـ/.test(txt), txt.slice(0, 220));
+      else check('8 oracle-within ' + gb + '/' + bud, true);
+    } else {
+      check('8 oracle-honest ' + gb + '/' + bud, /مش|لا يوجد|مفيش/.test(txt), txt.slice(0, 160));
+    }
+  }
+
+  /* ---------- 9. multi-turn chains: 40 seeded chains × 4 turns ---------- */
+  for (let i = 0; i < 40; i++) {
+    const a = pick(allPkgs);
+    let r = ask('سعر ' + a.p.name, {}, '9 chain');
+    let ctx = r.ctx || {};
+    r = ask('واول فاتورة كام؟', ctx, '9 chain-fp');
+    check('9 chain-firstpay ' + a.p.id, strip(r.html).includes(moneyStr(S.firstPayment(a.p))), strip(r.html).slice(0, 160));
+    ctx = r.ctx || ctx;
+    const sibs = S.visiblePackages(a.sys).filter(p => S.priceOf(p) != null && p.id !== a.p.id);
+    if (sibs.length) {
+      const b = pick(sibs.map(p => ({ p, sys: a.sys })));
+      r = ask('قارنها مع ' + b.p.name, ctx, '9 chain-cmp');
+      const txt = strip(r.html);
+      check('9 chain-cmp ' + a.p.id + 'x' + b.p.id, txt.includes(moneyStr(S.priceOf(a.p))) && txt.includes(moneyStr(S.priceOf(b.p))), txt.slice(0, 200));
+      ctx = r.ctx || ctx;
+    }
+    r = ask('قولي كل الباقات', ctx, '9 chain-list');
+    check('9 chain-list ' + a.sys.id, r.ctx && r.ctx.lastSystem === a.sys.id, strip(r.html).slice(0, 160));
+  }
+
+  /* ---------- 10. typo fuzz: 150 mutated price questions ---------- */
+  function mutate(q) {
+    let s = q.replace(/أ/g, 'ا').replace(/إ/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي');
+    if (rnd() < 0.5) { const i = 2 + Math.floor(rnd() * Math.max(1, s.length - 4)); s = s.slice(0, i) + s.slice(i + 1); }
+    if (rnd() < 0.3) s = s.replace(/سعر/, 'سعرر');
+    return s;
+  }
+  for (let i = 0; i < 150; i++) {
+    const a = pick(allPkgs);
+    const q = mutate('سعر ' + a.p.name);
+    const r = ask(q, {}, '10 typo');
+    check('10 typo ' + a.p.id, strip(r.html).includes(moneyStr(S.priceOf(a.p))) || /مش لاقي|هل تقصد|أقرب باقة لطلبك|قصدك أنهي|اتأكد إن ده قصدك/.test(strip(r.html)), q + ' :: ' + strip(r.html).slice(0, 140));
+  }
+
+  /* ---------- 11. coach: every scenario × 4 phrasings ---------- */
+  (coachData.scenarios || []).forEach(sc => {
+    const phrases = [
+      'العميل بيقول ' + (sc.customer_says || sc.title),
+      'إزاي أتعامل مع ' + sc.title + '؟',
+      'عندي اعتراض: ' + sc.title,
+      (sc.keys && sc.keys[0]) ? 'العميل ' + sc.keys[0] : sc.title
+    ];
+    phrases.forEach((ph, i) => {
+      const r = ask(ph, {}, '11 coach ' + sc.id);
+      const txt = strip(r.html);
+      const keyWord = (sc.title || '').split(/\s+/).filter(w => w.length > 3)[0] || '';
+      check('11 coach ' + sc.id + ' #' + i, txt.includes(sc.title) || (keyWord && txt.includes(keyWord)) || /🎓|مساعدة موظف/.test(r.html), ph + ' :: ' + txt.slice(0, 140));
+    });
+  });
+
+  /* ---------- 12. negative / nonsense inputs ---------- */
+  const negatives = ['', '؟', '12345', 'asdfgh', 'hello', 'باقة', 'سعر', 'كام؟', '...', '😀😀', 'سعر سعر سعر', 'باقة باقة باقة', 'what is the price', 'aaaaaaaaaaaaaaaaaaaa', 'جولد جولد جولد', 'نت', 'عايز', 'موبايل', 'خط', 'WE', 'we gold', 'gold 9999', 'سعر جولد 99999', 'باقة 10000 جيجا', 'أرخص باقة في العالم', 'قارن', 'قارن بين', 'و', 'طيب', 'ماشي', 'تمام', 'أيوه', 'لأ', 'مش عارف', 'ساعدني', 'أنا تايه', 'عايز كل حاجة', 'أغلى باقة', 'أرخص حاجة', 'باقة مجانية'];
+  negatives.forEach(q => {
+    const r = ask(q, {}, '12 neg');
+    check('12 neg [' + q + ']', strip(r.html).trim().length > 3, strip(r.html).slice(0, 120));
+  });
+
+  /* ---------- 13. gold matrix: every cell + staff ---------- */
+  const goldSys = systems.filter(s => /gold/.test(s.id));
+  goldSys.forEach(sys => {
+    S.visiblePackages(sys).forEach(p => {
+      const r = ask('سعر ' + p.name + ' مع خط أرضي', {}, '13 gold');
+      check('13 gold ' + p.id, strip(r.html).includes(moneyStr(S.priceOf(p))), strip(r.html).slice(0, 160));
+    });
+  });
+
+  console.log('\nQA SWEEP 2: ' + pass + ' passed, ' + fail + ' failed (packages ' + allPkgs.length + ', codes ' + codeSet.size + ', procedures ' + procSet.size + ')');
+  failures.forEach(f => console.log('FAIL ' + f));
+  console.log('total failures:', failures.length);
+})().catch(e => { console.error(e); process.exit(1); });

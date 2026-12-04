@@ -11,7 +11,7 @@
     s = s.replace(/[إأآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/ؤ/g, 'و').replace(/ئ/g, 'ي');
     return s.toLowerCase().replace(/\s+/g, ' ').trim();
   }
-  function tokens(s) { return normalize(s).split(/[^a-z0-9\u0600-\u06FF*#]+/).filter(Boolean); }
+  function tokens(s) { return normalize(s).replace(/[؟،؛«»“”‘’]/g, ' ').split(/[^a-z0-9\u0600-\u06FF*#]+/).filter(Boolean); }
 
   function levenshtein(a, b) {
     if (Math.abs(a.length - b.length) > 2) return 99;
@@ -79,7 +79,7 @@
     if (m) intent.budget = parseInt(m[1], 10);
     if (/(ارخص|اوفر|اقل سعر|اقتصادي)/.test(q)) intent.type = 'cheapest';
     else if (/(اسرع|اعلي سرعه|سرعه عاليه)/.test(q)) intent.type = 'fastest';
-    else if (/(اكبر سعه|اكبر جيجا|سعه اكبر|جيجا اكتر)/.test(q)) intent.type = 'biggest';
+    else if (/(اكبر سعه|اكبر جيجا|سعه اكبر|جيجا اكتر|اكبر باقه|اعلى سعه|اكبر نت|اكتر جيجا)/.test(q)) intent.type = 'biggest';
     else if (/(الفرق بين|مقارنه|قارن)/.test(q)) intent.type = 'compare';
     else if (/(كود|اكواد|ازاي اشترك|اشترك ازاي|الغاء الباقه|الغي الباقه|تفعيل)/.test(q)) intent.type = 'code';
     else if (/(اوراق|مستندات|خطوات|اجراءات|ازاي اعمل|نقل ملكيه|تنازل|نقل خط|الغاء خط|نموذج|استماره)/.test(q)) intent.type = 'procedure';
