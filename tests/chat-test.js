@@ -146,6 +146,27 @@ check('coach competitor', rc4.html.includes('المنافس') || rc4.html.includ
   let pitchB = Adv.pitchFor(S, advB.top, { _neededGB: advB.neededGB });
   check('pitch honesty: no false covers claim', advB.top.quota >= advB.neededGB || !pitchB.includes('بيغطي احتياجك الشهري التقديري.'), pitchB.slice(0, 200));
 
+  // --- list/context rework (Amr screenshots 2026-12-04 19:39) ---
+  let rl1 = ask('اشرحلي باقات النت الموبايل');
+  check('explain mobile internet lists Nitro', strip(rl1.html).includes('Nitro') && strip(rl1.html).includes('ج/شهر'), strip(rl1.html).slice(0, 200));
+  check('explain mobile internet is structured (no llm prose)', !rl1.llm, '');
+  let rl2 = Chat.answer(S, 'قولي ايه هي كل باقة وسعرها كام', rl1.ctx);
+  check('follow-up list keeps Nitro context', strip(rl2.html).includes('Nitro') && !strip(rl2.html).includes('1800GB'), strip(rl2.html).slice(0, 200));
+  let rl3 = ask('قولي كل باقات جولد وأسعارها');
+  check('list gold packages', strip(rl3.html).includes('Gold') && strip(rl3.html).includes('383'), strip(rl3.html).slice(0, 200));
+  let rl4 = ask('باقات نت البيت ايه هي');
+  check('list home internet = Space', strip(rl4.html).includes('Space'), strip(rl4.html).slice(0, 200));
+  let rl5 = ask('سعر باقة سوبر 250');
+  check('specific price still priceAnswer', strip(rl5.html).includes('أول فاتورة'), strip(rl5.html).slice(0, 200));
+  let rl6 = Chat.answer(S, 'والأرخص؟', rl3.ctx);
+  check('cheapest follow-up after list', strip(rl6.html).includes('أرخص'), strip(rl6.html).slice(0, 200));
+  let rl7 = ask('كلمني عن نظام وان هوم');
+  check('explain OneHome lists packages', strip(rl7.html).includes('OneHome') && strip(rl7.html).includes('ج/شهر'), strip(rl7.html).slice(0, 200));
+  let rl8 = ask('ايه هي باقات النت الموبايل كلها باسعارها');
+  check('dialect list mobile', strip(rl8.html).includes('Nitro'), strip(rl8.html).slice(0, 200));
+  let rl9 = ask('عاوز اعرف اسعار باقات لايف');
+  check('list Life prices', strip(rl9.html).includes('Life'), strip(rl9.html).slice(0, 200));
+
   // --- objections coach v3 ---
   let ro1 = WEChat.answer(S, 'العميل بيقول إنتو بتسرقوا الجيجات', {});
   check('objection quota-theft', ro1.html.includes('يوم بيوم'), strip(ro1.html).slice(0,120));

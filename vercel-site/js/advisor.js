@@ -139,7 +139,7 @@
     if (a.need === 'business') docs.push('سجل تجاري وبطاقة ضريبية', 'بطاقة المفوض بالتوقيع');
     if (a.billing === 'postpaid') docs.push('إثبات قدرة على الدفع (ATP) أو مبلغ تأمين حسب الباقة');
 
-    var _wb = a.budget ? scored.filter(function (s) { return s.price <= a.budget && s.quota != null; }).sort(function (x, y) { return (y.quota - x.quota) || (y.score - x.score); })[0] : null;
+    var _wb = a.budget ? pool.filter(function (x) { return x.price <= a.budget; }).map(scoreItem).filter(function (s) { return s.quota != null && s.quota > 0; }).sort(function (x, y) { return (y.quota - x.quota) || (y.score - x.score); })[0] : null;
     var _adequate = scored.filter(function (s) { return s.quota != null && neededGB > 0 && s.quota >= neededGB; }).sort(function (x, y) { return x.price - y.price; })[0] || null;
     return {
       neededGB: neededGB, neededSpeed: neededSpeed, profile: profile, withinBest: _wb || null, cheapestAdequate: _adequate,
