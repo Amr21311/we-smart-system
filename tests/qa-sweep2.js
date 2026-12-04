@@ -390,6 +390,14 @@ function moneyStr(v) { return S.fmtMoney(v); }
   check('22 family-words-trigger', strip(r2.html).indexOf('الترشيح') !== -1, strip(r2.html).slice(0, 180));
 })();
 
+/* 23) coach must yield to household recommendation questions */
+(function () {
+  var txt = strip(Chat.answer(S, 'مراتي بتتفرج على مسلسلات تركي وابني بيحمل ألعاب، نجيب ايه؟', {}).html);
+  check('23 coach-yields-rec', txt.indexOf('الترشيح') !== -1 && txt.indexOf('رمضان') === -1 && /جيجا\/شهر/.test(txt), txt.slice(0, 220));
+  var txt2 = strip(Chat.answer(S, 'العميل بيقول الباقة غالية اعمل ايه', {}).html);
+  check('23 coach-still-works', txt2.indexOf('غالية') !== -1 || txt2.indexOf('السعر') !== -1, txt2.slice(0, 160));
+})();
+
 console.log('\nQA SWEEP 2: ' + pass + ' passed, ' + fail + ' failed (packages ' + allPkgs.length + ', codes ' + codeSet.size + ', procedures ' + procSet.size + ')');
   failures.forEach(f => console.log('FAIL ' + f));
   console.log('total failures:', failures.length);
