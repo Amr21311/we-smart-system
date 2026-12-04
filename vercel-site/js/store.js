@@ -194,9 +194,11 @@
   }
   function successorOf(p) {
     var s = systemOfPackage(p.id);
-    if (!s || !s.successor) return null;
-    var ss = sysById[s.successor];
-    return ss || null;
+    if (!s) return null;
+    if (s.successor) return sysById[s.successor] || null;
+    /* package-level grandfather inside a current system (e.g. FMC Legacy in WE Life): successor = the system's current tiers */
+    if (isGrandfather(p)) return s;
+    return null;
   }
   function isMBNative(p) {
     var e = effectivePackage(p);

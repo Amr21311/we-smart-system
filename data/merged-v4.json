@@ -3112,7 +3112,7 @@
      "price_incl": 1653,
      "deposit": 1450,
      "quota_gb": 850,
-     "speed_mbps": 70,
+     "speed_mbps": 100,
      "features": [
       "Streaming RG: 100 جيجا (Netflix/WATCHIT/Prime Video/Apple TV/OSN+)",
       "قسيمة شراء 1450 جنيه",
@@ -3123,7 +3123,7 @@
       "IPTV: OSN EL LAMMA",
       "beIN Connect"
      ],
-     "notes": "التكنولوجيا VDSL-FTTH. المبلغ التأميني 1450 جنيه.",
+     "notes": "التكنولوجيا VDSL-FTTH. المبلغ التأميني 1450 جنيه. السرعة 100 ميجا مؤكدة من جدول WE Life الرسمي (عمرو 2026-12-04).",
      "source_page": 16,
      "tags": [
       "تلفزيون",
@@ -3253,7 +3253,9 @@
      "period": "monthly",
      "price_incl": null,
      "notes": "فئة قديمة على BSS بصيغ VDSL/FTTH/SV — السعر يُؤكد من السيستم الحي",
-     "source_page": 20
+     "source_page": 20,
+     "availability": "grandfather",
+     "availability_note": "باقة FMC قديمة — ليست ضمن باقات WE Life الفعالة الحالية السبع (375–2850) في الجدول الرسمي الذي أكده عمرو 2026-12-04"
     },
     {
      "id": "life-fmc-700",
@@ -3263,7 +3265,9 @@
      "period": "monthly",
      "price_incl": null,
      "notes": "فئة قديمة على BSS بصيغ VDSL/FTTH/SV — السعر يُؤكد من السيستم الحي",
-     "source_page": 20
+     "source_page": 20,
+     "availability": "grandfather",
+     "availability_note": "باقة FMC قديمة — ليست ضمن باقات WE Life الفعالة الحالية السبع (375–2850) في الجدول الرسمي الذي أكده عمرو 2026-12-04"
     },
     {
      "id": "life-fmc-950",
@@ -3273,7 +3277,9 @@
      "period": "monthly",
      "price_incl": 956.0,
      "notes": "فئة قديمة على BSS بصيغ VDSL/FTTH/SV — السعر يُؤكد من السيستم الحي؛ مثال: 950_2 = 956.00 جنيه/شهر",
-     "source_page": 20
+     "source_page": 20,
+     "availability": "grandfather",
+     "availability_note": "باقة FMC قديمة — ليست ضمن باقات WE Life الفعالة الحالية السبع (375–2850) في الجدول الرسمي الذي أكده عمرو 2026-12-04"
     },
     {
      "id": "life-fmc-1250",
@@ -3283,7 +3289,9 @@
      "period": "monthly",
      "price_incl": null,
      "notes": "فئة قديمة على BSS بصيغ VDSL/FTTH/SV — السعر يُؤكد من السيستم الحي",
-     "source_page": 20
+     "source_page": 20,
+     "availability": "grandfather",
+     "availability_note": "باقة FMC قديمة — ليست ضمن باقات WE Life الفعالة الحالية السبع (375–2850) في الجدول الرسمي الذي أكده عمرو 2026-12-04"
     },
     {
      "id": "life-fmc-1600",
@@ -3293,7 +3301,9 @@
      "period": "monthly",
      "price_incl": null,
      "notes": "فئة قديمة على BSS بصيغ VDSL/FTTH/SV — السعر يُؤكد من السيستم الحي",
-     "source_page": 20
+     "source_page": 20,
+     "availability": "grandfather",
+     "availability_note": "باقة FMC قديمة — ليست ضمن باقات WE Life الفعالة الحالية السبع (375–2850) في الجدول الرسمي الذي أكده عمرو 2026-12-04"
     },
     {
      "id": "life-fmc-2500",
@@ -3303,7 +3313,9 @@
      "period": "monthly",
      "price_incl": null,
      "notes": "فئة قديمة على BSS بصيغ VDSL/FTTH/SV — السعر يُؤكد من السيستم الحي",
-     "source_page": 20
+     "source_page": 20,
+     "availability": "grandfather",
+     "availability_note": "باقة FMC قديمة — ليست ضمن باقات WE Life الفعالة الحالية السبع (375–2850) في الجدول الرسمي الذي أكده عمرو 2026-12-04"
     }
    ],
    "system_features": [
