@@ -1,0 +1,302 @@
+/* WE Smart V2 — data store: knowledge loading, localStorage state, admin overrides merge. */
+(function (root) {
+  'use strict';
+
+  var LS = {
+    get: function (k, d) { try { var v = localStorage.getItem('wesmart.' + k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
+    set: function (k, v) { try { localStorage.setItem('wesmart.' + k, JSON.stringify(v)); } catch (e) { if (root.WEUI) root.WEUI.toast('مساحة التخزين ممتلئة — اعمل نسخة احتياطية من الإعدادات'); } },
+    raw: function (k) { try { return localStorage.getItem('wesmart.' + k); } catch (e) { return null; } }
+  };
+
+  var state = {
+    K: null,               // base knowledge (divisions, systems, general, profiles, synonyms)
+    settings: LS.get('settings', { goldThreshold: 80, excludeFridays: true, cpeCountsDevice: false, targets: {}, incentives: {} }),
+    events: LS.get('events', []),
+    payments: LS.get('payments', []),
+    importsLog: LS.get('imports', []),
+    mappings: LS.get('mappings', {}),
+    favorites: LS.get('favorites', []),
+    recentSearches: LS.get('recent', []),
+    admin: LS.get('admin', null) || {
+      pkgOverrides: {}, pkgCustomFields: {}, sysCustomFields: {}, sysOverrides: {},
+      addedPackages: {}, addedSystems: [], hiddenPackages: {}, hiddenSystems: {}
+    }
+  };
+
+  /* migrate V1 price overrides (wesmart.overrides) into admin.pkgOverrides once */
+  (function migrateV1() {
+    var v1 = LS.get('overrides', null);
+    if (v1 && Object.keys(v1).length && !Object.keys(state.admin.pkgOverrides).length) {
+      Object.keys(v1).forEach(function (id) {
+        var o = v1[id] || {}, m = {};
+        ['price_incl', 'price_excl', 'setup_incl', 'line_price_incl'].forEach(function (f) { if (o[f] != null) m[f] = o[f]; });
+        if (Object.keys(m).length) { m._updated_at = o.updated_at || ''; state.admin.pkgOverrides[id] = m; }
+      });
+      LS.set('admin', state.admin);
+    }
+  })();
+
+  function saveAll() {
+    LS.set('settings', state.settings); LS.set('events', state.events); LS.set('payments', state.payments);
+    LS.set('imports', state.importsLog); LS.set('mappings', state.mappings);
+    LS.set('favorites', state.favorites); LS.set('recent', state.recentSearches);
+    LS.set('admin', state.admin);
+  }
+  function saveAdmin() { LS.set('admin', state.admin); }
+
+  function loadKnowledge() {
+    function fetchText(url) { return fetch(url).then(function (r) { if (!r.ok) throw 0; return r.text(); }); }
+    return fetchText('data/systems.json').catch(function () {
+      var parts = [];
+      function next(i) {
+        return fetch('data/systems.json.' + i).then(function (r) {
+          if (!r.ok) { if (i === 0) throw new Error('no data'); return parts.join(''); }
+          return r.text().then(function (t) { parts.push(t); return next(i + 1); });
+        });
+      }
+      return next(0);
+    }).then(function (txt) { state.K = JSON.parse(txt); buildIndex(); return state.K; });
+  }
+
+  /* ---------- effective data (base + admin) ---------- */
+  var sysById = {}, pkgById = {}, pkgSystem = {};
+  function buildIndex() {
+    sysById = {}; pkgById = {}; pkgSystem = {};
+    getSystems(true).forEach(function (s) {
+      sysById[s.id] = s;
+      (s.packages || []).forEach(function (p) { pkgById[p.id] = p; pkgSystem[p.id] = s.id; });
+      (s.devices || []).forEach(function (p) { pkgById[p.id] = p; pkgSystem[p.id] = s.id; });
+    });
+  }
+
+  function effectivePackage(p) {
+    var o = state.admin.pkgOverrides[p.id];
+    if (!o) return p;
+    var m = Object.assign({}, p);
+    Object.keys(o).forEach(function (k) { if (k.charAt(0) !== '_') m[k] = o[k]; });
+    m._edited = true; m._updated_at = o._updated_at || '';
+    return m;
+  }
+
+  function getSystems(includeHidden) {
+    if (!state.K) return [];
+    var base = state.K.systems.map(function (s) {
+      var so = state.admin.sysOverrides[s.id];
+      var m = so ? Object.assign({}, s, so) : Object.assign({}, s);
+      m.packages = (s.packages || []).map(effectivePackage)
+        .concat((state.admin.addedPackages[s.id] || []).map(effectivePackage));
+      if (s.devices) m.devices = s.devices.map(effectivePackage);
+      m._hidden = !!state.admin.hiddenSystems[s.id];
+      m._edited = !!so;
+      return m;
+    });
+    var added = (state.admin.addedSystems || []).map(function (s) {
+      var so = state.admin.sysOverrides[s.id];
+      var m = so ? Object.assign({}, s, so) : Object.assign({}, s);
+      m.packages = (state.admin.addedPackages[s.id] || []).map(effectivePackage);
+      m._hidden = !!state.admin.hiddenSystems[s.id];
+      m._adminAdded = true;
+      return m;
+    });
+    var all = base.concat(added);
+    return includeHidden ? all : all.filter(function (s) { return !s._hidden; });
+  }
+
+  function visiblePackages(sys) {
+    return (sys.packages || []).filter(function (p) { return !state.admin.hiddenPackages[p.id]; });
+  }
+  function getSystem(id) { buildIndexLight(); return sysById[id] || null; }
+  function getPackage(id) { buildIndexLight(); var p = pkgById[id]; return p ? effectivePackage(p) : null; }
+  function systemOfPackage(id) { buildIndexLight(); return sysById[pkgSystem[id]] || null; }
+  var _idxStamp = '';
+  function buildIndexLight() {
+    var stamp = JSON.stringify([Object.keys(state.admin.pkgOverrides).length, (state.admin.addedSystems || []).length,
+      Object.keys(state.admin.addedPackages).reduce(function (a, k) { return a + state.admin.addedPackages[k].length; }, 0),
+      Object.keys(state.admin.hiddenSystems).length, Object.keys(state.admin.hiddenPackages).length,
+      Object.keys(state.admin.sysOverrides).length]);
+    if (stamp !== _idxStamp) { _idxStamp = stamp; buildIndex(); }
+  }
+  function refreshIndex() { _idxStamp = ''; buildIndexLight(); }
+
+  function allPackages(includeHidden) {
+    var out = [];
+    getSystems(includeHidden).forEach(function (s) {
+      (includeHidden ? (s.packages || []) : visiblePackages(s)).forEach(function (p) { out.push(p); });
+      (s.devices || []).forEach(function (p) { if (includeHidden || !state.admin.hiddenPackages[p.id]) out.push(p); });
+    });
+    return out;
+  }
+
+  function divisionOf(sys) {
+    return (state.K.divisions || []).find(function (d) { return d.id === sys.division; }) || { id: sys.division, name_ar: sys.division, icon: '📦' };
+  }
+
+  /* ---------- prices & quota ---------- */
+  function priceOf(p) { var e = effectivePackage(p); return e.price_incl != null ? e.price_incl : (e.price_egp != null ? e.price_egp : null); }
+  function priceExclOf(p) { var e = effectivePackage(p); return e.price_excl != null ? e.price_excl : (e.price_excl_monthly != null ? e.price_excl_monthly : null); }
+  function setupOf(p) { var e = effectivePackage(p); return e.setup_incl || 0; }
+  function quotaGB(p, ctx) {
+    var e = effectivePackage(p);
+    if (ctx === 'mobile' && e.mobile_internet_gb != null) return e.mobile_internet_gb;
+    if (ctx === 'mobile' && e.mobile_internet_mb != null) return e.mobile_internet_mb / 1024;
+    if (e.quota_total_gb != null) return e.quota_total_gb;
+    if (e.quota_gb != null) return e.quota_gb;
+    if (e.home_internet_super_gb != null) return e.home_internet_super_gb;
+    if (e.home_internet_gb != null) return e.home_internet_gb;
+    if (e.quota_mb != null) return e.quota_mb / 1024;
+    if (e.mobile_internet_gb != null) return e.mobile_internet_gb;
+    if (e.mobile_internet_mb != null) return e.mobile_internet_mb / 1024;
+    if (e.adsl_gb != null) return e.adsl_gb;
+    return null;
+  }
+  function egpPerGB(p, price, ctx) { var q = quotaGB(p, ctx); return q && price != null ? price / q : null; }
+  function firstPayment(p) { var pr = priceOf(p); return Math.round((setupOf(p) + (pr || 0)) * 100) / 100; }
+  function twelveMonth(p) {
+    var pr = priceOf(p) || 0;
+    var mult = p.period === 'annual' ? 1 : p.period === 'quarterly' ? 4 : p.period === 'once' ? 1 : 12;
+    return Math.round((setupOf(p) + pr * mult) * 100) / 100;
+  }
+
+  var SYSTEM_TARGET = {
+    'we-ardy-home': ['fv'], 'we-ardy-business': ['fv'], 'we-extra-minutes': ['service'], 'we-extra-addons': ['service'],
+    'fv-features': ['service'], 'fv-marketing-calls': ['service'], 'fv-international': ['service'], 'dex-cordless-d1005': ['device'],
+    'fv-line-services': ['service'], 'fv-atp': ['service'],
+    'we-space': ['fbb'], 'we-life': ['fbb'], 'we-sonic': ['fbb'], 'we-onehome': ['fbb', 'fv'], 'telephonet': ['fbb', 'fv'],
+    'we-air': ['fbb'], 'we-business-air': ['fbb'], 'internet-addons': ['service'], 'routers-cpe': ['device'], 'onehome-enterprise': ['fbb', 'fv'],
+    'we-gold': ['gold'], 'we-pay': ['wallet'], 'mobile-vas': ['service'], 'recharge-services': ['service'], 'foreigners-docs': [],
+    'roaming': ['service'], 'agda3-shahna': ['service'], 'nitro-extra': ['service']
+  };
+  function targetCats(p) {
+    var e = effectivePackage(p);
+    if (e.category === 'device') return ['device'];
+    var sys = systemOfPackage(p.id);
+    if (sys && SYSTEM_TARGET[sys.id]) return SYSTEM_TARGET[sys.id].slice();
+    if (sys) return sys.division === 'FV' ? ['fv'] : sys.division === 'FBB' ? ['fbb'] : ['mobile'];
+    return ['mobile'];
+  }
+
+  /* ---------- formatters ---------- */
+  function fmtMoney(n) { if (n == null || isNaN(n)) return '—'; return Number(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+  function fmtQuota(gb) {
+    if (gb == null || isNaN(gb)) return '—';
+    if (gb < 1) return Math.round(gb * 1024) + ' ميجا';
+    var v = Math.round(gb * 10) / 10;
+    return (v % 1 === 0 ? String(Math.round(v)) : String(v)) + ' جيجا';
+  }
+  function fmtNum(n) {
+    if (n == null || isNaN(n)) return '—';
+    var v = Math.round(n * 100) / 100;
+    return Number(v).toLocaleString('en-US', { maximumFractionDigits: 2 });
+  }
+  function fmtDate(iso) { if (!iso) return '—'; var p = String(iso).split('-'); return p.length === 3 ? p[2] + '/' + p[1] + '/' + p[0] : iso; }
+  function periodLabel(p) { return { monthly: '/شهر', annual: '/سنة', quarterly: '/ربع سنة', once: 'مرة واحدة' }[p.period] || ''; }
+  function billingLabel(p) { return p.billing === 'prepaid' ? 'كارت' : p.billing === 'postpaid' ? 'فاتورة' : p.billing === 'cash' ? 'كاش' : (p.billing || ''); }
+
+  /* ---------- package field labels (Arabic) ---------- */
+  var FIELD_LABELS = {
+    name: 'الاسم', family: 'العائلة', category: 'التصنيف', billing: 'نظام الدفع', period: 'الفترة',
+    price_incl: 'السعر شامل الضريبة', price_excl: 'السعر قبل الضريبة', price_excl_monthly: 'قبل الضريبة (شهري)',
+    price_incl_monthly: 'شامل الضريبة (شهري)', price_egp: 'السعر (جنيه)', price_printed: 'السعر المطبوع',
+    price_excl_nominal: 'القيمة الاسمية قبل الضريبة', staff50_price_incl: 'سعر الموظفين (خصم 50%) شامل الضريبة',
+    setup_incl: 'تكلفة التعاقد', line_price_incl: 'سعر الخط', deposit: 'مبلغ التأمين', deposit_egp: 'مبلغ التأمين',
+    quota_gb: 'السعة', quota_mb: 'السعة', quota_total_gb: 'السعة الكلية', quota_total_max_gb: 'السعة الكلية القصوى',
+    quota_main_gb: 'السعة الأساسية', quota_gaming_gb: 'سعة الجيمينج', quota_gaming_max_gb: 'سعة الجيمينج القصوى',
+    quota_streaming_gb: 'سعة الستريمنج', quota_streaming_max_gb: 'سعة الستريمنج القصوى', quota_bonus_max_gb: 'سعة إضافية قصوى',
+    mobile_internet_gb: 'إنترنت موبايل', mobile_internet_mb: 'إنترنت موبايل', mobile_internet: 'إنترنت موبايل',
+    home_internet_super_gb: 'إنترنت منزلي Super', home_internet_gb: 'إنترنت منزلي', home_internet_night_gb: 'إنترنت ليلي',
+    night_window: 'فترة الليل', adsl_gb: 'سعة ADSL', adsl_speed: 'سرعة ADSL',
+    speed_mbps: 'السرعة', upload_mbps: 'سرعة الرفع', technology: 'التكنولوجيا',
+    minutes_local_gov: 'دقائق محلي ومحافظات', minutes_local: 'دقائق محلية', minutes_gov: 'دقائق محافظات',
+    minutes_we_mobile: 'دقائق WE موبايل', minutes_other_mobile: 'دقائق شبكات أخرى', minutes_free: 'دقائق مجانية',
+    local_minutes_and_sms: 'دقائق ورسائل محلية', international_minutes: 'دقائق دولية',
+    international_minute_egp: 'الدقيقة الدولية (جنيه)', international_minute_egp_incl: 'الدقيقة الدولية شامل الضريبة',
+    intl_discount: 'خصم دولي', units: 'الوحدات', base_minutes_total: 'الدقائق الأساسية', base_minutes_unit_based: 'دقائق بالوحدات',
+    base_minutes_normal: 'دقائق عادية', group_minutes: 'دقائق المجموعة', company_minutes: 'دقائق الشركة', group_members: 'أعضاء المجموعة',
+    quota_sms: 'الرسائل', price_per_sms_pt_excl: 'سعر الرسالة (قرش قبل الضريبة)',
+    code: 'الكود', cancel_code: 'كود الإلغاء', validity: 'الصلاحية', validity_days: 'الصلاحية (يوم)',
+    features: 'المزايا', notes: 'ملاحظات', throttling_note: 'بعد نفاد السعة', content: 'المحتوى',
+    iptv: 'التلفزيون IPTV', streaming_rg_gb: 'ستريمنج RG', voucher: 'قسيمة', landline_included: 'يشمل خط أرضي',
+    home_visit: 'زيارة منزلية', stb_offer: 'عرض STB', double_apps: 'تطبيقات مضاعفة',
+    variant: 'الصورة', voice_variant: 'نسخة الصوت', voice_minutes: 'دقائق الصوت', voice_scope: 'نطاق الصوت',
+    voice_component_excl: 'مكون الصوت قبل الضريبة', internet_component_excl: 'مكون الإنترنت قبل الضريبة', voice_content: 'محتوى الصوت',
+    we_air_alternative: 'بديل WE Air', landline_ardy: 'الخط الأرضي', shared_extra_lines: 'خطوط إضافية للمشاركة',
+    total_lines_incl_owner: 'إجمالي الخطوط شامل المالك', roaming_internet_gb: 'إنترنت تجوال',
+    entertainment_apps: 'تطبيقات ترفيهية', we_flight: 'WE Flight', we_bonus_points_per_egp: 'نقاط WE Bonus لكل جنيه',
+    annual_purchase_voucher_egp: 'قسيمة شراء سنوية', phone_installment_cap_egp: 'حد تقسيط الهواتف',
+    credit_limit: 'الحد الائتماني', credit_limit_egp: 'الحد الائتماني', bss_name: 'اسم BSS', ardy_name: 'اسم الأرضي',
+    we_ardy: 'WE Ardy', after_units_rate: 'سعر ما بعد الوحدات', out_of_bundle_piasters: 'خارج الباقة (قرش)',
+    out_of_bundle_mb: 'خارج الباقة (ميجا)', out_rate: 'سعر خارج الباقة', out_mb_rate: 'سعر الميجا خارج الباقة',
+    roaming_receive_minute_egp: 'دقيقة الاستقبال بالتجوال', favourite_number: 'رقم مفضل', favourite_number_egp: 'رقم مفضل (جنيه)',
+    net_rollover: 'ترحيل السعة', consumption_rate: 'معدل الاستهلاك', audience: 'الفئة المستهدفة',
+    price_per_minute_piasters: 'سعر الدقيقة (قرش)', price_first_time_excl: 'أول مرة قبل الضريبة', price_annual_excl: 'السنوي قبل الضريبة',
+    installments: 'التقسيط', source_page: 'صفحة المصدر'
+  };
+  Object.assign(FIELD_LABELS, {
+    conflict_note: 'تعارض في ملف الشركة', installment: 'التقسيط', iptv_note: 'ملحوظة IPTV',
+    minutes_note: 'ملحوظة الدقائق', price_note: 'ملحوظة السعر', quota_split: 'توزيع السعة',
+    we_air_quota_gb: 'سعة WE Air'
+  });
+
+  var SKIP_FIELDS = { id: 1, tags: 1, _edited: 1, _updated_at: 1, _adminAdded: 1, _hidden: 1 };
+  var FIELD_ORDER = ['price_incl', 'price_excl', 'price_excl_monthly', 'price_incl_monthly', 'price_egp', 'price_excl_nominal', 'staff50_price_incl',
+    'setup_incl', 'line_price_incl', 'deposit', 'deposit_egp', 'quota_gb', 'quota_total_gb', 'quota_mb', 'speed_mbps', 'upload_mbps',
+    'minutes_local_gov', 'minutes_local', 'local_minutes_and_sms', 'units', 'code', 'cancel_code', 'billing', 'period', 'variant', 'voice_variant'];
+
+  function fieldValueText(key, v) {
+    if (v == null || v === '') return null;
+    if (typeof v === 'boolean') return v ? 'نعم' : 'لا';
+    if (Array.isArray(v)) return v.length ? v.join('، ') : null;
+    if (typeof v === 'object') {
+      var parts = Object.keys(v).map(function (k) { return k + ': ' + v[k]; });
+      return parts.length ? parts.join(' — ') : null;
+    }
+    if (/quota_gb|_gb$|home_internet|mobile_internet_gb|adsl_gb/.test(key) && typeof v === 'number') return fmtQuota(v);
+    if (/quota_mb|_mb$/.test(key) && typeof v === 'number') return fmtQuota(v / 1024);
+    if (/price|setup|deposit|_egp$|cap|voucher/.test(key) && typeof v === 'number') return fmtMoney(v) + ' ج';
+    if (/speed|upload/.test(key) && typeof v === 'number') return fmtNum(v) + ' ميجا';
+    if (key === 'billing') return billingLabel({ billing: v });
+    if (key === 'period') return { monthly: 'شهري', annual: 'سنوي', quarterly: 'ربع سنوي', once: 'مرة واحدة' }[v] || v;
+    if (key === 'voice_variant') return v === 'voice40' ? 'صوت 40 (600 دقيقة)' : v === 'voice50' ? 'صوت 50 (3750 دقيقة)' : v;
+    if (typeof v === 'number') return fmtNum(v);
+    return String(v);
+  }
+
+  /* ordered spec rows for a package: [{label, value, key}] excluding name/features/notes (rendered separately) */
+  function specRows(p) {
+    var e = effectivePackage(p);
+    var keys = Object.keys(e).filter(function (k) {
+      return !SKIP_FIELDS[k] && k !== 'name' && k !== 'features' && k !== 'notes' && k !== 'family' && k !== 'category' && k !== 'source_page' && k !== 'throttling_note';
+    });
+    keys.sort(function (a, b) {
+      var ia = FIELD_ORDER.indexOf(a), ib = FIELD_ORDER.indexOf(b);
+      if (ia === -1) ia = 99; if (ib === -1) ib = 99;
+      return ia - ib || a.localeCompare(b);
+    });
+    var rows = [];
+    keys.forEach(function (k) {
+      var t = fieldValueText(k, e[k]);
+      if (t != null) rows.push({ key: k, label: FIELD_LABELS[k] || k, value: t, raw: e[k] });
+    });
+    return rows;
+  }
+
+  function priceRange(sys) {
+    var ps = visiblePackages(sys).map(priceOf).filter(function (v) { return v != null; });
+    if (!ps.length) return null;
+    return { min: Math.min.apply(null, ps), max: Math.max.apply(null, ps) };
+  }
+
+  var api = {
+    LS: LS, state: state, saveAll: saveAll, saveAdmin: saveAdmin, loadKnowledge: loadKnowledge,
+    getSystems: getSystems, getSystem: getSystem, getPackage: getPackage, systemOfPackage: systemOfPackage,
+    allPackages: allPackages, visiblePackages: visiblePackages, effectivePackage: effectivePackage,
+    divisionOf: divisionOf, priceOf: priceOf, priceExclOf: priceExclOf, setupOf: setupOf,
+    quotaGB: quotaGB, egpPerGB: egpPerGB, firstPayment: firstPayment, twelveMonth: twelveMonth,
+    targetCats: targetCats, fmtMoney: fmtMoney, fmtQuota: fmtQuota, fmtNum: fmtNum, fmtDate: fmtDate,
+    periodLabel: periodLabel, billingLabel: billingLabel, specRows: specRows, fieldValueText: fieldValueText,
+    FIELD_LABELS: FIELD_LABELS, priceRange: priceRange, refreshIndex: refreshIndex,
+    SOURCE_NOTE: 'الأسعار الأساسية من ملف All In One (نوفمبر 2026) وقابلة للتعديل — السيستم الحي هو المرجع النهائي'
+  };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  root.WEStore = api;
+})(typeof window !== 'undefined' ? window : globalThis);

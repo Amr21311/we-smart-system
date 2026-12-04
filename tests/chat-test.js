@@ -1,0 +1,105 @@
+/* Chat engine tests — run: node tests/chat-test.js */
+const fs = require('fs');
+const path = require('path');
+const ROOT = path.join(__dirname, '..');
+
+const storeMap = {};
+global.localStorage = {
+  getItem: k => (k in storeMap ? storeMap[k] : null),
+  setItem: (k, v) => { storeMap[k] = String(v); },
+  removeItem: k => { delete storeMap[k]; }
+};
+const dataTxt = fs.readFileSync(path.join(ROOT, 'data/merged-v4.json'), 'utf8');
+global.fetch = url => Promise.resolve({ ok: true, text: () => Promise.resolve(dataTxt) });
+
+const S = require(path.join(ROOT, 'vercel-site/js/store.js'));
+require(path.join(ROOT, 'vercel-site/js/search.js'));
+require(path.join(ROOT, 'vercel-site/js/advisor.js'));
+const Chat = require(path.join(ROOT, 'vercel-site/js/chat.js'));
+
+let pass = 0, fail = 0;
+function check(name, cond, extra) {
+  if (cond) { pass++; console.log('PASS', name); }
+  else { fail++; console.log('FAIL', name, extra ? '— ' + extra : ''); }
+}
+function strip(h) { return String(h || '').replace(/<[^>]+>/g, ' '); }
+
+(async () => {
+  await S.loadKnowledge();
+  const ask = (q, ctx) => Chat.answer(S, q, ctx || {});
+
+  let r = ask('سعر WE Gold 300');
+  check('gold300 price 383', strip(r.html).includes('383'), strip(r.html).slice(0, 160));
+  check('gold300 conflict shown', r.html.includes('تعارض'), '');
+
+  r = ask('جولد 890 مع سوبر 400 بكام');
+  check('gold matrix 890x400=1337', strip(r.html).includes('1,337'), strip(r.html).slice(0, 160));
+
+  r = ask('سعر الموظفين جولد 600 مع سوبر 250');
+  check('gold staff matrix 557.99', strip(r.html).includes('557.99'), strip(r.html).slice(0, 160));
+
+  r = ask('أرخص باقة إنترنت للبيت');
+  check('cheapest FBB has price', /ج\/شهر|ج شامل/.test(strip(r.html)) && strip(r.html).includes('الأرخص'), strip(r.html).slice(0, 160));
+
+  r = ask('معايا 300 جنيه عايز نت للبيت');
+  check('budget 300 answer', strip(r.html).includes('300'), strip(r.html).slice(0, 160));
+
+  r = ask('عايز باقة فيها 250 جيجا على الأقل');
+  check('quota 250 answer', strip(r.html).length > 30 && !strip(r.html).includes('مفيش باقة مطابقة'), strip(r.html).slice(0, 160));
+
+  r = ask('قارن بين WE Gold 600 و WE Gold 890');
+  check('compare gold 600 vs 890', r.html.includes('مقارنة') && strip(r.html).includes('751.86') && strip(r.html).includes('1,108.90'), strip(r.html).slice(0, 200));
+
+  r = ask('كود الاستعلام عن الرصيد');
+  check('code answer has USSD', /\*\d+/.test(strip(r.html)), strip(r.html).slice(0, 160));
+
+  r = ask('أوراق نقل ملكية خط');
+  check('procedure docs answer', strip(r.html).includes('الأوراق') || strip(r.html).includes('نقل'), strip(r.html).slice(0, 200));
+
+  r = ask('فاضلي كام في التارجت');
+  check('target answer', strip(r.html).includes('تارجت') && strip(r.html).includes('Mobile'), strip(r.html).slice(0, 160));
+
+  r = ask('قسط 6000 جنيه على 12 شهر');
+  check('installment 500', strip(r.html).includes('500'), strip(r.html).slice(0, 160));
+
+  r = ask('كلمني عن نظام WE Space');
+  check('system info Space', strip(r.html).includes('WE Space') || strip(r.html).includes('سبيس'), strip(r.html).slice(0, 160));
+
+  r = ask('سعر سوبر 200');
+  check('super 200 price', /3\d\d\.\d\d|342/.test(strip(r.html)) || strip(r.html).includes('SUPER'), strip(r.html).slice(0, 200));
+
+  r = ask('أول فاتورة WE Life 375');
+  check('life 375 first payment + conflict', strip(r.html).includes('أول فاتورة') && r.html.includes('تعارض'), strip(r.html).slice(0, 200));
+
+  // recommendation flow
+  let f = ask('رشحلي باقة');
+  check('flow starts with chips', (f.chips || []).length >= 4, '');
+  f = Chat.answer(S, '__need:home', f.ctx);
+  check('flow asks users', strip(f.html).includes('كام واحد'), strip(f.html).slice(0, 120));
+  f = Chat.answer(S, '__users:4', f.ctx);
+  check('flow asks budget', strip(f.html).includes('ميزانيت'), strip(f.html).slice(0, 120));
+  f = Chat.answer(S, '__budget:500', f.ctx);
+  check('flow recommends', strip(f.html).includes('ترشيحي'), strip(f.html).slice(0, 200));
+
+  // follow-up
+  let c1 = ask('كلمني عن نظام WE Gold');
+  let c2 = Chat.answer(S, 'والأرخص؟', c1.ctx);
+  check('follow-up cheapest in Gold', strip(c2.html).includes('أرخص'), strip(c2.html).slice(0, 160));
+
+  // autocomplete
+  let s1 = Chat.suggest(S, 'جو', 7);
+  check('suggest جو has Gold', s1.some(x => /Gold|جولد/.test(x.label)), JSON.stringify(s1.map(x => x.label)));
+  let s2 = Chat.suggest(S, 'سع', 7);
+  check('suggest سع has سعر', s2.some(x => x.label.includes('سعر')), JSON.stringify(s2.map(x => x.label)));
+  let s3 = Chat.suggest(S, 'كود ال', 7);
+  check('suggest كود has codes', s3.some(x => x.kind === 'كود'), JSON.stringify(s3.map(x => x.label)));
+
+  // did-you-mean
+  let d1 = Chat.didYouMean(S, 'سعر جولد 30');
+  check('dym returns something or null-safe', d1 === null || typeof d1 === 'string', String(d1));
+  let r2 = ask('باقة الكوكب المريخي الخيالية');
+  check('unknown falls back gracefully', strip(r2.html).includes('مش لاقي') || strip(r2.html).length > 40, strip(r2.html).slice(0, 160));
+
+  console.log(`\n${pass} passed, ${fail} failed`);
+  process.exit(fail ? 1 : 0);
+})().catch(e => { console.error(e); process.exit(1); });
