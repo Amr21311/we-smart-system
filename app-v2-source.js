@@ -888,8 +888,8 @@
       var r;
       try { r = window.WEChat.answer(S, text, chatCtx); } catch (e) { r = { html: 'حصلت مشكلة لحظية في الرد، جرّب تاني.', ctx: chatCtx }; }
       chatCtx = r.ctx || chatCtx;
-      chatMsgs.push({ role: 'bot', html: r.html }); saveChat();
-      var myIdx = chatMsgs.length - 1;
+      var myId = 'm' + Date.now() + '-' + Math.floor(Math.random() * 1e6);
+      chatMsgs.push({ role: 'bot', html: r.html, _id: myId }); saveChat();
       var b2 = $('#chatBox'); if (!b2) return;
       b2.innerHTML = chatMsgs.map(chatBubble).join(''); b2.scrollTop = b2.scrollHeight;
       bindChatActions(b2); renderChatChips(r.chips);
@@ -908,9 +908,11 @@
           var srcHtml = '';
           if (web && j.sources && j.sources.length) srcHtml = '<div class="muted small" style="margin-top:6px">🌐 مصادر البحث: ' + j.sources.map(function (u) { return '<a href="' + esc(u) + '" target="_blank" rel="noopener">' + esc(String(u).replace(/^https?:\/\//, '').split('/')[0]) + '</a>'; }).join('، ') + '</div>';
           var webBlock = esc(j.text).replace(/\n/g, '<br>') + srcHtml + '<div class="muted small" style="margin-top:6px">' + (web ? '🌐 رد ذكي مدعوم ببحث الإنترنت — أسعار WE من بياناتنا المدققة، ومعلومات الويب تحتاج تأكيدًا قبل البيع' : '✨ رد ذكي مبني على بيانات الأنظمة المدققة') + '</div>';
-          /* replace THIS question's bubble only — a late smart reply must never overwrite a newer answer */
-          if (!chatMsgs[myIdx] || chatMsgs[myIdx].role !== 'bot') return true;
-          chatMsgs[myIdx] = { role: 'bot', html: (r.webAppend && web) ? (r.html + '<hr style="border:none;border-top:1px dashed #cbb8e8;margin:10px 0"><b>🌐 أحدث المعلومات من الإنترنت:</b><br>' + webBlock) : webBlock };
+          /* replace THIS question's bubble only (by id) — a late smart reply must never overwrite a newer answer */
+          var myIdx = -1;
+          for (var _i = 0; _i < chatMsgs.length; _i++) { if (chatMsgs[_i]._id === myId) { myIdx = _i; break; } }
+          if (myIdx === -1) return true;
+          chatMsgs[myIdx] = { role: 'bot', _id: myId, html: (r.webAppend && web) ? (r.html + '<hr style="border:none;border-top:1px dashed #cbb8e8;margin:10px 0"><b>🌐 أحدث المعلومات من الإنترنت:</b><br>' + webBlock) : webBlock };
           saveChat();
           var b3 = $('#chatBox'); if (!b3) return true;
           b3.innerHTML = chatMsgs.map(chatBubble).join(''); b3.scrollTop = b3.scrollHeight; bindChatActions(b3);
