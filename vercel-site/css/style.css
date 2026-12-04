@@ -329,3 +329,33 @@ body{padding-bottom:104px}
 @media(min-width:900px){nav.bottomnav{left:auto;right:0;bottom:auto;border-radius:0;box-shadow:none}body{padding-bottom:20px}}
 .chat-inputrow input{border-radius:999px}
 .msg-body{border-radius:20px!important}
+
+/* ===== v4: immersive mobile chat + calm purple login ===== */
+.chat-head-t{font-weight:900;color:var(--purple)}
+.chat-head-btns{display:flex;gap:6px}
+.chat-head-btns .btn{padding:7px 11px;font-size:15px}
+@media(max-width:900px){
+  body.chat-mode .topbar,body.chat-mode nav.bottomnav{display:none!important}
+  body.chat-mode{padding:0!important}
+  body.chat-mode #view{padding:0!important}
+  body.chat-mode .view-title{display:none}
+  body.chat-mode .chat-card{height:var(--vvh,100dvh);min-height:0;border-radius:0;box-shadow:none}
+  body.chat-mode .chat-box{padding:14px 12px}
+  body.chat-mode .msg-body{max-width:92%}
+  .chat-card{height:calc(var(--vvh,100dvh) - 215px)}
+}
+.chat-inputrow input{padding:13px 16px;font-size:15px}
+.chat-inputrow .btn{padding:0 20px;border-radius:999px}
+/* login */
+.loginwrap{position:relative;min-height:100dvh;display:flex;align-items:center;justify-content:center;padding:22px 16px;background:linear-gradient(160deg,#241040 0%,#4a1f73 45%,#7b2d8b 78%,#a1126b 100%);overflow:hidden}
+.login-glow{position:absolute;border-radius:50%;filter:blur(2px);opacity:.5;pointer-events:none}
+.login-glow.g1{width:340px;height:340px;background:radial-gradient(circle,rgba(255,255,255,.20),transparent 65%);top:-110px;left:-90px}
+.login-glow.g2{width:420px;height:420px;background:radial-gradient(circle,rgba(255,120,210,.22),transparent 65%);bottom:-170px;right:-120px}
+.login-card{position:relative;z-index:1;border-radius:28px;padding:30px 24px 22px;box-shadow:0 24px 60px rgba(10,4,30,.45);text-align:center}
+.login-logo{width:74px;height:74px;margin:0 auto 10px;border-radius:50%;background:var(--grad);display:flex;align-items:center;justify-content:center;font-size:36px;box-shadow:0 10px 24px rgba(91,44,131,.4)}
+.login-card .logo.big{font-size:30px}
+.login-card h1{font-size:20px;margin:4px 0 2px}
+.login-card input{background:#f6f3fb;border:1.5px solid #e4dbf3;border-radius:14px;padding:13px 14px;font-size:15px}
+.login-card input:focus{outline:none;border-color:var(--purple);box-shadow:0 0 0 3px rgba(123,45,139,.15);background:#fff}
+.login-card #liBtn{padding:14px;font-size:16px;border-radius:14px;background:var(--grad)}
+.login-card .alert.ok{background:#f3edfb;border:1px solid #e0d2f5;color:#4a2a72;border-radius:14px}

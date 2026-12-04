@@ -211,7 +211,8 @@
 
   /* ---------- login ---------- */
   function renderLogin(el) {
-    el.innerHTML = '<div class="loginwrap"><div class="card login-card">' +
+    el.innerHTML = '<div class="loginwrap"><div class="login-glow g1"></div><div class="login-glow g2"></div><div class="card login-card">' +
+      '<div class="login-logo">🤖</div>' +
       '<div class="logo big">WE <span style="font-weight:400">Smart</span></div>' +
       '<h1>سيستم WE الذكي</h1><p class="muted">مساعد موظف المبيعات — سنترال أسوان الرئيسي</p>' +
       '<label class="lbl">الإيميل أو اسم المستخدم</label><input id="liUser" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" inputmode="email" dir="ltr" style="text-align:left" placeholder="name@te.eg">' +
@@ -803,6 +804,14 @@
     $('#coachRoleplay').onclick = function () { startRoleplay(null); };
     $('#coachAsk').onclick = function () { go('advisor'); setTimeout(function () { sendChat('مساعدة موظف المبيعات'); }, 60); };
   }
+  function syncVvh() {
+    var h = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+    document.documentElement.style.setProperty('--vvh', h + 'px');
+    var b = $('#chatBox'); if (b) b.scrollTop = b.scrollHeight;
+  }
+  if (window.visualViewport) { window.visualViewport.addEventListener('resize', syncVvh); window.visualViewport.addEventListener('scroll', syncVvh); }
+  window.addEventListener('resize', syncVvh);
+  syncVvh();
   var roleplay = null;
   function startRoleplay(scenarioId) {
     go('advisor');
@@ -824,7 +833,7 @@
       saveChat();
     }
     el.innerHTML = '<h1 class="view-title">💬 المساعد الذكي</h1>' +
-      '<div class="card chat-card"><div class="chat-head"><span>🤖 مديرك الذكي للأنظمة والأسعار</span><span><button class="btn ghost sm" id="chatCoach">🎓 مساعدة المبيعات</button> <button class="btn ghost sm" id="chatWizard">🧭 ترشيح خطوة بخطوة</button> <button class="btn ghost sm" id="chatClear">🗑️ محادثة جديدة</button></span></div>' +
+      '<div class="card chat-card"><div class="chat-head"><span class="chat-head-t">🤖 المساعد الذكي</span><span class="chat-head-btns"><button class="btn ghost sm" id="chatCoach" title="مساعدة المبيعات">🎓</button><button class="btn ghost sm" id="chatWizard" title="ترشيح خطوة بخطوة">🧭</button><button class="btn ghost sm" id="chatClear" title="محادثة جديدة">🗑️</button></span></div>' +
       '<div id="chatBox" class="chat-box">' + chatMsgs.map(chatBubble).join('') + '</div>' +
       '<div id="chatChips" class="chips"></div>' +
       '<div class="chat-inputwrap"><div id="chatSuggest" class="suggest-box" style="display:none"></div>' +
