@@ -257,11 +257,6 @@
       '<button class="tile t-pink" data-act="forms"><span class="tile-ic">📄</span><b>مكتبة النماذج</b><span>74 نموذج رسمي</span></button>' +
       '<button class="tile t-red" data-act="target"><span class="tile-ic">🎯</span><b>مركز التارجت</b><span>مبيعاتك ومعدلك اليومي</span></button>' +
       '</div>' +
-      '<h2 class="sec-title">🎯 تارجت ' + mk + '</h2><div class="card"><div class="rings">' +
-      main5.map(function (c) { var p = pace(mk, c.id); return ring(p.pct, c.icon + ' ' + c.label, p.achieved + ' / ' + (p.target || '—')); }).join('') +
-      '</div><div class="actions"><button class="btn sm" data-act="target">مركز التارجت</button>' +
-      (isAdmin() ? '<button class="btn secondary sm" data-act="import">📥 استيراد شيت</button><button class="btn secondary sm" data-act="add">➕ بيع يدوي</button>' : '') + '</div></div>' +
-      (S.coach() ? '<h2 class="sec-title">الدعم والمبيعات</h2><div class="card coach-hero"><h3>🎓 مساعدة موظف المبيعات — نصيحة اليوم</h3><p>' + esc(coachTip()) + '</p><div class="actions"><button class="btn sm" data-act="coach">افتح الدليل</button><button class="btn secondary sm" data-act="roleplay">🎭 تدريب تمثيلي</button></div></div>' : '') +
       '<h2 class="sec-title">أقسام الأنظمة</h2><div class="grid cols3 divgrid">' +
       divs.map(function (d, di) {
         var count = S.getSystems(false).filter(function (s) { return s.division === d.id; }).length;
@@ -270,6 +265,7 @@
       }).join('') +
       '<button class="divcard dc4" data-div="GEN"><span class="ic">📄</span><b>خدمات عامة</b><span class="muted small">نماذج وأكواد وإجراءات</span><span class="div-desc">كل ما يخص نقل الملكية والأكواد والخدمات المشتركة</span></button>' +
       '</div>' +
+      (S.coach() ? '<h2 class="sec-title">الدعم والمبيعات</h2><div class="card coach-hero"><h3>🎓 مساعدة موظف المبيعات — نصيحة اليوم</h3><p>' + esc(coachTip()) + '</p><div class="actions"><button class="btn sm" data-act="coach">افتح الدليل</button><button class="btn secondary sm" data-act="roleplay">🎭 تدريب تمثيلي</button></div></div>' : '') +
       (state.favorites.length ? '<h2 class="sec-title">⭐ المفضلة</h2><div class="card"><div class="chips">' + state.favorites.map(function (id) { var p = S.getPackage(id); return p ? '<button class="chip" data-detail="' + id + '">' + esc(p.name) + '</button>' : ''; }).join('') + '</div></div>' : '') +
       (recent.length ? '<h2 class="sec-title">🧾 آخر المبيعات</h2><div class="card">' + recent.map(eventRow).join('') + '</div>' : '<div class="card"><p class="muted">لسه مفيش مبيعات مسجلة. ' + (isAdmin() ? 'استورد شيت BSS من مركز التارجت أو ضيف بيع يدوي.' : '') + '</p></div>');
     $('#dashSearchBtn').onclick = function () { var q = $('#dashSearch').value; go('search'); setTimeout(function () { runSearch(q); }, 30); };

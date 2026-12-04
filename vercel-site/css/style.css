@@ -265,3 +265,28 @@ header.topbar{border-radius:0 0 22px 22px}
 .rings{gap:10px}
 h1.view-title{font-size:23px;font-weight:900;color:var(--purple)}
 html[data-theme="dark"] h1.view-title{color:#d9c8ff}
+
+/* ===== chat layout fix + visual polish v2 ===== */
+.chat-card{display:flex;flex-direction:column;height:calc(100dvh - 215px);min-height:430px;padding:0;overflow:hidden}
+.chat-head{padding:12px 14px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.chat-box{flex:1;max-height:none;min-height:0;padding:14px}
+#chatChips{display:flex;flex-wrap:nowrap;overflow-x:auto;gap:7px;padding:8px 12px 2px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+#chatChips::-webkit-scrollbar{display:none}
+#chatChips .chip{flex:0 0 auto;padding:7px 12px;font-size:12.5px;white-space:nowrap}
+.chat-card .chat-inputwrap{padding:10px 12px 12px;border-top:1px solid var(--border)}
+.msg.user .msg-body{background:linear-gradient(135deg,#5b2c83,#c2187a);color:#fff;border:none}
+.msg.bot .msg-body{background:var(--card);border:1px solid var(--border);box-shadow:0 2px 8px rgba(60,30,110,.06)}
+.sec-title::before{content:'';width:6px;height:22px;border-radius:3px;background:var(--grad);display:inline-block}
+.tile .tile-ic{background:rgba(255,255,255,.22);width:46px;height:46px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:23px}
+.divcard .ic{color:#fff}
+.dc0 .ic{background:linear-gradient(135deg,#5b2c83,#8e44ad)}
+.dc1 .ic{background:linear-gradient(135deg,#1d4e9e,#2f7fd6)}
+.dc2 .ic{background:linear-gradient(135deg,#a1126b,#e0449a)}
+.dc3 .ic{background:linear-gradient(135deg,#0f7a5c,#1e9e62)}
+.dc4 .ic{background:linear-gradient(135deg,#b02a3c,#e05260)}
+.divcard{transition:transform .15s,box-shadow .15s}
+.divcard:active{transform:scale(.98)}
+.hero::after{content:'';position:absolute;inset:0;background-image:radial-gradient(rgba(255,255,255,.13) 1.5px,transparent 1.6px);background-size:22px 22px;pointer-events:none}
+nav.bottomnav button.active{background:linear-gradient(135deg,#efe7fb,#fbe7f3)}
+.pkg-price{font-size:26px}
+.card{box-shadow:0 4px 18px rgba(60,30,110,.09)}
