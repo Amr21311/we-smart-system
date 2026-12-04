@@ -15,6 +15,8 @@
     var K = S.state.K;
     var profile = (K.usage_profiles || []).find(function (u) { return u.id === a.profileId; }) || { gb_per_user_month: 100, speed_mbps: 30, label: '' };
     var neededGB = a.neededGB != null ? a.neededGB : Math.round((a.users || 1) * profile.gb_per_user_month);
+    /* mobile lines: cap the per-line estimate — a phone line never needs home-style quotas */
+    if (a.need === 'mobile') neededGB = Math.min(neededGB, (a.users || 1) * 60);
     var neededSpeed = Math.max(profile.speed_mbps || 30, a.gaming ? 70 : 0, a.tv ? 70 : 0);
     var ctx = a.need === 'mobile' ? 'mobile' : 'home';
 
@@ -37,6 +39,8 @@
         var q = S.quotaGB(x.p, ctx);
         if (budgetMult && a.budget && x.price > a.budget * budgetMult) return false;
         if (quotaFloor && neededGB > 0 && q != null && q < neededGB * quotaFloor) return false;
+        /* data-driven need: calls/social bundles with no declared data quota can never satisfy it */
+        if (neededGB >= 50 && q == null) return false;
         if (a.hasLandline === 'no' && (a.tech === 'none' || a.tech === 'unsure') && a.need === 'home' && x.system.id !== 'we-air') return false;
         return true;
       });
@@ -45,6 +49,7 @@
     if (cand.length < 3) cand = hardFilter(pool, 0.7, 1.5);
     if (cand.length < 3) cand = hardFilter(pool, 0.5, 1.25);
     if (cand.length < 3) cand = hardFilter(pool, 0, 0);
+    if (!cand.length) cand = pool.filter(function (x) { return neededGB < 50 || S.quotaGB(x.p, ctx) != null; }).slice(0, 10);
     if (!cand.length) cand = pool.slice(0, 10);
 
     var egpVals = cand.map(function (x) { return S.egpPerGB(x.p, x.price, ctx); }).filter(function (v) { return v != null; });
@@ -59,7 +64,10 @@
         else if (ratio > 1.5 && ratio <= 2.5) { score += 30; reasons.push('سعتها ' + S.fmtQuota(q) + ' أكبر من احتياجك (' + S.fmtQuota(neededGB) + ') ففيه مساحة للنمو'); }
         else if (ratio > 2.5) { score += 20; reasons.push('سعتها ' + S.fmtQuota(q) + ' كبيرة جدًا مقارنة باحتياجك (' + S.fmtQuota(neededGB) + ')'); }
         else if (ratio >= 0.7) { score += Math.round(18 + (ratio - 0.7) * 40); reasons.push('سعتها ' + S.fmtQuota(q) + ' قريبة من احتياجك التقديري (' + S.fmtQuota(neededGB) + ')'); }
-        else { score += Math.round(ratio * 12); reasons.push('سعتها ' + S.fmtQuota(q) + ' أقل من احتياجك التقديري (' + S.fmtQuota(neededGB) + ') — ممكن تحتاج باقة إضافية'); }
+        else if (ratio >= 0.5) { score += Math.round(ratio * 12) - 12; reasons.push('سعتها ' + S.fmtQuota(q) + ' أقل من احتياجك التقديري (' + S.fmtQuota(neededGB) + ') — ممكن تحتاج باقة إضافية'); }
+        else { score += Math.round(ratio * 12) - 25; reasons.push('⚠️ سعتها ' + S.fmtQuota(q) + ' أقل بكتير من احتياجك التقديري (' + S.fmtQuota(neededGB) + ') — مش هتكفي استخدامك'); }
+      } else if (neededGB > 0) {
+        score -= 30; reasons.push('⚠️ باقة مكالمات/سوشيال أساسًا من غير سعة إنترنت معلنة — مش مناسبة لاحتياج بيانات');
       } else if (p.minutes_local_gov || p.minutes_local || p.units || p.local_minutes_and_sms) {
         score += 25; reasons.push('باقة مكالمات/وحدات مناسبة لاستخدامك');
       }
@@ -101,9 +109,9 @@
       var inTop = {};
       top3.forEach(function (s) { inTop[s.p.id] = true; });
       var wbPool = pool.filter(function (x) { return x.price <= a.budget && !inTop[x.p.id]; }).map(scoreItem);
-      var wb = wbPool.filter(function (s) { return s.quota == null || neededGB <= 0 || s.quota >= neededGB * 0.5; })
-        .sort(function (x, y) { return y.score - x.score || x.price - y.price; })[0]
-        || wbPool.sort(function (x, y) { return y.score - x.score || x.price - y.price; })[0];
+      /* only promote a within-budget pick that actually covers the data need */
+      var wb = wbPool.filter(function (s) { return neededGB < 50 || (s.quota != null && s.quota >= neededGB * 0.7); })
+        .sort(function (x, y) { return y.score - x.score || x.price - y.price; })[0];
       if (wb) {
         wb.reasons.unshift('✅ اختيار جوه ميزانيتك (' + a.budget + ' جنيه)');
         top3 = [top3[0], top3[1], wb].filter(Boolean);
@@ -142,7 +150,10 @@
     if (!rec) return '';
     var p = rec.p, lines = [];
     lines.push('بناءً على استخدامك، أنسب باقة ليك هي ' + p.name + ' من نظام ' + rec.system.name_ar + ' بسعر ' + S.fmtMoney(rec.price) + ' جنيه شهريًا شامل الضريبة.');
-    if (rec.quota) lines.push('سعتها ' + S.fmtQuota(rec.quota) + (p.speed_mbps ? ' بسرعة ' + p.speed_mbps + ' ميجا' : '') + '، وده بيغطي احتياجك الشهري التقديري.');
+    if (rec.quota) {
+      var covers = !a || !a._neededGB || rec.quota >= a._neededGB * 0.7;
+      lines.push('سعتها ' + S.fmtQuota(rec.quota) + (p.speed_mbps ? ' بسرعة ' + p.speed_mbps + ' ميجا' : '') + (covers ? '، وده بيغطي احتياجك الشهري التقديري.' : '، وخلي بالك إن سعتها أقل من احتياجك التقديري فممكن تحتاج باقة إضافية آخر الشهر.'));
+    }
     lines.push('أول دفعة عند التعاقد ' + S.fmtMoney(rec.first) + ' جنيه، وبعد كده ' + S.fmtMoney(rec.price) + ' جنيه كل شهر.');
     if (rec.savingVsSeparate > 0) lines.push('وكمان هتوفر ' + S.fmtMoney(rec.savingVsSeparate) + ' جنيه شهريًا مقارنة بشراء الخدمات منفصلة.');
     lines.push('تحب أبدأ إجراءات التعاقد دلوقتي؟');

@@ -897,6 +897,13 @@
           .then(function (resp) { return resp.json(); })
           .then(function (j) {
             if (!j || !j.ok || !j.text) return;
+            /* quality guard: never replace a correct rule answer with a truncated/garbled smart reply */
+            var gt = String(j.text).trim();
+            var ruleHasPrice = /\d/.test(r.html || '');
+            var endsOk = /[.!؟»)]\s*$/.test(gt) || /\d\s*$/.test(gt) || gt.length > 400;
+            var metaLeak = /(Conflict mentioned|Links format|\*\s\*|مسودة|ملاحظة داخلية)/i.test(gt);
+            if (gt.length < 40 || metaLeak || !endsOk) return;
+            if (ruleHasPrice && !/\d/.test(gt)) return;
             chatMsgs[chatMsgs.length - 1] = { role: 'bot', html: esc(j.text).replace(/\n/g, '<br>') + '<div class="muted small" style="margin-top:6px">✨ رد ذكي مبني على بيانات الأنظمة المدققة</div>' };
             saveChat();
             var b3 = $('#chatBox'); if (!b3) return;

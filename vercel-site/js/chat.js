@@ -57,7 +57,10 @@
 
   /* ---------- answer builders ---------- */
   function conflictHtml(p) {
-    return p.conflict_note ? '<div class="chat-warn">⚠️ تعارض في ملف الشركة: ' + esc(p.conflict_note) + '</div>' : '';
+    if (!p.conflict_note) return '';
+    /* resolved conflicts (confirmed from BSS) are confirmations, not warnings */
+    if (p.price_confirmed) return '<div class="chat-ok">✅ ' + esc(p.conflict_note.replace(/^✅\s*/, '')) + '</div>';
+    return '<div class="chat-warn">⚠️ تعارض في ملف الشركة: ' + esc(p.conflict_note) + '</div>';
   }
   function pkgLine(S, x) {
     var p = x.p, pr = S.priceOf(p), q = S.quotaGB(p);
@@ -222,8 +225,11 @@
       var main = r.top, overNote = '';
       if (r.top.price > adv.budget) {
         var within = r.alternatives.filter(function (x) { return x.price <= adv.budget; });
-        if (within.length) { main = within[0]; overNote = '<br>💡 الترشيح الأقوى للسعة هو ' + esc(r.top.p.name) + ' بـ' + money(S, r.top.price) + ' لكنه فوق ميزانية ' + adv.budget + ' جنيه، فاخترت لك الأنسب جوه الميزانية.'; }
+        var adequate = within.filter(function (x) { return x.quota != null && x.quota >= r.neededGB * 0.7; });
+        if (adequate.length) { main = adequate[0]; overNote = '<br>💡 الترشيح الأقوى للسعة هو ' + esc(r.top.p.name) + ' بـ' + money(S, r.top.price) + ' لكنه فوق ميزانية ' + adv.budget + ' جنيه، فاخترت لك الأنسب جوه الميزانية.'; }
+        else if (within.length) { overNote = '<br>💡 فيه اختيار أرخص جوه الميزانية: ' + esc(within[0].p.name) + ' بـ' + money(S, within[0].price) + ' لكن سعته (' + (within[0].quota ? S.fmtQuota(within[0].quota) : 'غير معلنة') + ') أقل من الاحتياج التقديري (' + S.fmtQuota(r.neededGB) + ') — الترشيح الأساسي فوق بيغطي الاحتياج فعليًا.'; }
       }
+      adv._neededGB = r.neededGB;
       var h = '🧮 الاحتياج التقديري: ' + esc(r.math) + '<br>🏆 ترشيحي: ' + pkgLine(S, { p: main.p, sys: main.system }) + overNote;
       var alts = r.alternatives.filter(function (x) { return x.p.id !== main.p.id; });
       if (main.p.id !== r.top.p.id) alts = [r.top].concat(alts);
@@ -466,7 +472,7 @@
       lines.push('باقة: ' + p.name + ' | نظام: ' + r.system.name_ar + ' | السعر شامل الضريبة: ' + (pr != null ? pr : 'غير محدد') + ' جنيه' + perTxt(p) +
         (S.quotaGB(p) ? ' | السعة: ' + S.fmtQuota(S.quotaGB(p)) : '') + (p.speed_mbps ? ' | السرعة: ' + p.speed_mbps + ' ميجا' : '') +
         ' | أول فاتورة: ' + S.firstPayment(p) + ' جنيه' + (p.official ? ' | سعر الموقع الرسمي te.eg: ' + p.official.excl + ' بدون ضريبة ≈ ' + p.official.incl + ' شامل الضريبة (فحص ' + p.official.checked + ')' : '') + (p.source_page ? ' | مصدر: ص' + p.source_page : '') +
-        (p.conflict_note ? ' | تنبيه تعارض: ' + p.conflict_note : ''));
+        (p.conflict_note ? (p.price_confirmed ? ' | تأكيد سعر (محسوم): ' : ' | تنبيه تعارض: ') + p.conflict_note : ''));
     });
     res.systems.slice(0, 3).forEach(function (r) { lines.push('نظام: ' + r.system.name_ar + ' — ' + (r.system.description || '').slice(0, 160) + (r.system.official_url ? ' | الرابط الرسمي: ' + r.system.official_url : '')); });
     res.codes.slice(0, 3).forEach(function (r) { lines.push('كود: ' + r.item.service + ' = ' + r.item.code); });

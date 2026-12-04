@@ -30,7 +30,7 @@ function strip(h) { return String(h || '').replace(/<[^>]+>/g, ' '); }
 
   let r = ask('سعر WE Gold 300');
   check('gold300 price 383', strip(r.html).includes('383'), strip(r.html).slice(0, 160));
-  check('gold300 conflict shown', r.html.includes('تعارض'), '');
+  check('gold300 BSS confirmation (not warning)', r.html.includes('chat-ok') && !r.html.includes('⚠️ تعارض'), strip(r.html).slice(0, 200));
 
   r = ask('جولد 890 مع سوبر 400 بكام');
   check('gold matrix 890x400=1337', strip(r.html).includes('1,337'), strip(r.html).slice(0, 160));
@@ -112,6 +112,24 @@ let rc3 = WEChat.answer(S, 'مساعدة موظف المبيعات', {});
 check('coach menu', rc3.html.includes('مساعدة موظف المبيعات'), strip(rc3.html).slice(0,120));
 let rc4 = WEChat.answer(S, 'ازاي نقنع العميل إن احنا أفضل شركة اتصالات في مصر', {});
 check('coach competitor', rc4.html.includes('المنافس') || rc4.html.includes('مزايا'), strip(rc4.html).slice(0,120));
+
+  // --- advisor regression: heavy data need must never land on a calls/social bundle ---
+  const Adv = global.WEAdvisor;
+  let adv1 = Adv.recommend(S, { need: 'home', customer: 'new', users: 6, profileId: 'video', hasLandline: 'yes', tech: 'vdsl', budget: 500, billing: 'any', calls: 'mid', familyLines: 1, gaming: false, tv: false, intl: false });
+  check('advisor heavy home: FBB top', adv1.top && adv1.top.system.division === 'FBB', adv1.top && adv1.top.p.name);
+  check('advisor heavy home: quota covers need', adv1.top && adv1.top.quota >= adv1.neededGB * 0.7, adv1.top && (adv1.top.p.name + ' q=' + adv1.top.quota + ' need=' + adv1.neededGB));
+  let adv2 = Adv.recommend(S, { need: 'mobile', customer: 'new', users: 6, profileId: 'video', hasLandline: 'yes', tech: 'vdsl', budget: 500, billing: 'any', calls: 'mid', familyLines: 1, gaming: false, tv: false, intl: false });
+  check('advisor heavy mobile: top has real data quota', adv2.top && adv2.top.quota != null && adv2.top.quota >= adv2.neededGB * 0.5, adv2.top && (adv2.top.p.name + ' q=' + adv2.top.quota + ' need=' + adv2.neededGB));
+  check('advisor heavy mobile: not Super Kix 29', adv2.top && adv2.top.p.id !== 'superkix-29', adv2.top && adv2.top.p.name);
+  check('advisor mobile need capped per line', adv2.neededGB <= 360, 'need=' + adv2.neededGB);
+  // chat flow end-to-end (Amr screenshot scenario): home, 6 users, budget 500
+  let ctxF = {};
+  let rf = ask('رشحلي باقة', ctxF); ctxF = rf.ctx;
+  rf = ask('__need:home', ctxF); ctxF = rf.ctx;
+  rf = ask('__users:6', ctxF); ctxF = rf.ctx;
+  rf = ask('__budget:500', ctxF);
+  check('chat flow heavy home: no Super Kix', !strip(rf.html).includes('Super Kix 29'), strip(rf.html).slice(0, 200));
+  check('chat flow heavy home: recommends FBB', /Space|Life|OneHome|سوبر|لايف/.test(strip(rf.html)), strip(rf.html).slice(0, 200));
 
   console.log(`\n${pass} passed, ${fail} failed`);
   process.exit(fail ? 1 : 0);

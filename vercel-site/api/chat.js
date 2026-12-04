@@ -37,7 +37,9 @@ module.exports = async (req, res) => {
     '- لو الحقائق فيها باقات ذات صلة بالسؤال، لازم ترشح منها وتشرح السبب بدل ما تقول إن المعلومة غير متاحة.\n' +
     '- لو مفيش أي حقائق ذات صلة فعلًا، قل إنها غير متاحة في البيانات الحالية واقترح سؤالًا بديلًا.\n' +
     '- لو الحقائق فيها رابط رسمي على te.eg اذكره في آخر الرد بصيغة: المصدر الرسمي: <الرابط>.\n' +
-    '- لا تذكر أنك نموذج لغوي ولا تشرح طريقة عملك.\n\n' +
+    '- لا تذكر أنك نموذج لغوي ولا تشرح طريقة عملك.\n' +
+    '- اكتب الرد النهائي فقط بصيغة جاهزة للإرسال للموظف: ممنوع كتابة ملاحظات داخلية أو مسودات أو أسئلة لنفسك أو أي كلمات إنجليزية مثل Conflict.\n' +
+    '- لو السؤال طلب نصيحة أو ترشيح، اذكر أسماء باقات محددة من الحقائق مع سعرها وسعتها، واختم بجملة كاملة.\n\n' +
     'الحقائق من قاعدة بيانات الأنظمة:\n' + facts + '\n\nسؤال الموظف: ' + q;
   }
   const models = ['gemini-flash-latest', 'gemini-3.6-flash', 'gemini-3.5-flash', 'gemini-3.1-flash-lite', 'gemini-3-flash-preview'];
@@ -49,7 +51,7 @@ module.exports = async (req, res) => {
         headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
         body: JSON.stringify({
           contents: [{ parts: [{ text: prompt }] }],
-          generationConfig: { temperature: 0.2, maxOutputTokens: 2000 }
+          generationConfig: { temperature: 0.2, maxOutputTokens: 3000 }
         })
       });
       lastStatus = r.status; statuses.push(model + ':' + r.status);
@@ -61,7 +63,7 @@ module.exports = async (req, res) => {
     try {
       const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent', {
         method: 'POST', signal: AbortSignal.timeout(12000), headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
-        body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], generationConfig: { temperature: 0.2, maxOutputTokens: 2000 } })
+        body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], generationConfig: { temperature: 0.2, maxOutputTokens: 3000 } })
       });
       statuses.push('retry:' + r.status);
       if (r.ok) data = await r.json();
@@ -69,8 +71,9 @@ module.exports = async (req, res) => {
   }
   if (!data) { res.status(200).json({ ok: false, reason: 'upstream_' + statuses.join(',') }); return; }
   try {
-    const text = data && data.candidates && data.candidates[0] && data.candidates[0].content &&
+    let text = data && data.candidates && data.candidates[0] && data.candidates[0].content &&
       data.candidates[0].content.parts && data.candidates[0].content.parts.map(p => p.text || '').join('').trim();
+    if (text) text = text.split('\n').filter(l => !/(Conflict mentioned|Links format|^\s*\*\s\*)/i.test(l)).join('\n').trim();
     if (!text) { res.status(200).json({ ok: false, reason: 'empty_reply' }); return; }
     res.status(200).json({ ok: true, text: text.replace(/\*\*/g, '').replace(/^#+\s*/gm, '').slice(0, 3000) });
   } catch (e) {
