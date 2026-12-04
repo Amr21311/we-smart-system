@@ -444,3 +444,44 @@ td,th{border-bottom:1px solid var(--border);padding:10px 12px}
 ::-webkit-scrollbar-thumb{background:#d8d0ea;border-radius:4px}
 html[data-theme="dark"] ::-webkit-scrollbar-thumb{background:#3a3355}
 @media(max-width:900px){.card{padding:16px}.sec-title{font-size:16px}}
+
+/* ===== v6: mobile refinement pass ===== */
+html,body{overflow-x:hidden}
+body{line-height:1.7}
+h1,h2,h3,.sec-title,.view-title,.hero3-hi,.divcard h3,.pkg-name{text-wrap:balance;line-height:1.4}
+p,.muted,.pkg-desc,.divcard p{text-wrap:pretty;overflow-wrap:break-word}
+header.topbar{padding:9px 14px;gap:8px}
+header.topbar .logo{font-size:17px}
+.iconbtn{width:34px;height:34px;font-size:15px;flex:0 0 auto}
+nav.bottomnav{padding:4px 6px}
+nav.bottomnav button{font-size:10.5px;gap:1px;padding:5px 6px;min-width:50px;line-height:1.25}
+nav.bottomnav button .ic,nav.bottomnav button span:first-child{font-size:18px;line-height:1.2}
+#aiFab{width:54px;height:54px;bottom:calc(92px + env(safe-area-inset-bottom));left:14px;padding:7px;background:linear-gradient(135deg,#4b2a85,#7b2d8b);box-shadow:0 6px 18px rgba(75,42,133,.35)}
+#aiFab::after{inset:-5px}
+.svc-row{gap:10px;padding:2px 2px 8px}
+.svc{width:94px;padding:12px 6px 10px;border-radius:16px;gap:7px}
+.svc-ic{width:44px;height:44px;border-radius:12px;font-size:22px}
+.svc b{font-size:12px;line-height:1.4}
+.gold-banner{padding:16px;gap:10px}
+.gb-txt b{font-size:17px}
+.gb-txt span{font-size:12px;line-height:1.65;max-width:230px}
+.gb-cta{padding:8px 13px;font-size:12.5px}
+.hero3{padding:16px}
+.hero3-hi{font-size:19px}
+main{padding:14px 12px 20px}
+@media(max-width:900px){
+  body{padding-bottom:104px}
+  .grid.cols3{grid-template-columns:repeat(2,1fr);gap:10px}
+  .divcard{padding:16px 12px}
+  .divcard .ic{width:54px;height:54px;font-size:26px}
+  .divcard h3{font-size:15px}
+  .pkg-card{padding:14px}
+  .chat-card{border-radius:0}
+}
+@media(max-width:380px){
+  .svc{width:86px}
+  .gb-txt span{max-width:180px}
+  nav.bottomnav button{min-width:44px;font-size:10px}
+  .hero3-hi{font-size:17px}
+}
+@media(min-width:900px){#aiFab{width:60px;height:60px;bottom:24px;left:24px}}
