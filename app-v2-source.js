@@ -245,18 +245,19 @@
     var recent = state.events.slice().sort(function (a, b) { return (b.date + (b.time || '')).localeCompare(a.date + (a.time || '')); }).slice(0, 5);
     var divs = state.K.divisions || [];
     el.innerHTML =
-      '<section class="hero"><div class="hero-deco d1"></div><div class="hero-deco d2"></div>' +
-      '<div class="hero-logo">WE <span>Smart</span></div>' +
-      '<h1 class="hero-title">' + (isAdmin() ? 'أهلاً يا عمرو 👋' : 'أهلاً بيك 👋') + '</h1>' +
-      '<p class="hero-sub">مساعدك الذكي في سنترال أسوان الرئيسي — كل الأنظمة والباقات والأسعار في مكان واحد</p>' +
-      '<div class="searchbar hero-search"><input id="dashSearch" placeholder="مثال: أرخص انترنت للبيت / كود إلغاء الباقة / WE Gold 600"><button class="btn" id="dashSearchBtn">ابحث</button></div></section>' +
+      '<section class="hero3"><div class="hero3-top"><div><div class="hero3-hi">أهلًا' + (isAdmin() ? ' يا عمرو' : ' بيك') + ' 👋</div><div class="hero3-sub">سيستم WE الذكي — سنترال أسوان الرئيسي</div></div><span class="hero3-logo">WE <span>Smart</span></span></div>' +
+      '<div class="searchbar hero3-search"><input id="dashSearch" placeholder="🔍 دور على باقة، نظام، كود…"><button class="btn" id="dashSearchBtn">ابحث</button></div>' +
+      '<div class="hero3-chips"><button class="chip" data-q="أرخص باقة إنترنت للبيت">أرخص إنترنت بيت</button><button class="chip" data-q="سعر WE Gold 600">WE Gold 600</button><button class="chip" data-q="قولي باقات النيترو">باقات النيترو</button></div></section>' +
       (behind.length ? '<div class="alert warn">⚠️ فئات متأخرة عن المعدل: ' + behind.map(function (c) { return c.label; }).join('، ') + ' — راجع مركز التارجت لمعرفة المطلوب يوميًا.</div>' : '') +
-      '<h2 class="sec-title">خدمات سريعة</h2><div class="tiles">' +
-      '<button class="tile t-purple" data-act="advisor"><span class="tile-ic">💬</span><b>المساعد الذكي</b><span>اسأل عن أي باقة أو كود</span></button>' +
-      '<button class="tile t-blue" data-act="compare"><span class="tile-ic">⚖️</span><b>مقارنة الباقات</b><span>قارن لحد 4 باقات</span></button>' +
-      '<button class="tile t-pink" data-act="forms"><span class="tile-ic">📄</span><b>مكتبة النماذج</b><span>74 نموذج رسمي</span></button>' +
-      '<button class="tile t-red" data-act="target"><span class="tile-ic">🎯</span><b>مركز التارجت</b><span>مبيعاتك ومعدلك اليومي</span></button>' +
+      '<h2 class="sec-title">خدمات سريعة</h2><div class="svc-row">' +
+      '<button class="svc s-lav" data-act="advisor"><span class="svc-ic">💬</span><b>المساعد الذكي</b></button>' +
+      '<button class="svc s-blue" data-act="compare"><span class="svc-ic">⚖️</span><b>مقارنة الباقات</b></button>' +
+      '<button class="svc s-pink" data-act="forms"><span class="svc-ic">📄</span><b>النماذج</b></button>' +
+      '<button class="svc s-mint" data-act="target"><span class="svc-ic">🎯</span><b>التارجت</b></button>' +
+      '<button class="svc s-amber" data-act="calculators"><span class="svc-ic">🧮</span><b>حاسبات</b></button>' +
+      '<button class="svc s-lav" data-act="coach"><span class="svc-ic">🎓</span><b>مساعدة المبيعات</b></button>' +
       '</div>' +
+      '<button class="gold-banner" data-gold="1"><span class="gb-txt"><b>⭐ WE Gold</b><span>باقات شاملة تبدأ من 383 ج — وخصم 50% للموظفين من باقة 600</span></span><span class="gb-cta">اعرف أكتر ‹</span></button>' +
       '<h2 class="sec-title">أقسام الأنظمة</h2><div class="grid cols3 divgrid">' +
       divs.map(function (d, di) {
         var count = S.getSystems(false).filter(function (s) { return s.division === d.id; }).length;
@@ -279,10 +280,13 @@
         if (a === 'advisor') go('advisor');
         else if (a === 'forms') go('forms');
         else if (a === 'compare') go('compare');
+        else if (a === 'calculators') go('calculators');
         else { go('target'); setTimeout(function () { if (a === 'import') { var f = $('#importFile'); if (f) f.click(); } if (a === 'add') openManualAdd(); }, 60); }
       };
     });
     $all('[data-detail]', el).forEach(function (b) { b.onclick = function () { openDetail(b.dataset.detail); }; });
+    $all('[data-q]', el).forEach(function (b) { b.onclick = function () { go('search'); setTimeout(function () { runSearch(b.dataset.q); }, 30); }; });
+    $all('[data-gold]', el).forEach(function (b) { b.onclick = function () { goSystem('we-gold'); }; });
   }
   function eventRow(e) {
     return '<div class="kv"><span>' + (TARGET_CATS.find(function (c) { return c.id === effCat(e); }) || {}).icon + ' ' + esc(e.subtype || CAT_LABEL[effCat(e)] || '') + ' — ' + esc(e.service_number || '') + (e.reversed ? ' <span class="badge amber">عكسية</span>' : '') + (e.gold_candidate && !e.gold_confirmed ? ' <span class="badge amber">مرشح Gold</span>' : '') + '</span><b>' + S.fmtMoney(e.amount) + ' ج<br><span class="muted small">' + S.fmtDate(e.date) + '</span></b></div>';
