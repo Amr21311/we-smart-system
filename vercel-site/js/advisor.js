@@ -60,12 +60,12 @@
       var reasons = [], score = 0;
       if (q != null && neededGB > 0) {
         var ratio = q / neededGB;
-        if (ratio >= 1 && ratio <= 1.5) { score += 40; reasons.push('سعتها ' + S.fmtQuota(q) + ' بتغطي احتياجك التقديري (' + S.fmtQuota(neededGB) + ') بهامش مريح'); }
-        else if (ratio > 1.5 && ratio <= 2.5) { score += 30; reasons.push('سعتها ' + S.fmtQuota(q) + ' أكبر من احتياجك (' + S.fmtQuota(neededGB) + ') ففيه مساحة للنمو'); }
-        else if (ratio > 2.5) { score += 20; reasons.push('سعتها ' + S.fmtQuota(q) + ' كبيرة جدًا مقارنة باحتياجك (' + S.fmtQuota(neededGB) + ')'); }
-        else if (ratio >= 0.7) { score += Math.round(18 + (ratio - 0.7) * 40); reasons.push('سعتها ' + S.fmtQuota(q) + ' قريبة من احتياجك التقديري (' + S.fmtQuota(neededGB) + ')'); }
-        else if (ratio >= 0.5) { score += Math.round(ratio * 12) - 12; reasons.push('سعتها ' + S.fmtQuota(q) + ' أقل من احتياجك التقديري (' + S.fmtQuota(neededGB) + ') — ممكن تحتاج باقة إضافية'); }
-        else { score += Math.round(ratio * 12) - 25; reasons.push('⚠️ سعتها ' + S.fmtQuota(q) + ' أقل بكتير من احتياجك التقديري (' + S.fmtQuota(neededGB) + ') — مش هتكفي استخدامك'); }
+        if (ratio >= 1 && ratio <= 1.5) { score += 40; reasons.push('سعتها ' + S.quotaLabel(p) + ' بتغطي احتياجك التقديري (' + S.fmtQuota(neededGB) + ') بهامش مريح'); }
+        else if (ratio > 1.5 && ratio <= 2.5) { score += 30; reasons.push('سعتها ' + S.quotaLabel(p) + ' أكبر من احتياجك (' + S.fmtQuota(neededGB) + ') ففيه مساحة للنمو'); }
+        else if (ratio > 2.5) { score += 20; reasons.push('سعتها ' + S.quotaLabel(p) + ' كبيرة جدًا مقارنة باحتياجك (' + S.fmtQuota(neededGB) + ')'); }
+        else if (ratio >= 0.7) { score += Math.round(18 + (ratio - 0.7) * 40); reasons.push('سعتها ' + S.quotaLabel(p) + ' قريبة من احتياجك التقديري (' + S.fmtQuota(neededGB) + ')'); }
+        else if (ratio >= 0.5) { score += Math.round(ratio * 12) - 12; reasons.push('سعتها ' + S.quotaLabel(p) + ' أقل من احتياجك التقديري (' + S.fmtQuota(neededGB) + ') — ممكن تحتاج باقة إضافية'); }
+        else { score += Math.round(ratio * 12) - 25; reasons.push('⚠️ سعتها ' + S.quotaLabel(p) + ' أقل بكتير من احتياجك التقديري (' + S.fmtQuota(neededGB) + ') — مش هتكفي استخدامك'); }
       } else if (neededGB > 0) {
         score -= 30; reasons.push('⚠️ باقة مكالمات/سوشيال أساسًا من غير سعة إنترنت معلنة — مش مناسبة لاحتياج بيانات');
       } else if (p.minutes_local_gov || p.minutes_local || p.units || p.local_minutes_and_sms) {
@@ -155,7 +155,7 @@
     if (rec.quota) {
       var _need = a && a._neededGB, _ratio = _need ? rec.quota / _need : 1;
       var _covTxt = !_need || _ratio >= 1 ? '، وده بيغطي احتياجك الشهري التقديري.' : _ratio >= 0.7 ? '، وهي قريبة من احتياجك التقديري بس أقل منه شوية، فخلي بالك من استهلاك آخر الشهر.' : '، وخلي بالك إن سعتها أقل من احتياجك التقديري فممكن تحتاج باقة إضافية آخر الشهر.';
-      lines.push('سعتها ' + S.fmtQuota(rec.quota) + (p.speed_mbps ? ' بسرعة ' + p.speed_mbps + ' ميجا' : '') + _covTxt);
+      lines.push('سعتها ' + S.quotaLabel(p) + (p.speed_mbps ? ' بسرعة ' + p.speed_mbps + ' ميجا' : '') + _covTxt);
     }
     lines.push('أول دفعة عند التعاقد ' + S.fmtMoney(rec.first) + ' جنيه، وبعد كده ' + S.fmtMoney(rec.price) + ' جنيه كل شهر.');
     if (rec.savingVsSeparate > 0) lines.push('وكمان هتوفر ' + S.fmtMoney(rec.savingVsSeparate) + ' جنيه شهريًا مقارنة بشراء الخدمات منفصلة.');
@@ -178,7 +178,7 @@
     L.push('🌐 ترشيح باقة WE');
     L.push('النظام: ' + rec.system.name_ar);
     L.push('الباقة: ' + p.name);
-    if (rec.quota) L.push('السعة: ' + S.fmtQuota(rec.quota) + (p.speed_mbps ? ' — سرعة ' + p.speed_mbps + ' ميجا' : ''));
+    if (rec.quota) L.push('السعة: ' + S.quotaLabel(p) + (p.speed_mbps ? ' — سرعة ' + p.speed_mbps + ' ميجا' : ''));
     L.push('السعر الشهري شامل الضريبة: ' + S.fmtMoney(rec.price) + ' جنيه');
     L.push('أول دفعة عند التعاقد: ' + S.fmtMoney(rec.first) + ' جنيه');
     if (math) L.push('حساب الاحتياج: ' + math);

@@ -179,6 +179,14 @@
 
   /* ---------- formatters ---------- */
   function fmtMoney(n) { if (n == null || isNaN(n)) return '—'; return Number(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+  function quotaLabel(p, ctx) {
+    var e = effectivePackage(p);
+    if (ctx === 'mobile' && e.mobile_internet_mb != null) return fmtNum(e.mobile_internet_mb) + ' ميجا';
+    if (e.quota_mb != null) return fmtNum(e.quota_mb) + ' ميجا';
+    if (e.mobile_internet_mb != null) return fmtNum(e.mobile_internet_mb) + ' ميجا';
+    var q = quotaGB(p, ctx);
+    return q != null ? fmtQuota(q) : '—';
+  }
   function fmtQuota(gb) {
     if (gb == null || isNaN(gb)) return '—';
     if (gb < 1) return Math.round(gb * 1024) + ' ميجا';
@@ -253,7 +261,7 @@
       return parts.length ? parts.join(' — ') : null;
     }
     if (/quota_gb|_gb$|home_internet|mobile_internet_gb|adsl_gb/.test(key) && typeof v === 'number') return fmtQuota(v);
-    if (/quota_mb|_mb$/.test(key) && typeof v === 'number') return fmtQuota(v / 1024);
+    if (/quota_mb|_mb$/.test(key) && typeof v === 'number') return fmtNum(v) + ' ميجا';
     if (/price|setup|deposit|_egp$|cap|voucher/.test(key) && typeof v === 'number') return fmtMoney(v) + ' ج';
     if (/speed|upload/.test(key) && typeof v === 'number') return fmtNum(v) + ' ميجا';
     if (key === 'billing') return billingLabel({ billing: v });
@@ -294,7 +302,7 @@
     getSystems: getSystems, getSystem: getSystem, getPackage: getPackage, systemOfPackage: systemOfPackage,
     allPackages: allPackages, visiblePackages: visiblePackages, effectivePackage: effectivePackage,
     divisionOf: divisionOf, priceOf: priceOf, priceExclOf: priceExclOf, setupOf: setupOf,
-    quotaGB: quotaGB, egpPerGB: egpPerGB, firstPayment: firstPayment, twelveMonth: twelveMonth,
+    quotaGB: quotaGB, quotaLabel: quotaLabel, egpPerGB: egpPerGB, firstPayment: firstPayment, twelveMonth: twelveMonth,
     targetCats: targetCats, fmtMoney: fmtMoney, fmtQuota: fmtQuota, fmtNum: fmtNum, fmtDate: fmtDate,
     periodLabel: periodLabel, billingLabel: billingLabel, specRows: specRows, fieldValueText: fieldValueText,
     FIELD_LABELS: FIELD_LABELS, priceRange: priceRange, refreshIndex: refreshIndex,
