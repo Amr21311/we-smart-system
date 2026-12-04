@@ -859,14 +859,38 @@
       rpTurn(text);
     }
   }
-  function rpTurn(employeeText) {
+  var RP_SCRIPTS = {
+    angry: ['أنا بقالي ساعة واقف ومحدش عبرني! النت فاصل من يومين والراوتر لمبته حمرا، هيفضل كده كتير؟', 'طيب والحل؟ أنا شغلي كله واقف بسببكم.', 'تمام، بس لو ما اتحلتش النهاردة هعمل شكوى رسمية.'],
+    quota: ['الباقة بتخلص في أسبوعين بس! إحنا بنستخدم عادي والله.', 'يعني المشكلة من استخدامنا؟ إحنا بنتفرج على فيديوهات بس.', 'طيب إيه الباقة اللي تكفينا الشهر كله؟'],
+    price: ['الأسعار غالية قوي، كل شهر بتزيد!', 'المنافسين عندهم عروض أرخص، ليه أفضّل معاكم؟', 'لو في باقة بنفس السعر وسعة أكبر هفكر.'],
+    family: ['أنا عايز نت للبيت بس خايف من التكلفة، الأولاد بيذاكروا وبنتفرج على مسلسلات.', 'الفاتورة هتبقى كام بالظبط كل شهر؟ مش عايز مفاجآت.', 'طيب لو الباقة خلصت قبل الشهر ما يخلص؟'],
+    'quota-theft': ['إنتوا بتسرقوا الجيجات! الباقة بتخلص وأنا ما استخدمتش حاجة.', 'كل الناس بتقول كده، أنا مش لوحدي.', 'طيب وريني استهلاكي راح فين بالظبط.'],
+    'bill-shock': ['الفاتورة جت ضعف الشهر اللي فات! إيه اللي حصل؟', 'أنا ما اشتركتش في حاجة جديدة.', 'عايز أعرف كل جنيه راح فين، وإزاي ما تتكررش.']
+  };
+  function rpScripted(employeeText) {
+    var pid = (roleplay.persona && roleplay.persona.id) || 'family';
+    var lines = RP_SCRIPTS[pid] || RP_SCRIPTS.family;
+    var turn = roleplay.history.filter(function (h) { return h.role === 'customer'; }).length;
+    var cust = lines[Math.min(turn, lines.length - 1)];
+    var t = String(employeeText || '');
+    var good = [], improve = '';
+    if (/(أهلا|اهلا|حضرتك|صباح|مساء|تحت أمرك|تحت امرك)/.test(t)) good.push('ترحيب كويس'); else improve = 'ابدأ بترحيب هادي واسمك.';
+    if (/(فاهم|حقك|آسف|اسف|معذرة|مقدر)/.test(t)) good.push('احتواء وتعاطف'); else if (!improve) improve = 'عبّر عن تفهمك لانزعاج العميل قبل الحل.';
+    if (/\d/.test(t) || /(باقة|سعر|هتابع|طلب|رقم|خطوة|هعمل|هنراجع)/.test(t)) good.push('خطوة عملية محددة'); else if (!improve) improve = 'اديله خطوة عملية محددة برقم أو إجراء واضح.';
+    var note = '🎓 ملاحظة المدرب: ' + (good.length ? 'اللي عملته صح: ' + good.join('، ') + '. ' : '') + (improve ? 'نقطة تتحسن: ' + improve : 'أداء ممتاز، كمّل بنفس الهدوء.');
+    roleplay.history.push({ role: 'customer', text: cust });
+    rpPush('🎭 <b>' + esc(roleplay.persona.name) + ':</b> ' + esc(cust) + '<div class="coach-note">' + esc(note) + '</div><div class="chat-meta">وضع تدريب احتياطي (Gemini مشغول لحظيًا) — التدريب مكمل عادي.</div>');
+    renderChatChips([{ label: '🏁 انهاء التدريب', send: '__roleplay-exit' }]);
+  }
+  function rpTurn(employeeText, attempt) {
     rpTyping(true);
     fetch('api/chat', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ mode: 'roleplay', persona: roleplay.persona, history: roleplay.history.slice(-8), q: employeeText }) })
       .then(function (r) { return r.json(); })
       .then(function (j) {
         rpTyping(false);
         if (!j || !j.ok || !j.text) {
-          rpPush('⚠️ التدريب التمثيلي محتاج طبقة Gemini وهي مش متاحة لحظيًا. جرّب تاني بعد شوية، أو راجع عبارات الموقف من 🎓 مساعدة موظف المبيعات.');
+          if (!attempt) { setTimeout(function () { rpTurn(employeeText, 1); }, 2500); return; }
+          rpScripted(employeeText);
           return;
         }
         var parts = String(j.text).split(/\n---+\n/);
@@ -874,7 +898,7 @@
         roleplay.history.push({ role: 'customer', text: cust });
         rpPush('🎭 <b>' + esc(roleplay.persona.name) + ':</b> ' + esc(cust).replace(/\n/g, '<br>') + (coachNote ? '<div class="coach-note">' + esc(coachNote).replace(/\n/g, '<br>') + '</div>' : ''));
         renderChatChips([{ label: '🏁 انهاء التدريب', send: '__roleplay-exit' }]);
-      }).catch(function () { rpTyping(false); rpPush('⚠️ حصلت مشكلة في الاتصال بالتدريب، جرّب تاني.'); });
+      }).catch(function () { rpTyping(false); if (!attempt) { setTimeout(function () { rpTurn(employeeText, 1); }, 2500); return; } rpScripted(employeeText); });
   }
 
   function sendChat(text) {
@@ -892,6 +916,31 @@
       chatCtx = r.ctx || chatCtx;
       var myId = 'm' + Date.now() + '-' + Math.floor(Math.random() * 1e6);
       chatMsgs.push({ role: 'bot', html: r.html, _id: myId }); saveChat();
+      if (r.weak) {
+        /* LLM intent router: when rules are unsure, let Gemini understand the question, then execute with grounded data */
+        fetch('api/chat', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ mode: 'route', q: text }) })
+          .then(function (rr) { return rr.json(); })
+          .then(function (j) {
+            if (!j || !j.ok || !j.route) return;
+            var rt = j.route, r2 = null;
+            try {
+              if (rt.intent === 'recommend') {
+                var pctx = Object.assign({}, chatCtx, { preset: { people: rt.people || null, activities: rt.activities || [], hours: rt.hours || null, budget: rt.budget || null, mobile: !!rt.mobile } });
+                r2 = window.WEChat.answer(S, text, pctx);
+              } else if (rt.query && rt.query !== text) {
+                r2 = window.WEChat.answer(S, rt.query, chatCtx);
+              }
+            } catch (e) { r2 = null; }
+            if (!r2 || r2.weak || !r2.html) return;
+            chatCtx = r2.ctx || chatCtx;
+            var idx = chatMsgs.findIndex(function (m) { return m._id === myId; });
+            if (idx === -1) return;
+            chatMsgs[idx].html = r2.html; saveChat();
+            var b3 = $('#chatBox'); if (!b3) return;
+            b3.innerHTML = chatMsgs.map(chatBubble).join(''); b3.scrollTop = b3.scrollHeight;
+            bindChatActions(b3); renderChatChips(r2.chips);
+          }).catch(function () {});
+      }
       var b2 = $('#chatBox'); if (!b2) return;
       b2.innerHTML = chatMsgs.map(chatBubble).join(''); b2.scrollTop = b2.scrollHeight;
       bindChatActions(b2); renderChatChips(r.chips);

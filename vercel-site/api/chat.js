@@ -20,6 +20,18 @@ module.exports = async (req, res) => {
       '- أسعار المنافسين والعروض المؤقتة تتغير بسرعة: نبّه إنها تحتاج تأكيدًا في نفس اليوم قبل استخدامها مع العميل.\n' +
       '- اكتب الرد النهائي فقط بصيغة جاهزة، واختم بجملة كاملة.\n\n' +
       'حقائق قاعدة بيانات الأنظمة (مرجع أسعار WE):\n' + (facts || 'لا توجد حقائق مطابقة') + '\n\nسؤال الموظف: ' + q;
+  } else if (body && body.mode === 'route') {
+    prompt =
+      'أنت مصنّف نوايا لمساعد موظف مبيعات WE. اقرأ سؤال الموظف بالعامية المصرية واستخرج نيته ومعطياته، ورد بـ JSON فقط بدون أي نص آخر:\n' +
+      '{"intent":"recommend|price|list|compare|explain|code|procedure|other","people":null,"activities":[],"hours":null,"budget":null,"mobile":false,"system":null,"query":""}\n' +
+      'قواعد:\n' +
+      '- intent=recommend لو بيطلب ترشيح/نصيحة باقة لحالة استخدام أو أسرة أو شخص.\n' +
+      '- activities من: study,video,gaming,social,wfh,download,calls — استنتجها من المعنى حتى لو مش مذكورة حرفيًا (ابني بيلعب=gaming، بنتي بتذاكر=study، بنتفرج على مسلسلات=video).\n' +
+      '- people: عدد الأشخاص المستنتج (ابني وبنتي وأنا=3، أنا ومراتي=2، عيلة من خمسة=5).\n' +
+      '- mobile=true لو المقصود نت موبايل/خط/بره البيت.\n' +
+      '- system: اسم النظام المقصود إن وُجد (Nitro, WE Space, WE Gold, WE Life, OneHome, Super Kix).\n' +
+      '- query: صياغة عربية واضحة ومباشرة لطلب الموظف تصلح كسؤال بحث (مثلًا: سعر WE Gold 600 / قارن Nitro 29 مع Nitro 58 / باقات WE Space).\n' +
+      'سؤال الموظف: ' + q;
   } else if (body && body.mode === 'roleplay') {
     const persona = body.persona || {};
     const pName = String(persona.name || 'عميل').slice(0, 60);
@@ -69,7 +81,7 @@ module.exports = async (req, res) => {
       if (r.ok) { data = await r.json(); break; }
     } catch (e) { lastStatus = -1; }
   }
-  if (!data && statuses.some(s => s.endsWith(':503'))) {
+  if (!data) {
     await new Promise(r => setTimeout(r, 1500));
     try {
       const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent', {
@@ -81,6 +93,14 @@ module.exports = async (req, res) => {
     } catch (e) {}
   }
   if (!data) { res.status(200).json({ ok: false, reason: 'upstream_' + statuses.join(',') }); return; }
+  if (body && body.mode === 'route') {
+    try {
+      const rawTxt = (((data.candidates || [])[0] || {}).content || {}).parts.map(p => p.text || '').join('');
+      const jm = rawTxt.match(/\{[\s\S]*\}/);
+      const route = JSON.parse(jm[0]);
+      res.status(200).json({ ok: true, route }); return;
+    } catch (e) { res.status(200).json({ ok: false, reason: 'route_parse' }); return; }
+  }
   try {
     let text = data && data.candidates && data.candidates[0] && data.candidates[0].content &&
       data.candidates[0].content.parts && data.candidates[0].content.parts.map(p => p.text || '').join('').trim();

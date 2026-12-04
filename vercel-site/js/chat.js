@@ -433,6 +433,8 @@
     else if (/(ست|سته|ستة)\s*(اشخاص|افراد|أشخاص|أفراد)?/.test(q) && /(اشخاص|افراد|أشخاص|أفراد|عيال|احنا|نحن)/.test(q)) people = 6;
     else if (/(عيله|عائله|اسره|أسرة|البيت كله)/.test(q)) people = 4;
     else if (/(لوحدي|شخص واحد|انا بس)/.test(q)) people = 1;
+    var preset = (ctx && ctx.preset) || null;
+    if (preset && preset.people) people = preset.people;
     var _ownSignal = people != null || /(والدتي|والدي|كبار السن|امي|ابويا|جدتي|بشتغل|بتفرج|بشاهد|بلعب|العب|بستخدم|بحب|لوحدي|شخصين|اطفال|عيله|عائله)/.test(q);
     if (people == null && !_ownSignal) people = prev.people || null;
     var acts = [];
@@ -443,13 +445,14 @@
     if (/(سوشيال|فيسبوك|تيك توك|انستجرام|واتساب|سناب)/.test(q)) acts.push('social');
     if (/(تحميل|داونلود|تنزيل|تورنت)/.test(q)) acts.push('download');
     if (/(مكالمات فيديو|مكالمات)/.test(q)) acts.push('calls');
+    if (preset && preset.activities && preset.activities.length) acts = preset.activities.slice();
     if (!acts.length && prev.acts && !_ownSignal) acts = prev.acts;
     var elderly = /(والدتي|والدي|كبار السن|امي|ابويا|جدتي|جدي|ستي)/.test(q);
     var kids = /(اطفال|عيال صغير|ولاد صغير|اطفالي|اولادي)/.test(q);
-    if (!people && !acts.length && !elderly) return null;
+    if (!people && !acts.length && !elderly && !preset) return null;
     if (!people) people = (elderly || /(بشتغل|بتفرج|بشاهد|بلعب|العب|بستخدم|بحب|انا )/.test(q)) ? 1 : 2;
     if (!acts.length) acts = elderly ? ['social'] : ['video'];
-    var hours = null;
+    var hours = (preset && preset.hours) ? preset.hours : null;
     var hm = q.match(/(\d+(?:\.\d+)?)\s*(ساعات|ساعه|ساعة)/);
     if (hm) hours = parseFloat(hm[1]); else if (/ساعتين/.test(q)) hours = 2;
     var perAct = { study: 110, video: 180, gaming: 40, social: 60, wfh: 120, download: 200, calls: 30 };
@@ -465,8 +468,9 @@
     var _qNoWfh = q.replace(/شغل من البيت/g, 'شغل');
     var mobile = /(نت موبايل|باقه موبايل|موبايل|شريحه|خطي|بره البيت)/.test(_qNoWfh) && !/(نت البيت|نت بيت|منزل|ارضي|واي فاي|راوتر)/.test(_qNoWfh);
     if (/(على الموبايل بس|موبايل بس)/.test(q)) mobile = true;
+    if (preset && preset.mobile != null) mobile = !!preset.mobile;
     var budgetM = q.match(/(?:ميزانيتي|ميزانيه|معايا|حدود|لحد)\s*(\d+)/);
-    var budget = budgetM ? +budgetM[1] : (prev.budget || null);
+    var budget = budgetM ? +budgetM[1] : ((preset && preset.budget) || prev.budget || null);
     var pool = allPackages(S).filter(function (x) {
       if (S.isGrandfather(x.p)) return false;
       var pr = S.priceOf(x.p); if (pr == null || pr <= 0) return false;
@@ -703,7 +707,8 @@
     }
     if (q.length <= 24 && /(شكرا|تسلم|تمام كده|خلاص كده)/.test(q) && !/(كود|سعر|باقه|اوراق)/.test(q)) return { html: 'العفو يا عمرو 🙏 لو احتجت أي سعر أو مقارنة أنا موجود.', ctx: ctx };
     if (/(تقدر تعمل|بتعمل ايه|مساعده|help|ازاي استخدمك)/.test(q)) return { html: HELP, ctx: ctx };
-    if (/(رشح|اقترح|انصح|عايز باقه|عاوز باقه|محتاج باقه|انسب باقه|اختارلي|اختار لي|ساعدني اختار|تنصحني|ايه المناسب|انهي افضل)/.test(q) || (/(اشخاص|افراد|عيله|عائله|بنذاكر|والدتي|اطفال|لوحدي|شخصين)/.test(q)) || (/(يوتيوب|youtube|نتفليكس|فيديو|مشاهده|بتفرج|لعب|جيمينج|سوشيال|تحميل|زووم|مذاكر|دراس|محاضرات|شغل من البيت)/.test(q) && /(كتير|يوميا|كل يوم|ساعات|ساعتين|عاوز|عايز|محتاج|افضل|انهي|ترشح|رشح|احنا|بنذاكر|بنستخدم|بتستخدم|بيستخدم|بستخدم|استخدامي|بس)/.test(q)) || ((ctx.usage || ctx.scenario) && /(ساعات|ساعتين|موبايل بس|ميزانيتي|اشخاص|نت بيت)/.test(q))) {
+    if (ctx.preset) { var _ps = scenarioAnswer(S, raw, q, ctx); if (_ps) return _ps; }
+    if (/(رشح|اقترح|انصح|عايز باقه|عاوز باقه|محتاج باقه|انسب باقه|اختارلي|اختار لي|ساعدني اختار|تنصحني|ايه المناسب|انهي افضل|اجيب ايه|اجيب اي|اختار ايه|اعمل ايه)/.test(q) || (/(اشخاص|افراد|عيله|عائله|بنذاكر|والدتي|اطفال|لوحدي|شخصين|ابني|بنتي|ولادي|اولادي|عيالي|البيت كله)/.test(q)) || (/(يوتيوب|youtube|نتفليكس|فيديو|مشاهده|بتفرج|لعب|جيمينج|سوشيال|تحميل|زووم|مذاكر|دراس|محاضرات|شغل من البيت)/.test(q) && /(كتير|يوميا|كل يوم|ساعات|ساعتين|عاوز|عايز|محتاج|افضل|انهي|ترشح|رشح|احنا|بنذاكر|بنستخدم|بتستخدم|بيستخدم|بستخدم|استخدامي|بس)/.test(q)) || ((ctx.usage || ctx.scenario) && /(ساعات|ساعتين|موبايل بس|ميزانيتي|اشخاص|نت بيت)/.test(q))) {
       var _sc = scenarioAnswer(S, raw, q, ctx);
       if (_sc) return _sc;
       var _ua = usageAnswer(S, raw, q, ctx);
@@ -737,7 +742,7 @@
       }
       var ex = WS.searchAll(S, raw);
       var base = ex.packages.length ? listAnswer(S, ex.packages.slice(0, 3).map(function (r) { return { p: r.item, sys: r.system }; }), 'أقرب باقات لسؤالك:<br>') : null;
-      return { llm: true, html: base ? base.html : 'هجاوبك من بيانات الأنظمة على طول…', ctx: ctx };
+      return { llm: true, weak: true, html: base ? base.html : 'هجاوبك من بيانات الأنظمة على طول…', ctx: ctx };
     }
     if (/(تارجت|فاضلي|حققت|مبيعاتي|وصلت لكام)/.test(q)) return targetAnswer(S);
     if (/(جولد|gold)/.test(q) && !/(قارن|الفرق|مقارنه)/.test(q)) { var gm = goldMatrixAnswer(S, raw); if (gm && /(سوبر|super|موظف)/.test(q)) return gm; }
@@ -928,10 +933,10 @@
     if (res.systems.length && !bits.length) return systemAnswer(S, res.systems[0].system);
     if (bits.length) {
       var _web = /(احدث|عروض|اخبار|جديد)/.test(q) && /(فودافون|اورنج|اورانج|اتصالات|منافس)/.test(q);
-      return { html: bits.join('<hr class="chat-hr">'), ctx: ctx, llm: _web || undefined, webAppend: _web || undefined };
+      return { html: bits.join('<hr class="chat-hr">'), ctx: ctx, weak: true, llm: _web || undefined, webAppend: _web || undefined };
     }
     var dym = didYouMean(S, raw);
-    return { llm: true, html: 'مش لاقي إجابة أكيدة على دي في بيانات الأنظمة' + (dym ? ' — هل تقصد «<b>' + esc(dym) + '</b>»؟' : '') + '.<br>' + HELP,
+    return { llm: true, weak: true, html: 'مش لاقي إجابة أكيدة على دي في بيانات الأنظمة' + (dym ? ' — هل تقصد «<b>' + esc(dym) + '</b>»؟' : '') + '.<br>' + HELP,
       chips: dym ? [{ label: 'أيوه، ' + dym, send: dym }] : [{ label: '💰 أسعار الباقات', send: 'أرخص باقة إنترنت للبيت' }, { label: '🎯 التارجت', send: 'فاضلي كام في التارجت' }, { label: '🧭 رشحلي باقة', send: 'رشحلي باقة' }], ctx: ctx };
   }
 

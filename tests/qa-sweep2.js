@@ -377,6 +377,19 @@ function moneyStr(v) { return S.fmtMoney(v); }
   });
 })();
 
+/* 22) LLM-router preset execution + weak flags */
+(function () {
+  var r = Chat.answer(S, 'ابني بيلعب وبنتي بتذاكر اجيب ايه', { preset: { people: 3, activities: ['gaming', 'study'], mobile: false } });
+  var txt = strip(r.html);
+  check('22 preset-scenario', txt.indexOf('3 أشخاص') !== -1 && txt.indexOf('516 جيجا') !== -1 && txt.indexOf('الترشيح') !== -1, txt.slice(0, 200));
+  var w = Chat.answer(S, 'ايه رأيك في الجو النهاردة', {});
+  check('22 weak-flag', w.weak === true, 'weak=' + w.weak);
+  var strong = Chat.answer(S, 'سعر WE Gold 600', {});
+  check('22 strong-not-weak', !strong.weak && strip(strong.html).indexOf('751.86') !== -1, '');
+  var r2 = Chat.answer(S, 'ابني بيلعب وبنتي بتذاكر اجيب ايه', {});
+  check('22 family-words-trigger', strip(r2.html).indexOf('الترشيح') !== -1, strip(r2.html).slice(0, 180));
+})();
+
 console.log('\nQA SWEEP 2: ' + pass + ' passed, ' + fail + ' failed (packages ' + allPkgs.length + ', codes ' + codeSet.size + ', procedures ' + procSet.size + ')');
   failures.forEach(f => console.log('FAIL ' + f));
   console.log('total failures:', failures.length);
