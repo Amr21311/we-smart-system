@@ -131,6 +131,16 @@ check('coach competitor', rc4.html.includes('المنافس') || rc4.html.includ
   check('chat flow heavy home: no Super Kix', !strip(rf.html).includes('Super Kix 29'), strip(rf.html).slice(0, 200));
   check('chat flow heavy home: recommends FBB', /Space|Life|OneHome|سوبر|لايف/.test(strip(rf.html)), strip(rf.html).slice(0, 200));
 
+  // --- objections coach v3 ---
+  let ro1 = WEChat.answer(S, 'العميل بيقول إنتو بتسرقوا الجيجات', {});
+  check('objection quota-theft', ro1.html.includes('يوم بيوم'), strip(ro1.html).slice(0,120));
+  let ro2 = WEChat.answer(S, 'العميل بيقول الفاتورة زادت فجأة', {});
+  check('objection bill-jump', ro2.html.includes('بند بند'), strip(ro2.html).slice(0,120));
+  let ro3 = WEChat.answer(S, 'ليه مفيش إنترنت غير محدود', {});
+  check('objection no-unlimited', ro3.html.includes('256'), strip(ro3.html).slice(0,120));
+  let ro4 = WEChat.answer(S, 'العميل بيقول التطبيق بيهنج ومش عارف يشحن', {});
+  check('objection app-broken', ro4.html.includes('1.67') || ro4.html.includes('فوري'), strip(ro4.html).slice(0,120));
+
   console.log(`\n${pass} passed, ${fail} failed`);
   process.exit(fail ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });
