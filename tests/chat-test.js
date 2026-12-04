@@ -100,6 +100,20 @@ function strip(h) { return String(h || '').replace(/<[^>]+>/g, ' '); }
   let r2 = ask('باقة الكوكب المريخي الخيالية');
   check('unknown falls back gracefully', strip(r2.html).includes('مش لاقي') || strip(r2.html).length > 40, strip(r2.html).slice(0, 160));
 
+
+// --- sales coach tests ---
+const coachData = JSON.parse(fs.readFileSync(__dirname + '/../data/sales-coach.json', 'utf8'));
+S.coach = () => coachData;
+let rc1 = WEChat.answer(S, 'عميل عصبي بيزعق أعمل إيه', {});
+check('coach angry', rc1.html.includes('عميل عصبي') && rc1.html.includes('قول كده'), strip(rc1.html).slice(0,120));
+let rc2 = WEChat.answer(S, 'العميل بيشتكي الباقة بتخلص بسرعة', {});
+check('coach quota', rc2.html.includes('بتخلص بسرعة'), strip(rc2.html).slice(0,120));
+let rc3 = WEChat.answer(S, 'مساعدة موظف المبيعات', {});
+check('coach menu', rc3.html.includes('مساعدة موظف المبيعات'), strip(rc3.html).slice(0,120));
+let rc4 = WEChat.answer(S, 'ازاي نقنع العميل إن احنا أفضل شركة اتصالات في مصر', {});
+check('coach competitor', rc4.html.includes('المنافس') || rc4.html.includes('مزايا'), strip(rc4.html).slice(0,120));
+
   console.log(`\n${pass} passed, ${fail} failed`);
   process.exit(fail ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });
+

@@ -55,7 +55,9 @@
         });
       }
       return next(0);
-    }).then(function (txt) { state.K = JSON.parse(txt); buildIndex(); return state.K; });
+    }).then(function (txt) { state.K = JSON.parse(txt); buildIndex(); return state.K; }).then(function (K) {
+      return fetch('data/sales-coach.json').then(function (r) { return r.ok ? r.json() : null; }).then(function (c) { state.coach = c; return K; }).catch(function () { return K; });
+    });
   }
 
   /* ---------- effective data (base + admin) ---------- */
@@ -288,6 +290,7 @@
 
   var api = {
     LS: LS, state: state, saveAll: saveAll, saveAdmin: saveAdmin, loadKnowledge: loadKnowledge,
+    coach: function () { return state.coach || null; },
     getSystems: getSystems, getSystem: getSystem, getPackage: getPackage, systemOfPackage: systemOfPackage,
     allPackages: allPackages, visiblePackages: visiblePackages, effectivePackage: effectivePackage,
     divisionOf: divisionOf, priceOf: priceOf, priceExclOf: priceExclOf, setupOf: setupOf,

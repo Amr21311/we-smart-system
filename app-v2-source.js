@@ -129,7 +129,7 @@
     { id: 'search', label: 'البحث', icon: '🔍' }, { id: 'advisor', label: 'المساعد الذكي', icon: '💬' },
     { id: 'target', label: 'التارجت', icon: '🎯' }, { id: 'more', label: 'المزيد', icon: '☰' }
   ];
-  var MORE_VIEWS = ['compare', 'general', 'forms', 'calculators', 'settings', 'admin'];
+  var MORE_VIEWS = ['compare', 'general', 'forms', 'calculators', 'settings', 'admin', 'coach'];
   function renderNav() {
     if (!session) { $('#bottomnav').innerHTML = ''; return; }
     $('#bottomnav').innerHTML = NAV.map(function (n) {
@@ -143,6 +143,13 @@
   }
   function go(v) { view = v; viewParam = null; renderNav(); render(); window.scrollTo(0, 0); }
   function goDivision(id) { view = 'division'; viewParam = id; renderNav(); render(); window.scrollTo(0, 0); }
+  function applyHash() {
+    var m = /^#(sys|pkg)\/(.+)$/.exec(location.hash || '');
+    if (!m || !session) return false;
+    if (m[1] === 'sys') { goSystem(m[2]); return true; }
+    openDetail(m[2]); return true;
+  }
+  window.addEventListener('hashchange', function () { if (session) applyHash(); });
   function goSystem(id) { view = 'system'; viewParam = id; sysFilters = { period: 'all', billing: 'all', sort: 'price', q: '' }; try { history.replaceState(null, '', '#sys/' + id); } catch (e) {} renderNav(); render(); window.scrollTo(0, 0); }
   function destroyCharts() { Object.keys(charts).forEach(function (k) { try { charts[k].destroy(); } catch (e) {} }); charts = {}; }
 
@@ -174,6 +181,7 @@
     else if (view === 'settings') renderSettings(el);
     else if (view === 'admin') { if (isAdmin()) window.WEAdmin.renderAdminPanel(el); else go('dashboard'); }
     else if (view === 'more') renderMore(el);
+    else if (view === 'coach') renderCoach(el);
   }
 
   /* ---------- login ---------- */
@@ -193,7 +201,7 @@
       if (r.ok) {
         session = A.getSession(); renderNav();
         $('#view').innerHTML = '<div class="card"><p>⏳ جارٍ تحميل قاعدة المعرفة…</p></div>';
-        knowledgeReady.then(function () { go('dashboard'); toast(r.role === 'admin' ? 'أهلاً يا عمرو 🛠️' : 'أهلاً بيك 👁️'); })
+        knowledgeReady.then(function () { if (!applyHash()) go('dashboard'); toast(r.role === 'admin' ? 'أهلاً يا عمرو 🛠️' : 'أهلاً بيك 👁️'); })
           .catch(function (err) { $('#view').innerHTML = '<div class="alert err">حصلت مشكلة في تحميل قاعدة المعرفة: ' + esc(err.message) + '</div>'; });
       }
       else $('#liErr').innerHTML = '<div class="alert err" style="margin-top:10px">' + esc(r.error) + '</div>';
@@ -217,6 +225,7 @@
       main5.map(function (c) { var p = pace(mk, c.id); return ring(p.pct, c.icon + ' ' + c.label, p.achieved + ' / ' + (p.target || '—')); }).join('') +
       '</div><div class="actions"><button class="btn sm" data-act="target">مركز التارجت</button>' +
       (isAdmin() ? '<button class="btn secondary sm" data-act="import">📥 استيراد شيت</button><button class="btn secondary sm" data-act="add">➕ بيع يدوي</button>' : '') + '</div></div>' +
+      (S.coach() ? '<div class="card coach-hero"><h3>🎓 مساعدة موظف المبيعات — نصيحة اليوم</h3><p>' + esc(coachTip()) + '</p><div class="actions"><button class="btn sm" data-act="coach">افتح الدليل</button><button class="btn secondary sm" data-act="roleplay">🎭 تدريب تمثيلي</button></div></div>' : '') +
       '<div class="card"><h3>🔍 بحث ذكي</h3><div class="searchbar"><input id="dashSearch" placeholder="مثال: أرخص انترنت للبيت / كود إلغاء الباقة / WE Gold 600"><button class="btn" id="dashSearchBtn">ابحث</button></div></div>' +
       '<div class="card"><h3>🗂️ أقسام الأنظمة</h3><div class="grid cols3">' +
       divs.map(function (d) {
@@ -231,6 +240,8 @@
     $('#dashSearch').addEventListener('keydown', function (e) { if (e.key === 'Enter') $('#dashSearchBtn').click(); });
     $all('[data-div]').forEach(function (b) { b.onclick = function () { if (b.dataset.div === 'GEN') go('general'); else goDivision(b.dataset.div); }; });
     $all('[data-act]').forEach(function (b) {
+      if (b.dataset.act === 'coach') { b.onclick = function () { go('coach'); }; return; }
+      if (b.dataset.act === 'roleplay') { b.onclick = function () { startRoleplay(null); }; return; }
       b.onclick = function () {
         var a = b.dataset.act;
         if (a === 'advisor') go('advisor');
@@ -704,6 +715,62 @@
     };
   }
 
+
+  /* ---------- sales coach ---------- */
+  var coachCat = 'all', coachQ = '', coachOpen = null;
+  function coachTip() {
+    var co = S.coach(); if (!co || !co.daily_tips || !co.daily_tips.length) return '';
+    var d = new Date(); var idx = (d.getFullYear() * 372 + (d.getMonth() + 1) * 31 + d.getDate()) % co.daily_tips.length;
+    return co.daily_tips[idx];
+  }
+  function renderCoach(el) {
+    var co = S.coach();
+    if (!co) { el.innerHTML = '<div class="card"><p>⏳ جارٍ تحميل مساعدة موظف المبيعات…</p></div>'; return; }
+    var list = (co.scenarios || []).filter(function (sc) {
+      if (coachCat !== 'all' && sc.cat !== coachCat) return false;
+      if (coachQ) { var t = (sc.title + ' ' + sc.signs + ' ' + sc.steps.join(' ')).toLowerCase(); if (t.indexOf(coachQ.toLowerCase()) === -1) return false; }
+      return true;
+    });
+    var h = '<h1 class="view-title">🎓 مساعدة موظف المبيعات</h1>' +
+      '<div class="card coach-hero"><h3>💡 نصيحة اليوم</h3><p>' + esc(coachTip()) + '</p>' +
+      '<div class="actions"><button class="btn sm" id="coachRoleplay">🎭 اتدرب مع عميل افتراضي</button><button class="btn secondary sm" id="coachAsk">💬 اسأل المساعد عن موقف</button></div></div>' +
+      '<div class="card"><input id="coachSearch" placeholder="ابحث في المواقف… مثال: عصبي، بتخلص، غالية" value="' + esc(coachQ) + '" autocomplete="off">' +
+      '<div class="chips" style="margin-top:10px"><button class="chip' + (coachCat === 'all' ? ' sel' : '') + '" data-ccat="all">الكل</button>' +
+      (co.categories || []).map(function (c) { return '<button class="chip' + (coachCat === c.id ? ' sel' : '') + '" data-ccat="' + c.id + '">' + c.icon + ' ' + esc(c.name) + '</button>'; }).join('') + '</div></div>';
+    h += list.map(function (sc) {
+      var open = coachOpen === sc.id;
+      var body = '';
+      if (open) {
+        body = '<div class="coach-body">' +
+          '<p class="muted"><b>علامات الموقف:</b> ' + esc(sc.signs) + '</p>' +
+          '<p><b>🎯 الهدف:</b> ' + esc(sc.goal) + '</p>' +
+          '<h4>اعمل كده خطوة خطوة</h4><ol class="coach-steps">' + sc.steps.map(function (s) { return '<li>' + esc(s) + '</li>'; }).join('') + '</ol>' +
+          '<h4>عبارات جاهزة تقولها</h4>' + sc.say.map(function (s) { return '<div class="coach-say">' + esc(s) + ' <button class="btn ghost sm" data-copysay="' + esc(s) + '">📋</button></div>'; }).join('') +
+          '<h4>تجنب</h4>' + sc.avoid.map(function (s) { return '<div class="coach-avoid">✖ ' + esc(s) + '</div>'; }).join('') +
+          '<div class="actions"><button class="btn sm" data-roleplay="' + sc.id + '">🎭 اتدرب على الموقف ده</button>' +
+          (sc.packages && sc.packages.length ? sc.packages.map(function (pid) { var sys = S.getSystem(pid); return sys ? '<button class="btn secondary sm" data-sys="' + pid + '">' + esc(sys.name_ar) + '</button>' : ''; }).join('') : '') + '</div>' +
+          '<p class="muted small">المصدر: ' + esc(sc.source) + '</p></div>';
+      }
+      return '<div class="card coach-card"><div class="coach-head" data-coachopen="' + sc.id + '"><span class="coach-ic">' + sc.icon + '</span><div><h3>' + esc(sc.title) + '</h3><p class="muted small">' + esc(sc.goal) + '</p></div><span class="coach-arrow">' + (open ? '▲' : '▼') + '</span></div>' + body + '</div>';
+    }).join('') || '<div class="card"><p class="muted">مفيش مواقف مطابقة لبحثك.</p></div>';
+    if (co.books && co.books.length) h += '<div class="card"><h3>📚 كتب هتفرق معاك كبائع</h3>' + co.books.map(function (b) { return '<div class="kv"><span><b>' + esc(b.title) + '</b><br><span class="muted small">' + esc(b.lesson) + '</span></span><b>' + esc(b.order) + '</b></div>'; }).join('') + '</div>';
+    h += '<div class="card"><h3>📚 مصادر الدليل</h3><p class="muted">الدليل مبني على أساليب بيع احترافية مجربة (البيع الاستشاري، SPIN، خفض التصعيد، استرداد الخدمة) ومتكيف مع السوق المصري وسلوك العميل المصري. كل موقف مذكور مصدره تحته.</p></div>';
+    el.innerHTML = h;
+    $('#coachSearch').addEventListener('input', function (e) { coachQ = e.target.value; var pos = e.target.selectionStart; renderCoach(el); var inp = $('#coachSearch'); inp.focus(); inp.setSelectionRange(pos, pos); });
+    $all('[data-ccat]').forEach(function (b) { b.onclick = function () { coachCat = b.dataset.ccat; renderCoach(el); }; });
+    $all('[data-coachopen]').forEach(function (b) { b.onclick = function () { coachOpen = coachOpen === b.dataset.coachopen ? null : b.dataset.coachopen; renderCoach(el); }; });
+    $all('[data-copysay]').forEach(function (b) { b.onclick = function (e) { e.stopPropagation(); copyText(b.dataset.copysay, 'اتنسخت العبارة ✅'); }; });
+    $all('[data-roleplay]').forEach(function (b) { b.onclick = function () { startRoleplay(b.dataset.roleplay); }; });
+    $all('[data-sys]', el).forEach(function (b) { b.onclick = function () { goSystem(b.dataset.sys); }; });
+    $('#coachRoleplay').onclick = function () { startRoleplay(null); };
+    $('#coachAsk').onclick = function () { go('advisor'); setTimeout(function () { sendChat('مساعدة موظف المبيعات'); }, 60); };
+  }
+  var roleplay = null;
+  function startRoleplay(scenarioId) {
+    go('advisor');
+    setTimeout(function () { sendChat('__roleplay' + (scenarioId ? ':' + scenarioId : '')); }, 80);
+  }
+
   /* ---------- advisor: chat + wizard ---------- */
   function renderAdvisor(el) {
     if (advMode === 'wizard') { renderAdvisorWizard(el); return; }
@@ -719,7 +786,7 @@
       saveChat();
     }
     el.innerHTML = '<h1 class="view-title">💬 المساعد الذكي</h1>' +
-      '<div class="card chat-card"><div class="chat-head"><span>🤖 مديرك الذكي للأنظمة والأسعار</span><span><button class="btn ghost sm" id="chatWizard">🧭 ترشيح خطوة بخطوة</button> <button class="btn ghost sm" id="chatClear">🗑️ محادثة جديدة</button></span></div>' +
+      '<div class="card chat-card"><div class="chat-head"><span>🤖 مديرك الذكي للأنظمة والأسعار</span><span><button class="btn ghost sm" id="chatCoach">🎓 مساعدة المبيعات</button> <button class="btn ghost sm" id="chatWizard">🧭 ترشيح خطوة بخطوة</button> <button class="btn ghost sm" id="chatClear">🗑️ محادثة جديدة</button></span></div>' +
       '<div id="chatBox" class="chat-box">' + chatMsgs.map(chatBubble).join('') + '</div>' +
       '<div id="chatChips" class="chips"></div>' +
       '<div class="chat-inputwrap"><div id="chatSuggest" class="suggest-box" style="display:none"></div>' +
@@ -728,6 +795,7 @@
     bindChatActions(el);
     renderChatChips(null);
     $('#chatWizard').onclick = function () { advMode = 'wizard'; renderAdvisor(el); };
+    var cc = $('#chatCoach'); if (cc) cc.onclick = function () { go('coach'); };
     $('#chatClear').onclick = function () { chatMsgs = []; chatCtx = {}; saveChat(); renderChat(el); };
     $('#chatSend').onclick = function () { sendChat($('#chatInput').value); };
     var inp = $('#chatInput');
@@ -740,14 +808,77 @@
   }
   function renderChatChips(chips) {
     var c = $('#chatChips'); if (!c) return;
-    var def = [{ label: '💰 أرخص إنترنت بيت', send: 'أرخص باقة إنترنت للبيت' }, { label: '⭐ أسعار Gold', send: 'جولد 890 مع سوبر 400 بكام' }, { label: '🎯 التارجت', send: 'فاضلي كام في التارجت' }, { label: '🧭 رشحلي باقة', send: 'رشحلي باقة' }, { label: '📟 أكواد', send: 'كود الاستعلام عن الرصيد' }];
+    var def = [{ label: '💰 أرخص إنترنت بيت', send: 'أرخص باقة إنترنت للبيت' }, { label: '⭐ أسعار Gold', send: 'جولد 890 مع سوبر 400 بكام' }, { label: '🎯 التارجت', send: 'فاضلي كام في التارجت' }, { label: '🧭 رشحلي باقة', send: 'رشحلي باقة' }, { label: '📟 أكواد', send: 'كود الاستعلام عن الرصيد' }, { label: '🎓 مساعدة المبيعات', send: 'مساعدة موظف المبيعات' }, { label: '🎭 تدريب تمثيلي', send: '__roleplay' }];
     var list = (chips && chips.length) ? chips : def;
     c.innerHTML = list.map(function (x) { return '<button class="chip" data-chat-send="' + esc(x.send) + '">' + esc(x.label) + '</button>'; }).join('');
     bindChatActions(c);
   }
+
+  function rpPush(html, role) { chatMsgs.push({ role: role || 'bot', html: html }); saveChat(); var b = $('#chatBox'); if (b) { b.innerHTML = chatMsgs.map(chatBubble).join(''); b.scrollTop = b.scrollHeight; bindChatActions(b); } }
+  function rpTyping(on) {
+    var b = $('#chatBox'); if (!b) return;
+    b.innerHTML = chatMsgs.map(chatBubble).join('') + (on ? '<div class="msg bot"><div class="msg-av">🎭</div><div class="msg-body"><span class="typing"><i></i><i></i><i></i></span></div></div>' : '');
+    b.scrollTop = b.scrollHeight;
+  }
+  function handleRoleplay(text) {
+    var inp = $('#chatInput'); if (inp) inp.value = '';
+    if (text === '__roleplay-exit') {
+      roleplay = null;
+      rpPush('🎭 خلص التدريب. أحسنت! تقدر تراجع عبارات الموقف من <b>🎓 مساعدة موظف المبيعات</b> أو تبدأ تدريب جديد.');
+      renderChatChips(null); return;
+    }
+    if (text.indexOf('__roleplay-persona:') === 0) {
+      var pid = text.split(':')[1];
+      var co = S.coach(); var persona = co && (co.roleplay_personas || []).find(function (p) { return p.id === pid; });
+      roleplay = { persona: persona || { id: pid, name: pid, desc: '' }, history: [] };
+      rpPush('🎭 بدأ التدريب: أنا دلوقتي <b>' + esc(roleplay.persona.name) + '</b> (' + esc(roleplay.persona.desc) + '). اتعامل معايا كأنك في الفرع، وهقولك ملاحظة مدرب بعد كل رد. للخروج اكتب «انهاء التدريب».');
+      rpTurn('');
+      return;
+    }
+    if (text.indexOf('__roleplay') === 0) {
+      var sid = text.split(':')[1];
+      var co2 = S.coach();
+      if (sid && co2) {
+        var sc = (co2.scenarios || []).find(function (x) { return x.id === sid; });
+        var map = { 'angry-customer': 'angry', 'complaint-service': 'angry', 'quota-runs-out': 'quota', 'price-objection': 'price', 'competitor': 'price', 'family-decision': 'family', 'closing': 'family', 'needs-discovery': 'family' };
+        var pid2 = map[sid] || 'angry';
+        handleRoleplay('__roleplay-persona:' + pid2);
+        return;
+      }
+      var personas = (co2 && co2.roleplay_personas) || [];
+      rpPush('🎭 <b>التدريب التمثيلي</b> — اختار العميل اللي هتتدرب عليه:');
+      renderChatChips(personas.map(function (p) { return { label: '🎭 ' + p.name, send: '__roleplay-persona:' + p.id }; }).concat([{ label: '🎓 كل المواقف', send: 'مساعدة موظف المبيعات' }]));
+      return;
+    }
+    if (roleplay) {
+      if (/انهاء التدريب|إنهاء التدريب|اخرج|خلاص كده/.test(text)) { handleRoleplay('__roleplay-exit'); return; }
+      chatMsgs.push({ role: 'user', html: esc(text) }); saveChat(); rpTyping(true);
+      roleplay.history.push({ role: 'employee', text: text });
+      rpTurn(text);
+    }
+  }
+  function rpTurn(employeeText) {
+    rpTyping(true);
+    fetch('api/chat', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ mode: 'roleplay', persona: roleplay.persona, history: roleplay.history.slice(-8), q: employeeText }) })
+      .then(function (r) { return r.json(); })
+      .then(function (j) {
+        rpTyping(false);
+        if (!j || !j.ok || !j.text) {
+          rpPush('⚠️ التدريب التمثيلي محتاج طبقة Gemini وهي مش متاحة لحظيًا. جرّب تاني بعد شوية، أو راجع عبارات الموقف من 🎓 مساعدة موظف المبيعات.');
+          return;
+        }
+        var parts = String(j.text).split(/\n---+\n/);
+        var cust = parts[0].trim(); var coachNote = parts[1] ? parts[1].trim() : '';
+        roleplay.history.push({ role: 'customer', text: cust });
+        rpPush('🎭 <b>' + esc(roleplay.persona.name) + ':</b> ' + esc(cust).replace(/\n/g, '<br>') + (coachNote ? '<div class="coach-note">' + esc(coachNote).replace(/\n/g, '<br>') + '</div>' : ''));
+        renderChatChips([{ label: '🏁 انهاء التدريب', send: '__roleplay-exit' }]);
+      }).catch(function () { rpTyping(false); rpPush('⚠️ حصلت مشكلة في الاتصال بالتدريب، جرّب تاني.'); });
+  }
+
   function sendChat(text) {
     hideSuggest('#chatSuggest'); hideSuggest('#searchSuggest');
     text = (text || '').trim(); if (!text) return;
+    if (text.indexOf('__roleplay') === 0 || roleplay) { handleRoleplay(text); return; }
     var inp = $('#chatInput'); if (inp) inp.value = '';
     var shown = text.indexOf('__') === 0 ? '' : text;
     if (shown) chatMsgs.push({ role: 'user', html: esc(shown) });
@@ -1582,6 +1713,7 @@
   /* ---------- more ---------- */
   function renderMore(el) {
     var items = [
+      ['coach', '🎓', 'مساعدة موظف المبيعات', 'مواقف بيع حقيقية: عميل عصبي، باقة بتخلص، اعتراضات سعر — خطوات وعبارات جاهزة وتدريب تمثيلي'],
       ['compare', '⚖️', 'مقارنة الباقات', 'قارن لحد 4 باقات من أي أنظمة'],
       ['general', '📟', 'خدمات عامة', 'أكواد عامة، إجراءات ورسوم'],
       ['forms', '📄', 'مكتبة النماذج', 'نماذج الشركة جاهزة للتنزيل PDF'],
@@ -1616,7 +1748,7 @@
     renderNav();
     if (!session) { render(); return; }
     $('#view').innerHTML = '<div class="card"><p>⏳ جارٍ تحميل قاعدة المعرفة…</p></div>';
-    knowledgeReady.then(function () { render(); })
+    knowledgeReady.then(function () { render(); applyHash(); })
       .catch(function (err) { $('#view').innerHTML = '<div class="alert err">حصلت مشكلة في تحميل قاعدة المعرفة: ' + esc(err.message) + '</div>'; });
   }
   init();

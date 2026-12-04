@@ -239,10 +239,62 @@
 
   /* ---------- main answer ---------- */
   var HELP = 'أنا مساعدك الذكي 🤖 اسألني عن أي حاجة في الأنظمة والأسعار، مثال:<br>• «سعر WE Gold 600»<br>• «جولد 890 مع سوبر 400 بكام»<br>• «قارن بين سوبر 200 و250»<br>• «أرخص باقة إنترنت للبيت»<br>• «معايا 300 جنيه عايز نت»<br>• «أوراق نقل ملكية خط»<br>• «كود الاستعلام عن الرصيد»<br>• «فاضلي كام في التارجت»<br>• «رشحلي باقة لعيلة»';
+
+  /* ---------- sales coach ---------- */
+  var COACH_KEYS = [
+    { id: 'angry-customer', keys: ['عصبي', 'بيزعق', 'غاضب', 'زعلان', 'متعصب', 'بيشتم', 'هدي العميل', 'عميل صعب'] },
+    { id: 'quota-runs-out', keys: ['بتخلص بسرعه', 'بتخلص بسرعة', 'الباقه بتخلص', 'الباقة بتخلص', 'النت بيخلص', 'بيخلص بسرعه', 'استهلاك'] },
+    { id: 'price-objection', keys: ['غاليه', 'غالية', 'غالي', 'السعر عالي', 'مش مقتنع بالسعر', 'اعتراض السعر'] },
+    { id: 'competitor', keys: ['المنافس', 'فودافون', 'اورانج', 'أورانج', 'اتصالات', 'الشركه التانيه', 'الشركة التانية', 'ارخص بره', 'أحسن شركه', 'افضل شركه', 'أفضل شركة', 'نقنع العميل'] },
+    { id: 'complaint-service', keys: ['بيقطع', 'النت وحش', 'السرعه وحشه', 'شكوى', 'بيشتكي', 'هيلغي', 'عايز يلغي'] },
+    { id: 'needs-discovery', keys: ['ازاي ابيع', 'إزاي أبيع', 'ابيع ازاي', 'اكتشاف الاحتياج', 'اسال العميل'] },
+    { id: 'closing', keys: ['اقفل البيع', 'إغلاق', 'هيفكر', 'متردد', 'مش عايز يشتري'] },
+    { id: 'follow-up', keys: ['متابعه', 'متابعة', 'واتساب العميل', 'بعد البيع'] },
+    { id: 'elderly-customer', keys: ['كبير في السن', 'عميل كبير', 'حاج كبير', 'مش فاهم النت'] },
+    { id: 'family-decision', keys: ['هيسال في البيت', 'هيسأل في البيت', 'قرار الاسره', 'الاسرة', 'العيله'] },
+    { id: 'upsell-ethical', keys: ['ترقيه', 'ترقية', 'ابيع اكتر', 'ازود البيع', 'upsell'] },
+    { id: 'why-we', keys: ['ليه we', 'ليه وي', 'اشمعنى', 'اقوى شركه', 'أقوى شركة', 'احسن شركه', 'مزايا we', 'مميزات we', 'ليه اختار'] },
+    { id: 'spin-questions', keys: ['spin', 'اسئله البيع', 'أسئلة البيع', 'اسال ازاي'] },
+    { id: 'ramadan', keys: ['رمضان', 'مسلسلات'] },
+    { id: 'professional', keys: ['احترافيه', 'احترافية', 'موظف محترف', 'المظهر', 'اتعامل ازاي'] }
+  ];
+  function coachScenario(S, id) {
+    var co = S.coach && S.coach(); if (!co) return null;
+    return (co.scenarios || []).find(function (x) { return x.id === id; }) || null;
+  }
+  function coachMatch(S, q) {
+    var nq = ' ' + N(q) + ' ';
+    for (var i = 0; i < COACH_KEYS.length; i++) {
+      for (var j = 0; j < COACH_KEYS[i].keys.length; j++) {
+        if (nq.indexOf(N(COACH_KEYS[i].keys[j])) !== -1) return coachScenario(S, COACH_KEYS[i].id);
+      }
+    }
+    if (/(مساعده موظف|مساعدة موظف|تدريب|مواقف بيع|نصايح بيع|نصائح بيع)/.test(nq)) return 'menu';
+    return null;
+  }
+  function coachAnswer(S, sc) {
+    if (sc === 'menu') {
+      var co = S.coach();
+      var h = '🎓 <b>مساعدة موظف المبيعات</b> — اختار موقف وهقولك تعمل إيه بالظبط:<br>';
+      h += (co.scenarios || []).map(function (x) { return '<div class="chat-item">' + x.icon + ' <b>' + esc(x.title) + '</b></div>'; }).join('');
+      h += '<div class="chat-actions"><button class="btn sm" data-goto="coach">افتح مساعدة موظف المبيعات 🎓</button></div>';
+      return { html: h, ctx: {}, chips: [{ label: '😤 عميل عصبي', send: 'عميل عصبي بيزعق أعمل إيه' }, { label: '📦 الباقة بتخلص', send: 'العميل بيشتكي الباقة بتخلص بسرعة' }, { label: '🎭 تدريب تمثيلي', send: '__roleplay' }] };
+    }
+    var h = sc.icon + ' <b>' + esc(sc.title) + '</b><br><span class="muted">الهدف: ' + esc(sc.goal) + '</span>';
+    h += '<div class="chat-item"><b>اعمل كده:</b><br>' + sc.steps.map(function (s, i) { return (i + 1) + '. ' + esc(s); }).join('<br>') + '</div>';
+    h += '<div class="chat-item"><b>قول كده:</b><br>' + sc.say.map(function (s) { return esc(s); }).join('<br>') + '</div>';
+    h += '<div class="chat-item"><b>تجنب:</b><br>' + sc.avoid.map(function (s) { return '✖ ' + esc(s); }).join('<br>') + '</div>';
+    h += '<div class="chat-actions"><button class="btn sm" data-goto="coach">كل المواقف 🎓</button>' +
+      (sc.packages && sc.packages.length ? '<button class="btn secondary sm" data-chat-send="رشحلي باقة">رشّح باقة للعميل 🧭</button>' : '') + '</div>';
+    h += '<div class="muted small">المصدر: ' + esc(sc.source) + '</div>';
+    return { html: h, ctx: {}, chips: [{ label: '🎭 اتدرب على الموقف', send: '__roleplay:' + sc.id }, { label: '🎓 مواقف تانية', send: 'مساعدة موظف المبيعات' }] };
+  }
+
   function answer(S, text, ctx) {
     ctx = ctx || {};
     var q = N(text), raw = String(text || '');
     if (ctx.flow) { var fs = flowStep(S, raw, ctx); if (fs) return fs; }
+    var _cm = coachMatch(S, q); if (_cm) return coachAnswer(S, _cm);
     if (/^(السلام|سلام|اهلا|هلا|مرحبا|صباح|مساء|hi|hello)/.test(q)) return { html: 'أهلًا بيك 👋 أنا المساعد الذكي. ' + HELP, ctx: ctx };
     if (/(شكرا|تسلم|تمام كده|خلاص)/.test(q)) return { html: 'العفو يا عمرو 🙏 لو احتجت أي سعر أو مقارنة أنا موجود.', ctx: ctx };
     if (/(تقدر تعمل|بتعمل ايه|مساعده|help|ازاي استخدمك)/.test(q)) return { html: HELP, ctx: ctx };
@@ -404,6 +456,10 @@
   }
 
   function factsFor(S, q) {
+    var _sc = coachMatch(S, N(q));
+    if (_sc && _sc !== 'menu') {
+      return 'موقف بيعي من دليل مساعدة موظف المبيعات:\nالموقف: ' + _sc.title + '\nالهدف: ' + _sc.goal + '\nالخطوات: ' + _sc.steps.join(' | ') + '\nعبارات جاهزة: ' + _sc.say.join(' | ') + '\nتجنب: ' + _sc.avoid.join(' | ') + '\nالمصدر: ' + _sc.source;
+    }
     var res = WS.searchAll(S, q), lines = [];
     res.packages.slice(0, 5).forEach(function (r) {
       var p = r.item, pr = S.priceOf(p);
