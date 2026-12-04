@@ -137,7 +137,7 @@
     if (qd.length) {
       var nd = WS.tokens(x.p.name).map(function (nt) { var mm = nt.match(/^\d+/); return mm ? mm[0] : null; }).filter(Boolean);
       if (nd.length && nd.indexOf(qd[0]) === -1) pa.html = '⚠️ ملحوظة: الرقم اللي كتبته (' + qd[0] + ') مش مطابق لاسم باقة موجودة بالظبط — دي أقرب باقة لطلبك، اتأكد من الرقم قبل البيع:<br>' + pa.html;
-      else if (x.p.speed_mbps && +qd[0] === x.p.speed_mbps && S.quotaGB(x.p) && String(S.quotaGB(x.p)) !== qd[0] && /(جيجا|gb)/i.test(raw)) pa.html = '⚠️ ملحوظة: الرقم (' + qd[0] + ') ده سرعة الباقة دي مش سعتها — سعتها ' + S.fmtQuota(S.quotaGB(x.p)) + '. اتأكد إن ده قصدك قبل البيع:<br>' + pa.html;
+      else if (x.p.speed_mbps && +qd[0] === x.p.speed_mbps && S.quotaGB(x.p) && qd.indexOf(String(S.quotaGB(x.p))) === -1 && /(جيجا|gb)/i.test(raw)) pa.html = '⚠️ ملحوظة: الرقم (' + qd[0] + ') ده سرعة الباقة دي مش سعتها — سعتها ' + S.fmtQuota(S.quotaGB(x.p)) + '. اتأكد إن ده قصدك قبل البيع:<br>' + pa.html;
     }
     return pa;
   }
