@@ -201,7 +201,7 @@ function moneyStr(v) { return S.fmtMoney(v); }
     const a = pick(allPkgs);
     const q = mutate('سعر ' + a.p.name);
     const r = ask(q, {}, '10 typo');
-    check('10 typo ' + a.p.id, strip(r.html).includes(moneyStr(S.priceOf(a.p))) || /مش لاقي|هل تقصد|أقرب باقة لطلبك|قصدك أنهي|اتأكد إن ده قصدك/.test(strip(r.html)), q + ' :: ' + strip(r.html).slice(0, 140));
+    check('10 typo ' + a.p.id, strip(r.html).includes(moneyStr(S.priceOf(a.p))) || /مش لاقي|هل تقصد|أقرب باقة لطلبك|قصدك أنهي|اتأكد إن ده قصدك|مفيش باقة في/.test(strip(r.html)), q + ' :: ' + strip(r.html).slice(0, 140));
   }
 
   /* ---------- 11. coach: every scenario × 4 phrasings ---------- */

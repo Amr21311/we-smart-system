@@ -111,6 +111,26 @@
     h += conflictHtml(p) + pkgActions(x);
     return { html: h, ctx: { lastPackages: [x.p.id], lastSystem: x.sys.id } };
   }
+  function tierHonesty(S, raw, found) {
+    if (!found.length) return null;
+    var qd = WS.tokens(raw).map(function (t) { var mm = t.match(/^(\d{2,})/); return mm ? mm[1] : null; }).filter(Boolean);
+    if (!qd.length) return null;
+    var fsT = findSystem(S, raw);
+    if (!fsT || fsT.score < 12 || found[0].sys.id !== fsT.sys.id) return null;
+    var sysDig = {};
+    S.visiblePackages(fsT.sys).forEach(function (pp) { WS.tokens(pp.name).forEach(function (nt) { var mm = nt.match(/^\d+/); if (mm) sysDig[mm[0]] = 1; }); });
+    if (sysDig[qd[0]]) return null;
+    var foundDig = WS.tokens(found[0].p.name).map(function (nt) { var mm = nt.match(/^\d+/); return mm ? mm[0] : null; }).filter(Boolean);
+    if (qd.some(function (d) { return foundDig.indexOf(d) !== -1; })) return null;
+    var tk = WS.tokens(raw), ix = tk.indexOf(qd[0]);
+    if (ix === -1) { for (var i = 0; i < tk.length; i++) { if (tk[i].indexOf(qd[0]) === 0) { ix = i; break; } } }
+    if (ix === -1) return null;
+    var nameToks = WS.tokens(found[0].p.name);
+    var adj = [tk[ix - 1], tk[ix + 1]].some(function (t) { return t && nameToks.indexOf(t) !== -1; });
+    if (!adj) return null;
+    var tiers = S.visiblePackages(fsT.sys).filter(function (pp) { return S.priceOf(pp) != null && pp.category !== 'addon' && !/add-?on/i.test(pp.name); }).sort(function (a, b) { return S.priceOf(a) - S.priceOf(b); }).slice(0, 5);
+    return { html: 'مفيش باقة في <b>' + esc(fsT.sys.name_ar) + '</b> برقم ' + qd[0] + ' — اتأكد من الرقم. أقرب باقات النظام:<br>' + tiers.map(function (pp) { return '<div class="chat-item">' + pkgLine(S, { p: pp, sys: fsT.sys }) + '</div>'; }).join(''), ctx: { lastSystem: fsT.sys.id } };
+  }
   function priceAnswerFlagged(S, x, raw) {
     var pa = priceAnswer(S, x);
     var qd = WS.tokens(raw).map(function (t) { var mm = t.match(/^(\d{2,})/); return mm ? mm[1] : null; }).filter(Boolean);
@@ -613,7 +633,7 @@
       var _stop = { 'باقه': 1, 'سعر': 1, 'مش': 1, 'موجوده': 1, 'عايز': 1, 'ايه': 1, 'كام': 1, 'بكام': 1, 'هي': 1, 'في': 1, 'من': 1 };
       var _distinct = WS.tokens(raw).filter(function (t) { return !_stop[t] && t.length >= 2; });
       var _hasDistinct = found.length && _distinct.some(function (t) { return WS.tokens(found[0].p.name).indexOf(t) !== -1 || N(found[0].p.name).indexOf(t) !== -1 || /\d/.test(t); });
-      if (found.length && found[0].score >= 8 && _hasDistinct) return priceAnswerFlagged(S, found[0], raw);
+      if (found.length && found[0].score >= 8 && _hasDistinct) { var _th = tierHonesty(S, raw, found); if (_th) return _th; return priceAnswerFlagged(S, found[0], raw); }
       if (found.length && found[0].score >= 8 && !_hasDistinct && _distinct.length) {
         return { llm: true, html: 'مش لاقي باقة بالاسم ده في بيانات الأنظمة — اتأكد من الاسم أو قولي النظام (جولد، سبيس، لايف، نيترو…) وأنا أجيبلك أسعارها كلها.', ctx: ctx, chips: [{ label: '📱 باقات النت الموبايل', send: 'قولي كل باقات النت الموبايل وأسعارها' }, { label: '🌐 باقات نت البيت', send: 'قولي كل باقات نت البيت وأسعارها' }, { label: '⭐ باقات جولد', send: 'قولي كل باقات جولد وأسعارها' }] };
       }
@@ -634,20 +654,7 @@
           '<div class="chat-actions"><button class="btn sm" data-detail="' + esc(found[0].p.id) + '">' + esc(found[0].p.name) + '</button><button class="btn secondary sm" data-detail="' + esc(_alt.p.id) + '">' + esc(_alt.p.name) + '</button></div>';
         return { html: _both, ctx: { lastPackages: [found[0].p.id, _alt.p.id], lastSystem: found[0].sys.id } };
       }
-      if (found.length) {
-        var _qd = WS.tokens(raw).map(function (t) { var mm = t.match(/^(\d{2,})/); return mm ? mm[1] : null; }).filter(Boolean);
-        var _fsT = findSystem(S, raw);
-        if (_qd.length && _fsT && _fsT.score >= 12 && found[0].sys.id === _fsT.sys.id) {
-          var _sysDig = {};
-          S.visiblePackages(_fsT.sys).forEach(function (pp) { WS.tokens(pp.name).forEach(function (nt) { var mm = nt.match(/^\d+/); if (mm) _sysDig[mm[0]] = 1; }); });
-          var _adj = (function () { var tk = WS.tokens(raw); var ix = tk.indexOf(_qd[0]); if (ix === -1) return false; var nb = [tk[ix - 1], tk[ix + 1]]; return nb.some(function (t) { return t && WS.tokens(found[0].p.name).indexOf(t) !== -1; }); })();
-          if (_adj && !_sysDig[_qd[0]]) {
-            var _tiers = S.visiblePackages(_fsT.sys).filter(function (pp) { return S.priceOf(pp) != null; }).sort(function (a, b) { return S.priceOf(a) - S.priceOf(b); }).slice(0, 4);
-            return { html: 'مفيش باقة في <b>' + esc(_fsT.sys.name_ar) + '</b> برقم ' + _qd[0] + ' — اتأكد من الرقم. أقرب باقات النظام:<br>' + _tiers.map(function (pp) { return '<div class="chat-item">' + pkgLine(S, { p: pp, sys: _fsT.sys }) + '</div>'; }).join(''), ctx: { lastSystem: _fsT.sys.id } };
-          }
-        }
-        return priceAnswerFlagged(S, found[0], raw);
-      }
+      if (found.length) { var _th2 = tierHonesty(S, raw, found); if (_th2) return _th2; return priceAnswerFlagged(S, found[0], raw); }
     }
     // procedure / docs / fees (before code when procedure markers are explicit)
     if (intent.type === 'procedure' || /(اوراق|مستندات|خطوات|رسوم|اجراءات|نموذج|استماره|شهاده)/.test(q)) { var pa = procedureAnswer(S, res, raw); if (pa) return pa; }
