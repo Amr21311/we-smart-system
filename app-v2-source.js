@@ -215,8 +215,8 @@
   function renderLogin(el) {
     el.innerHTML = '<div class="loginwrap"><div class="login-glow g1"></div><div class="login-glow g2"></div><div class="card login-card">' +
       '<div class="login-logo">🤖</div>' +
-      '<div class="logo big">WE <span style="font-weight:400">Smart</span></div>' +
-      '<h1>سيستم WE الذكي</h1><p class="muted">مساعد موظف المبيعات — سنترال أسوان الرئيسي</p>' +
+      '<div class="logo big">WE <span class="logo-sub">Sales Hub</span></div>' +
+      '<h1>منصة موظفي مبيعات WE</h1><p class="muted">مبيعاتك. معرفتك. مكان واحد — سنترال أسوان الرئيسي</p>' +
       '<label class="lbl">الإيميل أو اسم المستخدم</label><input id="liUser" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" inputmode="email" dir="ltr" style="text-align:left" placeholder="name@te.eg">' +
       '<label class="lbl">كلمة السر</label><div style="display:flex;gap:8px"><input id="liPass" type="password" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false" dir="ltr" style="text-align:left;flex:1" placeholder="••••••••"><button type="button" class="btn ghost" id="liShow" title="إظهار كلمة السر">👁️</button></div>' +
       '<p class="muted small" style="margin-top:6px">تأكد إن الكيبورد إنجليزي — كلمة السر حساسة للحروف الكبيرة والصغيرة.</p>' +
@@ -248,7 +248,7 @@
     var recent = state.events.slice().sort(function (a, b) { return (b.date + (b.time || '')).localeCompare(a.date + (a.time || '')); }).slice(0, 5);
     var divs = state.K.divisions || [];
     el.innerHTML =
-      '<section class="hero3"><div class="hero3-top"><div><div class="hero3-hi">أهلًا' + (isAdmin() ? ' يا عمرو' : ' بيك') + ' 👋</div><div class="hero3-sub">سيستم WE الذكي — سنترال أسوان الرئيسي</div></div><span class="hero3-logo">WE <span>Smart</span></span></div>' +
+      '<section class="hero3"><div class="hero3-top"><div><div class="hero3-hi">أهلًا' + (isAdmin() ? ' يا عمرو' : ' بيك') + ' 👋</div><div class="hero3-sub">مبيعاتك. معرفتك. مكان واحد — سنترال أسوان الرئيسي</div></div><span class="hero3-logo">WE <span>Sales Hub</span></span></div>' +
       '<div class="searchbar hero3-search"><input id="dashSearch" placeholder="🔍 دور على باقة، نظام، كود…"><button class="btn" id="dashSearchBtn">ابحث</button></div>' +
       '<div class="hero3-chips"><button class="chip" data-q="أرخص باقة إنترنت للبيت">أرخص إنترنت بيت</button><button class="chip" data-q="سعر WE Gold 600">WE Gold 600</button><button class="chip" data-q="قولي باقات النيترو">باقات النيترو</button></div></section>' +
       (behind.length ? '<div class="alert warn">⚠️ فئات متأخرة عن المعدل: ' + behind.map(function (c) { return c.label; }).join('، ') + ' — راجع مركز التارجت لمعرفة المطلوب يوميًا.</div>' : '') +
