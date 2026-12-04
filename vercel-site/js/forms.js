@@ -22,22 +22,44 @@
     setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
   }
 
-  /* built-in: fetch parts in order → Blob → download named by form title */
+  /* built-in: fetch parts in order → Blob → download named by form title.
+     Parts may be stored base64-encoded (<file>.b64.N, Git-friendly) or as raw
+     binary chunks (<file>.N); try base64 first, fall back to binary. */
+  function b64ToBuf(b64) {
+    var bin = atob(b64.replace(/\s/g, ''));
+    var bytes = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return bytes.buffer;
+  }
   function downloadBuiltin(form) {
-    var parts = (form.parts && form.parts.length) ? form.parts : [form.file];
-    var chain = Promise.resolve([]);
-    parts.forEach(function (p) {
-      chain = chain.then(function (bufs) {
-        return fetch('forms/' + p).then(function (r) {
-          if (!r.ok) throw new Error('تعذر تحميل جزء من النموذج (' + p + ')');
-          return r.arrayBuffer();
-        }).then(function (b) { bufs.push(b); return bufs; });
+    var file = form.file;
+    function tryB64(i, acc) {
+      return fetch('forms/' + file + '.b64.' + i).then(function (r) {
+        if (!r.ok) { if (i === 0) return null; return acc; }
+        return r.text().then(function (t) { acc.push(t); return tryB64(i + 1, acc); });
+      }).catch(function () { return i === 0 ? null : acc; });
+    }
+    return tryB64(0, []).then(function (bparts) {
+      if (bparts && bparts.length) {
+        var blob = new Blob([b64ToBuf(bparts.join(''))], { type: 'application/pdf' });
+        triggerDownload(blob, form.title + '.pdf');
+        return blob;
+      }
+      var parts = (form.parts && form.parts.length) ? form.parts : [form.file];
+      var chain = Promise.resolve([]);
+      parts.forEach(function (p) {
+        chain = chain.then(function (bufs) {
+          return fetch('forms/' + p).then(function (r) {
+            if (!r.ok) throw new Error('تعذر تحميل جزء من النموذج (' + p + ')');
+            return r.arrayBuffer();
+          }).then(function (b) { bufs.push(b); return bufs; });
+        });
       });
-    });
-    return chain.then(function (bufs) {
-      var blob = new Blob(bufs, { type: 'application/pdf' });
-      triggerDownload(blob, form.title + '.pdf');
-      return blob;
+      return chain.then(function (bufs) {
+        var blob = new Blob(bufs, { type: 'application/pdf' });
+        triggerDownload(blob, form.title + '.pdf');
+        return blob;
+      });
     });
   }
 
