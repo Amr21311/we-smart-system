@@ -102,7 +102,7 @@
     return '<b>' + esc(p.name) + '</b> <span class="badge">' + esc(x.sys.name_ar) + '</span><br>' +
       '💰 ' + money(S, pr) + perTxt(p) + ' شامل الضريبة' +
       (q ? ' — 📦 ' + S.quotaLabel(p) : '') + (p.speed_mbps ? ' — 🚀 ' + p.speed_mbps + ' ميجا' : '') +
-      (S.unitPriceLabel(p, pr) ? ' — ' + S.unitPriceLabel(p, pr) : '') + (S.gfBadge(p) ? ' — <span class="badge amber">' + S.gfBadge(p) + '</span>' : '') +
+      (S.unitPriceLabel(p, pr) ? ' — ' + S.unitPriceLabel(p, pr) : '') + (p.staff50_price_incl ? ' — 👔 موظفين: ' + money(S, p.staff50_price_incl) : '') + (S.gfBadge(p) ? ' — <span class="badge amber">' + S.gfBadge(p) + '</span>' : '') +
       (p.official && pr != null && Math.abs(pr - p.official.incl) > 1 ? '<br>🌐 الرسمي على te.eg: ' + money(S, p.official.incl) + ' شامل الضريبة — أكّد من السيستم الحي' : '');
   }
   function pkgActions(x) {
@@ -118,8 +118,10 @@
     var setup = S.setupOf(p); if (setup) h += ' — منها تفعيل ' + money(S, setup);
     if (p.period === 'once' || p.category === 'device') h += '<br>📅 ده سعر مرة واحدة (جهاز/رسوم) مش اشتراك شهري.';
     else h += '<br>📅 إجمالي 12 شهر: ' + money(S, S.twelveMonth(p));
+    if (p.staff50_price_incl) h += '<br>👔 سعر الموظفين بعد خصم 50%: <b>' + money(S, p.staff50_price_incl) + '</b>' + perTxt(p) + ' شامل الضريبة';
     var dep = (x.sys.fees || []).filter(function (f) { return /تأمين|deposit/i.test(f.name || ''); })[0];
-    if (dep) h += '<br>🔒 ' + esc(dep.name) + ': ' + (dep.amount_incl != null ? money(S, dep.amount_incl) : 'حسب الشروط') + (dep.note ? ' (' + esc(dep.note) + ')' : '') + (dep.amount_incl != null ? ' — يضاف عند التعاقد حسب تقييم ATP، فيكون المستحق تقريبًا ' + money(S, S.firstPayment(p) + dep.amount_incl) : '');
+    if (p.deposit_egp) h += '<br>🔒 المبلغ التأميني: ' + money(S, p.deposit_egp) + (dep && dep.note ? ' (' + esc(dep.note) + ')' : '') + ' — يضاف عند التعاقد، فيكون المستحق تقريبًا ' + money(S, S.firstPayment(p) + p.deposit_egp);
+    else if (dep) h += '<br>🔒 ' + esc(dep.name) + ': ' + (dep.amount_incl != null ? money(S, dep.amount_incl) : 'حسب الشروط') + (dep.note ? ' (' + esc(dep.note) + ')' : '') + (dep.amount_incl != null ? ' — يضاف عند التعاقد حسب تقييم ATP، فيكون المستحق تقريبًا ' + money(S, S.firstPayment(p) + dep.amount_incl) : '');
     if (p.source_page) h += '<br><span class="muted small">المصدر: ملف الشركة ص' + p.source_page + ' — الأسعار النهائية تُؤكد من السيستم الحي عند البيع.</span>';
     h += conflictHtml(p) + gfHtml(S, p) + pkgActions(x);
     return { html: h, ctx: { lastPackages: [x.p.id], lastSystem: x.sys.id } };
@@ -656,7 +658,12 @@
           '<div class="chat-actions"><button class="btn sm" data-detail="' + esc(found[0].p.id) + '">' + esc(found[0].sys.name_ar) + '</button><button class="btn secondary sm" data-detail="' + esc(_twin.p.id) + '">' + esc(_twin.sys.name_ar) + '</button></div>';
         return { html: bothSys, ctx: { lastPackages: [found[0].p.id, _twin.p.id], lastSystem: found[0].sys.id } };
       }
-      if (found.length >= 2 && found[0].score >= 8 && found[0].sys.id === found[1].sys.id && found[0].score - found[1].score <= 2 && found[0].p.variant && found[1].p.variant && found[0].p.variant !== found[1].p.variant) {
+      var _namedVariant = /(ستاندالون|ستاندر|standalone)/i.test(raw) ? 'Standalone' : /(هوم|home)/i.test(raw) ? 'Home' : null;
+      if (_namedVariant && found.length && found[0].p.variant && found[0].p.variant !== _namedVariant) {
+        var _vHit = found.filter(function (x) { return x.p.variant === _namedVariant && x.sys.id === found[0].sys.id && found[0].score - x.score <= 2; })[0];
+        if (_vHit) return priceAnswerFlagged(S, _vHit, raw);
+      }
+      if (!_namedVariant && found.length >= 2 && found[0].score >= 8 && found[0].sys.id === found[1].sys.id && found[0].score - found[1].score <= 2 && found[0].p.variant && found[1].p.variant && found[0].p.variant !== found[1].p.variant) {
         var both = 'الباقة دي موجودة بشكلين في ' + esc(found[0].sys.name_ar) + ':<br>' +
           '<div class="chat-item">' + pkgLine(S, found[0]) + '</div><div class="chat-item">' + pkgLine(S, found[1]) + '</div>' +
           conflictHtml(found[0].p) + conflictHtml(found[1].p) +

@@ -236,7 +236,78 @@ function moneyStr(v) { return S.fmtMoney(v); }
     });
   });
 
-  console.log('\nQA SWEEP 2: ' + pass + ' passed, ' + fail + ' failed (packages ' + allPkgs.length + ', codes ' + codeSet.size + ', procedures ' + procSet.size + ')');
+  /* ---------- 14. MB-native quotas display in ميجا (Nitro etc.), never rounded جيجا ---------- */
+  allPkgs.forEach(({ p }) => {
+    const mb = p.quota_mb != null ? p.quota_mb : (p.mobile_internet_mb != null ? p.mobile_internet_mb : null);
+    if (mb == null) return;
+    const r = ask('سعر ' + p.name, {}, '14 mb ' + p.id);
+    const txt = strip(r.html);
+    check('14 mb-label ' + p.id, txt.includes(S.fmtNum(mb) + ' ميجا'), txt.slice(0, 160));
+    if (mb >= 1024) check('14 mb-no-gb ' + p.id, !txt.includes(S.fmtQuota(mb / 1024)), txt.slice(0, 160));
+  });
+  const nitroList = ask('قولي كل باقات نيترو وأسعارها', {}, '14 nitro-list');
+  check('14 nitro-list-mb', strip(nitroList.html).includes('1,375 ميجا') && strip(nitroList.html).includes('23,500 ميجا'), strip(nitroList.html).slice(0, 220));
+
+  /* ---------- 15. unit price label: MB packages «ج/1000 ميجا», GB packages «ج/جيجا» ---------- */
+  allPkgs.forEach(({ p }) => {
+    if (S.priceOf(p) <= 0 || !S.quotaGB(p)) return;
+    const r = ask('سعر ' + p.name, {}, '15 unit ' + p.id);
+    const txt = strip(r.html);
+    if (S.isMBNative(p)) {
+      const mb = p.quota_mb != null ? p.quota_mb : p.mobile_internet_mb;
+      const exp = (Math.round(S.priceOf(p) * 1000 / mb * 100) / 100).toFixed(2) + ' ج/1000 ميجا';
+      check('15 unit-mb ' + p.id, txt.includes(exp), exp + ' :: ' + txt.slice(0, 160));
+    } else {
+      check('15 unit-gb ' + p.id, txt.includes('ج/جيجا'), txt.slice(0, 160));
+    }
+  });
+
+  /* ---------- 16. grandfather separation ---------- */
+  const gfPkgs = allPkgs.filter(({ p }) => S.isGrandfather(p));
+  check('16 gf-count', gfPkgs.length >= 35, 'gf pkgs=' + gfPkgs.length);
+  gfPkgs.forEach(({ p }) => {
+    const r = ask('سعر ' + p.name, {}, '16 gf-price ' + p.id);
+    const txt = strip(r.html);
+    check('16 gf-warn ' + p.id, txt.includes('Grandfather') || txt.includes('قيد التأكيد'), txt.slice(0, 160));
+    check('16 gf-successor ' + p.id, txt.includes('البديل الحالي'), txt.slice(0, 160));
+  });
+  const gfList = ask('إيه الباقات القديمة grandfather؟', {}, '16 gf-list');
+  check('16 gf-list', strip(gfList.html).includes('Indigo') && strip(gfList.html).includes('البديل الحالي'), strip(gfList.html).slice(0, 200));
+  const cheap = ask('أرخص باقة موبايل', {}, '16 cheap');
+  check('16 cheap-no-gf', !/Indigo|Old Kix|تليفونت|أهلاوي/.test(strip(cheap.html)), strip(cheap.html).slice(0, 200));
+  const big = ask('أكبر باقة موبايل', {}, '16 big');
+  check('16 big-no-gf', !/Indigo|Old Kix/.test(strip(big.html)), strip(big.html).slice(0, 200));
+  const named = ask('أرخص باقة في Indigo Open', {}, '16 named-gf');
+  check('16 named-gf-warn', strip(named.html).includes('Grandfather'), strip(named.html).slice(0, 200));
+  const adv = global.WEAdvisor.recommend(S, { need: 'mobile', users: 1, budget: 200, profileId: 'social' });
+  check('16 advisor-no-gf', adv.top && !S.isGrandfather(adv.top.p) && adv.alternatives.every(x => !S.isGrandfather(x.p)), adv.top && adv.top.p.id);
+  const advHome = global.WEAdvisor.recommend(S, { need: 'home', users: 3, budget: 300, profileId: 'family' });
+  check('16 advisor-home-no-gf', advHome.top && !S.isGrandfather(advHome.top.p), advHome.top && advHome.top.p.id);
+  const mig = ask('عاوز أحول العميل لIndigo Open', {}, '16 migration');
+  check('16 migration-refused', strip(mig.html).includes('مش متاح للبيع') && strip(mig.html).includes('البديل الحالي'), strip(mig.html).slice(0, 220));
+  const sell = ask('ابيع للعميل باقة أهلاوي', {}, '16 sell-gf');
+  check('16 sell-refused', strip(sell.html).includes('مش متاح للبيع'), strip(sell.html).slice(0, 220));
+  const dq = ask('عاوز 100 جيجا موبايل بميزانية 200 جنيه', {}, '16 dq');
+  check('16 dq-no-gf', !/Indigo|Old Kix|New Kix/.test(strip(dq.html)), strip(dq.html).slice(0, 200));
+
+  /* 17) WE Gold staff prices + exact deposit (Amr's official tables 2026-12-04) */
+(function () {
+  var gold = S.getSystem('we-gold');
+  gold.packages.forEach(function (p) {
+    var r = Chat.answer(S, 'سعر ' + p.name, {});
+    var txt = strip(r.html);
+    if (p.staff50_price_incl) {
+      check('17 gold-staff ' + p.id, txt.indexOf(S.fmtNum(p.staff50_price_incl)) !== -1 && txt.indexOf('خصم 50%') !== -1, txt.slice(0, 160));
+    }
+    if (p.deposit_egp) check('17 gold-deposit ' + p.id, txt.indexOf('المبلغ التأميني: ' + S.fmtNum(p.deposit_egp)) !== -1, txt.slice(0, 200));
+  });
+  var t2 = strip(Chat.answer(S, 'سعر جولد ستاندالون 2300', {}).html);
+  check('17 gold-standalone-named', t2.indexOf('2,847.00') !== -1 && t2.indexOf('2,844.90') === -1, t2.slice(0, 160));
+  var t3 = strip(Chat.answer(S, 'جولد هوم 890 مع سوبر 400 بكام للموظفين', {}).html);
+  check('17 gold-staff-matrix', t3.indexOf('799.29') !== -1, t3.slice(0, 160));
+})();
+
+console.log('\nQA SWEEP 2: ' + pass + ' passed, ' + fail + ' failed (packages ' + allPkgs.length + ', codes ' + codeSet.size + ', procedures ' + procSet.size + ')');
   failures.forEach(f => console.log('FAIL ' + f));
   console.log('total failures:', failures.length);
 })().catch(e => { console.error(e); process.exit(1); });
