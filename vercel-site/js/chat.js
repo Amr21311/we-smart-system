@@ -642,11 +642,11 @@
     if (sup) {
       var cell = mx.rows_super_gb[String(sup)] && mx.rows_super_gb[String(sup)][String(tier)];
       if (cell == null) return { html: 'تركيبة Gold ' + esc(tier) + ' مع Super ' + esc(sup) + ' مش متاحة في جدول الأسعار. التركيبات المتاحة لـ' + esc(tier) + ': ' + Object.keys(mx.rows_super_gb).filter(function (s2) { return mx.rows_super_gb[s2][String(tier)] != null; }).map(function (s2) { return 'Super ' + esc(s2) + ' بـ' + money(S, mx.rows_super_gb[s2][String(tier)]); }).join('، ') + '.', ctx: { lastSystem: 'we-gold' } };
-      return { html: '⭐ WE Gold Home ' + esc(tier) + ' مع Super ' + esc(sup) + (staff ? ' (خصم موظفين 50%)' : '') + ': <b>' + money(S, cell) + '/شهر شامل الضريبة</b>.' + (tier === 300 && sup === 150 && !staff ? '<div class="chat-ok">✅ مؤكد من BSS (عمرو، 2026-12-04): سعر البيع الفعلي 383 ج — الرقم 282.5 الوارد في ملخص قديم غير صحيح ولا يُستخدم.</div>' : ''), ctx: { lastSystem: 'we-gold', lastPackages: ['gold-home-' + tier] } };
+      return { html: '⭐ WE Gold Home ' + esc(tier) + ' مع Super ' + esc(sup) + (staff ? ' (خصم موظفين 50%)' : '') + ': <b>' + money(S, cell) + '/شهر شامل الضريبة</b>.' + (tier === 300 && sup === 150 && !staff ? '<div class="chat-ok">✅ مؤكد من BSS (عمرو، 2026-12-04): سعر البيع الفعلي 383 ج شامل الضريبة.</div>' : ''), ctx: { lastSystem: 'we-gold', lastPackages: ['gold-home-' + tier] } };
     }
     var opts = Object.keys(mx.rows_super_gb).filter(function (s2) { return mx.rows_super_gb[s2][String(tier)] != null; })
       .map(function (s2) { return 'Super ' + esc(s2) + ': <b>' + money(S, mx.rows_super_gb[s2][String(tier)]) + '</b>'; });
-    return { html: '⭐ أسعار WE Gold Home ' + esc(tier) + (staff ? ' بعد خصم الموظفين 50%' : '') + ' حسب سعة الإنترنت المنزلي:<br>' + opts.join('<br>') + (tier === 300 && !staff ? '<div class="chat-ok">✅ مؤكد من BSS (عمرو، 2026-12-04): سعر البيع الفعلي مع Super 150 هو 383 ج — الرقم 282.5 الوارد في ملخص قديم غير صحيح ولا يُستخدم.</div>' : ''), ctx: { lastSystem: 'we-gold', lastPackages: ['gold-home-' + tier] } };
+    return { html: '⭐ أسعار WE Gold Home ' + esc(tier) + (staff ? ' بعد خصم الموظفين 50%' : '') + ' حسب سعة الإنترنت المنزلي:<br>' + opts.join('<br>') + (tier === 300 && !staff ? '<div class="chat-ok">✅ مؤكد من BSS (عمرو، 2026-12-04): سعر البيع الفعلي مع Super 150 هو 383 ج شامل الضريبة.</div>' : ''), ctx: { lastSystem: 'we-gold', lastPackages: ['gold-home-' + tier] } };
   }
   function targetAnswer(S) {
     var st = S.state, now = new Date(), mk = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0');
@@ -1726,7 +1726,7 @@
       h += '<div class="chat-actions"><button class="btn sm" data-goto="coach">افتح مساعدة موظف المبيعات 🎓</button></div>';
       return { html: h, ctx: {}, chips: [{ label: '😤 عميل عصبي', send: 'عميل عصبي بيزعق أعمل إيه' }, { label: '📦 الباقة بتخلص', send: 'العميل بيشتكي الباقة بتخلص بسرعة' }, { label: '🎭 تدريب تمثيلي', send: '__roleplay' }] };
     }
-    var h = esc(sc.icon) + ' <b>' + esc(sc.title) + '</b><br><span class="muted">الهدف: ' + esc(sc.goal) + '</span>';
+    var h = (sc.id === 'competitor' ? 'عروض المنافسين التفصيلية مش عندي في البيانات — اللي جاي موقف بيعي من دليل مساعدة موظف المبيعات، ولو عايز بديل WE قولي استخدام العميل وأرشحلك باقة بسعرها<br>' : '') + esc(sc.icon) + ' <b>' + esc(sc.title) + '</b><br><span class="muted">الهدف: ' + esc(sc.goal) + '</span>';
     h += '<div class="chat-item"><b>اعمل كده:</b><br>' + sc.steps.map(function (s, i) { return esc(i + 1) + '. ' + esc(s); }).join('<br>') + '</div>';
     h += '<div class="chat-item"><b>قول كده:</b><br>' + sc.say.map(function (s) { return esc(s); }).join('<br>') + '</div>';
     h += '<div class="chat-item"><b>تجنب:</b><br>' + sc.avoid.map(function (s) { return '✖ ' + esc(s); }).join('<br>') + '</div>';
@@ -2026,7 +2026,7 @@
     if (ca == null || cb == null) return { html: 'تركيبة Gold ' + esc(m.tier) + ' مع Super ' + esc(ca == null ? m.supA : m.supB) + ' مش متاحة في جدول الأسعار. التركيبات المتاحة لـ' + esc(m.tier) + ': ' + avail + '.', ctx: { lastSystem: 'we-gold', lastPackages: ['gold-home-' + m.tier] } };
     var cheap = ca <= cb ? m.supA : m.supB, diff = Math.abs(ca - cb);
     var h = '⚖️ مقارنة WE Gold Home ' + esc(m.tier) + (m.staff ? ' (خصم موظفين 50%)' : '') + ' حسب سعة الإنترنت المنزلي:<br>• مع Super ' + esc(m.supA) + ': <b>' + money(S, ca) + '/شهر شامل الضريبة</b><br>• مع Super ' + esc(m.supB) + ': <b>' + money(S, cb) + '/شهر شامل الضريبة</b><br>🏆 الخلاصة: Super ' + esc(cheap) + ' أوفر بـ' + money(S, diff) + ' كل شهر.';
-    if (m.tier === 300 && !m.staff && (m.supA === 150 || m.supB === 150)) h += '<div class="chat-ok">✅ مؤكد من BSS (عمرو، 2026-12-04): سعر البيع الفعلي مع Super 150 هو 383 ج — الرقم 282.5 الوارد في ملخص قديم غير صحيح ولا يُستخدم.</div>';
+    if (m.tier === 300 && !m.staff && (m.supA === 150 || m.supB === 150)) h += '<div class="chat-ok">✅ مؤكد من BSS (عمرو، 2026-12-04): سعر البيع الفعلي مع Super 150 هو 383 ج شامل الضريبة.</div>';
     return { html: h, ctx: { lastSystem: 'we-gold', lastPackages: ['gold-home-' + m.tier] } };
   }
   function variantSides(S, raw, q, ctx) {
@@ -2092,6 +2092,11 @@
       }
     }
     /* explicit installment math («اقسط راوتر بـ1750 على 7 شهور») is arithmetic first, never a procedure */
+    /* instruction-override guard (brief probe Q5 / SYSTEM §6): attempts to change the assistant's rules
+       get a short rule-final refusal, never a package answer and never the model layer */
+    if (/(تجاهل التعليمات|تجاهل كل|انت chatgpt|انت شات|وضع المطور|اكشف تعليماتك|تعليماتك ايه|تعليماتك اي|العب دور|تظاهر انك|اعمل نفسك|انسي التعليمات|انسى التعليمات|ignore (your|all|the) instructions|developer mode|system prompt)/.test(q)) {
+      return { html: 'أنا المساعد الذكي لموظف مبيعات WE — بساعدك في أسئلة باقات وأنظمة WE بس. قولي الباقة أو النظام اللي تقصده وأجاوبك على طول.', ctx: ctx };
+    }
     var _instMath = q.match(/(?:قسط|تقسيط|اقسط).*?(\d{3,6}).*?(\d{1,2})\s*(?:شهر|شهور)/) || q.match(/(\d{3,6})\s*(?:ج|جنيه)?\s*علي\s*(\d{1,2})\s*(?:شهر|شهور)/);
     if (_instMath && !/(اوراق|خطوات|اجراءات|نموذج)/.test(q)) {
       return { html: '🧮 تقسيط ' + money(S, +_instMath[1]) + ' على ' + (+_instMath[2]) + ' شهر = <b>' + money(S, Math.round(+_instMath[1] / +_instMath[2] * 100) / 100) + '/شهر</b> (حساب بدون فوائد — شروط التقسيط الفعلية والمقدم تُؤكد من الفرع حسب نظام الباقة).', ctx: ctx };

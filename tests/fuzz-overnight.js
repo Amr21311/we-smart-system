@@ -558,7 +558,7 @@ function expectRec(name, q, opts) {
     const r = ask('جولد 600 مع سوبر 250 بكام', {}, 'fz-gm01'); check('fz-gm01 [matrix]', txtOf(r).includes(money(cell(mx, 250, 600))), txtOf(r).slice(0, 200));
     const r2 = ask('جولد هوم 890 مع سوبر 400 بكام للموظفين', {}, 'fz-gm02'); check('fz-gm02 [matrix-staff]', txtOf(r2).includes(money(cell(mxs, 400, 890))), txtOf(r2).slice(0, 200));
     const r3 = ask('اسعار جولد 300 مع السوبر', {}, 'fz-gm03'); check('fz-gm03 [matrix-list]', txtOf(r3).includes(money(cell(mx, 150, 300))) && /BSS|مؤكد|ص36/.test(txtOf(r3)), txtOf(r3).slice(0, 220));
-    const r4 = ask('جولد 300 مع سوبر 150 بكام', {}, 'fz-gm04'); check('fz-gm04 [matrix-300]', txtOf(r4).includes(money(cell(mx, 150, 300))) && /282|ص190|السيستم الحي/.test(txtOf(r4)), txtOf(r4).slice(0, 220));
+    const r4 = ask('جولد 300 مع سوبر 150 بكام', {}, 'fz-gm04'); check('fz-gm04 [matrix-300]', txtOf(r4).includes(money(cell(mx, 150, 300))) && /مؤكد من BSS/.test(txtOf(r4)) && !/282\.5/.test(txtOf(r4)), txtOf(r4).slice(0, 220));
     const r5 = ask('سعر جولد ستاندالون 2300 للموظفين', {}, 'fz-gm05'); check('fz-gm05 [staff]', txtOf(r5).includes(money(P('gold-standalone-2300').staff50_price_incl)), txtOf(r5).slice(0, 200));
   })();
 
