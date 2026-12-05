@@ -115,6 +115,33 @@ t('ctx-quota-exact-gaming', 'الاسبيس ٢٥٠ جيجا سعرها كام', 
 t('ctx-quota-exact-firstpay', 'الاسبيس ٢٥٠ جيجا اول فاتورة كام', ['450.30', txt => txt.indexOf('450.30') < txt.indexOf('672.60') || 'first-payment ask headlined MEGA']);
 t('ctx-quota-exact-mega-named', 'سعر ميجا 250', ['672.60', txt => txt.indexOf('672.60') < (txt.indexOf('450.30') === -1 ? 1e9 : txt.indexOf('450.30')) || 'named MEGA family was re-headlined to SUPER']);
 t('ctx-quota-exact-budget-life', 'سعر لايف 570', ['649.80'], t('ctx-quota-exact-budget-life-q1', 'عميل عاوز نت للبيت رخيص اوي ميزانيته 200 جنيه', ['171.00']).ctx);
+/* explicit-compare vs context hijack regressions (2026-12-05): two named sides with ولا/و/قارن always compare, ctx follow-ups stay anaphoric-only */
+const _isCmp = txt => /مقارنة سريعة/.test(txt) || 'explicit compare was hijacked by a context follow-up';
+t('wala-ctx-exact-chain', 'سوبر 250 ولا ميجا 250', ['450.30', '672.60', _isCmp], t('wala-ctx-exact-chain-q2', 'MEGA 250GB فيها كام جيجا', ['672.60'], t('wala-ctx-exact-chain-q1', 'سعر SUPER250GB', ['450.30']).ctx).ctx);
+t('wala-ctx-after-rec', 'سوبر 250 ولا ميجا 250', ['450.30', '672.60', _isCmp], t('wala-ctx-after-rec-q1', 'احنا 4 اشخاص بنذاكر ع النت ترشحلي ايه', [/440|الترشيح/]).ctx);
+t('wala-ctx-gold-tier', 'جولد 600 ولا 890', ['751.86', '1,108.90', _isCmp], t('wala-ctx-gold-tier-q1', 'سعر جولد 600', ['751.86']).ctx);
+t('wala-ctx-gold-variant', 'هوم ولا ستاندالون', ['751.86', '752.40', _isCmp], t('wala-ctx-gold-variant-q1', 'سعر جولد 600', ['751.86']).ctx);
+t('wala-ctx-life', 'لايف 570 ولا لايف 800', ['649.80', '912.00', _isCmp], t('wala-ctx-life-q1', 'سعر لايف 570', ['649.80']).ctx);
+t('wala-ctx-qaren-after-spec', 'قارن بين سوبر 250 ولايف 570', ['450.30', '649.80', _isCmp], t('wala-ctx-qaren-after-spec-q1', 'MEGA 250GB فيها كام جيجا', ['672.60']).ctx);
+t('wala-bare-waw-fresh', 'سوبر 250 وميجا 250', ['450.30', '672.60', _isCmp]);
+t('wala-gold-matrix', 'جولد 600 سوبر 250 ولا سوبر 400', ['930.00', '1,158.00', /مقارنة WE Gold Home 600/]);
+t('wala-gold-matrix-1500-combo', 'WE Gold 1500 مع Super 1500 بكام', ['3,177.00', txt => !/مقارنة سريعة/.test(txt) || 'single-Super matrix combination became a package comparison']);
+t('wala-gold-matrix-1500-compare', 'جولد 1500 سوبر 1500 ولا سوبر 750', ['3,177.00', '2,254.00', /مقارنة WE Gold Home 1500/]);
+t('wala-sa7el-side', 'قارن بين ساحل وسبيس 250', ['1,710.00', '450.30', _isCmp, txt => !/SUPER 100GB/.test(txt) || 'Sa7el side resolved to the Space system rep']);
+t('wala-anaphoric-cheapest-still', 'مين ارخص فيهم؟', ['الأرخص فيهم', '450.30'], t('wala-anaphoric-cheapest-still-q1', 'قارن بين سوبر 250 ولايف 570', ['450.30']).ctx);
+t('wala-tier-followup-still', 'طب وسبيس 400؟', ['SUPER 400GB', '661.20'], t('wala-tier-followup-still-q1', 'سعر سوبر 250', ['450.30']).ctx);
+t('wala-budget-oracle-not-compare', 'عايز باقة نت بيت على الأقل 200 جيجا وميزانيتي 300 جنيه', [/مش هتغطي|جوه ميزانيتك/, txt => !/مقارنة سريعة/.test(txt) || 'budget oracle became a comparison of its two numbers']);
+t('wala-variant-followup-still', 'والستاندالون؟', ['752.40', txt => !/مقارنة سريعة/.test(txt) || 'single-variant follow-up became a comparison'], t('wala-variant-followup-still-q1', 'سعر جولد 600', ['751.86']).ctx);
+/* parity defects (2026-12-05): glued speed+quota chains and قديم-named grandfather systems */
+t('parity-maxplus-glued-chain', 'سعر MAX+5001500GB', ['MAX+ 1500GB', '3,078.00', txt => !/برقم 5001500/.test(txt) || 'glued speed+quota chain treated as a phantom tier']);
+t('parity-super-glued-chain', 'سعر SUPER30200GB', ['SUPER 200GB', '376.20']);
+t('parity-old-kix-price', 'سعر كيكس قديم', ['Old Kix', /موقوفة|Grandfather/, 'Super Kix', txt => !/Super Kix 29/.test(txt.split('البديل الحالي')[0]) || 'current Super Kix priced for a قديم ask']);
+t('parity-old-kix-bkam', 'كيكس قديم بكام', ['Old Kix', /موقوفة|Grandfather/, 'Super Kix']);
+t('parity-old-kix-tier', 'سعر كيكس قديم 29', ['Old Kix 29', '41.42']);
+t('parity-old-tazbeet-price', 'سعر تظبيط قديم', ['Old Tazbeet', /موقوفة|Grandfather/, 'New Tazbeet', txt => !/New Tazbeet 46/.test(txt.split('البديل الحالي')[0]) || 'current New Tazbeet priced for a قديم ask']);
+t('parity-old-tazbeet-bkam', 'تظبيط قديم بكام', ['Old Tazbeet', /موقوفة|Grandfather/, 'New Tazbeet']);
+t('parity-super-kix-still', 'سعر سوبر كيكس', ['Super Kix 29', '42.05']);
+t('parity-kix-bare-still', 'سعر كيكس', ['Super Kix 29', '42.05']);
 /* fuzz-overnight regressions (2026-12-05): defects found by tests/fuzz-overnight.js */
 t('fz-glued-super', 'سعر سوبر250', ['450.30']);
 t('fz-glued-nitro', 'نيترو29 بكام', ['41.43']);
