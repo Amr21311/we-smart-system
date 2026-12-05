@@ -42,6 +42,11 @@
     var _famToks = WS.tokens(p.family || ''), _sysToks = WS.tokens(sys.name_ar + ' ' + (sys.name_en || ''));
     qToks.forEach(function (t) { if (_famToks.indexOf(t) !== -1) score += _sysToks.indexOf(t) !== -1 ? 2 : 8; });
     if (qToks.indexOf('صوت') !== -1) score += nameToks.indexOf('صوت') !== -1 ? 12 : -6;
+    var _vm = Number(p.voice_minutes) || 0;
+    if (_vm) {
+      if (/(45000|3750)/.test(qN)) score += _vm >= 3750 && (_vm === 3750 || _vm === 45000) ? 12 : -6;
+      else if (/(7200|600)/.test(qN) && /(دقيقه|دقايق|صوت)/.test(qN)) score += (_vm === 600 || _vm === 7200) ? 12 : -6;
+    }
     if (qToks.indexOf('ربع') !== -1) score += p.period === 'quarterly' ? 12 : (p.period === 'annual' ? -6 : -3);
     else if (qToks.indexOf('سنوي') !== -1 || qToks.indexOf('سنويه') !== -1) score += p.period === 'annual' ? 12 : (p.period === 'quarterly' ? -6 : -3);
     else if (p.period === 'annual') score -= 3;
