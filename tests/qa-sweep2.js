@@ -441,6 +441,41 @@ function moneyStr(v) { return S.fmtMoney(v); }
   check('25 facts clean', !leakRe.test(f), f.slice(0, 200));
 })();
 
+/* 26) defect round 2026-12-05: dedicated intents (gaming/social/TV/Sa7el/annual/add-ons/child/wallet/cancel/air-router/mobile-quota) */
+(function () {
+  var cases = [
+    ['26 gaming', 'باقه للجيمنج سريعه متقطعش', ['GAMERZ', '741', 'تحميلات'], ['إجراءات التعاقد']],
+    ['26 mobile-quota', 'باقه موبايل 100 جيجا بكام', ['110 جيجا', '1,861.30', '964.29'], ['Mobile Egypt']],
+    ['26 landline-clarify', 'عندي خط ارضي وعاوز اشترك في نت البيت اعمل ايه', ['مباشرة على نفس الخط', '171'], ['360 جيجا']],
+    ['26 child', 'عاوز باقة طفل لابني', ['باقة الطفل', 'الاشتراك في باقة الطفل'], []],
+    ['26 nitro-code', 'كود تجديد باقه النيترو بدري', ['*999*2#'], ['*666*03#']],
+    ['26 air-router', 'سعر الراوتر الهوائي', ['1,100', '2,500', 'التقسيط'], ['راوتر CPE لخطوط']],
+    ['26 wallet', 'ازاي اشترك في محفظه وي باي', ['WE Pay', '*7*1*1*1*'], []],
+    ['26 cancel', 'عاوز الغي الاشتراك واقفل الخط', ['طلب إلغاء خدمة الإنترنت الثابت', 'رقم قومي'], []],
+    ['26 social', 'باقه نت موبايل للسوشيال بس رخيصه', ['Nitro X Social', '3,500 ميجا', '*990*29#'], ['2,847']],
+    ['26 tv', 'عاوز باقة تلفزيون وقنوات رياضيه', ['WE Life 800', 'beIN Premium', 'beIN together'], []],
+    ['26 annual', 'باقه سنويه للبيت اوفر', ['سنوي', 'ج/شهر', 'بتوفر'], []],
+    ['26 addons', 'عاوز ازود جيجات الباقه خلصت', ['Extra 50GB', '136.80', 'Giga Tank'], ['مش موجودة عندي']],
+    ['26 sa7el', 'ايه هي باقة ساحل', ['1,710', '2,258', '188.17'], ['مش موجودة عندي']],
+    ['26 sa7el-summer', 'عاوز نت في الساحل الشمالي في الصيف', ['Sa7el', 'WE Air'], []],
+    ['26 esim-fee', 'سعر الشريحه الالكترونيه esim', ['eSIM', 'مش مسجلة عندي'], []]
+  ];
+  cases.forEach(function (c) {
+    var txt = strip(ask(c[1], {}, c[0]).html);
+    c[2].forEach(function (s) { check(c[0] + ' has ' + s, txt.indexOf(s) !== -1, txt.slice(0, 220)); });
+    c[3].forEach(function (s) { check(c[0] + ' lacks ' + s, txt.indexOf(s) === -1, txt.slice(0, 220)); });
+  });
+  /* mobile-quota honesty: a 30GB mobile ask must not price Mobile Egypt either */
+  var mq = strip(ask('باقه موبايل 30 جيجا بكام', {}, '26 mobile-quota-30').html);
+  check('26 mobile-quota-30 no-foreigners', mq.indexOf('Mobile Egypt') === -1 && /23,500 ميجا|1,375|428\.58|752\.40/.test(mq), mq.slice(0, 220));
+  /* annual specific price asks still price the named package, not the annual ranking */
+  var ap = strip(ask('سعر OneHome ULTRA 3000 سنوي', {}, '26 annual-specific').html);
+  check('26 annual-specific intact', ap.indexOf('10,312') !== -1, ap.slice(0, 180));
+  /* plain router price stays CPE; only هوائي goes to WE Air */
+  var rp = strip(ask('سعر الراوتر كاش كام', {}, '26 router-cpe').html);
+  check('26 router-cpe intact', rp.indexOf('1,710') !== -1 && rp.indexOf('ZTE CAT4') === -1, rp.slice(0, 180));
+})();
+
 console.log('\nQA SWEEP 2: ' + pass + ' passed, ' + fail + ' failed (packages ' + allPkgs.length + ', codes ' + codeSet.size + ', procedures ' + procSet.size + ')');
   failures.forEach(f => console.log('FAIL ' + f));
   console.log('total failures:', failures.length);

@@ -230,6 +230,23 @@ t('scrub-onehome-annual', 'سعر OneHome ULTRA 3000 سنوي', ['10,312', noLea
 t('scrub-price-disclaimer', 'سعر نيترو 29', ['WE Wiki', noLeak]);
 t('scrub-facts-clean', 'سعر WE Mix 250', [(txt, r) => { const f = Chat.factsFor(S, 'سعر WE Mix 250'); return !/PDF|ملف الشركة|ص\d|All In One/.test(f) ? true : 'facts leaked: ' + f.slice(0, 160); }]);
 
+/* defect round 2026-12-05 (Amr's «جرب محاولات تانى») — one permanent check per defect */
+t('d01-gaming-rec', 'باقه للجيمنج سريعه متقطعش', ['GAMERZ', '741', 'تحميلات', txt => !/إجراءات التعاقد/.test(txt) || 'procedure leaked']);
+t('d02-mobile-quota-100', 'باقه موبايل 100 جيجا بكام', ['110 جيجا', '1,861.30', '50,000 ميجا', txt => !/Mobile Egypt/.test(txt) || 'foreigners pack leaked']);
+t('d03-landline-no-fabrication', 'عندي خط ارضي وعاوز اشترك في نت البيت اعمل ايه', ['مباشرة على نفس الخط', txt => !/360 جيجا|2 أشخاص/.test(txt) || 'fabricated household']);
+t('d04-child-package', 'عاوز باقة طفل لابني', ['باقة الطفل', 'التحكم الأبوي', 'إقرار ولي الأمر']);
+t('d05-nitro-early-renewal-code', 'كود تجديد باقه النيترو بدري', [(txt) => txt.indexOf('*999*2#') !== -1 && txt.indexOf('*999*2#') < (txt.indexOf('*666*') === -1 ? 1e9 : txt.indexOf('*666*')) ? true : 'nitro early renewal not leading']);
+t('d06-air-router-price', 'سعر الراوتر الهوائي', ['ZTE CAT4 Router K-10', '1,100', '2,500', txt => !/راوتر CPE لخطوط/.test(txt) || 'CPE leaked']);
+t('d07-wallet-subscribe', 'ازاي اشترك في محفظه وي باي', ['WE Pay', '*7#', 'فتح محفظة جديدة']);
+t('d08-cancel-line', 'عاوز الغي الاشتراك واقفل الخط', ['طلب إلغاء خدمة الإنترنت الثابت', 'إنهاء واستغناء', txt => !/WE Extra|إكسترا/.test(txt) || 'add-on cancel leaked']);
+t('d09-social-cheap-mobile', 'باقه نت موبايل للسوشيال بس رخيصه', ['Nitro X Social', '41.43', '3,500 ميجا', txt => !/2,847/.test(txt) || 'expensive bundle headlined']);
+t('d10-tv-sports', 'عاوز باقة تلفزيون وقنوات رياضيه', ['WE Life 800', 'beIN Premium', '912']);
+t('d11-annual-home', 'باقه سنويه للبيت اوفر', ['سنوي', 'ج/شهر', 'بتوفر']);
+t('d12-add-gb', 'عاوز ازود جيجات الباقه خلصت', ['Extra 20GB', '68.40', 'Giga Tank 400GB', '570']);
+t('d13-sa7el-explain', 'ايه هي باقة ساحل', ['Sa7el', '1,710', '2,258', '30 ميجا']);
+t('d14-sa7el-summer', 'عاوز نت في الساحل الشمالي في الصيف', ['Sa7el', 'WE Air']);
+t('d15-esim-price-honest', 'سعر الشريحه الالكترونيه esim', ['eSIM', 'مش مسجلة عندي']);
+
 console.log('AI-EVAL: ' + pass + ' passed, ' + fail + ' failed, total ' + (pass + fail));
 failures.forEach(f => console.log('FAIL', f));
 process.exit(fail ? 1 : 0); })();

@@ -87,7 +87,7 @@
     return allPackages(S).map(function (x) { return { p: x.p, sys: x.sys, score: pkgScore(qN, qToks, x.p, x.sys) + (_fs && _fs.score >= 12 && !_fs.ambiguous && x.sys.id === _fs.sys.id ? 15 : 0), rare: rareMatches(x.p) }; })
       .filter(function (x) { return x.score >= 6; }).sort(function (a, b) { return b.score - a.score || b.rare - a.rare; }).slice(0, limit || 5);
   }
-  var SYS_ALIAS = [[/onehome enterprise|وان هوم انتربرايز/, 'onehome-enterprise'], [/(وان هوم|ون هوم|one ?home)/, 'we-onehome'], [/جولد|gold/, 'we-gold'], [/سبيس|space/, 'we-space'], [/نيترو اكسترا|nitro extra/, 'nitro-extra'], [/نيترو اكس|نيترو إكس|nitro x/, 'nitro-x'], [/نيترو|nitro/, 'nitro'], [/لايف|life/, 'we-life'], [/سونيك|sonic/, 'we-sonic'], [/indigo.*\bplus\b|انديجو بلس/, 'indigo-plus'], [/indigo.*\bcl\b|انديجو سي ال/, 'indigo-cl'], [/indigo.*\bhome\b|انديجو هوم/, 'indigo-home'], [/انديجو|indigo/, 'indigo-open'], [/ميفي|mifi/, 'mifi-devices'], [/ميكس بلس|mix plus/, 'we-mix-plus'], [/ميكس|\bmix\b/, 'we-mix'], [/business air|busi\w* air|b?usiness air|buss?iness air|busines air|buisness air|busniess air|bsiness air|busness air|هوائي الشركات|اير شركات/, 'we-business-air'], [/(^|\s)ال?اير(\s|$)|هوائي|\bair\b/, 'we-air'], [/تجوال/, 'roaming'], [/ارضي.*تجاري|تجاري.*ارضي/, 'we-ardy-business'], [/دولي|دوليه/, 'fv-international'], [/تسويقيه.*موبايل|موبايل.*تسويقيه|mobile marketing/, 'mobile-marketing-calls'], [/تسويقيه|cnam/, 'fv-marketing-calls'], [/خواص.*الخط الارضي/, 'fv-features'], [/خدمات ورسوم الخط الارضي/, 'fv-line-services'], [/ارضي/, 'we-ardy-home'], [/طفل/, 'child-parental-control'], [/كلوب|club/, 'we-club'], [/كيكس كنترول|control kix/, 'old-control-kix'], [/كيكس القديم|old kix/, 'old-kix'], [/كيكس الجديد|new kix/, 'new-kix'], [/كيكس|kix/, 'super-kix'], [/تظبيط القديم|old tazbeet/, 'tazbeet-old'], [/تظبيط|tazbeet/, 'tazbeet-new'], [/اكسترا.*دقايق|extra minutes/, 'we-extra-minutes'], [/اكسترا الاضافيه|extra addons/, 'we-extra-addons'], [/محفظه|والت/, 'we-pay']];
+  var SYS_ALIAS = [[/onehome enterprise|وان هوم انتربرايز/, 'onehome-enterprise'], [/(وان هوم|ون هوم|one ?home)/, 'we-onehome'], [/جولد|gold/, 'we-gold'], [/سبيس|space/, 'we-space'], [/ساحل|sa7el/, 'we-space'], [/نيترو اكسترا|nitro extra/, 'nitro-extra'], [/نيترو اكس|نيترو إكس|nitro x/, 'nitro-x'], [/نيترو|nitro/, 'nitro'], [/لايف|life/, 'we-life'], [/سونيك|sonic/, 'we-sonic'], [/indigo.*\bplus\b|انديجو بلس/, 'indigo-plus'], [/indigo.*\bcl\b|انديجو سي ال/, 'indigo-cl'], [/indigo.*\bhome\b|انديجو هوم/, 'indigo-home'], [/انديجو|indigo/, 'indigo-open'], [/ميفي|mifi/, 'mifi-devices'], [/ميكس بلس|mix plus/, 'we-mix-plus'], [/ميكس|\bmix\b/, 'we-mix'], [/business air|busi\w* air|b?usiness air|buss?iness air|busines air|buisness air|busniess air|bsiness air|busness air|هوايي الشركات|هوائي الشركات|اير شركات/, 'we-business-air'], [/(^|\s)ال?اير(\s|$)|هواي|\bair\b/, 'we-air'], [/تجوال/, 'roaming'], [/ارضي.*تجاري|تجاري.*ارضي/, 'we-ardy-business'], [/دولي|دوليه/, 'fv-international'], [/تسويقيه.*موبايل|موبايل.*تسويقيه|mobile marketing/, 'mobile-marketing-calls'], [/تسويقيه|cnam/, 'fv-marketing-calls'], [/خواص.*الخط الارضي/, 'fv-features'], [/خدمات ورسوم الخط الارضي/, 'fv-line-services'], [/ارضي/, 'we-ardy-home'], [/طفل/, 'child-parental-control'], [/كلوب|club/, 'we-club'], [/كيكس كنترول|control kix/, 'old-control-kix'], [/كيكس القديم|old kix/, 'old-kix'], [/كيكس الجديد|new kix/, 'new-kix'], [/كيكس|kix/, 'super-kix'], [/تظبيط القديم|old tazbeet/, 'tazbeet-old'], [/تظبيط|tazbeet/, 'tazbeet-new'], [/اكسترا.*دقايق|extra minutes/, 'we-extra-minutes'], [/اكسترا الاضافيه|extra addons/, 'we-extra-addons'], [/محفظه|والت/, 'we-pay']];
   function findSystem(S, q) {
     var qN = N(q), best = null;
     for (var i = 0; i < SYS_ALIAS.length; i++) {
@@ -225,11 +225,13 @@
     var items = (res.direct && res.direct.type === 'codes' ? res.direct.items : res.codes).slice();
     var _cstop = { 'كود': 1, 'اكواد': 1, 'من': 1, 'في': 1, 'علي': 1, 'الي': 1, 'عن': 1, 'ما': 1, 'هو': 1, 'هي': 1, 'ازاي': 1, 'عايز': 1, 'عاوز': 1 };
     var qToks = WS.tokens(raw || '').filter(function (t) { return !_cstop[t] && t.length >= 2; });
+    var _csyn = { 'بدري': 'مبكر', 'مبكر': 'بدري' };
     function exactness(svc, sysName) {
       var full = (svc || '') + ' ' + (sysName || '');
       var sN = N(full), sToks = WS.tokens(full);
       function hitTok(t) {
         var vars = [t, stripAl(t)]; if (ALIAS[t]) vars.push(ALIAS[t]); if (ALIAS[stripAl(t)]) vars.push(ALIAS[stripAl(t)]);
+        if (_csyn[t]) vars.push(_csyn[t]); if (_csyn[stripAl(t)]) vars.push(_csyn[stripAl(t)]);
         return vars.some(function (v) { return v && (sToks.indexOf(v) !== -1 || sN.indexOf(v) !== -1); });
       }
       var hit = qToks.filter(hitTok).length;
@@ -237,7 +239,9 @@
     }
     if (qToks.length) {
       var all = [];
-      S.getSystems(false).forEach(function (s) { (s.codes || []).forEach(function (c) { all.push({ item: { service: c.service, code: c.code, system: s }, ex: exactness(c.service, s.name_ar + ' ' + (s.name_en || '')) }); }); });
+      /* a named current system owns its codes: boost it, and push grandfather codes down unless the grandfather system itself is named */
+      var _namedSys = findSystem(S, raw);
+      S.getSystems(false).forEach(function (s) { (s.codes || []).forEach(function (c) { var _ex = exactness(c.service, s.name_ar + ' ' + (s.name_en || '')); if (_namedSys && _namedSys.score >= 12) { if (s.id === _namedSys.sys.id) _ex += 40; else if (_namedSys.sys.availability !== 'grandfather' && s.availability === 'grandfather' && _ex < 50) _ex -= 25; } all.push({ item: { service: c.service, code: c.code, system: s }, ex: _ex }); }); });
       (S.state.K.general.codes || []).forEach(function (c) { all.push({ item: { service: c.service, code: c.code, system: null }, ex: exactness(c.service, c.category || '') }); });
       var strong = all.filter(function (x) { return x.ex >= 20; }).sort(function (a, b) { return b.ex - a.ex; });
       if (strong.length) items = strong.map(function (x) { return x; });
@@ -383,7 +387,7 @@
     }
     var opts = Object.keys(mx.rows_super_gb).filter(function (s2) { return mx.rows_super_gb[s2][String(tier)] != null; })
       .map(function (s2) { return 'Super ' + s2 + ': <b>' + money(S, mx.rows_super_gb[s2][String(tier)]) + '</b>'; });
-    return { html: '⭐ أسعار WE Gold Home ' + tier + (staff ? ' بعد خصم الموظفين 50%' : '') + ' حسب سعة الإنترنت المنزلي:<br>' + opts.join('<br>'), ctx: { lastSystem: 'we-gold', lastPackages: ['gold-home-' + tier] } };
+    return { html: '⭐ أسعار WE Gold Home ' + tier + (staff ? ' بعد خصم الموظفين 50%' : '') + ' حسب سعة الإنترنت المنزلي:<br>' + opts.join('<br>') + (tier === 300 && !staff ? '<div class="chat-ok">✅ مؤكد من BSS (عمرو، 2026-12-04): سعر البيع الفعلي مع Super 150 هو 383 ج — الرقم 282.5 الوارد في ملخص قديم غير صحيح ولا يُستخدم.</div>' : ''), ctx: { lastSystem: 'we-gold', lastPackages: ['gold-home-' + tier] } };
   }
   function targetAnswer(S) {
     var st = S.state, now = new Date(), mk = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0');
@@ -409,6 +413,230 @@
   }
 
   /* ---------- recommendation flow ---------- */
+  /* ---------- dedicated intent handlers (2026-12-05 defect round) ---------- */
+  function srcLine(S, sys) {
+    return '<br><span class="muted small">' + esc(S.SOURCE_NOTE) + (sys && sys.official_url ? ' <a href="' + sys.official_url + '" target="_blank" rel="noopener">المصدر الرسمي te.eg</a>' : '') + ' (الأسعار شاملة الضريبة).</span>';
+  }
+  function usageClarify(S, people, landOwned) {
+    var cheapest = allPackages(S).filter(function (x) { return x.sys.division === 'FBB' && x.p.period === 'monthly' && S.priceOf(x.p) > 0 && x.p.category !== 'addon' && !S.isGrandfather(x.p); }).sort(function (a, b) { return S.priceOf(a.p) - S.priceOf(b.p); })[0];
+    var h = (landOwned ? '✅ بما إن عندك خط أرضي شغال، تقدر تشترك في النت الأرضي <b>مباشرة على نفس الخط</b> من غير ما تعمل خط جديد. ' : '') + 'عشان أرشحلك السعة الصح من غير ما أخمّن عدد الأفراد أو نوع الاستخدام' + (people ? ' (انتو ' + people + ' أشخاص)' : '') + ': النت هيتستخدم في إيه غالبًا؟';
+    if (cheapest) h += '<br>💡 أرخص بداية للنت الأرضي: <b>' + esc(cheapest.p.name) + '</b> — ' + money(S, S.priceOf(cheapest.p)) + '/شهر — 📦 ' + S.quotaLabel(cheapest.p) + ' — بس الاختيار الصح بيتحدد حسب الاستخدام، اختار الأقرب:';
+    var ppl = people || 0;
+    return { html: h, ctx: {}, chips: [
+      { label: '🎬 فيديو يومي', send: ppl ? 'احنا ' + ppl + ' اشخاص بنتفرج على يوتيوب كتير' : 'أنا لوحدي بفتح يوتيوب ساعتين كل يوم' },
+      { label: '🎓 مذاكرة وشغل', send: ppl ? 'احنا ' + ppl + ' اشخاص بنذاكر وبنشتغل على النت' : 'أنا بشتغل من البيت وبذاكر على النت' },
+      { label: '🎮 ألعاب وتحميل', send: 'أنا بلعب ألعاب وبحمل كتير' },
+      { label: '📱 سوشيال خفيف', send: 'والدتي بتستخدم سوشيال وتصفح خفيف' }
+    ] };
+  }
+  function childAnswer(S) {
+    var sys = S.getSystem('child-parental-control'); if (!sys) return null;
+    var proc = (sys.procedures || [])[0];
+    var h = '🧒 <b>باقة الطفل — التحكم الأبوي</b><br>' + esc(sys.description || '');
+    if ((sys.system_features || []).length) h += '<br>✨ <b>الخدمة بتعمل إيه:</b><br>' + sys.system_features.map(function (f) { return '• ' + esc(f); }).join('<br>');
+    if (proc) {
+      h += '<br>📝 <b>إزاي تشترك (' + esc(proc.title) + '):</b><br>' + (proc.steps || []).map(function (s, i) { return (i + 1) + '. ' + esc(s); }).join('<br>');
+      if ((proc.documents || []).length) h += '<br>📄 <b>المستندات:</b> ' + proc.documents.map(function (d) { return esc(d); }).join('، ') + '.';
+    }
+    if ((sys.conditions || []).length) h += '<br>📌 ' + sys.conditions.map(function (c) { return esc(c); }).join(' — ') + '.';
+    h += '<br>💰 سعر الخدمة مش مسجل عندي في البيانات الحالية — الأسعار والرسوم وفق الأسعار المعلنة من الشركة، تأكد من الفرع قبل الاشتراك.';
+    h += srcLine(S, sys);
+    h += '<div class="chat-actions"><button class="btn sm" data-sys="' + esc(sys.id) + '">صفحة النظام</button></div>';
+    return { html: h, ctx: { lastSystem: sys.id }, chips: [{ label: 'قولي باقات النيترو', send: 'قولي باقات النيترو' }, { label: 'رشحلي باقة نت للبيت', send: 'رشحلي باقة نت للبيت' }] };
+  }
+  function walletSubscribeAnswer(S) {
+    var sys = S.getSystem('we-pay'); if (!sys) return null;
+    var h = '👛 <b>محفظة WE Pay</b><br>' + esc(sys.description || '');
+    if ((sys.system_features || []).length) h += '<br>✨ <b>أهم خدماتها:</b> ' + sys.system_features.slice(0, 5).map(function (f) { return esc(f); }).join('، ') + '.';
+    h += '<br>📟 المحفظة بتتدار بالكود المختصر <span class="bigcode" dir="ltr">*7#</span> — كود إدارة الحساب: <span class="bigcode" dir="ltr">*7*1*1*1*الرقم السري#</span> — ومعلومات الرصيد: <span class="bigcode" dir="ltr">*7*1*2*الرقم السري#</span>.';
+    h += '<br>📌 خطوات فتح محفظة جديدة لأول مرة مش موجودة في بياناتي الحالية (الموجود عندي إجراءات إغلاق المحفظة وإعادة تفعيلها بس) — الفتح بيتم من الفرع، وتأكد من المستندات المطلوبة هناك قبل ما تروح.';
+    h += srcLine(S, sys);
+    return { html: h, ctx: { lastSystem: sys.id }, chips: [{ label: 'كود رصيد المحفظة', send: 'كود رصيد المحفظة' }, { label: 'اكواد المحفظة', send: 'اكواد المحفظة' }, { label: 'ازاي اعادة تفعيل المحفظة', send: 'ازاي اعادة تفعيل المحفظة' }] };
+  }
+  function cancelAnswer(S) {
+    var sp = S.getSystem('we-space'), ar = S.getSystem('we-ardy-home');
+    var arProc = ar ? (ar.procedures || []).find(function (p) { return /إنهاء واستغناء/.test(p.title); }) : null;
+    var arNote = ar ? (ar.procedures || []).find(function (p) { return p.title === 'إنهاء الخط الأرضي'; }) : null;
+    var h = '🚪 إلغاء الاشتراك بيتم حسب اللي عاوز تقفله بالظبط:<br>';
+    h += '🌐 <b>إلغاء خدمة الإنترنت الثابت بس</b> (الخط الأرضي يفضل شغال للمكالمات): بنموذج «طلب إلغاء خدمة الإنترنت الثابت».';
+    if (arProc) {
+      h += '<br>☎️ <b>إنهاء الخط الأرضي نفسه (الاستغناء عن الخط):</b><br>' + (arProc.steps || []).map(function (s, i) { return (i + 1) + '. ' + esc(s); }).join('<br>');
+      if ((arProc.documents || []).length) h += '<br>📄 <b>المستندات:</b> ' + arProc.documents.map(function (d) { return esc(d); }).join('، ') + '.';
+    }
+    if (arNote && (arNote.steps || []).length) h += '<br>📌 ملحوظة الأجهزة: ' + esc(arNote.steps[0]);
+    h += '<br>⚠️ قبل التنفيذ سوّي أي مستحقات أو أجهزة بالتقسيط/الإيجار مرتبطة بالخط، لأن تفعيل طلب الإنهاء بيوقف خدمة الإنترنت على الخط.';
+    h += srcLine(S, sp);
+    return { html: h, ctx: { lastSystem: 'we-space' }, chips: [{ label: 'اوراق إنهاء الخط الأرضي', send: 'ايه اوراق وخطوات إنهاء واستغناء عن خط أرضي؟' }, { label: 'نموذج إلغاء النت الثابت', send: 'نموذج الغاء خدمة الانترنت الثابت' }, { label: 'العميل عايز يلغي ومش عارف', send: 'العميل عايز يلغي ومش عارف' }] };
+  }
+  function addonsAnswer(S, raw, q) {
+    var sys = S.getSystem('internet-addons'); if (!sys) return null;
+    var mobile = /(موبايل|نيترو|شريحه)/.test(q);
+    var list = S.visiblePackages(sys).filter(function (p) { return S.priceOf(p) > 0 && S.quotaGB(p) != null; }).sort(function (a, b) { return S.priceOf(a) - S.priceOf(b); });
+    var h = '➕ عشان تزود جيجات على باقتك الحالية من غير ما تغيرها، دي الباقات الإضافية للنت الأرضي:<br>' + list.map(function (p) { return '<div class="chat-item">' + pkgLine(S, { p: p, sys: sys }) + '</div>'; }).join('');
+    h += '📌 الإضافة من الفرع أو قنوات الخدمة الذاتية على نفس الخط، وممكن تشحنها من محفظة WE Pay.';
+    var ni = S.getSystem('nitro');
+    var addCode = ni ? (ni.codes || []).find(function (c) { return /باقة إضافية/.test(c.service); }) : null;
+    if (mobile || addCode) h += '<br>📱 على الموبايل: باقة نيترو إضافية 1,000 ميجا بـ41.43 شاملة (صلاحية شهر)' + (addCode ? ' بالكود <span class="bigcode" dir="ltr">' + esc(addCode.code) + '</span>' : '') + '، وفيه Nitro Extra الشهرية 1,000 ميجا بـ41.43.';
+    h += '<br>💡 لو الباقة بتخلص كل شهر، قارن تكلفة الإضافات الشهرية بترقية الباقة نفسها — اسألني «رشحلي باقة أكبر» وأحسبهالك.';
+    h += srcLine(S, sys);
+    return { html: h, ctx: { lastSystem: sys.id, lastPackages: list.map(function (p) { return p.id; }) }, chips: [{ label: 'سعر Giga Tank 400GB', send: 'سعر Giga Tank 400GB' }, { label: 'رشحلي باقة أكبر', send: 'رشحلي باقة نت للبيت' }, { label: 'كود إضافة جيجا للنيترو', send: 'كود باقة إضافية 1000 ميجا للنيترو' }] };
+  }
+  function sa7elAnswer(S, raw, q) {
+    var sp = S.getSystem('we-space'), oh = S.getSystem('we-onehome');
+    var monthly = sp ? S.visiblePackages(sp).find(function (p) { return p.id === 'addon-we-space-sa7el-1tb'; }) : null;
+    var annual = oh ? S.visiblePackages(oh).find(function (p) { return p.id === 'onehome-sa7el-annual'; }) : null;
+    if (!monthly && !annual) return null;
+    var seasonal = /(صيف|مصيف|عاوز نت|عايز نت|محتاج نت)/.test(q);
+    var h = '🏖️ باقة <b>Sa7el (ساحل)</b> هي باقة WE الموسمية للساحل الشمالي والمصايف: سعة <b>1TB (1,000 جيجا)</b> بسرعة <b>30 ميجا</b>.<br>';
+    if (monthly) h += '<div class="chat-item">📅 الشهرية: ' + pkgLine(S, { p: monthly, sys: sp }) + '</div>';
+    if (annual) h += '<div class="chat-item">📅 السنوية: ' + pkgLine(S, { p: annual, sys: oh }) + ' — ≈' + S.fmtMoney(Math.round(S.priceOf(annual) / 12 * 100) / 100) + ' ج/شهر لو وزعتها على السنة، وبتشمل دقائق صوت أرضي.</div>';
+    if (monthly && annual) h += '💡 السنوية أوفر بكتير لو هتستخدمها موسم الصيف كله: ' + money(S, S.priceOf(annual)) + ' مرة واحدة مقابل ' + money(S, S.priceOf(monthly)) + ' كل شهر في الشهرية.';
+    if (seasonal) {
+      var air = S.getSystem('we-air');
+      var airCheapest = air ? S.visiblePackages(air).filter(function (p) { return S.priceOf(p) > 0 && p.period === 'monthly'; }).sort(function (a, b) { return S.priceOf(a) - S.priceOf(b); })[0] : null;
+      if (airCheapest) h += '<br>📡 ولو مفيش خط أرضي في مكان المصيف، بديلك WE Air (نت هوائي من غير خط أرضي) بيبدأ من: ' + pkgLine(S, { p: airCheapest, sys: air }) + ' — اسألني «قولي باقات WE Air» لباقي الفئات.';
+    }
+    h += srcLine(S, sp);
+    return { html: h, ctx: { lastSystem: 'we-space', lastPackages: [monthly && monthly.id, annual && annual.id].filter(Boolean) }, chips: [{ label: 'قولي باقات WE Air', send: 'قولي باقات WE Air' }, { label: 'باقة سنوية للبيت أوفر', send: 'باقه سنويه للبيت اوفر' }, { label: 'سعر الراوتر الهوائي', send: 'سعر الراوتر الهوائي' }] };
+  }
+  function tvAnswer(S, raw, q) {
+    var life = S.getSystem('we-life'); if (!life) return null;
+    var tiers = S.visiblePackages(life).filter(function (p) { return S.priceOf(p) > 0 && !S.isGrandfather(p); }).sort(function (a, b) { return S.priceOf(a) - S.priceOf(b); });
+    if (!tiers.length) return null;
+    var sports = /(رياضي|كوره|ماتشات|دوري|bein|بين سبورت)/.test(q);
+    var main = sports ? tiers.find(function (p) { return /Premium/.test(p.iptv || ''); }) : tiers.find(function (p) { return p.iptv && p.iptv !== '—'; });
+    main = main || tiers[0];
+    var h = '📺 باقات التلفزيون والقنوات عندنا هي <b>WE Life</b> (نت + تلفزيون + خط أرضي WE Ardy 45 في باقة واحدة، و103 قناة مباشرة لكل الفئات):<br>';
+    h += '🏆 الترشيح' + (sports ? ' للرياضة' : '') + ': ' + pkgLine(S, { p: main, sys: life }) + '<br>📡 القنوات: ' + esc(main.iptv || '103 قناة مباشرة') + (main.iptv_note ? ' — ' + esc(main.iptv_note) : '') + '.';
+    if (sports) h += '<br>⚽ قنوات beIN الرياضية: فئة 570 فيها beIN together، وbeIN Premium الكاملة بتبدأ من فئة 800 — عشان كده الترشيح للرياضة بيبدأ من 800.';
+    h += '<br>كل فئات WE Life:<br>' + tiers.map(function (p) { return '<div class="chat-item">' + pkgLine(S, { p: p, sys: life }) + '<br>📡 ' + esc(p.iptv && p.iptv !== '—' ? p.iptv : '103 قناة مباشرة') + '</div>'; }).join('');
+    h += '🎁 خصم 50% على Set Top Box في فئات 375–1450، وSet Top Box هدية في 1850 و2850. المبلغ التأميني = قيمة الفئة الاسمية.';
+    h += srcLine(S, life);
+    return { html: h, ctx: { lastSystem: life.id, lastPackages: [main.id] }, chips: [{ label: 'سعر WE Life 800', send: 'سعر WE Life 800' }, { label: 'قارن لايف 800 و1100', send: 'قارن WE Life 800 مع WE Life 1100' }, { label: 'قولي باقات WE Life', send: 'قولي باقات WE Life' }] };
+  }
+  function gamingAnswer(S, raw, q) {
+    var mobile = /(موبايل|شريحه|خطي)/.test(q) && !/(بيت|ارضي|منزل)/.test(q);
+    var need = 190;
+    if (mobile) {
+      var nq = mobileQuotaAnswer(S, raw, 'باقه موبايل ' + need + ' جيجا بكام');
+      var h0 = '🎮 للجيمنج على الموبايل خلي بالك: البينج والتقطيع بيتأثروا بالتغطية، والنت الأرضي أثبت للعب التنافسي. ولو مصمم على الموبايل، دي اختيارات السعة الكبيرة:<br>';
+      return nq ? { html: h0 + nq.html, ctx: nq.ctx, chips: nq.chips } : null;
+    }
+    var pool = allPackages(S).filter(function (x) { return x.sys.division === 'FBB' && x.p.period === 'monthly' && S.priceOf(x.p) > 0 && x.p.category !== 'addon' && x.p.category !== 'device' && !S.isGrandfather(x.p) && S.quotaGB(x.p) != null; })
+      .map(function (x) { return { p: x.p, sys: x.sys, pr: S.priceOf(x.p), quota: S.quotaGB(x.p), speed: x.p.speed_mbps || 0 }; });
+    var sonic = pool.filter(function (x) { return x.sys.id === 'we-sonic' && x.quota >= need; }).sort(function (a, b) { return a.pr - b.pr; });
+    var fast = pool.filter(function (x) { return x.speed >= 70 && x.quota >= need; }).sort(function (a, b) { return a.pr - b.pr; });
+    var main = sonic[0] || fast[0];
+    if (!main) return null;
+    var alt = fast.find(function (x) { return x.p.id !== main.p.id; });
+    var heavy = pool.filter(function (x) { return x.quota >= 1000 && x.speed >= 70; }).sort(function (a, b) { return a.pr - b.pr; })[0];
+    var h = '🎮 للجيمنج الأهم حاجتين: سرعة عالية ثابتة (عشان البينج والتقطيع) وسعة تكفي تحميلات وتحديثات الألعاب — حاسب حوالي 150 جيجا تحميلات فوق اللعب نفسه، فاحتياجك التقريبي <b>' + need + ' جيجا/شهر</b> وسرعة 70 ميجا أو أعلى.<br>';
+    h += '🏆 الترشيح: ' + pkgLine(S, main);
+    var gf = (main.p.features || []).filter(function (f) { return /جيمنج|رفع|×2|مضاعف/.test(f); });
+    if (gf.length) h += '<br>🎯 ' + gf.map(function (f) { return esc(f); }).join(' — ') + '.';
+    if (alt) h += '<br>💰 بديل أرخص بسرعة عالية: ' + pkgLine(S, alt);
+    if (heavy && heavy.p.id !== main.p.id) h += '<br>🔼 لتحميلات تقيلة: ' + pkgLine(S, heavy);
+    h += '<br>💡 عشان البينج يفضل ثابت: وصّل جهاز اللعب بسلك بدل الواي فاي لو تقدر، وسرعة الرفع بتفرق في اللعب الأونلاين.';
+    h += '<br>📌 الشروط: النت الأرضي بيحتاج خط أرضي WE شغال (أو اشتراك أرضي جديد لو مفيش خط).';
+    h += srcLine(S, main.sys);
+    return { html: h, ctx: { lastSystem: main.sys.id, lastPackages: [main.p.id] }, chips: [{ label: 'ميزانيتي ٥٠٠ جنيه', send: 'أنا بلعب ألعاب ميزانيتي 500 جنيه' }, { label: 'تحميلات تقيلة', send: 'أنا بلعب ألعاب وبحمل كتير' }, { label: '📱 على الموبايل بس', send: 'باقه جيمنج على الموبايل بس' }] };
+  }
+  function socialAnswer(S) {
+    var nx = S.getSystem('nitro-x'), ni = S.getSystem('nitro'); if (!nx || !ni) return null;
+    var social = S.visiblePackages(nx).find(function (p) { return p.id === 'nitrox-social-29'; });
+    var plus = S.visiblePackages(nx).find(function (p) { return p.id === 'nitrox-plus-75'; });
+    var n29 = S.visiblePackages(ni).find(function (p) { return p.quota_mb === 1375; });
+    var n58 = S.visiblePackages(ni).find(function (p) { return p.quota_mb === 3250; });
+    if (!social) return null;
+    var h = '📱 للسوشيال بس على الموبايل، أرخص وأذكى بداية هي باقات <b>Nitro X</b> المخصصة للسوشيال — مش محتاج باقة كبيرة غالية:<br>';
+    h += '🏆 الترشيح: ' + pkgLine(S, { p: social, sys: nx }) + '<br>✅ بتغطي فيسبوك (تصفح) وواتساب (شاملة المكالمات) وماسنجر وجوجل مابس — كود الاشتراك <span class="bigcode" dir="ltr">' + esc(social.code || '*990*29#') + '</span> — صلاحية 28 يوم وتجديد تلقائي. ملحوظة: فيديوهات فيسبوك بتتحسب من الباقة الأساسية.';
+    if (plus) h += '<br>🔼 سوشيال + فيديو ومزيكا: ' + pkgLine(S, { p: plus, sys: nx }) + ' — كود الاشتراك <span class="bigcode" dir="ltr">' + esc(plus.code || '*990*75#') + '</span>.';
+    if (n29 && n58) h += '<br>📦 ولو عاوز داتا عامة رخيصة لأي استخدام: ' + pkgLine(S, { p: n29, sys: ni }) + '<br>' + pkgLine(S, { p: n58, sys: ni });
+    h += '<br>📌 باقات X إضافية فوق باقة إنترنت موبايل أساسية شغالة على الخط.';
+    h += srcLine(S, nx);
+    return { html: h, ctx: { lastSystem: nx.id, lastPackages: [social.id] }, chips: [{ label: 'قولي باقات النيترو', send: 'قولي باقات النيترو' }, { label: 'عاوز داتا اكتر', send: 'باقه موبايل 50 جيجا بكام' }, { label: 'كود اشتراك نيترو اكس', send: 'كود اشتراك نيترو اكس' }] };
+  }
+  function mobileQuotaAnswer(S, raw, q) {
+    var m = q.match(/(\d{2,4})\s*(جيجا|gb)/); if (!m) return null;
+    var need = +m[1];
+    var foreigners = /(اجانب|اجنبي|foreign)/.test(q);
+    var pool = allPackages(S).filter(function (x) {
+      if (x.sys.division !== 'Mobile' || S.priceOf(x.p) == null || S.priceOf(x.p) <= 0) return false;
+      if (S.isGrandfather(x.p) || x.p.category === 'device') return false;
+      if (!foreigners && x.sys.id === 'mobile-egypt') return false;
+      if (/business|enterprise|شركات/.test(x.sys.id + ' ' + (x.sys.name_en || ''))) return false;
+      if (x.sys.id === 'we-gold' && x.p.variant === 'Home') return false;
+      return true;
+    }).map(function (x) { return { p: x.p, sys: x.sys, pr: S.priceOf(x.p), quota: S.quotaGB(x.p, 'mobile') }; }).filter(function (x) { return x.quota != null && x.quota > 0; });
+    if (!pool.length) return null;
+    var adequate = pool.filter(function (x) { return x.quota >= need; }).sort(function (a, b) { return a.pr - b.pr; });
+    var nitroMax = pool.filter(function (x) { return x.sys.id === 'nitro'; }).sort(function (a, b) { return b.quota - a.quota; })[0];
+    var h = '📱 باقة موبايل <b>' + need + ' جيجا</b>:<br>';
+    var main = null;
+    if (adequate.length) {
+      main = adequate[0];
+      h += '🏆 أقرب اختيار بيغطيها فعلًا: ' + pkgLine(S, main);
+      var alt = adequate.find(function (x) { return x.p.id !== main.p.id; });
+      if (alt) h += '<br>🔼 بديل بسعة أكبر: ' + pkgLine(S, alt);
+    } else {
+      main = pool.slice().sort(function (a, b) { return b.quota - a.quota; })[0];
+      h += 'مفيش باقة موبايل بسعة ' + need + ' جيجا — أكبر سعة موبايل متاحة: ' + pkgLine(S, main);
+    }
+    if (need > 50 && nitroMax) h += '<br>📌 ملحوظة صريحة: باقات Nitro للداتا الصريحة آخرها ' + S.quotaLabel(nitroMax.p, 'mobile') + ' (' + esc(nitroMax.p.name) + ' بـ' + money(S, nitroMax.pr) + ') — فوق كده السعة الكبيرة بتيجي من WE Gold Standalone اللي بيجمع داتا موبايل كبيرة مع مكالمات ومزايا إضافية.';
+    else if (nitroMax && main && main.sys.id !== 'nitro') h += '<br>📌 وللداتا الصريحة بس: ' + pkgLine(S, nitroMax);
+    h += srcLine(S, main ? main.sys : null);
+    return { html: h, ctx: { lastSystem: main ? main.sys.id : null, lastPackages: main ? [main.p.id] : [] }, chips: [{ label: 'قولي باقات النيترو', send: 'قولي باقات النيترو' }, { label: 'سعر WE Gold Standalone 1500', send: 'سعر WE Gold Standalone 1500' }, { label: 'نت بيت أرخص؟', send: 'رشحلي باقة نت للبيت' }] };
+  }
+  function annualAnswer(S) {
+    var rows = [];
+    ['we-space', 'we-onehome'].forEach(function (id) {
+      var sys = S.getSystem(id); if (!sys) return;
+      var monthly = S.visiblePackages(sys).filter(function (p) { return p.period === 'monthly' && S.priceOf(p) > 0; });
+      S.visiblePackages(sys).filter(function (p) { return p.period === 'annual' && S.priceOf(p) > 0 && !S.isGrandfather(p); }).forEach(function (p) {
+        var pr = S.priceOf(p), perMonth = S.quotaGB(p) / 12;
+        var match = monthly.filter(function (mm) { return S.quotaGB(mm) === perMonth && (mm.speed_mbps || 0) === (p.speed_mbps || 0); }).sort(function (a, b) { return S.priceOf(a) - S.priceOf(b); })[0];
+        rows.push({ p: p, sys: sys, pr: pr, eq: Math.round(pr / 12 * 100) / 100, perMonth: perMonth, match: match, saving: match ? Math.round((S.priceOf(match) * 12 - pr) * 100) / 100 : null });
+      });
+    });
+    if (!rows.length) return null;
+    var bySaving = rows.filter(function (r) { return r.saving != null && r.saving > 0; }).sort(function (a, b) { return b.saving - a.saving; }).slice(0, 3);
+    var cheapest = rows.slice().sort(function (a, b) { return a.eq - b.eq; })[0];
+    function rowHtml(r) {
+      return '<div class="chat-item"><b>' + esc(r.p.name) + '</b> <span class="badge">' + esc(r.sys.name_ar) + '</span><br>💰 سنوي ' + money(S, r.pr) + ' ≈ ' + S.fmtMoney(r.eq) + ' ج/شهر — 📦 ' + r.perMonth + ' جيجا/شهر — 🚀 ' + (r.p.speed_mbps || '—') + ' ميجا' +
+        (r.saving > 0 ? '<br>💰 بتوفر ' + money(S, r.saving) + ' في السنة مقارنة بـ12× ' + esc(r.match.name) + ' الشهرية' : r.saving === 0 ? '<br>نفس تكلفة الشهري ×12 — ميزتها تثبيت السعر سنة كاملة' : '') + '</div>';
+    }
+    var h = '📅 الباقات السنوية للبيت (بتدفع مرة واحدة في السنة والسعة بتتوزع شهريًا) — دي الأعلى توفيرًا مقارنة بالشهري:<br>' + bySaving.map(rowHtml).join('');
+    if (cheapest && bySaving.indexOf(cheapest) === -1) h += '💡 وأرخص بداية سنوية: ' + rowHtml(cheapest);
+    h += '📌 باقات OneHome السنوية بتشمل دقائق صوت أرضي مع النت، وباقات WE Space نت بس. التوفير بيزيد كل ما الفئة تكبر.';
+    h += srcLine(S, S.getSystem('we-space'));
+    return { html: h, ctx: { lastSystem: 'we-space', lastPackages: bySaving.map(function (r) { return r.p.id; }) }, chips: [{ label: 'قولي باقات WE Space', send: 'قولي باقات WE Space' }, { label: 'أرخص باقة نت بيت', send: 'ارخص باقة نت للبيت' }, { label: 'باقة ساحل الموسمية', send: 'ايه هي باقة ساحل' }] };
+  }
+  function airRouterAnswer(S) {
+    var sys = S.getSystem('we-air'); if (!sys) return null;
+    var routers = (sys.devices || []).filter(function (d) { return /router|راوتر/i.test(d.name + ' ' + (d.features || []).join(' ')) && S.priceOf(d) > 0; }).sort(function (a, b) { return S.priceOf(a) - S.priceOf(b); });
+    if (!routers.length) return null;
+    var h = '📡 أسعار راوترات <b>WE Air الهوائية</b> (شراء مرة واحدة، شامل الضريبة):<br>' + routers.map(function (d) { return '<div class="chat-item"><b>' + esc(d.name) + '</b> — ' + money(S, S.priceOf(d)) + ((d.features || []).length ? ' — ' + esc(d.features.join('، ')) : '') + '</div>'; }).join('');
+    if ((sys.installments || []).length) {
+      h += '💳 <b>التقسيط على 12 شهر:</b><br>' + sys.installments.map(function (r) { return '• ' + esc(r.device) + ': مقدم 20% ' + money(S, r.down20) + ' + ' + money(S, r.monthly12_down20) + ' × 12 شهر، أو مقدم 50% ' + money(S, r.down50) + ' + ' + money(S, r.monthly12_down50) + ' × 12 شهر' + (r.note ? ' (' + esc(r.note) + ')' : ''); }).join('<br>');
+    }
+    h += '<br>📶 الراوتر بيشتغل مع باقات WE Air من غير خط أرضي — اسألني «قولي باقات WE Air» لأسعار الباقات نفسها.';
+    h += srcLine(S, sys);
+    return { html: h, ctx: { lastSystem: sys.id }, chips: [{ label: 'قولي باقات WE Air', send: 'قولي باقات WE Air' }, { label: 'سعر WE Air 290 Prepaid', send: 'سعر WE Air 290 Prepaid' }, { label: 'قسط الراوتر كام في الشهر', send: 'قسط الراوتر كام في الشهر' }] };
+  }
+  function earlyIntents(S, raw, q, ctx) {
+    if (/(باقه الطفل|تحكم ابوي|حجب المواقع|رقابه ابويه)/.test(q) || (/(طفل|ابني|ابنك|ولادي)/.test(q) && /(باقه|اشترك|عاوز|عايز|خدمه)/.test(q))) return childAnswer(S);
+    if (/(محفظه|والت|we pay|وي باي)/.test(q) && /(اشترك|افتح|انشاء|اعمل|تفعيل|ابدا)/.test(q) && !/(اعاده تفعيل|اغلاق|اقفل|كود|اكواد|رصيد|تحويل|سداد|شحن)/.test(q)) return walletSubscribeAnswer(S);
+    if (/(الغي|الغاء|اقفل|انهاء|انهي|استغناء)/.test(q) && /(الاشتراك|الخط|الخدمه|النت|الانترنت)/.test(q) && !/(كود|اكواد|عميل|مش عارف|نموذج|استماره|اوراق|خطوات|اكسترا|محفظه|نيترو)/.test(q)) return cancelAnswer(S);
+    if (((/(ازود|ازيد|اضيف|اضافه)/.test(q) && /(جيجا|جيجات|سعه|نت|انترنت)/.test(q)) || /(الباقه خلصت|خلصت الباقه|جيجات اضافيه|باقه اضافيه|اضافه جيجا)/.test(q)) && !/(البيع|بيشتكي|كود|اكواد|اوراق|خطوات)/.test(q)) return addonsAnswer(S, raw, q);
+    if ((/(ساحل|sa7el|مصيف)/.test(q) || (/(الصيف)/.test(q) && /(نت|انترنت|باقه)/.test(q))) && !/(كود|اكواد|اوراق|خطوات)/.test(q)) return sa7elAnswer(S, raw, q);
+    if (/(تلفزيون|قنوات|bein|بين سبورت|رياضيه|رياضه|كوره|ماتشات)/.test(q) && /(باقه|عاوز|عايز|اشترك|رشح|اقترح|قنوات|تلفزيون)/.test(q) && !/(كود|اكواد|اوراق|خطوات|اجراءات|قولي|كل الباقات|اسعارها)/.test(q)) return tvAnswer(S, raw, q);
+    if (/(جيمنج|جيمينج|gaming|العاب|بلايستيشن|فيفا|بابجي|بينج|ping|متقطعش|(^|\s)لاج(\s|$)|(^|\s)lag(\s|$))/.test(q) && /(باقه|نت|انترنت|سريع|عاوز|عايز|رشح|اقترح|اجيب|محتاج)/.test(q) && !/(ابني|اطفال|عيله|عائله|اسره|اشخاص|افراد|احنا|مراتي|بنتي|كود|اكواد|اوراق|خطوات)/.test(q)) return gamingAnswer(S, raw, q);
+    if (/(سوشيال|فيسبوك|فيس بوك|واتساب|انستجرام|تيك توك)/.test(q) && /موبايل/.test(q) && /(بس|فقط|رخيص|ارخص|خفيف|باقه)/.test(q) && !/(عيله|اشخاص|افراد|والدتي|اطفال|احنا)/.test(q)) return socialAnswer(S);
+    if (/موبايل/.test(q) && /(\d{2,4})\s*(جيجا|gb)/.test(q) && /(بكام|سعر|باقه|عاوز|عايز|محتاج)/.test(q)) return mobileQuotaAnswer(S, raw, q);
+    if (/(سنوي|سنويه)/.test(q) && /(اوفر|توفير|ارخص|للبيت|نت البيت|باقه)/.test(q) && !/(سعر|بكام)[^.]{0,25}\d/.test(q)) return annualAnswer(S);
+    if (/(هواي|\bair\b|اير)/.test(q) && /(راوتر|جهاز|اجهزه)/.test(q) && /(سعر|بكام|تكلفه|اشتري|شراء|اسعار)/.test(q) && !/(شركات|بيزنس|business)/.test(q)) return airRouterAnswer(S);
+    return null;
+  }
   function flowStart() {
     return { html: 'تمام، هرشحلك أنسب باقة. العميل محتاج إيه بالظبط؟', chips: [
       { label: '🌐 إنترنت بيت', send: '__need:home' }, { label: '📱 موبايل', send: '__need:mobile' },
@@ -501,7 +729,7 @@
     if (/(مذاكر|دراس|محاضرات|كورسات|جامعه|مدرسه|تعليم|بنذاكر|بيذاكر|بذاكر|بتذاكر)/.test(q)) acts.push('study');
     if (/(شغل من البيت|اجتماعات|زووم|zoom|شغل اونلاين|ريموت|ميتينج)/.test(q)) acts.push('wfh');
     if (/(يوتيوب|youtube|نتفليكس|netflix|فيديو|افلام|مسلسلات|مشاهده|بتفرج|بنتفرج|نتفرج|بيتفرج|اتفرج|شاهد|بشاهد|watchit|ستريمنج)/.test(q)) acts.push('video');
-    if (/(لعب|جيمينج|gaming|العاب|بلايستيشن|فيفا|بابجي)/.test(q)) acts.push('gaming');
+    if (/(لعب|جيمينج|جيمنج|gaming|العاب|بلايستيشن|فيفا|بابجي|بينج|متقطعش)/.test(q)) acts.push('gaming');
     if (/(سوشيال|فيسبوك|تيك توك|انستجرام|واتساب|سناب)/.test(q)) acts.push('social');
     if (/(تحميل|داونلود|تنزيل|تورنت)/.test(q)) acts.push('download');
     if (/(بيستهلك كتير|استهلاك كتير|بيسحب كتير|استهلاكه عالي|بيخلص الباقه|الباقه بتخلص)/.test(q)) { if (acts.indexOf('video') === -1) acts.push('video'); if (acts.indexOf('download') === -1) acts.push('download'); }
@@ -512,8 +740,16 @@
     var kids = /(اطفال|عيال صغير|ولاد صغير|اطفالي|اولادي|ابني|بنتي|ولادي|عيالي)/.test(q);
     var _landOwned = /(عنده خط ارضي|عندي خط ارضي|معاه خط ارضي|خط ارضي شغال|عنده ارضي)/.test(q);
     if (!people && !acts.length && !elderly && !preset && !_landOwned) return null;
-    if (!people) people = (elderly || /(بشتغل|بتفرج|بشاهد|بلعب|العب|بستخدم|بحب|انا )/.test(q)) ? 1 : 2;
-    if (!acts.length) acts = elderly ? ['social'] : ['video'];
+    /* never fabricate a household or an activity: with no usage signal at all, clarify instead of assuming people × video.
+       An explicit household size still gets a recommendation, with the activity assumption stated openly. */
+    var _peopleExplicit = people != null;
+    var _assumedAct = false;
+    if (!acts.length && !elderly) {
+      if (!_peopleExplicit) return usageClarify(S, people, _landOwned);
+      acts = ['video']; _assumedAct = true;
+    }
+    if (!people) people = kids ? 2 : 1;
+    if (!acts.length) acts = ['social'];
     var hours = (preset && preset.hours) ? preset.hours : null;
     var hm = q.match(/(\d+(?:\.\d+)?)\s*(ساعات|ساعه|ساعة)/);
     if (hm) hours = parseFloat(hm[1]); else if (/ساعتين/.test(q)) hours = 2;
@@ -575,6 +811,7 @@
     if (alt) h += '<br>⚖️ مقارنة سريعة: الترشيح أوفر بـ' + money(S, alt.pr - main.pr) + ' كل شهر، والبديل بيدي +' + Math.round(alt.quota - main.quota) + ' جيجا زيادة — اختار حسب أولوية العميل (توفير ولا سعة).';
     if (!mobile) h += '<br>📌 الشروط: النت الأرضي بيحتاج خط أرضي WE شغال (أو اشتراك أرضي جديد لو مفيش خط).';
     else h += '<br>📌 الشروط: شريحة WE على نفس الخط، والتجديد شهري.';
+    if (_assumedAct) h += '<br>📌 حاسبها على مشاهدة فيديو يومية كاستخدام عائلي متوسط — لو الاستخدام أخف أو أتقل قولي وأظبط الترشيح.';
     if (/(عنده خط ارضي|عندي خط ارضي|معاه خط ارضي|خط ارضي شغال)/.test(q)) h += '<br>✅ بما إن العميل عنده خط أرضي، يقدر يشترك في النت الأرضي مباشرة من غير ما يعمل خط جديد.';
     h += '<br><span class="muted small">' + esc(S.SOURCE_NOTE) + (main.sys.official_url ? ' <a href="' + main.sys.official_url + '" target="_blank" rel="noopener">المصدر الرسمي te.eg</a>' : '') + ' (الأسعار شاملة الضريبة).</span>';
     h += '<div class="chat-actions"><button class="btn sm" data-detail="' + esc(main.p.id) + '">التفاصيل الكاملة</button><button class="btn secondary sm" data-chat-send="قارن ' + esc(main.p.name) + ' مع بديل">⚖️ قارنها</button></div>';
@@ -584,7 +821,7 @@
   function usageAnswer(S, raw, q, ctx) {
     var prev = (ctx && ctx.usage) || {};
     var act = /(يوتيوب|youtube|نتفليكس|netflix|فيديو|مشاهده|بتفرج|بنتفرج|نتفرج|بيتفرج|اتفرج|افلام|مسلسلات|شاهد|بشاهد|watchit|ستريمنج|بث)/.test(q) ? 'video'
-      : /(لعب|جيمينج|gaming|العاب|بلايستيشن|فيفا|بابجي)/.test(q) ? 'gaming'
+      : /(لعب|جيمينج|جيمنج|gaming|العاب|بلايستيشن|فيفا|بابجي|بينج|متقطعش|(^|\s)لاج(\s|$))/.test(q) ? 'gaming'
       : /(سوشيال|فيسبوك|تيك توك|انستجرام|انستا|واتساب|سناب)/.test(q) ? 'social'
       : /(زووم|اجتماعات|محاضرات|دراسه|كورسات)/.test(q) ? 'calls'
       : /(تحميل|داونلود|تنزيل)/.test(q) ? 'download' : (prev.activity || null);
@@ -758,7 +995,12 @@
     }
     /* SIM / eSIM services */
     if (/(esim|اي سيم|شريحه الكترونيه)/.test(q) || (/(شريحه|شريحتي)/.test(q) && /(ضاعت|ضايعه|اتسرقت|استبدال|بدل فاقد|تالفه|جديده)/.test(q))) {
-      var _simSys = S.getSystem('mobile-sim-services'); if (_simSys) return systemAnswer(S, _simSys);
+      var _simSys = S.getSystem('mobile-sim-services');
+      if (_simSys) {
+        var _simAns = systemAnswer(S, _simSys);
+        if (/(سعر|بكام|رسوم|تكلفه)/.test(q)) _simAns.html += '<div class="chat-warn">💰 رسوم الشريحة الإلكترونية (eSIM) مش مسجلة عندي في البيانات الحالية — تأكد من الرسوم في الفرع قبل التنفيذ.</div>';
+        return _simAns;
+      }
     }
     /* router installment: data figure (CPE 1710 cash / 57 installment) beats the commitment-objection scenario */
     if (/(قسط|تقسيط)/.test(q) && /(راوتر|cpe)/.test(q)) {
@@ -775,6 +1017,7 @@
       if (/(احدث|عروض|اخبار|جديد|اسعار فودافون|اسعار اورانج|اسعار اتصالات|سعر فودافون|عرض فودافون|عرض اورانج)/.test(q)) { _ca.llm = true; _ca.webAppend = true; }
       return _ca;
     }
+    var _ei = earlyIntents(S, raw, q, ctx); if (_ei) return _ei;
     if (/^(السلام|سلام|اهلا|هلا|مرحبا|صباح|مساء|hi|hello)/.test(q)) return { html: 'أهلًا بيك 👋 أنا المساعد الذكي. ' + HELP, ctx: ctx };
     if (/(grandfather|جراند فاذر|الجراند|الباقات القديم|الانظمه القديم|باقات الجد|الانظمه الموقوف|الباقات الموقوف)/.test(q)) {
       var _gfNamed = findSystem(S, raw);
@@ -804,7 +1047,7 @@
     if (ctx.preset) { var _ps = scenarioAnswer(S, raw, q, ctx); if (_ps) return _ps; }
     var _bareRec = /(عايز|عاوز|محتاج|رشح|اقترح|تنصح|اجيب ايه|نجيب ايه)/.test(q) && /(نت|انترنت|بيت|موبايل|منزل)/.test(q) && !/(\d|يوتيوب|نتفليكس|لعب|العاب|مذاكر|سوشيال|فيسبوك|تحميل|شغل|مسلسلات|افلام|فيديو|اشخاص|افراد|عيله|شخصين|لوحدي|والدتي|اطفال|ميزانيه|ميزانيتي|ساعه|ساعات|جيجا|ارضي|بيستهلك|استهلاك)/.test(q) && !(ctx.scenario || ctx.usage);
     if (_bareRec) return { html: 'تمام، عشان أرشحلك الباقة الصح من غير ما أخمّن: استهلاك العميل تقريبًا عامل إزاي؟ اختار الأقرب أو قولي عدد الأفراد ونوع الاستخدام والميزانية.', ctx: ctx, chips: [{ label: '🎬 فيديو يومي (شخص واحد)', send: 'أنا لوحدي بفتح يوتيوب ساعتين كل يوم' }, { label: '👨‍👩‍👧 عيلة بتستخدم النت', send: 'احنا اربع اشخاص بنتفرج على مسلسلات وبنذاكر' }, { label: '🎮 ألعاب وتحميل تقيل', send: 'أنا بلعب ألعاب وبحمل كتير' }, { label: '📱 سوشيال وتصفح خفيف', send: 'والدتي بتستخدم سوشيال وتصفح خفيف' }] };
-    if (/(رشح|اقترح|انصح|عايز باقه|عاوز باقه|محتاج باقه|انسب باقه|اختارلي|اختار لي|ساعدني اختار|تنصحني|ايه المناسب|انهي افضل|اجيب ايه|اجيب اي|اختار ايه|اعمل ايه|نجيب ايه|نجيب اي)/.test(q) || (/(اشخاص|افراد|عيله|عيلت|عائله|بنذاكر|والدتي|اطفال|لوحدي|شخصين|ابني|بنتي|ولادي|اولادي|عيالي|البيت كله)/.test(q)) || /(عنده خط ارضي|عندي خط ارضي|معاه خط ارضي|خط ارضي شغال)/.test(q) || (/(يوتيوب|youtube|نتفليكس|فيديو|مشاهده|بتفرج|بنتفرج|لعب|جيمينج|سوشيال|تحميل|زووم|مذاكر|بذاكر|دراس|محاضرات|شغل من البيت|اجتماعات|ريموت)/.test(q) && /(كتير|يوميا|كل يوم|طول اليوم|ساعات|ساعتين|عاوز|عايز|محتاج|افضل|انهي|ترشح|رشح|احنا|بنذاكر|بذاكر|بنستخدم|بتستخدم|بيستخدم|بستخدم|استخدامي|بشتغل|بشاهد|بتفرج|بنتفرج|بلعب|بحمل|بفتح|طالب|بس)/.test(q)) || ((ctx.usage || ctx.scenario) && /(ساعات|ساعتين|موبايل بس|ميزانيتي|اشخاص|نت بيت|اوفر|أوفر|ارخص|توفير)/.test(q)) || /(بيستهلك|استهلاك كتير|عايز يوفر|عاوز يوفر|يوفر|توفير)/.test(q)) {
+    if (/(رشح|اقترح|انصح|عايز باقه|عاوز باقه|محتاج باقه|انسب باقه|اختارلي|اختار لي|ساعدني اختار|تنصحني|ايه المناسب|انهي افضل|اجيب ايه|اجيب اي|اختار ايه|اعمل ايه|نجيب ايه|نجيب اي)/.test(q) || (/(اشخاص|افراد|عيله|عيلت|عائله|بنذاكر|والدتي|اطفال|لوحدي|شخصين|ابني|بنتي|ولادي|اولادي|عيالي|البيت كله)/.test(q)) || /(عنده خط ارضي|عندي خط ارضي|معاه خط ارضي|خط ارضي شغال)/.test(q) || (/(يوتيوب|youtube|نتفليكس|فيديو|مشاهده|بتفرج|بنتفرج|لعب|جيمينج|جيمنج|بينج|متقطعش|سوشيال|تحميل|زووم|مذاكر|بذاكر|دراس|محاضرات|شغل من البيت|اجتماعات|ريموت)/.test(q) && /(كتير|يوميا|كل يوم|طول اليوم|ساعات|ساعتين|عاوز|عايز|محتاج|افضل|انهي|ترشح|رشح|احنا|بنذاكر|بذاكر|بنستخدم|بتستخدم|بيستخدم|بستخدم|استخدامي|بشتغل|بشاهد|بتفرج|بنتفرج|بلعب|بحمل|بفتح|طالب|بس)/.test(q)) || ((ctx.usage || ctx.scenario) && /(ساعات|ساعتين|موبايل بس|ميزانيتي|اشخاص|نت بيت|اوفر|أوفر|ارخص|توفير)/.test(q)) || /(بيستهلك|استهلاك كتير|عايز يوفر|عاوز يوفر|يوفر|توفير)/.test(q)) {
       var _sc = scenarioAnswer(S, raw, q, ctx);
       if (_sc) return _sc;
       var _ua = usageAnswer(S, raw, q, ctx);
@@ -1017,6 +1260,8 @@
       /* a real package match needs a non-numeric name token (glued/ال-prefixed/Arabic-alias forms count); a bare number alone never prices a package */
       var _distinctExp = tokVariants(_distinct);
       var _hasDistinct = found.length && _distinctExp.some(function (t) { return !/^\d+$/.test(t) && (WS.tokens(found[0].p.name).indexOf(t) !== -1 || N(found[0].p.name).indexOf(t) !== -1 || WS.tokens(found[0].sys.name_ar + ' ' + (found[0].sys.name_en || '')).indexOf(t) !== -1); });
+      /* quota-aware guard: a GB question must never price the foreigners-only Mobile Egypt pack by its name digit */
+      if (found.length && found[0].sys.id === 'mobile-egypt' && !/(اجانب|اجنبي|foreign|mobile egypt|موبايل مصر)/.test(q) && /(\d{2,4})\s*(جيجا|gb)/.test(q)) { var _mq = mobileQuotaAnswer(S, raw, q); if (_mq) return _mq; }
       if (found.length && found[0].score >= 8 && _hasDistinct) { var _th = tierHonesty(S, raw, found); if (_th) return _th; return priceAnswerFlagged(S, found[0], raw); }
       /* «سعر جولد» / «سعر الارضي» (system named, no tier): list the system's prices instead of not-found */
       if (!_hasDistinct && _listSys && !/\d/.test(q)) return listSystemPackages(S, _listSys);
