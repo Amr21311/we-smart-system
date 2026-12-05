@@ -1283,6 +1283,158 @@
     return { html: h, ctx: {}, chips: [{ label: '🎭 اتدرب على الموقف', send: '__roleplay:' + sc.id }, { label: '🎓 مواقف تانية', send: 'مساعدة موظف المبيعات' }] };
   }
 
+  /* unknown Arabic brand honesty gate (2026-12-05): a bare «كوكاكولا 100» must not price SUPER 100GB on the digit alone.
+     The price path already requires a distinctive name token; the generic strong-match path now requires one for Arabic tokens too.
+     A token is «explained» when it is a question/unit word, a known system/package/alias word, or a near-miss spelling of one;
+     the gate fires only when some Arabic token is unexplained AND no explained distinctive token supports the matched package. */
+  var _BRAND_GENERIC = { 'باقه': 1, 'باقات': 1, 'سعر': 1, 'سعرها': 1, 'سعرهم': 1, 'سعره': 1, 'اسعار': 1, 'اسعارها': 1, 'بكام': 1, 'كام': 1, 'ايه': 1, 'هي': 1, 'هو': 1, 'في': 1, 'من': 1, 'علي': 1, 'الي': 1, 'عن': 1, 'قولي': 1, 'قول': 1, 'عاوز': 1, 'عايز': 1, 'عايزه': 1, 'عاوزين': 1, 'محتاج': 1, 'محتاجه': 1, 'ارخص': 1, 'اكبر': 1, 'اسرع': 1, 'افضل': 1, 'احسن': 1, 'اوفر': 1, 'قارن': 1, 'مقارنه': 1, 'الفرق': 1, 'فرق': 1, 'بين': 1, 'مع': 1, 'بديل': 1, 'اول': 1, 'فاتوره': 1, 'الاولي': 1, 'هيدفع': 1, 'تكلفه': 1, 'اشتراك': 1, 'اشترك': 1, 'كود': 1, 'اكواد': 1, 'جيجا': 1, 'جيجات': 1, 'ميجا': 1, 'شهر': 1, 'شهري': 1, 'شهريه': 1, 'سنوي': 1, 'سنويه': 1, 'سنه': 1, 'جنيه': 1, 'البيت': 1, 'للبيت': 1, 'بيت': 1, 'منزل': 1, 'المنزل': 1, 'منزلي': 1, 'موبايل': 1, 'للموبايل': 1, 'نت': 1, 'انترنت': 1, 'خط': 1, 'ارضي': 1, 'الارضي': 1, 'للارضي': 1, 'نظام': 1, 'انظمه': 1, 'دي': 1, 'ده': 1, 'طب': 1, 'طيب': 1, 'لو': 1, 'كمان': 1, 'بس': 1, 'ولا': 1, 'او': 1, 'يا': 1, 'العميل': 1, 'عميل': 1, 'ازاي': 1, 'كيف': 1, 'طريقه': 1, 'اوراق': 1, 'خطوات': 1, 'اجراءات': 1, 'رسوم': 1, 'رسم': 1, 'نموذج': 1, 'مستندات': 1, 'شروط': 1, 'تفاصيل': 1, 'معلومات': 1, 'اشرح': 1, 'كلمني': 1, 'عرفني': 1, 'الغاء': 1, 'الغي': 1, 'تحويل': 1, 'احول': 1, 'حول': 1, 'نقل': 1, 'انقل': 1, 'ازود': 1, 'اضافه': 1, 'خلصت': 1, 'بتخلص': 1, 'رخيصه': 1, 'رخيص': 1, 'غالي': 1, 'غاليه': 1, 'سريعه': 1, 'سريع': 1, 'تقيل': 1, 'خفيف': 1, 'متوسط': 1, 'كتير': 1, 'قليل': 1, 'كبير': 1, 'صغير': 1, 'جديد': 1, 'جديده': 1, 'قديم': 1, 'موقوفه': 1, 'متاح': 1, 'متاحه': 1, 'اشخاص': 1, 'شخص': 1, 'عيله': 1, 'اسره': 1, 'ولاد': 1, 'اطفال': 1, 'امي': 1, 'ابني': 1, 'بنتي': 1, 'مراتي': 1, 'لوحدي': 1, 'احنا': 1, 'انا': 1, 'مين': 1, 'امتي': 1, 'فين': 1, 'ليه': 1, 'هل': 1, 'انهي': 1, 'ايهما': 1, 'سعه': 1, 'ميزانيه': 1, 'ميزانيتي': 1, 'معايا': 1, 'حدود': 1, 'تحت': 1, 'فوق': 1, 'حوالي': 1, 'تقريبا': 1, 'عشان': 1, 'علشان': 1, 'غير': 1, 'بدون': 1, 'مش': 1, 'تمام': 1, 'ماشي': 1, 'حلوه': 1, 'حلو': 1, 'كويس': 1, 'كويسه': 1, 'دقايق': 1, 'دقيقه': 1, 'مكالمات': 1, 'مكالمه': 1, 'صوت': 1, 'سرعه': 1, 'سرعات': 1, 'اغلي': 1, 'اعلي': 1, 'اقل': 1, 'اكتر': 1, 'ازيد': 1, 'رشح': 1, 'رشحلي': 1, 'اقترح': 1, 'تنصح': 1, 'اختار': 1, 'اجيب': 1, 'نجيب': 1, 'اعمل': 1, 'استخدام': 1, 'استهلاك': 1, 'احتياج': 1, 'يوميا': 1, 'ساعات': 1, 'ساعه': 1 };
+  var _brandKnownCache = null;
+  function brandKnownSet(S) {
+    var pkgs = allPackages(S);
+    var key = pkgs.length + '|' + S.getSystems(false).length;
+    if (_brandKnownCache && _brandKnownCache.key === key) return _brandKnownCache.set;
+    var set = {};
+    function addTok(t) {
+      if (!t) return; set[t] = 1;
+      var s = stripAl(t); if (s) set[s] = 1;
+      var mm = t.match(/^([a-z\u0600-\u06FF]+)(\d+)$/) || t.match(/^(\d+)([a-z\u0600-\u06FF]+)$/);
+      if (mm) { set[mm[1]] = 1; set[mm[2]] = 1; var s1 = stripAl(mm[1]); if (s1) set[s1] = 1; }
+    }
+    S.getSystems(false).forEach(function (s) { WS.tokens(s.name_ar + ' ' + (s.name_en || '') + ' ' + s.id).forEach(addTok); });
+    pkgs.forEach(function (x) { WS.tokens(x.p.name).forEach(addTok); WS.tokens(x.p.family || '').forEach(addTok); WS.tokens(x.p.variant || '').forEach(addTok); });
+    Object.keys(ALIAS).forEach(function (k) { addTok(k); addTok(ALIAS[k]); });
+    ['ساحل', 'طفل', 'تجوال', 'دولي', 'دوليه', 'تسويقيه', 'محفظه', 'والت', 'هوايي', 'شركات', 'اجانب', 'اجنبي', 'شريحه', 'راوتر', 'جهاز', 'اجهزه', 'تلفزيون', 'قنوات', 'رياضه', 'جيمنج', 'جيمينج', 'العاب', 'ستريمنج', 'استريمنج', 'يوتيوب', 'نتفليكس', 'فيديو', 'مشاهده', 'مذاكره', 'دراسه', 'شغل', 'سوشيال', 'كلام', 'اتصال', 'رومينج', 'رومنج', 'فيبر', 'الياف', 'ضوئيه', 'كارت', 'بوستبيد', 'بريبد', 'شحن', 'رصيد', 'تقسيط', 'قسط', 'مقدم', 'تامين', 'تفعيل', 'استبدال', 'تركيب', 'تعاقد', 'زياره', 'دمغه', 'مصاريف'].forEach(addTok);
+    _brandKnownCache = { key: key, set: set };
+    return set;
+  }
+  function brandTokForms(t) {
+    var out = [t], s = stripAl(t); if (s && s !== t) out.push(s);
+    var mm = t.match(/^([a-z\u0600-\u06FF]+)(\d+)$/) || t.match(/^(\d+)([a-z\u0600-\u06FF]+)$/);
+    if (mm) { out.push(mm[1]); var s1 = stripAl(mm[1]); if (s1 !== mm[1]) out.push(s1); }
+    return out.filter(function (f) { return f && !/^\d+$/.test(f); });
+  }
+  function brandExplained(set, form) {
+    if (form.length < 3) return true;
+    if (_BRAND_GENERIC[form] || _BRAND_GENERIC[stripAl(form)]) return true;
+    if (set[form] || set[stripAl(form)]) return true;
+    if (ALIAS[form] || ALIAS[stripAl(form)]) return true;
+    var gk = Object.keys(_BRAND_GENERIC);
+    for (var gi = 0; gi < gk.length; gi++) { if (gk[gi].length >= 3 && form.indexOf(gk[gi]) === 0) return true; }
+    var keys = Object.keys(set);
+    for (var i = 0; i < keys.length; i++) {
+      var k = keys[i]; if (k.length < 3) continue;
+      if (k.indexOf(form) === 0 || form.indexOf(k) === 0) return true;
+      if (Math.abs(k.length - form.length) <= 2 && lev(form, k) <= (form.length >= 7 ? 2 : 1)) return true;
+    }
+    return false;
+  }
+  function brandSupports(cand, forms) {
+    var nameSet = {};
+    WS.tokens(cand.p.name).concat(WS.tokens(cand.p.family || '')).concat(WS.tokens(cand.sys.name_ar + ' ' + (cand.sys.name_en || ''))).forEach(function (t) {
+      nameSet[t] = 1;
+      var mm = t.match(/^([a-z\u0600-\u06FF]+)(\d+)$/) || t.match(/^(\d+)([a-z\u0600-\u06FF]+)$/);
+      if (mm) { nameSet[mm[1]] = 1; nameSet[mm[2]] = 1; }
+    });
+    var nameKeys = Object.keys(nameSet);
+    return forms.some(function (f) {
+      if (f.length < 3 || _BRAND_GENERIC[f]) return false;
+      if (nameSet[f] || nameSet[stripAl(f)]) return true;
+      var al = ALIAS[f] || ALIAS[stripAl(f)]; if (al && nameSet[al]) return true;
+      if (f.length >= 4) { var ak = Object.keys(ALIAS); for (var ai = 0; ai < ak.length; ai++) { if (lev(f, ak[ai]) <= 1 && nameSet[ALIAS[ak[ai]]]) return true; } }
+      for (var j = 0; j < nameKeys.length; j++) {
+        var k = nameKeys[j]; if (k.length < 3) continue;
+        if (k.indexOf(f) === 0 || f.indexOf(k) === 0) return true;
+        if (Math.abs(k.length - f.length) <= 2 && lev(f, k) <= (f.length >= 7 ? 2 : 1)) return true;
+      }
+      return false;
+    });
+  }
+  function unknownArabicBrand(S, q, cand) {
+    if (!cand) return false;
+    var set = brandKnownSet(S), allForms = [], unknown = false;
+    WS.tokens(q).filter(function (t) { return /[\u0600-\u06FF]/.test(t); }).forEach(function (t) {
+      var forms = brandTokForms(t);
+      forms.forEach(function (f) { allForms.push(f); });
+      var arabicForms = forms.filter(function (f) { return /[\u0600-\u06FF]/.test(f) && f.length >= 3; });
+      if (!arabicForms.length) return;
+      if (!arabicForms.some(function (f) { return brandExplained(set, f); })) unknown = true;
+    });
+    if (!unknown) return false;
+    return !brandSupports(cand, allForms);
+  }
+  /* compare-side brand gate: a compare side carrying an unknown distinctive brand token (Arabic or Latin)
+     must not digit-match a real package («قارن كوكاكولا 100 وسوبر 250» is not SUPER 100GB vs SUPER 250GB).
+     hasUnknownTok = the side text names something unexplained; unknown = that token has no explained
+     distinctive support for the matched candidate. */
+  var _brandChips = [{ label: '📱 باقات النت الموبايل', send: 'قولي كل باقات النت الموبايل وأسعارها' }, { label: '🌐 باقات نت البيت', send: 'قولي كل باقات نت البيت وأسعارها' }, { label: '⭐ باقات جولد', send: 'قولي كل باقات جولد وأسعارها' }];
+  function brandSideInfo(S, txt, cand) {
+    var set = brandKnownSet(S);
+    var toks = WS.tokens(spellNums(N(txt || '')));
+    var forms = [], unknownTok = false;
+    toks.forEach(function (t) {
+      if (/[؀-ۿ]/.test(t)) {
+        var fs = brandTokForms(t); fs.forEach(function (f) { forms.push(f); });
+        var af = fs.filter(function (f) { return /[؀-ۿ]/.test(f) && f.length >= 3; });
+        if (af.length && !af.some(function (f) { return brandExplained(set, f); })) unknownTok = true;
+      } else if (/[a-z]/.test(t)) {
+        forms.push(t);
+        var alpha = t.replace(/[0-9]+/g, '');
+        if (alpha.length >= 2 && !brandExplained(set, t) && !brandExplained(set, alpha)) unknownTok = true;
+      }
+    });
+    if (!unknownTok) return { unknown: false, hasUnknownTok: false };
+    return { unknown: !(cand && brandSupports(cand, forms)), hasUnknownTok: true };
+  }
+  function comparePartialAnswer(S, unknownLabel, known) {
+    var h = 'مش لاقي باقة بالاسم ده: «<b>' + esc(unknownLabel) + '</b>» — اتأكد من الاسم أو قولي النظام (جولد، سبيس، لايف، نيترو…) وأنا أجيبلك أسعارها كلها.';
+    var ctx = {};
+    if (known) {
+      h += '<br>أما <b>' + esc(known.p.name) + '</b> فدي بياناتها:<br><div class="chat-item">' + pkgLine(S, known) + '</div>' + conflictHtml(known.p) + gfHtml(S, known.p) +
+        'قولي الاسم الصح للباقة التانية وأنا أقارنلك بينهم على طول.' +
+        '<div class="chat-actions"><button class="btn sm" data-detail="' + esc(known.p.id) + '">' + esc(known.p.name) + '</button></div>';
+      ctx = { lastPackages: [known.p.id], lastSystem: known.sys.id };
+    }
+    return { html: h, ctx: ctx, chips: _brandChips };
+  }
+  function compareBothUnknownAnswer(S, labels) {
+    return { html: 'مش لاقي باقة بالاسم ده: «<b>' + esc(labels[0]) + '</b>» ولا «<b>' + esc(labels[1]) + '</b>» — اتأكد من الأسماء أو قولي النظام (جولد، سبيس، لايف، نيترو…) وأنا أجيبلك أسعارها كلها.', ctx: {}, chips: _brandChips };
+  }
+  /* phrase attribution for compare fallbacks without a clean split: group tokens into digit-closed phrases,
+     each phrase can claim one candidate it supports; a candidate left with only unknown-brand phrases is an impostor */
+  function comparePhrases(q) {
+    var toks = WS.tokens(q), phrases = [], cur = [];
+    toks.forEach(function (t) { cur.push(t); if (/\d/.test(t)) { phrases.push(cur); cur = []; } });
+    if (cur.length) { if (phrases.length) phrases[phrases.length - 1] = phrases[phrases.length - 1].concat(cur); else phrases.push(cur); }
+    return phrases;
+  }
+  function phraseLabel(ph) {
+    var toks = ph.slice();
+    while (toks.length > 1 && (_BRAND_GENERIC[toks[0]] || /^(قارن|مقارنه|الفرق)/.test(toks[0]) || ['compare', 'vs', 'versus', 'and', 'between', 'or'].indexOf(toks[0]) !== -1)) toks.shift();
+    while (toks.length > 1 && ['مع', 'بديل', 'ولا', 'and', 'or'].indexOf(toks[toks.length - 1]) !== -1) toks.pop();
+    return toks.join(' ');
+  }
+  function compareImpostors(S, q, cands) {
+    var phrases = comparePhrases(q), claimed = {}, out = [];
+    cands.forEach(function (cand) {
+      var ds = {};
+      WS.tokens(cand.p.name).forEach(function (t) { var m = t.match(/\d+/g); if (m) m.forEach(function (d) { ds[d] = 1; }); });
+      var matchIdx = [];
+      phrases.forEach(function (ph, i) {
+        var hit = ph.some(function (t) { var m = t.match(/\d+/g); return m && m.some(function (d) { return ds[d]; }); });
+        if (hit) matchIdx.push(i);
+      });
+      if (!matchIdx.length) { if (brandSideInfo(S, q, cand).unknown) out.push({ cand: cand, label: phraseLabel(WS.tokens(q)) }); return; }
+      var claimedOk = false, unknownLabel = null;
+      for (var k = 0; k < matchIdx.length; k++) {
+        var i = matchIdx[k], info = brandSideInfo(S, phrases[i].join(' '), cand);
+        if (!info.unknown && !claimed[i]) { claimed[i] = 1; claimedOk = true; break; }
+        if (info.unknown && !unknownLabel) unknownLabel = phraseLabel(phrases[i]);
+      }
+      if (!claimedOk && unknownLabel) out.push({ cand: cand, label: unknownLabel });
+    });
+    return out;
+  }
+
   function answer(S, text, ctx) {
     ctx = ctx || {};
     var q = spellNums(N(text)), raw = String(text || '');
@@ -1445,11 +1597,13 @@
       if (lp) { var lsys = S.systemOfPackage(lp.id); if (lsys) return priceAnswer(S, { p: lp, sys: lsys }); }
     }
     // compare
-    if (intent.type === 'compare' || /(الفرق بين|قارن|مقارنه)/.test(q) || /\b(vs|versus|compare)\b/i.test(raw) || (/(انهي|ايهما)/.test(q) && /(احسن|افضل|ارخص|ولا)/.test(q))) {
+    if (intent.type === 'compare' || /(الفرق بين|قارن|مقارنه)/.test(q) || /\b(vs|versus|compare)\b/i.test(raw) || (/(انهي|ايهما)/.test(q) && /(احسن|افضل|ارخص|ولا)/.test(q)) || (/(ولا)/.test(q) && /(احسن|افضل|ارخص|اوفر)/.test(q))) {
       var cand = found.filter(function (x) { return x.score >= 8; });
       /* «قارن X مع بديل» / «قارنها مع بديل»: compare against the nearest same-system alternative */
       if (/بديل/.test(q)) {
         var _baseX = (cand.length && cand[0].score >= 10) ? cand[0] : null;
+        /* an unknown-brand base («قارن كوكاكولا 100 مع بديل») is a digit-match impostor, never a comparison base */
+        if (_baseX) { var _impB = compareImpostors(S, q, [_baseX]); if (_impB.length) return comparePartialAnswer(S, _impB[0].label, null); }
         if (!_baseX && ctx.lastPackages && ctx.lastPackages.length) { var _bp = S.getPackage(ctx.lastPackages[0]); var _bs = _bp && S.systemOfPackage(_bp.id); if (_bp && _bs) _baseX = { p: _bp, sys: _bs }; }
         if (_baseX) {
           var _bpPr = S.priceOf(_baseX.p);
@@ -1466,12 +1620,16 @@
           var _cs = S.systemOfPackage(_cp.id);
           var _wantVar = /ستاندر|standalone/.test(q) ? 'standalone' : (/(هوم|home)/.test(q) && !/وان هوم|onehome/.test(q) ? 'home' : null);
           var _b = (_wantVar ? cand.filter(function (x) { return x.p.id !== _cp.id && (x.p.variant || '').toLowerCase() === _wantVar; })[0] : null) || cand.filter(function (x) { return x.p.id !== _cp.id && x.p.variant && _cp.variant && x.p.variant === _cp.variant; })[0] || cand.filter(function (x) { return x.p.id !== _cp.id; })[0];
-          if (_cs && _b) return compareAnswer(S, { p: _cp, sys: _cs }, _b);
+          if (_cs && _b) {
+            var _impA = compareImpostors(S, q, [_b]);
+            if (_impA.length) return comparePartialAnswer(S, _impA[0].label, { p: _cp, sys: _cs });
+            return compareAnswer(S, { p: _cp, sys: _cs }, _b);
+          }
         }
       }
       var _splitCmp = (function () {
         var body = raw.replace(/^(قارن بين|قارن|الفرق بين|مقارنه بين|مقارنة بين|انهي احسن|انهي ارخص|انهي افضل|ايهما افضل|ايهما احسن)\s*/i, '');
-        var best = null;
+        var best = null, bestPartial = null, bestBothUnknown = null;
         function sidePkg(txtSide, other) {
           /* a bare tier number inherits the other side's system («سوبر 200 و250») */
           if (other && /^\d+$/.test(txtSide.trim())) {
@@ -1490,12 +1648,19 @@
             }
           }
           var cands = findPackages(S, txtSide, 8).filter(function (x) { return x.score >= 8; });
-          if (!cands.length) return null;
+          if (!cands.length) {
+            /* an unknown brand with no digit match is still a not-found side, never silently dropped */
+            if (brandSideInfo(S, txtSide, null).hasUnknownTok) return { unknown: true, label: txtSide.trim() };
+            return null;
+          }
+          var pick = cands[0];
           if (other) {
             var sameSys = cands.filter(function (x) { return x.sys.id === other.sys.id && x.p.id !== other.p.id && x.score >= cands[0].score - 3; })[0];
-            if (sameSys) return sameSys;
+            if (sameSys) pick = sameSys;
           }
-          return cands[0];
+          /* unknown distinctive brand on this side: the digit match is an impostor, not a comparison side */
+          if (brandSideInfo(S, txtSide, pick).unknown) return { unknown: true, label: txtSide.trim() };
+          return pick;
         }
         function tryPair(L, R) {
           var ls = findSystem(S, L), rs = findSystem(S, R);
@@ -1509,12 +1674,17 @@
             var ra = rep(ls.sys), rbb = rep(rs.sys);
             if (ra && rbb && ra.p.id !== rbb.p.id && !best) { best = { a: ra, b: rbb, mn: 10 }; return; }
           }
-          var la = sidePkg(L, null), rb = sidePkg(R, la);
-          if (la && rb && la.p.id !== rb.p.id) {
+          var la = sidePkg(L, null), rb = sidePkg(R, (la && !la.unknown) ? la : null);
+          if (la && rb && !la.unknown && !rb.unknown && la.p.id !== rb.p.id) {
             var mn = Math.min(la.score, rb.score);
             if (!best || mn > best.mn) best = { a: la, b: rb, mn: mn };
             return;
           }
+          if (la && rb && la.unknown && !rb.unknown) { if (!bestPartial || rb.score > bestPartial.known.score) bestPartial = { unknownLabel: la.label, known: rb }; }
+          else if (la && rb && !la.unknown && rb.unknown) { if (!bestPartial || la.score > bestPartial.known.score) bestPartial = { unknownLabel: rb.label, known: la }; }
+          else if (la && rb && la.unknown && rb.unknown) { if (!bestBothUnknown) bestBothUnknown = [la.label, rb.label]; }
+          else if (la && la.unknown && !rb) { if (!bestPartial) bestPartial = { unknownLabel: la.label, known: null }; }
+          else if (rb && rb.unknown && !la) { if (!bestPartial) bestPartial = { unknownLabel: rb.label, known: null }; }
           if (ls && rs && ls.sys.id !== rs.sys.id && ls.score >= 12 && rs.score >= 12) {
             function rep2(sys) {
               var pk = S.visiblePackages(sys).filter(function (p) { return S.priceOf(p) != null && S.priceOf(p) > 0 && p.category !== 'addon' && p.category !== 'device' && !/add-?on/i.test(p.name); })
@@ -1538,16 +1708,34 @@
             tryPair(L2, R2);
           }
         }
-        return best;
+        return best || (bestPartial ? { partial: bestPartial } : null) || (bestBothUnknown ? { bothUnknown: bestBothUnknown } : null);
       })();
-      if (_splitCmp) return compareAnswer(S, _splitCmp.a, _splitCmp.b);
-      if (cand.length >= 2) return compareAnswer(S, cand[0], cand[1]);
+      if (_splitCmp && _splitCmp.a) return compareAnswer(S, _splitCmp.a, _splitCmp.b);
+      if (_splitCmp && _splitCmp.partial) return comparePartialAnswer(S, _splitCmp.partial.unknownLabel, _splitCmp.partial.known);
+      if (_splitCmp && _splitCmp.bothUnknown) return compareBothUnknownAnswer(S, _splitCmp.bothUnknown);
+      if (cand.length >= 2) {
+        var _imp2 = compareImpostors(S, q, [cand[0], cand[1]]);
+        if (_imp2.length === 1) return comparePartialAnswer(S, _imp2[0].label, _imp2[0].cand === cand[0] ? cand[1] : cand[0]);
+        if (_imp2.length === 2) return compareBothUnknownAnswer(S, [_imp2[0].label, _imp2[1].label]);
+        return compareAnswer(S, cand[0], cand[1]);
+      }
       if (cand.length === 1 && ctx.lastPackages && ctx.lastPackages.length) {
         var prev = S.getPackage(ctx.lastPackages[0]);
-        if (prev && prev.id !== cand[0].p.id) { var ps = S.systemOfPackage(prev.id); if (ps) return compareAnswer(S, { p: prev, sys: ps }, cand[0]); }
+        if (prev && prev.id !== cand[0].p.id) {
+          var ps = S.systemOfPackage(prev.id);
+          if (ps) {
+            var _imp1 = compareImpostors(S, q, [cand[0]]);
+            if (_imp1.length) return comparePartialAnswer(S, _imp1[0].label, { p: prev, sys: ps });
+            return compareAnswer(S, { p: prev, sys: ps }, cand[0]);
+          }
+        }
       }
       if (res.direct && res.direct.type === 'compare' && res.direct.items.length === 2) {
-        return compareAnswer(S, { p: res.direct.items[0].item, sys: res.direct.items[0].system }, { p: res.direct.items[1].item, sys: res.direct.items[1].system });
+        var _dA = { p: res.direct.items[0].item, sys: res.direct.items[0].system }, _dB = { p: res.direct.items[1].item, sys: res.direct.items[1].system };
+        var _impD = compareImpostors(S, q, [_dA, _dB]);
+        if (_impD.length === 1) return comparePartialAnswer(S, _impD[0].label, _impD[0].cand === _dA ? _dB : _dA);
+        if (_impD.length === 2) return compareBothUnknownAnswer(S, [_impD[0].label, _impD[1].label]);
+        return compareAnswer(S, _dA, _dB);
       }
     }
     /* explicit quota+budget asks get the budget oracle, never a same-number package price */
@@ -1759,6 +1947,9 @@
     var _latin = (String(raw).toLowerCase().match(/[a-z]{2,}/g) || []).filter(function (t) { return ['we', 'gold', 'nitro', 'space', 'life', 'super', 'onehome', 'air', 'mix', 'kix', 'club', 'indigo', 'sonic', 'ultra', 'mega', 'fmc', 'esim', 'mnp', 'postpaid', 'prepaid', 'streaming', 'osn', 'bein', 'connect', 'pay', 'home', 'standalone', 'gamerz', 'streamerz', 'control', 'tazbeet', 'ardy', 'telephonet', 'ahlawy', 'mifi', 'plus', 'open', 'cl', 'x', 'gb', 'mb', 'price', 'of', 'the', 'what', 'is', 'how', 'much', 'cost', 'for', 'and', 'compare', 'vs', 'between', 'best', 'cheapest', 'package', 'packages', 'internet', 'mobile', 'monthly', 'per', 'month'].indexOf(t) === -1; });
     var _latinInMatch = found.length && _latin.some(function (t) { return (found[0].p.name + ' ' + (found[0].sys.name_en || '')).toLowerCase().indexOf(t) !== -1; });
     if (_latin.length && !_latinInMatch) return { html: 'مش لاقي باقة بالاسم ده في بيانات الأنظمة — اتأكد من الاسم أو قولي النظام (جولد، سبيس، لايف، نيترو…) وأنا أجيبلك أسعارها كلها.', ctx: ctx, chips: [{ label: '📱 باقات النت الموبايل', send: 'قولي كل باقات النت الموبايل وأسعارها' }, { label: '🌐 باقات نت البيت', send: 'قولي كل باقات نت البيت وأسعارها' }, { label: '⭐ باقات جولد', send: 'قولي كل باقات جولد وأسعارها' }] };
+    /* unknown Arabic brand token (e.g. كوكاكولا) whose match rests on a bare digit -> honest not-found, never price a wrong package */
+    var _brandCand = (found.length && found[0].score >= 10) ? found[0] : (res.packages.length && (res.packages[0].score || 0) >= 8 ? { p: res.packages[0].item, sys: res.packages[0].system } : null);
+    if (_brandCand && unknownArabicBrand(S, q, _brandCand)) return { html: 'مش لاقي باقة بالاسم ده في بيانات الأنظمة — اتأكد من الاسم أو قولي النظام (جولد، سبيس، لايف، نيترو…) وأنا أجيبلك أسعارها كلها.', ctx: ctx, chips: [{ label: '📱 باقات النت الموبايل', send: 'قولي كل باقات النت الموبايل وأسعارها' }, { label: '🌐 باقات نت البيت', send: 'قولي كل باقات نت البيت وأسعارها' }, { label: '⭐ باقات جولد', send: 'قولي كل باقات جولد وأسعارها' }] };
     // generic: best package match with decent score → price-style answer
     if (found.length && found[0].score >= 10) return priceAnswerFlagged(S, found[0], raw);
     // generic search summary

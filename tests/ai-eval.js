@@ -169,6 +169,32 @@ t('fz-cheapest-voice', 'ارخص باقة موبايل للمكالمات', ['Su
 t('fz-cheapest-mobile-data', 'اقل سعر باقة موبايل انترنت', ['Nitro 15', '21.43']);
 t('fz-biggest-space', 'اكبر باقة في سبيس', ['SUPER 1500GB']);
 t('fz-unknown-brand-ar', 'سعر باقة كوكاكولا 100', [/مش لاقي/]);
+/* unknown Arabic brand gate on the generic strong-match path (2026-12-05): a bare digit must never price a package */
+t('brand-ar-bare', 'كوكاكولا 100', [/مش لاقي/, (txt) => /171\.00|SUPER 100GB/.test(txt) ? 'digit-only match priced SUPER 100GB' : true, (txt, r) => r.llm ? 'llm flag on not-found' : true]);
+t('brand-ar-pepsi', 'بيبسي 250', [/مش لاقي/, (txt) => /450\.30|SUPER 250GB/.test(txt) ? 'digit-only match priced SUPER 250GB' : true]);
+t('brand-ar-price-nodigit', 'سعر كوكاكولا', [/مش لاقي/]);
+t('brand-ar-generic-quota', 'باقة 100 جيجا للبيت', ['SUPER 100GB', '171.00']);
+t('brand-ar-glued-super', 'سوبر250', ['SUPER 250GB', '450.30']);
+t('brand-ar-known-with-filler', 'سوبر 250 حلوة', ['SUPER 250GB', '450.30']);
+t('brand-ar-dialect-space', 'الاسبيس 250', [/WE Space|SUPER 250GB/]);
+/* compare-path brand gate (2026-12-05): an unknown compare side must be not-found, never digit-matched */
+t('brand-cmp-coca', 'قارن كوكاكولا 100 وسوبر 250', [/مش لاقي باقة بالاسم ده/, /كوكاكولا 100/, 'SUPER 250GB', '450.30', (txt) => /SUPER 100GB|171\.00|مقارنة سريعة/.test(txt) ? 'unknown side digit-matched into a comparison' : true, (txt, r) => r.llm ? 'llm flag on not-found' : true]);
+t('brand-cmp-pepsi', 'قارن بين بيبسي 250 وسوبر 250', [/مش لاقي باقة بالاسم ده/, /بيبسي 250/, 'SUPER 250GB', '450.30', (txt) => /OneHome|495\.90|مقارنة سريعة/.test(txt) ? 'unknown side digit-matched into a comparison' : true]);
+t('brand-cmp-known-first', 'قارن سوبر 250 وكوكاكولا 100', [/مش لاقي باقة بالاسم ده/, 'SUPER 250GB', '450.30', (txt) => /SUPER 100GB|مقارنة سريعة/.test(txt) ? 'unknown side digit-matched into a comparison' : true]);
+t('brand-cmp-both-unknown', 'قارن كوكاكولا 100 وبيبسي 250', [/مش لاقي باقة بالاسم ده/, /كوكاكولا 100/, /بيبسي 250/, (txt) => /450\.30|171\.00|مقارنة سريعة/.test(txt) ? 'invented a comparison between unknown brands' : true]);
+t('brand-cmp-latin', 'compare pepsi 250 and super 250', [/مش لاقي باقة بالاسم ده/, 'SUPER 250GB', '450.30', (txt) => /OneHome|مقارنة سريعة/.test(txt) ? 'unknown Latin side digit-matched into a comparison' : true]);
+t('brand-cmp-glued', 'قارن كوكاكولا100 سوبر250', [/مش لاقي باقة بالاسم ده/, 'SUPER 250GB', '450.30', (txt) => /SUPER 100GB|مقارنة سريعة/.test(txt) ? 'glued unknown side digit-matched' : true]);
+t('brand-cmp-wala', 'كوكاكولا 100 ولا سوبر 250 احسن', [/مش لاقي باقة بالاسم ده/, 'SUPER 250GB', '450.30', (txt) => /SUPER 100GB/.test(txt) ? 'wala compare priced the unknown side' : true]);
+t('brand-cmp-nodigit', 'قارن بين كوكاكولا وسوبر 250', [/مش لاقي باقة بالاسم ده/, 'SUPER 250GB', '450.30']);
+t('brand-cmp-alt-base', 'قارن كوكاكولا 100 مع بديل', [/مش لاقي باقة بالاسم ده/, (txt) => /مقارنة سريعة|SUPER 100GB/.test(txt) ? 'unknown base compared against an alternative' : true]);
+t('brand-cmp-legit-super-life', 'قارن بين سوبر 250 ولايف 570', [/مقارنة سريعة/, 'SUPER 250GB', 'WE Life 570', '450.30', '649.80']);
+t('brand-cmp-legit-nitro-arabic-digits', 'قارن بين نيترو ١٥٠ ونيترو ٣٠٠', [/مقارنة سريعة/, 'Nitro 150', 'Nitro 300', '214.29', '428.58']);
+t('brand-cmp-legit-gold-bare-tier', 'قارن جولد 600 و890', [/مقارنة سريعة/, '751.86', '1,108.90']);
+t('brand-cmp-legit-bare-tier', 'قارن سوبر 200 و250', [/مقارنة سريعة/, 'SUPER 200GB', 'SUPER 250GB']);
+t('brand-cmp-legit-typo', 'قارن سبيسس 250 ولايف 570', [/مقارنة سريعة/, 'SUPER 250GB', 'WE Life 570']);
+t('brand-cmp-legit-systems', 'الفرق بين الاير والسبيس', [/مقارنة سريعة/, 'SUPER 100GB']);
+t('brand-cmp-anaphoric-unknown', 'قارنها مع كوكاكولا 100', [/مش لاقي باقة بالاسم ده/, 'SUPER 250GB', '450.30', (txt) => /مقارنة سريعة|SUPER 100GB/.test(txt) ? 'anaphoric compare digit-matched the unknown side' : true], { lastPackages: ['space-super-250'], lastSystem: 'we-space' });
+t('brand-cmp-anaphoric-legit', 'قارنها مع لايف 570', [/مقارنة سريعة/, 'SUPER 250GB', 'WE Life 570'], { lastPackages: ['space-super-250'], lastSystem: 'we-space' });
 t('fz-unknown-football', 'مين كسب ماتش الاهلي امبارح', [/مش موجودة عندي في المصادر/]);
 t('fz-unknown-cooking', 'ازاي اعمل مكرونة بشاميل', [/مش موجودة عندي في المصادر/]);
 t('fz-tier-9999', 'سعر جولد 9999', ['مفيش باقة', '9999']);
