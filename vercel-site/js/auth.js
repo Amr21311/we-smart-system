@@ -87,7 +87,23 @@
   function setSession(role) {
     try { sessionStorage.setItem('wesmart.session', JSON.stringify({ role: role, at: new Date().toISOString() })); } catch (e) {}
   }
-  function logout() { try { sessionStorage.removeItem('wesmart.session'); } catch (e) {} }
+  function logout() { try { sessionStorage.removeItem('wesmart.session'); sessionStorage.removeItem('wesmart.token'); } catch (e) {} }
+
+  /* Best-effort: ask the server for a chat bearer token (brief 2.5). Tolerates a null token
+     (AUTH_SECRET unset server-side) and any network failure — the local session is unaffected. */
+  function fetchToken(user, password) {
+    try {
+      if (typeof fetch !== 'function') return;
+      fetch('api/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ user: user, password: password }) })
+        .then(function (r) { return r.json(); })
+        .then(function (j) {
+          try {
+            if (j && j.ok && j.token) sessionStorage.setItem('wesmart.token', j.token);
+            else sessionStorage.removeItem('wesmart.token');
+          } catch (e) {}
+        }).catch(function () {});
+    } catch (e) {}
+  }
 
   /* Returns {ok:true, role} or {ok:false, error} */
   function login(user, password) {
@@ -95,8 +111,8 @@
     var pw = String(password == null ? '' : password).trim();
     var h = hashPassword(pw);
     var isAdminUser = (u === ADMIN_EMAIL || u === ADMIN_EMAIL.split('@')[0]);
-    if (isAdminUser && h === adminHash()) { setSession('admin'); return { ok: true, role: 'admin' }; }
-    if (u === VIEWER_USER && h === VIEWER_HASH) { setSession('viewer'); return { ok: true, role: 'viewer' }; }
+    if (isAdminUser && h === adminHash()) { setSession('admin'); fetchToken(u, pw); return { ok: true, role: 'admin' }; }
+    if (u === VIEWER_USER && h === VIEWER_HASH) { setSession('viewer'); fetchToken(u, pw); return { ok: true, role: 'viewer' }; }
     if (isAdminUser || u === VIEWER_USER) return { ok: false, error: 'كلمة السر غير صحيحة — تأكد إن الكيبورد إنجليزي وإن الحروف الكبيرة والصغيرة مظبوطة، وجرب زرار إظهار كلمة السر.' };
     return { ok: false, error: 'الإيميل أو اسم المستخدم غير صحيح — راجع اللي كتبته وحاول تاني.' };
   }
@@ -110,7 +126,7 @@
 
   var api = {
     sha256: sha256, hashPassword: hashPassword, adminHash: adminHash,
-    getSession: getSession, login: login, logout: logout,
+    getSession: getSession, login: login, logout: logout, fetchToken: fetchToken,
     changeAdminPassword: changeAdminPassword, ADMIN_EMAIL: ADMIN_EMAIL
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
