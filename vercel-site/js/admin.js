@@ -42,10 +42,10 @@
     function fieldRow(key, label, type) {
       var v = e[key] == null ? '' : e[key];
       var edited = ov[key] !== undefined;
-      return '<label class="lbl">' + label + (edited ? ' <span class="badge amber">معدّل</span>' : '') + '</label>' +
+      return '<label class="lbl">' + esc(label) + (edited ? ' <span class="badge amber">معدّل</span>' : '') + '</label>' +
         (type === 'number'
-          ? '<input type="number" step="any" data-f="' + key + '" value="' + esc(v) + '">'
-          : '<input type="text" data-f="' + key + '" value="' + esc(v) + '">');
+          ? '<input type="number" step="any" data-f="' + esc(key) + '" value="' + esc(v) + '">'
+          : '<input type="text" data-f="' + esc(key) + '" value="' + esc(v) + '">');
     }
     U().openModal('<h2>✏️ تعديل باقة — ' + esc(e.name) + '</h2><p class="muted">' + esc(sys ? sys.name_ar : '') + '</p>' +
       EDITABLE_MAIN.map(function (x) { return fieldRow(x[0], x[1], x[2]); }).join('') +
@@ -83,9 +83,9 @@
     var title = kind === 'pkg' ? (S.getPackage(id) || {}).name : (S.getSystem(id) || {}).name_ar;
     function renderList() {
       return list.map(function (f, i) {
-        return '<div class="card"><label class="lbl">اسم الحقل</label><input data-cf-label="' + i + '" value="' + esc(f.label) + '">' +
-          '<label class="lbl">القيمة</label><input data-cf-value="' + i + '" value="' + esc(f.value) + '">' +
-          '<div class="actions"><button class="btn danger sm" data-cf-del="' + i + '">حذف الحقل</button></div></div>';
+        return '<div class="card"><label class="lbl">اسم الحقل</label><input data-cf-label="' + esc(i) + '" value="' + esc(f.label) + '">' +
+          '<label class="lbl">القيمة</label><input data-cf-value="' + esc(i) + '" value="' + esc(f.value) + '">' +
+          '<div class="actions"><button class="btn danger sm" data-cf-del="' + esc(i) + '">حذف الحقل</button></div></div>';
       }).join('');
     }
     U().openModal('<h2>➕ حقول مخصصة — ' + esc(title || '') + '</h2><p class="muted">الحقول دي هتظهر في صفحة ' + (kind === 'pkg' ? 'الباقة' : 'النظام') + ' تحت «بيانات إضافية».</p><div id="cfList">' + renderList() + '</div>' +
@@ -122,7 +122,7 @@
   function openAddPackage(sysId) {
     var sys = S.getSystem(sysId); if (!sys) return;
     U().openModal('<h2>➕ إضافة باقة — ' + esc(sys.name_ar) + '</h2>' +
-      EDITABLE_MAIN.map(function (x) { return '<label class="lbl">' + x[1] + '</label>' + (x[2] === 'number' ? '<input type="number" step="any" data-f="' + x[0] + '">' : '<input type="text" data-f="' + x[0] + '">'); }).join('') +
+      EDITABLE_MAIN.map(function (x) { return '<label class="lbl">' + esc(x[1]) + '</label>' + (x[2] === 'number' ? '<input type="number" step="any" data-f="' + esc(x[0]) + '">' : '<input type="text" data-f="' + esc(x[0]) + '">'); }).join('') +
       '<label class="lbl">نظام الدفع</label><select data-f="billing"><option value="prepaid">كارت</option><option value="postpaid">فاتورة</option><option value="cash">كاش</option></select>' +
       '<label class="lbl">التوفر (Grandfather)</label><select data-f="availability"><option value="">حسب النظام</option><option value="current"' + (e.availability === 'current' ? ' selected' : '') + '>متاح للبيع الجديد</option><option value="grandfather"' + (e.availability === 'grandfather' ? ' selected' : '') + '>Grandfather — عملاء حاليين فقط</option><option value="check"' + (e.availability === 'check' ? ' selected' : '') + '>قيد التأكيد</option></select>' +
       '<label class="lbl">الفترة</label><select data-f="period"><option value="monthly">شهري</option><option value="quarterly">ربع سنوي</option><option value="annual">سنوي</option><option value="once">مرة واحدة</option></select>' +
@@ -153,7 +153,7 @@
       '<label class="lbl">المزايا (سطر لكل ميزة)</label><textarea id="seFeats" rows="5">' + esc((sys.system_features || []).join('\n')) + '</textarea>' +
       '<label class="lbl">الشروط (سطر لكل شرط)</label><textarea id="seConds" rows="5">' + esc((sys.conditions || []).join('\n')) + '</textarea>' +
       '<label class="lbl">التوفر (Grandfather)</label><select id="seAvail"><option value="current"' + ((sys.availability || 'current') === 'current' ? ' selected' : '') + '>متاح للبيع الجديد</option><option value="grandfather"' + (sys.availability === 'grandfather' ? ' selected' : '') + '>Grandfather — عملاء حاليين فقط</option><option value="check"' + (sys.availability === 'check' ? ' selected' : '') + '>قيد التأكيد</option></select>' +
-      '<label class="lbl">القسم</label><select id="seDiv">' + (S.state.K.divisions || []).map(function (d) { return '<option value="' + d.id + '"' + (sys.division === d.id ? ' selected' : '') + '>' + esc(d.name_ar) + '</option>'; }).join('') + '</select>' +
+      '<label class="lbl">القسم</label><select id="seDiv">' + (S.state.K.divisions || []).map(function (d) { return '<option value="' + esc(d.id) + '"' + (sys.division === d.id ? ' selected' : '') + '>' + esc(d.name_ar) + '</option>'; }).join('') + '</select>' +
       '<div class="actions"><button class="btn" id="seSave">💾 حفظ</button>' +
       (Object.keys(ov).length ? '<button class="btn danger sm" id="seReset">استعادة الأصلي</button>' : '') +
       '<button class="btn ghost sm" id="seCustom">➕ حقول مخصصة</button></div>');
@@ -259,25 +259,25 @@
     var systems = S.getSystems(true);
     el.innerHTML = '<h1 class="view-title">🛠️ لوحة التحكم</h1>' +
       '<div class="card"><h3>ملخص تعديلاتك</h3><div class="grid cols3">' +
-      '<div><div class="muted small">باقات معدّلة</div><div class="statnum">' + st.editedPkgs + '</div></div>' +
-      '<div><div class="muted small">باقات مضافة</div><div class="statnum">' + st.addedPkgs + '</div></div>' +
-      '<div><div class="muted small">أنظمة مضافة</div><div class="statnum">' + st.addedSystems + '</div></div>' +
-      '<div><div class="muted small">أنظمة معدّلة</div><div class="statnum">' + st.editedSystems + '</div></div>' +
-      '<div><div class="muted small">مخفي (باقات/أنظمة)</div><div class="statnum">' + st.hiddenPkgs + '/' + st.hiddenSystems + '</div></div>' +
-      '<div><div class="muted small">حقول مخصصة</div><div class="statnum">' + (st.customPkgFields + st.customSysFields) + '</div></div></div>' +
+      '<div><div class="muted small">باقات معدّلة</div><div class="statnum">' + esc(st.editedPkgs) + '</div></div>' +
+      '<div><div class="muted small">باقات مضافة</div><div class="statnum">' + esc(st.addedPkgs) + '</div></div>' +
+      '<div><div class="muted small">أنظمة مضافة</div><div class="statnum">' + esc(st.addedSystems) + '</div></div>' +
+      '<div><div class="muted small">أنظمة معدّلة</div><div class="statnum">' + esc(st.editedSystems) + '</div></div>' +
+      '<div><div class="muted small">مخفي (باقات/أنظمة)</div><div class="statnum">' + esc(st.hiddenPkgs) + '/' + esc(st.hiddenSystems) + '</div></div>' +
+      '<div><div class="muted small">حقول مخصصة</div><div class="statnum">' + esc(st.customPkgFields + st.customSysFields) + '</div></div></div>' +
       '<div class="actions"><button class="btn danger sm" id="admResetAll">↩️ استعادة البيانات الأصلية</button></div>' +
       '<p class="muted small">كل تعديلاتك محفوظة على موبايلك وبتدخل في النسخة الاحتياطية.</p></div>' +
       (S.state.K.divisions || []).map(function (d) {
         var list = systems.filter(function (s) { return s.division === d.id; });
-        return '<div class="card"><h3>' + d.icon + ' ' + esc(d.name_ar) + ' (' + list.length + ' نظام)</h3>' +
+        return '<div class="card"><h3>' + esc(d.icon) + ' ' + esc(d.name_ar) + ' (' + esc(list.length) + ' نظام)</h3>' +
           list.map(function (s) {
-            return '<div class="kv"><span>' + esc(s.name_ar) + ' <span class="muted small">(' + (s.packages || []).length + ' باقة)</span>' +
+            return '<div class="kv"><span>' + esc(s.name_ar) + ' <span class="muted small">(' + esc((s.packages || []).length) + ' باقة)</span>' +
               (s._adminAdded ? ' <span class="badge green">مضاف</span>' : '') + (s._hidden ? ' <span class="badge red">مخفي</span>' : '') + (s._edited ? ' <span class="badge amber">معدّل</span>' : '') + '</span>' +
-              '<span><button class="btn ghost sm" data-sysopen="' + s.id + '">فتح</button> <button class="btn ghost sm" data-sysedit="' + s.id + '">تعديل</button> ' +
-              '<button class="btn ghost sm" data-syshide="' + s.id + '">' + (s._hidden ? 'إظهار' : 'إخفاء') + '</button>' +
-              (s._adminAdded ? ' <button class="btn danger sm" data-sysdel="' + s.id + '">حذف</button>' : '') + '</span></div>';
+              '<span><button class="btn ghost sm" data-sysopen="' + esc(s.id) + '">فتح</button> <button class="btn ghost sm" data-sysedit="' + esc(s.id) + '">تعديل</button> ' +
+              '<button class="btn ghost sm" data-syshide="' + esc(s.id) + '">' + (s._hidden ? 'إظهار' : 'إخفاء') + '</button>' +
+              (s._adminAdded ? ' <button class="btn danger sm" data-sysdel="' + esc(s.id) + '">حذف</button>' : '') + '</span></div>';
           }).join('') +
-          '<div class="actions"><button class="btn secondary sm" data-addsys="' + d.id + '">➕ نظام جديد في ' + esc(d.name_ar) + '</button></div></div>';
+          '<div class="actions"><button class="btn secondary sm" data-addsys="' + esc(d.id) + '">➕ نظام جديد في ' + esc(d.name_ar) + '</button></div></div>';
       }).join('');
     $all('[data-sysopen]').forEach(function (b) { b.onclick = function () { U().goSystem(b.dataset.sysopen); }; });
     $all('[data-sysedit]').forEach(function (b) { b.onclick = function () { openSystemEditor(b.dataset.sysedit); }; });

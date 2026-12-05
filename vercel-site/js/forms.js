@@ -8,7 +8,8 @@
   var ADMIN_EMAIL = 'amr.a210758@te.eg';
 
   function fmtSize(n) {
-    if (!n) return '—';
+    n = Number(n);
+    if (!n || isNaN(n)) return '—';
     if (n < 1024) return n + ' بايت';
     if (n < 1024 * 1024) return Math.round(n / 1024) + ' كيلوبايت';
     return (Math.round(n / 1024 / 102.4) / 10) + ' ميجا';
