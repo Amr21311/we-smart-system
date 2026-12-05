@@ -476,6 +476,43 @@ function moneyStr(v) { return S.fmtMoney(v); }
   check('26 router-cpe intact', rp.indexOf('1,710') !== -1 && rp.indexOf('ZTE CAT4') === -1, rp.slice(0, 180));
 })();
 
+/* 27) voice-packages routing (Amr screenshot 2026-12-05 13:11): مكالمات/دقائق/صوت must never headline Nitro data */
+(function () {
+  var cases = [
+    ['27 voice-list-mobile', 'قولى باقات المكالمات للموبايل', ['Super Kix 29', '750 دقيقة', '42.05', 'New Tazbeet', 'WE Mix', '10,000'], ['Nitro 15', 'Indigo', 'Old Kix', 'أهلاوي']],
+    ['27 voice-list-bare', 'باقات مكالمات', ['Super Kix', '42.05'], ['Nitro 15']],
+    ['27 voice-sawt', 'باقات صوت موبايل', ['Super Kix 29', '42.05'], ['Nitro 15']],
+    ['27 voice-rec', 'عاوز باقة دقائق للموبايل', ['مكالمات خفيفة', '42.05'], ['استهلاك العميل تقريبًا عامل إزاي']],
+    ['27 voice-cheap', 'باقة مكالمات رخيصة', ['الأرخص', 'Super Kix 29', '42.05'], ['مش موجودة عندي']],
+    ['27 voice-cheapest', 'ارخص باقة مكالمات', ['Super Kix 29', '42.05'], []],
+    ['27 voice-data', 'عاوز باقة مكالمات ونت مع بعض', ['WE Mix 250', '357.50', 'New Tazbeet'], []],
+    ['27 voice-need', 'عاوز باقة مكالمات 3000 دقيقة', ['Super Kix 98', '140.62'], []],
+    ['27 voice-landline', 'باقات المكالمات للأرضي', ['WE Ardy 40', '45.60'], ['Super Kix 29']],
+    ['27 voice-guard-nitro', 'باقات انترنت الموبايل', ['Nitro 15', '625 ميجا'], []],
+    ['27 voice-guard-coach', 'العميل بيقول المكالمات بتقطع', ['شكوى من الخدمة'], []],
+    ['27 voice-guard-code', 'كود تشغيل انتظار المكالمات', ['*43#'], []],
+    ['27 voice-guard-price', 'سعر سوبر كيكس', ['42.05', 'أول فاتورة'], []]
+  ];
+  cases.forEach(function (c) {
+    var txt = strip(ask(c[1], {}, c[0]).html);
+    c[2].forEach(function (s) { check(c[0] + ' has ' + s, txt.indexOf(s) !== -1, txt.slice(0, 220)); });
+    c[3].forEach(function (s) { check(c[0] + ' lacks ' + s, txt.indexOf(s) === -1, txt.slice(0, 220)); });
+  });
+  /* no Nitro headline on any voice phrasing: the first package named must be a voice package */
+  ['قولى باقات المكالمات للموبايل', 'باقات صوت موبايل', 'عاوز باقة دقائق للموبايل', 'باقة مكالمات رخيصة'].forEach(function (q, i) {
+    var txt = strip(ask(q, {}, '27 voice-headline-' + i).html);
+    check('27 voice-headline-' + i, txt.indexOf('Super Kix') !== -1 && (txt.indexOf('Nitro') === -1 || txt.indexOf('Super Kix') < txt.indexOf('Nitro')), txt.slice(0, 220));
+  });
+  /* cheapest voice oracle from data: min current price across the mobile voice systems must headline «ارخص باقة مكالمات» */
+  var voicePool = allPkgs.filter(function (e) { return ['super-kix', 'tazbeet-new', 'we-club', 'we-gold', 'we-mix'].indexOf(e.sys.id) !== -1 && !S.isGrandfather(e.p) && S.priceOf(e.p) > 0; })
+    .sort(function (a, b) { return S.priceOf(a.p) - S.priceOf(b.p); });
+  var cv = strip(ask('ارخص باقة مكالمات', {}, '27 voice-cheapest-oracle').html);
+  check('27 voice-cheapest-oracle', cv.indexOf(voicePool[0].p.name) !== -1 && cv.indexOf(S.fmtMoney(S.priceOf(voicePool[0].p))) !== -1, 'want ' + voicePool[0].p.name + ' :: ' + cv.slice(0, 220));
+  /* minutes-need chips on the recommendation answer */
+  var rr = ask('عاوز باقة دقائق للموبايل', {}, '27 voice-chips');
+  check('27 voice-chips', (rr.chips || []).some(function (c) { return /دقائق/.test(c.label); }), JSON.stringify(rr.chips || []));
+})();
+
 console.log('\nQA SWEEP 2: ' + pass + ' passed, ' + fail + ' failed (packages ' + allPkgs.length + ', codes ' + codeSet.size + ', procedures ' + procSet.size + ')');
   failures.forEach(f => console.log('FAIL ' + f));
   console.log('total failures:', failures.length);

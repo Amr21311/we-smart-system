@@ -344,6 +344,10 @@
     var _mobileHint = /(للموبايل|نت الموبايل|انترنت الموبايل|نت موبايل|انترنت موبايل|بيانات الموبايل|باقات الموبايل|الانترنت للموبايل|نت الخط|باقات الخط)/.test(q) || (/(موبايل)/.test(q) && /(انترنت|نت|باقات|بيانات)/.test(q) && !/(بيت|منزلي|ارضي|راوتر|واي فاي)/.test(q));
     var _homeHint = /(نت البيت|انترنت البيت|النت الارضي|انترنت ارضي|نت ارضي|المنزلي|للببيت|للبيت|نت المنزل)/.test(q);
     if (fs && fs.alias && fs.sys.id !== 'we-ardy-home') return fs.sys;
+    /* a voice ask (مكالمات/دقائق/صوت) is never a mobile-internet ask: the Nitro hint must yield (2026-12-05 screenshot defect);
+       a strongly named system (e.g. «خدمات الموبايل الإضافية وأكواد المكالمات») still owns its own list */
+    if (/(مكالمات|مكالمه|دقايق|دقيقه)/.test(q) && !/(ارضي|دولي|تسويقيه|اكسترا)/.test(q) && !(fs && fs.score >= 20)) return S.getSystem('super-kix');
+    if (/(صوت)/.test(q) && /(موبايل)/.test(q) && !/(ارضي|دولي)/.test(q) && !(fs && fs.score >= 20)) return S.getSystem('super-kix');
     if (_mobileHint && !(fs && fs.sys && fs.sys.division === 'Mobile' && fs.score >= 20)) return S.getSystem('nitro');
     if (_homeHint && !(fs && fs.sys && fs.sys.division === 'FBB' && fs.score >= 20)) return S.getSystem('we-space');
     if (fs && fs.score >= 20) return fs.sys;
@@ -352,7 +356,7 @@
     if (/(جولد|gold)/.test(q)) return S.getSystem('we-gold');
     if (/(وان هوم|ون هوم|onehome)/.test(q)) return S.getSystem('we-onehome');
     if (/(نيترو|nitro)/.test(q)) return S.getSystem('nitro');
-    if (/(مكالمات)/.test(q) && !(fs && fs.score >= 12)) return S.getSystem('super-kix');
+    if (/(مكالمات|مكالمه|دقايق|دقيقه|صوت)/.test(q) && !(fs && fs.score >= 12)) return S.getSystem('super-kix');
     if (ctx && ctx.lastSystem) return S.getSystem(ctx.lastSystem);
     if (ctx && ctx.lastPackages && ctx.lastPackages.length) { var _lp = S.getPackage(ctx.lastPackages[0]); if (_lp) return S.systemOfPackage(_lp.id); }
     if (fs && fs.score >= 6) return fs.sys;
@@ -623,6 +627,141 @@
     h += srcLine(S, sys);
     return { html: h, ctx: { lastSystem: sys.id }, chips: [{ label: 'قولي باقات WE Air', send: 'قولي باقات WE Air' }, { label: 'سعر WE Air 290 Prepaid', send: 'سعر WE Air 290 Prepaid' }, { label: 'قسط الراوتر كام في الشهر', send: 'قسط الراوتر كام في الشهر' }] };
   }
+  /* ---------- voice (calls/minutes) intent: «باقات المكالمات للموبايل» must never list Nitro data packages ---------- */
+  function voiceMins(p) { return p.minutes_local_gov || p.minutes_local || p.base_minutes_total || p.local_minutes_and_sms || p.minutes_free || p.units || p.voice_minutes || null; }
+  function voiceRow(S, x) {
+    var p = x.p, mins = voiceMins(p);
+    var extra = '';
+    if (x.sys.id === 'tazbeet-new' && p.quota_mb) extra = ' + 📦 ' + S.fmtNum(p.quota_mb) + ' ميجا';
+    if (x.sys.id === 'we-mix') extra = ' + 📱 ' + S.fmtNum(p.mobile_internet_mb) + ' ميجا موبايل + 🌐 ' + p.home_internet_gb + ' جيجا نت بيت' + (p.group_minutes ? ' + ' + S.fmtNum(p.group_minutes) + ' دقيقة مجموعة' : '');
+    if (x.sys.id === 'we-gold' && p.mobile_internet_gb) extra = ' + 📱 ' + p.mobile_internet_gb + ' جيجا موبايل';
+    return '<div class="chat-item"><b>' + esc(p.name) + '</b> — 📞 ' + (mins ? S.fmtNum(mins) + ' دقيقة' : 'وحدات أساسية') + extra + ' — <b>' + money(S, S.priceOf(p)) + perTxt(p) + '</b> شامل الضريبة</div>';
+  }
+  function voiceSystems(S) {
+    function tiers(id) { var s = S.getSystem(id); return s ? S.visiblePackages(s).filter(function (p) { return S.priceOf(p) > 0 && !S.isGrandfather(p); }).sort(function (a, b) { return S.priceOf(a) - S.priceOf(b); }).map(function (p) { return { p: p, sys: s }; }) : []; }
+    return { kix: tiers('super-kix'), taz: tiers('tazbeet-new'), mix: tiers('we-mix'), gold: tiers('we-gold'), club: tiers('we-club') };
+  }
+  function voiceGoldNote(S, gold) {
+    if (!gold.length) return '';
+    var mins = gold.map(function (x) { return voiceMins(x.p); }).filter(Boolean);
+    return '⭐ ولو العميل عاوز <b>مكالمات ونت مع بعض</b> في فاتورة واحدة: باقات <b>WE Gold</b> بتشمل من <b>' + S.fmtNum(Math.min.apply(null, mins)) + ' لـ' + S.fmtNum(Math.max.apply(null, mins)) + ' دقيقة/وحدة</b> حسب الفئة مع داتا موبايل، وبتبدأ من ' + money(S, S.priceOf(gold[0].p)) + '/شهر — اسألني «قولي باقات جولد» للتفاصيل.';
+  }
+  function voiceAnswer(S, raw, q) {
+    var vs = voiceSystems(S);
+    if (!vs.kix.length) return null;
+    var kixSys = vs.kix[0].sys;
+    var cheapest = vs.kix[0];
+    var chips = [
+      { label: '💰 أرخص باقة مكالمات', send: 'ارخص باقة مكالمات' },
+      { label: '📞 دقائق قليلة', send: 'عاوز باقة مكالمات دقائق قليلة' },
+      { label: '📞 دقائق متوسطة', send: 'عاوز باقة مكالمات دقائق متوسطة' },
+      { label: '📞 دقائق كتير', send: 'عاوز باقة مكالمات دقائق كتير' },
+      { label: '📞+🌐 مكالمات ونت مع بعض', send: 'عاوز باقة مكالمات ونت مع بعض' }
+    ];
+    var gfNote = '<br>🕰️ أنظمة المكالمات القديمة (Grandfather) موقوفة ومش متاحة للبيع ولا للتحويل إليها — اللي فوق ده هو المتاح حاليًا للبيع.';
+    var clubNote = vs.club.length ? '<br>🎯 وفيه كمان <b>WE Club</b> (وحدات أساسية + دقائق داخل مجتمع WE Club + ميجا) بيبدأ من ' + money(S, S.priceOf(vs.club[0].p)) + '/شهر — اسألني «قولي باقات WE Club».' : '';
+    /* voice + data together: Mix (calls + mobile data + home internet) and Tazbeet (minutes + MB) lead */
+    if (/(ونت|والنت|مع نت|مع النت|وانترنت|والانترنت|مع انترنت|وداتا|نت مع|مكالمات ونت|صوت ونت)/.test(q)) {
+      var hD = '📞🌐 <b>مكالمات ونت مع بعض</b> — دي الأنظمة اللي بتجمع الصوت والداتا في اشتراك واحد:<br>';
+      hD += '🎯 <b>WE Mix — ميكس</b> (مكالمات + نت موبايل + نت بيت لمجموعة خطوط):<br>' + vs.mix.map(function (x) { return voiceRow(S, x); }).join('');
+      hD += '🎯 <b>New Tazbeet — تظبيط الجديد</b> (دقائق + ميجا على نفس الخط، صلاحية 28 يوم):<br>' + vs.taz.map(function (x) { return voiceRow(S, x); }).join('');
+      hD += voiceGoldNote(S, vs.gold) + clubNote + gfNote;
+      hD += srcLine(S, vs.mix.length ? vs.mix[0].sys : kixSys);
+      return { html: hD, ctx: { lastSystem: 'we-mix', lastPackages: vs.mix.map(function (x) { return x.p.id; }) }, chips: chips };
+    }
+    /* cheapest voice */
+    if (/(ارخص|اوفر|رخيص|اقل سعر|اقتصادي)/.test(q)) {
+      var next = vs.kix.slice(1, 3).concat(vs.taz.slice(0, 1));
+      var hC = '📞 <b>أرخص باقات المكالمات على الموبايل</b> (الأسعار شاملة الضريبة):<br>🏆 الأرخص: ' + voiceRow(S, cheapest);
+      hC += '✅ ' + esc(cheapest.p.name) + ' بـ' + money(S, S.priceOf(cheapest.p)) + '/شهر وبتدي ' + S.fmtNum(voiceMins(cheapest.p)) + ' دقيقة أساسية' + (cheapest.p.code ? ' — كود الاشتراك <span class="bigcode" dir="ltr">' + esc(cheapest.p.code) + '</span>' : '') + '.';
+      if (next.length) hC += '<br>اللي بعدها في السعر:<br>' + next.map(function (x) { return voiceRow(S, x); }).join('');
+      hC += '<br>' + voiceGoldNote(S, vs.gold) + clubNote + gfNote;
+      hC += srcLine(S, kixSys);
+      return { html: hC, ctx: { lastSystem: kixSys.id, lastPackages: [cheapest.p.id] }, chips: chips };
+    }
+    /* recommendation: honour a stated minutes need, otherwise show usage levels and ask via chips */
+    var needM = q.match(/(\d{3,5})\s*(دقيقه|دقايق)/);
+    var need = needM ? +needM[1] : /(قليل|قليله|خفيف|بسيط)/.test(q) ? 750 : /(متوسط|متوسطه|عادي)/.test(q) ? 1800 : /(كتير|كثير|تقيل|طول اليوم|دايما)/.test(q) ? 6500 : null;
+    if (/(عاوز|عايز|محتاج|رشح|اقترح|تنصح|اختار|اجيب)/.test(q) || need) {
+      if (need) {
+        var pick = vs.kix.filter(function (x) { return voiceMins(x.p) >= need; })[0];
+        var goldPick = vs.gold.filter(function (x) { return x.p.variant === 'Standalone' && voiceMins(x.p) >= need; })[0];
+        var hR = '📞 لاحتياج حوالي <b>' + S.fmtNum(need) + ' دقيقة/شهر</b> على الموبايل:<br>';
+        if (pick) {
+          hR += '🏆 الترشيح: ' + voiceRow(S, pick) + '✅ بتغطي احتياجك بـ' + S.fmtNum(voiceMins(pick.p)) + ' دقيقة أساسية' + (pick.p.code ? ' — كود الاشتراك <span class="bigcode" dir="ltr">' + esc(pick.p.code) + '</span>' : '') + '.';
+          var up = vs.kix.filter(function (x) { return x.p.id !== pick.p.id && voiceMins(x.p) > voiceMins(pick.p); })[0];
+          if (up) hR += '<br>🔼 لو المكالمات هتزيد: ' + voiceRow(S, up);
+          hR += '<br>' + voiceGoldNote(S, vs.gold);
+          hR += srcLine(S, kixSys);
+          return { html: hR, ctx: { lastSystem: kixSys.id, lastPackages: [pick.p.id] }, chips: chips };
+        }
+        if (goldPick) {
+          hR += '🏆 احتياجك أكبر من أقصى دقائق في باقات الكارت — الترشيح: ' + voiceRow(S, goldPick) + '✅ ' + S.fmtNum(voiceMins(goldPick.p)) + ' دقيقة/وحدة مع داتا موبايل في نفس الفاتورة.';
+          hR += srcLine(S, goldPick.sys);
+          return { html: hR, ctx: { lastSystem: goldPick.sys.id, lastPackages: [goldPick.p.id] }, chips: chips };
+        }
+        var goldMax = vs.gold.filter(function (x) { return x.p.variant === 'Standalone'; }).sort(function (a, b) { return voiceMins(b.p) - voiceMins(a.p); })[0];
+        if (goldMax) {
+          hR += '⚠️ بصراحة: مفيش باقة موبايل واحدة بتغطي ' + S.fmtNum(need) + ' دقيقة — أكبر دقائق متاحة هي ' + S.fmtNum(voiceMins(goldMax.p)) + ' دقيقة/وحدة في: ' + voiceRow(S, goldMax) + 'وباقات الكارت آخرها ' + S.fmtNum(voiceMins(vs.kix[vs.kix.length - 1].p)) + ' دقيقة (' + esc(vs.kix[vs.kix.length - 1].p.name) + '). استهلاك بالحجم ده غالبًا بيحتاج أكتر من خط أو توزيع المكالمات على خطوط العيلة في باقة Gold واحدة.';
+          hR += srcLine(S, goldMax.sys);
+          return { html: hR, ctx: { lastSystem: goldMax.sys.id, lastPackages: [goldMax.p.id] }, chips: chips };
+        }
+      }
+      var light = vs.kix[0], mid = vs.kix.filter(function (x) { return voiceMins(x.p) >= 1800; })[0] || vs.kix[1], heavy = vs.kix[vs.kix.length - 1];
+      var hL = '📞 <b>باقات المكالمات على الموبايل</b> — الاختيار الصح بيتحدد بعدد الدقائق اللي العميل بيستهلكها شهريًا:<br>';
+      hL += '🔹 مكالمات خفيفة: ' + voiceRow(S, light);
+      if (mid) hL += '🔹 مكالمات متوسطة: ' + voiceRow(S, mid);
+      if (heavy && heavy.p.id !== (mid && mid.p.id)) hL += '🔹 مكالمات تقيلة: ' + voiceRow(S, heavy);
+      hL += 'قولي العميل بيستهلك دقائق قد إيه تقريبًا (أو اختار من الأزرار تحت) وأرشحلك الفئة بالظبط.<br>' + voiceGoldNote(S, vs.gold) + clubNote;
+      hL += srcLine(S, kixSys);
+      return { html: hL, ctx: { lastSystem: kixSys.id, lastPackages: [light.p.id] }, chips: chips };
+    }
+    /* full list of the current mobile voice systems */
+    var h = '📞 <b>باقات المكالمات على الموبايل</b> — دي الأنظمة الحالية المتاحة للبيع (الأسعار شاملة الضريبة):<br>';
+    h += '🎯 <b>Super Kix — سوبر كيكس</b> (نظام كارت، دقائق أساسية كبيرة):<br>' + vs.kix.map(function (x) { return voiceRow(S, x); }).join('');
+    h += '🎯 <b>New Tazbeet — تظبيط الجديد</b> (دقائق + ميجا على نفس الخط، صلاحية 28 يوم):<br>' + vs.taz.map(function (x) { return voiceRow(S, x); }).join('');
+    h += '🎯 <b>WE Mix — ميكس</b> (مكالمات + نت موبايل + نت بيت لمجموعة خطوط):<br>' + vs.mix.map(function (x) { return voiceRow(S, x); }).join('');
+    h += voiceGoldNote(S, vs.gold) + clubNote + gfNote;
+    h += srcLine(S, kixSys);
+    h += '<div class="chat-actions"><button class="btn sm" data-sys="' + esc(kixSys.id) + '">صفحة Super Kix</button><button class="btn secondary sm" data-chat-send="قولي باقات تظبيط">باقات تظبيط</button><button class="btn secondary sm" data-chat-send="قولي باقات ميكس">باقات ميكس</button></div>';
+    return { html: h, ctx: { lastSystem: kixSys.id, lastPackages: vs.kix.slice(0, 3).map(function (x) { return x.p.id; }) }, chips: chips };
+  }
+  function landlineVoiceAnswer(S) {
+    var ardy = S.getSystem('we-ardy-home'); if (!ardy) return null;
+    var ans = listSystemPackages(S, ardy, 'دي باقات <b>المكالمات على الخط الأرضي</b> — الدقائق مجمعة (محلي + محافظات + موبايل WE في رصيد واحد في فئات 50 و80):');
+    var extra = S.getSystem('we-extra-minutes');
+    var exCheapest = extra ? S.visiblePackages(extra).filter(function (p) { return S.priceOf(p) > 0; }).sort(function (a, b) { return S.priceOf(a) - S.priceOf(b); })[0] : null;
+    if (exCheapest) ans.html += '<br>➕ ولو العميل محتاج دقائق إضافية على الأرضي، باقات <b>إكسترا (دقائق إضافية)</b> بتبدأ من ' + money(S, S.priceOf(exCheapest)) + '/شهر (' + S.fmtNum(exCheapest.minutes_free) + ' دقيقة) — اسألني «قولي باقات الاكسترا».';
+    ans.chips = [{ label: 'قولي باقات الاكسترا', send: 'قولي باقات الاكسترا' }, { label: 'باقات مكالمات دولية ارضي', send: 'باقات مكالمات دولية ارضي' }, { label: '📞 باقات مكالمات الموبايل', send: 'قولي باقات المكالمات للموبايل' }];
+    return ans;
+  }
+  function voiceIntent(S, raw, q) {
+    var strong = /(مكالمات|مكالمه|دقايق|دقيقه)/.test(q);
+    var weak = /(صوت|اتصال|كلام|اتكلم|بيتكلم|تكلم|هاتف)/.test(q);
+    if (!strong && !weak) return null;
+    var pkgCtx = /(باقه|باقات|عاوز|عايز|محتاج|رشح|اقترح|تنصح|سعر|بكام|ارخص|رخيص|قولي|ايه|عرض|اجيب|اختار|للموبايل|موبايل|للخط|خطي)/.test(q);
+    if (!pkgCtx && WS.tokens(q).length > 3) return null;
+    /* exclusions: other intents own these phrasings */
+    if (/(مكالمات فيديو|فيديو كول|زووم|اجتماعات|محاضرات|مذاكر|يوتيوب|نتفليكس|مسلسلات|العاب|اشخاص|افراد|عيله|عائله|احنا|والدتي|اطفال|ابني|بنتي|مراتي)/.test(q)) return null;
+    if (/(دولي|دوليه|بره مصر|خارج مصر|تجوال|roaming|تسويقيه|تسويقي|cnam|اكسترا|دقايق اضافيه|باقه اضافيه)/.test(q)) return null;
+    if (/(كود|اكواد|اوراق|خطوات|اجراءات|نموذج|استماره|رسوم|شهاده|تفعيل|الغاء|الغي|انتظار|تحويل|استعلام|اشحن|شحن|تجديد|استبدال|تارجت|تقسيط|قسط|قارن|الفرق بين|مقارنه)/.test(q)) return null;
+    if (/(بيقطع|بتقطع|بيفصل|بتفصل|شكوى|بيشتكي|زعلان|عصبي|بيزعق|مشكله|العميل بيقول|العميل بيشتكي)/.test(q)) return null;
+    if (/(انديجو|indigo|اهلاوي|تليفونت|كيكس القديم|تظبيط القديم|old kix|new kix|12 قرش)/.test(q)) return null;
+    if (/(سعر|بكام|تكلفه)/.test(q) && /\d/.test(q)) return null;
+    var gbM = q.match(/(\d{2,4})\s*(جيجا|gb)/);
+    if (gbM && +gbM[1] >= 30) return null;
+    var fs = findSystem(S, raw);
+    if (fs && fs.score >= 20 && fs.sys.id !== 'we-ardy-home') return null;
+    if (fs && fs.score >= 6 && fs.sys.availability === 'grandfather') {
+      /* only a distinctive grandfather brand token blocks the voice answer — a generic «موبايل» token matching a GF system name must not */
+      var _genT = { 'موبايل': 1, 'باقه': 1, 'باقات': 1, 'انترنت': 1, 'نت': 1, 'ارضي': 1, 'نظام': 1, 'واحد': 1, 'في': 1, 'وي': 1, 'we': 1, 'خط': 1, 'فاتوره': 1, 'وانترنت': 1, 'وارضي': 1, 'منزلي': 1 };
+      var _distT = WS.tokens((fs.sys.name_en || '') + ' ' + String(fs.sys.name_ar || '').split('—')[0]).filter(function (t) { return t.length >= 3 && !_genT[t]; });
+      if (_distT.some(function (t) { return q.indexOf(t) !== -1; })) return null;
+    }
+    var landline = /(ارضي|للارضي|خط ارضي|تليفون ارضي|صوت للبيت|مكالمات البيت|مكالمات للبيت)/.test(q) && !/(موبايل|شريحه)/.test(q);
+    if (landline) return landlineVoiceAnswer(S);
+    return voiceAnswer(S, raw, q);
+  }
   function earlyIntents(S, raw, q, ctx) {
     if (/(باقه الطفل|تحكم ابوي|حجب المواقع|رقابه ابويه)/.test(q) || (/(طفل|ابني|ابنك|ولادي)/.test(q) && /(باقه|اشترك|عاوز|عايز|خدمه)/.test(q))) return childAnswer(S);
     if (/(محفظه|والت|we pay|وي باي)/.test(q) && /(اشترك|افتح|انشاء|اعمل|تفعيل|ابدا)/.test(q) && !/(اعاده تفعيل|اغلاق|اقفل|كود|اكواد|رصيد|تحويل|سداد|شحن)/.test(q)) return walletSubscribeAnswer(S);
@@ -631,7 +770,8 @@
     if ((/(ساحل|sa7el|مصيف)/.test(q) || (/(الصيف)/.test(q) && /(نت|انترنت|باقه)/.test(q))) && !/(كود|اكواد|اوراق|خطوات)/.test(q)) return sa7elAnswer(S, raw, q);
     if (/(تلفزيون|قنوات|bein|بين سبورت|رياضيه|رياضه|كوره|ماتشات)/.test(q) && /(باقه|عاوز|عايز|اشترك|رشح|اقترح|قنوات|تلفزيون)/.test(q) && !/(كود|اكواد|اوراق|خطوات|اجراءات|قولي|كل الباقات|اسعارها)/.test(q)) return tvAnswer(S, raw, q);
     if (/(جيمنج|جيمينج|gaming|العاب|بلايستيشن|فيفا|بابجي|بينج|ping|متقطعش|(^|\s)لاج(\s|$)|(^|\s)lag(\s|$))/.test(q) && /(باقه|نت|انترنت|سريع|عاوز|عايز|رشح|اقترح|اجيب|محتاج)/.test(q) && !/(ابني|اطفال|عيله|عائله|اسره|اشخاص|افراد|احنا|مراتي|بنتي|كود|اكواد|اوراق|خطوات)/.test(q)) return gamingAnswer(S, raw, q);
-    if (/(سوشيال|فيسبوك|فيس بوك|واتساب|انستجرام|تيك توك)/.test(q) && /موبايل/.test(q) && /(بس|فقط|رخيص|ارخص|خفيف|باقه)/.test(q) && !/(عيله|اشخاص|افراد|والدتي|اطفال|احنا)/.test(q)) return socialAnswer(S);
+    if (/(سوشيال|فيسبوك|فيس بوك|واتساب|انستجرام|تيك توك)/.test(q) && /موبايل/.test(q) && /(بس|فقط|رخيص|ارخص|خفيف|باقه)/.test(q) && !/(عيله|اشخاص|افراد|والدتي|اطفال|احنا)/.test(q) && !/(مكالمات|دقايق|دقيقه)/.test(q)) return socialAnswer(S);
+    var _voice = voiceIntent(S, raw, q); if (_voice) return _voice;
     if (/موبايل/.test(q) && /(\d{2,4})\s*(جيجا|gb)/.test(q) && /(بكام|سعر|باقه|عاوز|عايز|محتاج)/.test(q)) return mobileQuotaAnswer(S, raw, q);
     if (/(سنوي|سنويه)/.test(q) && /(اوفر|توفير|ارخص|للبيت|نت البيت|باقه)/.test(q) && !/(سعر|بكام)[^.]{0,25}\d/.test(q)) return annualAnswer(S);
     if (/(هواي|\bair\b|اير)/.test(q) && /(راوتر|جهاز|اجهزه)/.test(q) && /(سعر|بكام|تكلفه|اشتري|شراء|اسعار)/.test(q) && !/(شركات|بيزنس|business)/.test(q)) return airRouterAnswer(S);
@@ -940,7 +1080,7 @@
     { id: 'no-unlimited', keys: ['غير محدود', 'انترنت غير محدود', 'unlimited', 'ليه في باقات'] },
     { id: 'ramadan', keys: ['رمضان', 'مسلسلات'] },
     { id: 'upper-egypt', keys: ['الصعيد', 'منسيين', 'القريه', 'القرية', 'اسوان'] },
-    { id: 'complaint-service', keys: ['بيقطع', 'النت وحش', 'السرعه وحشه', 'شكوى', 'بيشتكي'] },
+    { id: 'complaint-service', keys: ['بيقطع', 'بتقطع', 'بتفصل', 'النت وحش', 'السرعه وحشه', 'شكوى', 'بيشتكي'] },
     { id: 'angry-customer', keys: ['عصبي', 'بيزعق', 'غاضب', 'زعلان', 'متعصب', 'بيشتم', 'هدي العميل', 'عميل صعب'] },
     { id: 'elderly-customer', keys: ['كبير في السن', 'عميل كبير', 'حاج كبير', 'مش فاهم النت'] },
     { id: 'family-decision', keys: ['هيسال في البيت', 'هيسأل في البيت', 'قرار الاسره', 'الاسرة', 'العيله'] },
@@ -1307,7 +1447,7 @@
     if (intent.type === 'cheapest' || intent.type === 'biggest' || intent.type === 'fastest' || intent.budget || quotaNeed) {
       var pool = allPackages(S).filter(function (x) { if (S.isGrandfather(x.p)) return false; var pr = S.priceOf(x.p); return pr != null && pr > 0; });
       if (/(موبايل|شريحه)/.test(q) && !/(بيت|منزل|ارضي)/.test(q)) intent.divisionHint = 'Mobile';
-      var _voiceAsk = /(مكالمات|دقائق)/.test(q) && intent.divisionHint !== 'FV' && intent.divisionHint !== 'FBB';
+      var _voiceAsk = /(مكالمات|مكالمه|دقايق|دقيقه|صوت)/.test(q) && intent.divisionHint !== 'FV' && intent.divisionHint !== 'FBB' && !/(ارضي|دولي|تسويقيه|اكسترا)/.test(q);
       if (_voiceAsk && !intent.divisionHint) intent.divisionHint = 'Mobile';
       if (!/(اضافيه|اكسترا|extra|اضافات)/.test(q)) pool = pool.filter(function (x) { return !/(extra|addons|features)/.test(x.sys.id) && !/add-?on/i.test(x.p.name) && x.p.category !== 'addon'; });
       if (!/(جهاز|راوتر|تليفون لاسلكي|onu|patch)/.test(q)) pool = pool.filter(function (x) { return x.p.category !== 'device' && !/(routers|devices)/.test(x.sys.id); });
@@ -1467,7 +1607,7 @@
     var _fsys = (_rl2 && _fs2 && _fs2.score >= 6) ? _rl2 : ((_fpk.length && _fpk[0].score >= 12) ? _fpk[0].sys : (res.systems[0] && (res.systems[0].score || 0) >= 6 ? res.systems[0].system : null));
     if (_fsys) {
       var _pk = S.visiblePackages(_fsys).filter(function (p) { return S.priceOf(p) != null; }).sort(function (a, b) { return S.priceOf(a) - S.priceOf(b); }).slice(0, 14);
-      if (_pk.length) lines.push('باقات ' + _fsys.name_ar + ': ' + _pk.map(function (p) { var qq = S.quotaGB(p); return p.name + ' = ' + S.fmtMoney(S.priceOf(p)) + ' ج' + perTxt(p) + (qq ? ' (' + S.quotaLabel(p) + ')' : ''); }).join('؛ '));
+      if (_pk.length) lines.push('باقات ' + _fsys.name_ar + ': ' + _pk.map(function (p) { var qq = S.quotaGB(p); var mm = voiceMins(p); return p.name + ' = ' + S.fmtMoney(S.priceOf(p)) + ' ج' + perTxt(p) + (qq ? ' (' + S.quotaLabel(p) + ')' : '') + (mm ? ' (' + S.fmtNum(mm) + ' دقيقة)' : ''); }).join('؛ '));
     }
     res.codes.filter(function (r) { return (r.score || 0) >= 5.5; }).slice(0, 3).forEach(function (r) { lines.push('كود: ' + r.item.service + ' = ' + r.item.code); });
     res.procedures.filter(function (r) { return (r.score || 0) >= 5.5; }).slice(0, 2).forEach(function (r) { lines.push('إجراء: ' + r.item.proc.title + ((r.item.proc.documents || []).length ? ' | الأوراق: ' + r.item.proc.documents.join('، ') : '')); });

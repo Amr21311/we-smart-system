@@ -247,6 +247,25 @@ t('d13-sa7el-explain', 'ايه هي باقة ساحل', ['Sa7el', '1,710', '2,25
 t('d14-sa7el-summer', 'عاوز نت في الساحل الشمالي في الصيف', ['Sa7el', 'WE Air']);
 t('d15-esim-price-honest', 'سعر الشريحه الالكترونيه esim', ['eSIM', 'مش مسجلة عندي']);
 
+/* voice-packages routing fix 2026-12-05 (Amr screenshot: «قولى باقات المكالمات للموبايل» listed Nitro data) */
+const noNitroHead = txt => !/Nitro 15|باقات إنترنت الموبايل الشهرية/.test(txt) || 'nitro headlined a voice question';
+t('v01-voice-list-mobile', 'قولى باقات المكالمات للموبايل', ['Super Kix 29', '750 دقيقة', '42.05', 'New Tazbeet', 'WE Mix', '10,000', noNitroHead, noGF]);
+t('v02-voice-list-bare', 'باقات مكالمات', ['Super Kix', '42.05', noNitroHead]);
+t('v03-voice-sawt-mobile', 'باقات صوت موبايل', ['Super Kix 29', '42.05', noNitroHead]);
+t('v04-voice-rec-minutes', 'عاوز باقة دقائق للموبايل', ['مكالمات خفيفة', '42.05', (txt, r) => (r.chips || []).some(c => /دقائق/.test(c.label)) ? true : 'no minutes chips']);
+t('v05-voice-cheap', 'باقة مكالمات رخيصة', ['الأرخص', 'Super Kix 29', '42.05', txt => txt.indexOf('42.05') < txt.indexOf('53.48') ? true : 'cheapest not first']);
+t('v06-voice-cheapest', 'ارخص باقة مكالمات', ['Super Kix 29', '42.05']);
+t('v07-voice-rec-cheapest', 'رشحلي ارخص باقة موبايل للمكالمات', ['Super Kix 29', '42.05', (txt, r) => (r.ctx.lastPackages && r.ctx.lastPackages[0] === 'superkix-29') ? true : 'ctx pick not cheapest voice']);
+t('v08-voice-plus-data', 'عاوز باقة مكالمات ونت مع بعض', ['WE Mix 250', '357.50', 'New Tazbeet']);
+t('v09-voice-need-3000', 'عاوز باقة مكالمات 3000 دقيقة', ['Super Kix 98', '4,200', '140.62']);
+t('v10-voice-need-huge', 'عاوز باقة مكالمات 20000 دقيقة', ['مفيش باقة موبايل واحدة', '10,000']);
+t('v11-voice-landline', 'باقات المكالمات للأرضي', ['WE Ardy 40', '45.60', txt => !/Super Kix 29/.test(txt) || 'mobile voice leaked into landline']);
+t('v12-voice-guard-nitro', 'باقات انترنت الموبايل', ['Nitro 15', '625 ميجا']);
+t('v13-voice-guard-coach', 'العميل بيقول المكالمات بتقطع', [/شكوى من الخدمة/]);
+t('v14-voice-guard-code', 'كود تشغيل انتظار المكالمات', ['*43#']);
+t('v15-voice-guard-sonic', 'سعر Sonic GAMERZ صوت 40', ['375']);
+t('v16-voice-guard-scenario', 'والدتي بتستخدم النت مكالمات وسوشيال بس', ['الترشيح', 'Ardy']);
+
 console.log('AI-EVAL: ' + pass + ' passed, ' + fail + ' failed, total ' + (pass + fail));
 failures.forEach(f => console.log('FAIL', f));
 process.exit(fail ? 1 : 0); })();
