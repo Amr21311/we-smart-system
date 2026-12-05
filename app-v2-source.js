@@ -52,18 +52,35 @@
   function ussdCopy(code) { return ussd(code) + ' <button class="btn ghost sm" data-copycode="' + esc(code) + '">نسخ</button>'; }
   function bindCopyCodes(root) { $all('[data-copycode]', root).forEach(function (b) { b.onclick = function () { copyText(b.dataset.copycode, 'اتنسخ الكود ✅'); }; }); }
   function openModal(html) {
-    $('#modalRoot').innerHTML = '<div class="modal-back" id="modalBack"><div class="modal"><button class="x" id="modalX">✕</button>' + html + '</div></div>';
+    $('#modalRoot').innerHTML = '<div class="modal-back" id="modalBack"><div class="modal" role="dialog" aria-modal="true"><button class="x" id="modalX" aria-label="إغلاق">✕</button>' + html + '</div></div>';
+    document.body.classList.add('modal-open');
     $('#modalX').onclick = closeModal;
     $('#modalBack').addEventListener('click', function (e) { if (e.target.id === 'modalBack') closeModal(); });
   }
-  function closeModal() { $('#modalRoot').innerHTML = ''; }
+  function closeModal() { $('#modalRoot').innerHTML = ''; document.body.classList.remove('modal-open'); }
+  /* in-app confirm dialog (replaces native confirm()) — promise-based, reuses modal CSS */
+  function confirmModal(msg, opts) {
+    opts = opts || {};
+    return new Promise(function (resolve) {
+      var done = function (v) { closeModal(); document.removeEventListener('keydown', onKey); resolve(v); };
+      var onKey = function (e) { if (e.key === 'Escape') done(false); if (e.key === 'Enter' && !opts.danger) done(true); };
+      openModal('<h2>' + (opts.title || 'تأكيد') + '</h2><p>' + esc(msg) + '</p>' +
+        '<div class="actions"><button class="btn ghost" id="cfNo">إلغاء</button><button class="btn' + (opts.danger ? ' danger' : '') + '" id="cfYes">' + esc(opts.okLabel || 'تأكيد') + '</button></div>');
+      $('#cfNo').onclick = function () { done(false); };
+      $('#cfYes').onclick = function () { done(true); };
+      $('#modalBack').addEventListener('click', function (e) { if (e.target.id === 'modalBack') done(false); });
+      document.addEventListener('keydown', onKey);
+      (opts.danger ? $('#cfNo') : $('#cfYes')).focus();
+    });
+  }
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && $('#modalBack')) closeModal(); });
   function download(blob, name) {
     var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
     document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 400);
   }
 
   window.WEUI = {
-    esc: esc, $: $, $all: $all, toast: toast, copyText: copyText, openModal: openModal, closeModal: closeModal,
+    esc: esc, $: $, $all: $all, toast: toast, copyText: copyText, openModal: openModal, closeModal: closeModal, confirmModal: confirmModal,
     rerender: function () { render(); }, go: go, goSystem: goSystem, ussd: ussd
   };
 
@@ -131,17 +148,23 @@
   ];
   var MORE_VIEWS = ['compare', 'general', 'forms', 'calculators', 'settings', 'admin', 'coach'];
   function renderNav() {
-    if (!session) { $('#bottomnav').innerHTML = ''; return; }
+    if (!session) {
+      $('#bottomnav').innerHTML = '';
+      var rb0 = $('#roleBadge'); if (rb0) rb0.innerHTML = '';
+      var lb0 = $('#logoutBtn'); if (lb0) lb0.style.display = 'none';
+      return;
+    }
     $('#bottomnav').innerHTML = NAV.map(function (n) {
       var active = view === n.id || (n.id === 'systems' && ['division', 'system'].indexOf(view) !== -1) || (n.id === 'more' && MORE_VIEWS.indexOf(view) !== -1);
-      return '<button data-nav="' + n.id + '" class="' + (active ? 'active' : '') + '"><span class="ic">' + n.icon + '</span>' + n.label + '</button>';
+      return '<button data-nav="' + n.id + '" class="' + (active ? 'active' : '') + '"><span class="ic">' + n.icon + '</span><span class="navlbl">' + n.label + '</span></button>';
     }).join('');
     $all('[data-nav]').forEach(function (b) { b.onclick = function () { go(b.dataset.nav); }; });
     var rb = $('#roleBadge');
     if (rb) rb.innerHTML = session.role === 'admin' ? '🛠️ مدير النظام' : '👁️ عرض فقط';
     var lb = $('#logoutBtn'); if (lb) lb.style.display = '';
   }
-  function go(v) { view = v; viewParam = null; renderNav(); render(); window.scrollTo(0, 0); }
+  function clearDeepHash() { if (/^#(sys|pkg)\//.test(location.hash || '')) { try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} } }
+  function go(v) { view = v; viewParam = null; clearDeepHash(); renderNav(); render(); window.scrollTo(0, 0); }
   var _fabGreeted = false;
   function ensureFab() {
     var fab = document.getElementById('aiFab');
@@ -161,13 +184,13 @@
       document.body.appendChild(fab);
     }
     fab.style.display = (!session || view === 'advisor') ? 'none' : 'flex';
-    if (!_fabGreeted && view !== 'advisor') {
+    if (!_fabGreeted && session && view !== 'advisor') {
       _fabGreeted = true;
       setTimeout(function () { var g = document.getElementById('fabGreet'); if (g) g.classList.add('show'); }, 1200);
       setTimeout(function () { var g = document.getElementById('fabGreet'); if (g) g.classList.remove('show'); }, 7500);
     }
   }
-  function goDivision(id) { view = 'division'; viewParam = id; renderNav(); render(); window.scrollTo(0, 0); }
+  function goDivision(id) { view = 'division'; viewParam = id; clearDeepHash(); renderNav(); render(); window.scrollTo(0, 0); }
   function applyHash() {
     var m = /^#(sys|pkg)\/(.+)$/.exec(location.hash || '');
     if (!m || !session) return false;
@@ -177,6 +200,7 @@
   window.addEventListener('hashchange', function () { if (session) applyHash(); });
   function goSystem(id) { view = 'system'; viewParam = id; sysFilters = { period: 'all', billing: 'all', sort: 'price', q: '' }; try { history.replaceState(null, '', '#sys/' + id); } catch (e) {} renderNav(); render(); window.scrollTo(0, 0); }
   function destroyCharts() { Object.keys(charts).forEach(function (k) { try { charts[k].destroy(); } catch (e) {} }); charts = {}; }
+  function keepScroll(fn) { var y = window.scrollY || 0; fn(); window.scrollTo(0, y); }
 
   function render() { ensureFab();
     document.body.classList.toggle('chat-mode', !!session && view === 'advisor' && advMode === 'chat');
@@ -467,11 +491,11 @@
       '<p class="muted small">' + S.SOURCE_NOTE + '</p>';
     bindCrumbs(el); bindCopyCodes(el); bindPkgButtons(el);
     var shs = $('#shareSys'); if (shs) shs.onclick = function () { copyText(location.origin + location.pathname + '#sys/' + sys.id, 'اتنسخ رابط النظام ✅'); };
-    $all('[data-fperiod]').forEach(function (b) { b.onclick = function () { sysFilters.period = b.dataset.fperiod; renderSystem(el); }; });
-    $all('[data-fbilling]').forEach(function (b) { b.onclick = function () { sysFilters.billing = b.dataset.fbilling; renderSystem(el); }; });
+    $all('[data-fperiod]').forEach(function (b) { b.onclick = function () { sysFilters.period = b.dataset.fperiod; keepScroll(function () { renderSystem(el); }); }; });
+    $all('[data-fbilling]').forEach(function (b) { b.onclick = function () { sysFilters.billing = b.dataset.fbilling; keepScroll(function () { renderSystem(el); }); }; });
     $('#sysSort').value = sysFilters.sort;
-    $('#sysSort').onchange = function (e) { sysFilters.sort = e.target.value; renderSystem(el); };
-    $('#sysQ').addEventListener('input', function (e) { sysFilters.q = e.target.value; clearTimeout(window._sq); window._sq = setTimeout(function () { renderSystem(el); var i = $('#sysQ'); i.focus(); i.setSelectionRange(i.value.length, i.value.length); }, 350); });
+    $('#sysSort').onchange = function (e) { sysFilters.sort = e.target.value; keepScroll(function () { renderSystem(el); }); };
+    $('#sysQ').addEventListener('input', function (e) { sysFilters.q = e.target.value; clearTimeout(window._sq); window._sq = setTimeout(function () { keepScroll(function () { renderSystem(el); }); var i = $('#sysQ'); i.focus(); i.setSelectionRange(i.value.length, i.value.length); }, 350); });
     $('#sysCompareGo').onclick = function () { go('compare'); };
     $all('[data-sys]').forEach(function (b) { b.onclick = function () { goSystem(b.dataset.sys); }; });
     $all('[data-proccopy]').forEach(function (b) {
@@ -496,7 +520,12 @@
         var id = b.dataset.compare, i = compareSet.indexOf(id);
         if (i !== -1) compareSet.splice(i, 1);
         else { if (compareSet.length >= 4) { toast('المقارنة بحد أقصى 4 باقات'); return; } compareSet.push(id); }
-        render();
+        /* update in place — a full render() would lose scroll position and in-page filters */
+        var inSet = compareSet.indexOf(id) !== -1;
+        var cardStyle = /قارن|في المقارنة/.test(b.textContent);
+        b.textContent = cardStyle ? (inSet ? '✓ في المقارنة' : '⚖️ قارن') : (inSet ? '✓' : '⚖️');
+        var goBtn = $('#sysCompareGo'); if (goBtn) goBtn.textContent = '⚖️ المقارنة (' + compareSet.length + ')';
+        toast(inSet ? 'اتضافت للمقارنة ⚖️ (' + compareSet.length + '/4)' : 'اتشالت من المقارنة');
       };
     });
     $all('[data-pkgedit]', root).forEach(function (b) { b.onclick = function () { window.WEAdmin.openPackageEditor(b.dataset.pkgedit); }; });
@@ -565,7 +594,7 @@
       (e.source_page ? ' <span class="muted small">(صفحة ' + e.source_page + ')</span>' : '') + '</p>' +
       '<div class="kv"><span>💰 العميل هيدفع أول مرة</span><b>' + S.fmtMoney(S.firstPayment(p)) + ' ج</b></div>' +
       (p.official ? '<div class="kv"><span>🌐 سعر الموقع الرسمي te.eg</span><b>' + S.fmtMoney(p.official.excl) + ' ج بدون ضريبة ≈ ' + S.fmtMoney(p.official.incl) + ' شامل الضريبة</b></div>' +
-        (Math.abs(S.priceOf(p) - p.official.incl) > 1 ? '<div class="alert warn">⚠️ فرق عن سعر الموقع الرسمي: سعرنا ' + S.fmtMoney(S.priceOf(p)) + ' ج (من ملف الشركة) مقابل الرسمي ' + S.fmtMoney(p.official.incl) + ' ج شامل الضريبة — آخر فحص ' + esc(p.official.checked) + '. أكّد من السيستم الحي قبل البيع.</div>' : '<div class="alert ok">✅ مطابق لسعر الموقع الرسمي (آخر فحص ' + esc(p.official.checked) + ')</div>') : '') +
+        (price == null ? '<div class="alert warn">⚠️ سعرنا غير مسجل في البيانات — اعتمد سعر الموقع الرسمي مؤقتًا وأكّد من السيستم الحي قبل البيع.</div>' : Math.abs(price - p.official.incl) > 1 ? '<div class="alert warn">⚠️ فرق عن سعر الموقع الرسمي: سعرنا ' + S.fmtMoney(price) + ' ج (من ملف الشركة) مقابل الرسمي ' + S.fmtMoney(p.official.incl) + ' ج شامل الضريبة — آخر فحص ' + esc(p.official.checked) + '. أكّد من السيستم الحي قبل البيع.</div>' : '<div class="alert ok">✅ مطابق لسعر الموقع الرسمي (آخر فحص ' + esc(p.official.checked) + ')</div>') : '') +
       (p.official_note ? '<div class="alert ok">📌 ' + esc(p.official_note) + '</div>' : '') +
       '<div class="kv"><span>تكلفة 12 شهر</span><b>' + S.fmtMoney(S.twelveMonth(p)) + ' ج</b></div>' +
       rows.map(function (r) { return '<div class="kv"><span>' + esc(r.label) + '</span><b>' + (r.key === 'code' || r.key === 'cancel_code' ? ussd(r.raw) : esc(r.value)) + '</b></div>'; }).join('') +
@@ -726,14 +755,17 @@
     }
     function bestOf(arr, dir) { var bi = 0; arr.forEach(function (v, i) { if (v == null) return; if (arr[bi] == null || (dir === 'min' ? v < arr[bi] : v > arr[bi])) bi = i; }); return arr[bi] == null ? -1 : bi; }
     var prices = ps.map(function (p) { return S.priceOf(p); });
+    /* "best price" must compare monthly equivalents — an annual price is not comparable to a monthly one head-on */
+    var monthlyEq = ps.map(function (p, i) { var v = prices[i]; if (v == null) return null; return p.period === 'annual' ? v / 12 : p.period === 'quarterly' ? v / 3 : v; });
+    var mixedPeriods = ps.some(function (p) { return p.period !== ps[0].period; });
     var quotas = ps.map(function (p) { return S.quotaGB(p); });
     var speeds = ps.map(function (p) { return p.speed_mbps || null; });
     var egps = ps.map(function (p) { return S.egpPerGB(p, S.priceOf(p)); });
     var firsts = ps.map(function (p) { return S.firstPayment(p); });
     var years = ps.map(function (p) { return S.twelveMonth(p); });
-    el.innerHTML = '<h1 class="view-title">⚖️ مقارنة الباقات</h1><div class="card"><div class="tblwrap"><table class="tbl"><tr><th></th>' +
-      ps.map(function (p) { var s = S.systemOfPackage(p.id); return '<th>' + esc(p.name) + '<br><span class="badge">' + esc(s ? s.name_ar : '') + '</span><br><button class="btn ghost sm" data-rm="' + p.id + '">إزالة</button> <button class="btn ghost sm" data-detail="' + p.id + '">التفاصيل</button></th>'; }).join('') + '</tr>' +
-      row('السعر شامل الضريبة', prices.map(function (v) { return S.fmtMoney(v) + ' ج'; }), bestOf(prices, 'min')) +
+    el.innerHTML = '<h1 class="view-title">⚖️ مقارنة الباقات</h1>' + (mixedPeriods ? '<div class="alert warn">⚠️ المقارنة فيها فترات دفع مختلفة (شهري/سنوي) — تمييز «الأفضل» في صف السعر محسوب على المكافئ الشهري، وراجع صف «تكلفة 12 شهر» للحكم النهائي.</div>' : '') + '<div class="card"><div class="tblwrap"><table class="tbl"><tr><th></th>' +
+      ps.map(function (p) { var s = S.systemOfPackage(p.id); return '<th>' + esc(S.effectivePackage(p).name) + '<br><span class="badge">' + esc(s ? s.name_ar : '') + '</span><br><button class="btn ghost sm" data-rm="' + p.id + '">إزالة</button> <button class="btn ghost sm" data-detail="' + p.id + '">التفاصيل</button></th>'; }).join('') + '</tr>' +
+      row('السعر شامل الضريبة', prices.map(function (v, i) { return S.fmtMoney(v) + ' ج' + (ps[i].period === 'annual' ? ' <span class="muted small">(≈ ' + S.fmtMoney(Math.round(monthlyEq[i] * 100) / 100) + '/شهر)</span>' : ps[i].period === 'quarterly' ? ' <span class="muted small">(≈ ' + S.fmtMoney(Math.round(monthlyEq[i] * 100) / 100) + '/شهر)</span>' : ''); }), bestOf(monthlyEq, 'min')) +
       row('قبل الضريبة', ps.map(function (p) { return S.fmtMoney(S.priceExclOf(p)) + ' ج'; }), bestOf(ps.map(function (p) { return S.priceExclOf(p); }), 'min')) +
       row('تكلفة التعاقد', ps.map(function (p) { return S.fmtMoney(S.setupOf(p)) + ' ج'; }), bestOf(ps.map(function (p) { return S.setupOf(p); }), 'min')) +
       row('السعة', ps.map(function (p) { return S.quotaGB(p) != null ? S.quotaLabel(p) : '—'; }), bestOf(quotas, 'max')) +
@@ -750,7 +782,7 @@
     $('#cmpBack').onclick = function () { go('systems'); };
     $('#cmpCopy').onclick = function () {
       var L = ['⚖️ مقارنة باقات WE'];
-      ps.forEach(function (p, i) { var s = S.systemOfPackage(p.id); L.push('• ' + p.name + ' (' + (s ? s.name_ar : '') + '): ' + S.fmtMoney(prices[i]) + ' ج' + (quotas[i] != null ? ' — ' + S.quotaLabel(p) : '') + (speeds[i] ? ' — ' + speeds[i] + ' ميجا' : '') + ' — أول شهر ' + S.fmtMoney(firsts[i]) + ' ج'); });
+      ps.forEach(function (p, i) { var s = S.systemOfPackage(p.id); L.push('• ' + S.effectivePackage(p).name + ' (' + (s ? s.name_ar : '') + '): ' + S.fmtMoney(prices[i]) + ' ج' + (p.period === 'annual' ? ' سنويًا' : p.period === 'quarterly' ? ' كل 3 شهور' : ' شهريًا') + (quotas[i] != null ? ' — ' + S.quotaLabel(p) : '') + (speeds[i] ? ' — ' + speeds[i] + ' ميجا' : '') + ' — أول شهر ' + S.fmtMoney(firsts[i]) + ' ج'); });
       L.push(S.SOURCE_NOTE);
       copyText(L.join('\n'), 'اتنسخت المقارنة ✅');
     };
@@ -797,7 +829,7 @@
     if (co.books && co.books.length) h += '<div class="card"><h3>📚 كتب هتفرق معاك كبائع</h3>' + co.books.map(function (b) { return '<div class="kv"><span><b>' + esc(b.title) + '</b><br><span class="muted small">' + esc(b.lesson) + '</span></span><b>' + esc(b.order) + '</b></div>'; }).join('') + '</div>';
     h += '<div class="card"><h3>📚 مصادر الدليل</h3><p class="muted">الدليل مبني على أساليب بيع احترافية مجربة (البيع الاستشاري، SPIN، خفض التصعيد، استرداد الخدمة) ومتكيف مع السوق المصري وسلوك العميل المصري. كل موقف مذكور مصدره تحته.</p></div>';
     el.innerHTML = h;
-    $('#coachSearch').addEventListener('input', function (e) { coachQ = e.target.value; var pos = e.target.selectionStart; renderCoach(el); var inp = $('#coachSearch'); inp.focus(); inp.setSelectionRange(pos, pos); });
+    $('#coachSearch').addEventListener('input', function (e) { coachQ = e.target.value; var pos = e.target.selectionStart; keepScroll(function () { renderCoach(el); }); var inp = $('#coachSearch'); inp.focus(); inp.setSelectionRange(pos, pos); });
     $all('[data-ccat]').forEach(function (b) { b.onclick = function () { coachCat = b.dataset.ccat; renderCoach(el); }; });
     $all('[data-coachopen]').forEach(function (b) { b.onclick = function () { coachOpen = coachOpen === b.dataset.coachopen ? null : b.dataset.coachopen; renderCoach(el); }; });
     $all('[data-copysay]').forEach(function (b) { b.onclick = function (e) { e.stopPropagation(); copyText(b.dataset.copysay, 'اتنسخت العبارة ✅'); }; });
@@ -806,12 +838,16 @@
     $('#coachRoleplay').onclick = function () { startRoleplay(null); };
     $('#coachAsk').onclick = function () { go('advisor'); setTimeout(function () { sendChat('مساعدة موظف المبيعات'); }, 60); };
   }
-  function syncVvh() {
+  function setVvh() {
     var h = window.visualViewport ? window.visualViewport.height : window.innerHeight;
     document.documentElement.style.setProperty('--vvh', h + 'px');
+  }
+  function syncVvh() {
+    setVvh();
     var b = $('#chatBox'); if (b) b.scrollTop = b.scrollHeight;
   }
-  if (window.visualViewport) { window.visualViewport.addEventListener('resize', syncVvh); window.visualViewport.addEventListener('scroll', syncVvh); }
+  /* resize (keyboard open/close) pins chat to bottom; visualViewport scroll (pan/pinch) must not fight the user's own scrolling */
+  if (window.visualViewport) { window.visualViewport.addEventListener('resize', syncVvh); window.visualViewport.addEventListener('scroll', setVvh); }
   window.addEventListener('resize', syncVvh);
   syncVvh();
   var roleplay = null;
@@ -822,6 +858,8 @@
 
   /* ---------- advisor: chat + wizard ---------- */
   function renderAdvisor(el) {
+    /* keep immersive chat-mode in sync even when switching chat<->wizard without a full render() */
+    document.body.classList.toggle('chat-mode', !!session && advMode === 'chat');
     if (advMode === 'wizard') { renderAdvisorWizard(el); return; }
     renderChat(el);
   }
@@ -846,7 +884,12 @@
     $('#chatWizard').onclick = function () { advMode = 'wizard'; renderAdvisor(el); };
     var cc = $('#chatCoach'); if (cc) cc.onclick = function () { go('coach'); };
     var ch = $('#chatHome'); if (ch) ch.onclick = function () { go('dashboard'); };
-    $('#chatClear').onclick = function () { chatMsgs = []; chatCtx = {}; saveChat(); renderChat(el); };
+    $('#chatClear').onclick = function () {
+      confirmModal('بدء محادثة جديدة؟ المحادثة الحالية هتتمسح.', { title: 'محادثة جديدة', okLabel: 'ابدأ من جديد', danger: true }).then(function (ok) {
+        if (!ok) return;
+        chatMsgs = []; chatCtx = {}; roleplay = null; saveChat(); renderChat(el);
+      });
+    };
     $('#chatSend').onclick = function () { sendChat($('#chatInput').value); };
     var inp = $('#chatInput');
     inp.addEventListener('keydown', function (e) {
@@ -916,6 +959,7 @@
     'bill-shock': ['الفاتورة جت ضعف الشهر اللي فات! إيه اللي حصل؟', 'أنا ما اشتركتش في حاجة جديدة.', 'عايز أعرف كل جنيه راح فين، وإزاي ما تتكررش.']
   };
   function rpScripted(employeeText) {
+    if (!roleplay) return;
     var pid = (roleplay.persona && roleplay.persona.id) || 'family';
     var lines = RP_SCRIPTS[pid] || RP_SCRIPTS.family;
     var turn = roleplay.history.filter(function (h) { return h.role === 'customer'; }).length;
@@ -931,10 +975,12 @@
     renderChatChips([{ label: '🏁 انهاء التدريب', send: '__roleplay-exit' }]);
   }
   function rpTurn(employeeText, attempt) {
+    if (!roleplay) return;
     rpTyping(true);
     fetch('api/chat', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ mode: 'roleplay', persona: roleplay.persona, history: roleplay.history.slice(-8), q: employeeText }) })
       .then(function (r) { return r.json(); })
       .then(function (j) {
+        if (!roleplay) return; /* user exited training while the reply was in flight */
         rpTyping(false);
         if (!j || !j.ok || !j.text) {
           if (!attempt) { setTimeout(function () { rpTurn(employeeText, 1); }, 2500); return; }
@@ -946,7 +992,7 @@
         roleplay.history.push({ role: 'customer', text: cust });
         rpPush('🎭 <b>' + esc(roleplay.persona.name) + ':</b> ' + esc(cust).replace(/\n/g, '<br>') + (coachNote ? '<div class="coach-note">' + esc(coachNote).replace(/\n/g, '<br>') + '</div>' : ''));
         renderChatChips([{ label: '🏁 انهاء التدريب', send: '__roleplay-exit' }]);
-      }).catch(function () { rpTyping(false); if (!attempt) { setTimeout(function () { rpTurn(employeeText, 1); }, 2500); return; } rpScripted(employeeText); });
+      }).catch(function () { if (!roleplay) return; rpTyping(false); if (!attempt) { setTimeout(function () { rpTurn(employeeText, 1); }, 2500); return; } rpScripted(employeeText); });
   }
 
   function sendChat(text) {
@@ -1003,16 +1049,26 @@
           var metaLeak = /(Conflict mentioned|Links format|\*\s\*|مسودة|ملاحظة داخلية)/i.test(gt);
           if (gt.length < 40 || metaLeak || !endsOk) return false;
           if (ruleHasPrice && !/\d/.test(gt)) return false;
-          /* numeric grounding: a smart reply must never invent a price/number — every decimal or >=32 number must exist in the rule answer or facts */
-          if (!web) {
+          /* numeric grounding: a smart reply must never invent a price/number — every decimal, >=32 number, or >=10 number carrying a unit must exist (as a whole token) in the rule answer or facts. Web replies get the same guard, with an exemption only for numbers stated in an explicit competitor context (competitor prices legitimately come from the web). */
+          {
             var _normNum = function (s) { return String(s).replace(/[٠-٩]/g, function (c) { return '٠١٢٣٤٥٦٧٨٩'.indexOf(c); }).replace(/,/g, ''); };
-            var _ground = _normNum((r.html || '').replace(/<[^>]+>/g, ' ') + ' ' + (factsTxt || ''));
-            var _nums = _normNum(gt).match(/\d+(?:\.\d+)?/g) || [];
-            for (var _ni = 0; _ni < _nums.length; _ni++) {
-              var _nv = _nums[_ni];
-              if (_nv.indexOf('.') === -1 && +_nv < 32) continue; /* small counts/dates */
-              var _variants = [_nv, _nv.replace(/\.?0+$/, ''), (+_nv).toFixed(2)];
-              if (!_variants.some(function (v) { return v && _ground.indexOf(v) !== -1; })) return false;
+            var _groundSet = {};
+            (_normNum((r.html || '').replace(/<[^>]+>/g, ' ') + ' ' + (factsTxt || '')).match(/\d+(?:\.\d+)?/g) || []).forEach(function (g) {
+              _groundSet[g] = 1; _groundSet[g.replace(/\.?0+$/, '')] = 1; _groundSet[(+g).toFixed(2)] = 1; _groundSet[String(+g)] = 1;
+            });
+            var _gtN = _normNum(gt);
+            var _re = /\d+(?:\.\d+)?/g, _m;
+            while ((_m = _re.exec(_gtN)) !== null) {
+              var _nv = _m[0], _isDec = _nv.indexOf('.') !== -1;
+              var _after = _gtN.slice(_m.index + _nv.length, _m.index + _nv.length + 14);
+              var _hasUnit = /(ميجا|جيجا|جنيه|ج\/|شهر|دقيقة|دقيقه)/.test(_after);
+              if (!_isDec && +_nv < 32 && !(+_nv >= 10 && _hasUnit)) continue; /* small counts/dates */
+              if (_groundSet[_nv] || _groundSet[_nv.replace(/\.?0+$/, '')] || _groundSet[(+_nv).toFixed(2)] || _groundSet[String(+_nv)]) continue;
+              if (web) {
+                var _ctx = _gtN.slice(Math.max(0, _m.index - 70), _m.index + _nv.length + 30);
+                if (/(فودافون|اورنج|أورنج|اتصالات|منافس|الشركه التانيه|الشركة التانية|vodafone|orange|etisalat)/i.test(_ctx)) continue; /* competitor price from web */
+              }
+              return false;
             }
           }
           if (!web && /غير متاحة في البيانات/.test(gt)) return false;
@@ -1165,6 +1221,7 @@
   function prevTargetMonth(mk) { return Object.keys(state.settings.targets).filter(function (k) { return k < mk && Object.keys(state.settings.targets[k]).length; }).sort().pop(); }
 
   function renderTarget(el) {
+    destroyCharts(); /* month switches re-render directly — don't leak Chart.js instances */
     var mk = targetMonth;
     var tg = targetsFor(mk);
     var evs = monthEvents(mk), pays = monthPayments(mk);
@@ -1242,7 +1299,14 @@
     }).join('') : '<p class="muted">لا توجد عمليات مطابقة.</p>';
     if (!isAdmin()) return;
     $all('[data-gold]', box).forEach(function (b) { b.onclick = function () { var e = state.events.find(function (x) { return x.id === b.dataset.gold; }); if (e) { e.gold_confirmed = true; S.saveAll(); toast('اتحسبت WE Gold ⭐'); renderTarget($('#view')); } }; });
-    $all('[data-del-ev]', box).forEach(function (b) { b.onclick = function () { if (confirm('حذف العملية دي؟')) { state.events = state.events.filter(function (x) { return x.id !== b.dataset.delEv; }); S.saveAll(); renderTarget($('#view')); } }; });
+    $all('[data-del-ev]', box).forEach(function (b) {
+      b.onclick = function () {
+        confirmModal('حذف العملية دي من سجل المبيعات؟', { title: 'حذف عملية', okLabel: 'احذف', danger: true }).then(function (ok) {
+          if (!ok) return;
+          state.events = state.events.filter(function (x) { return x.id !== b.dataset.delEv; }); S.saveAll(); renderTarget($('#view'));
+        });
+      };
+    });
     $all('[data-edit-ev]', box).forEach(function (b) { b.onclick = function () { openEventEditor(b.dataset.editEv); }; });
   }
   function openEventEditor(id) {
@@ -1273,8 +1337,9 @@
       '<div class="actions"><button class="btn" id="maSave">حفظ البيع</button></div>');
     $('#maSave').onclick = function () {
       var cat = $('#maCat').value;
-      state.events.push({ id: uid(), category: cat === 'gold' ? 'mobile' : cat, gold_confirmed: cat === 'gold', gold_candidate: cat === 'gold', subtype: $('#maSub').value.trim() || CAT_LABEL[cat], service_number: $('#maNum').value.trim(), date: $('#maDate').value || todayISO(), time: '', amount: parseFloat($('#maAmt').value) || 0, note: $('#maNote').value.trim(), source: 'manual', txn_ids: [], components: [], created_at: new Date().toISOString() });
-      S.saveAll(); closeModal(); toast('اتسجل البيع ✅'); targetMonth = ($('#maDate').value || todayISO()).slice(0, 7); renderTarget($('#view'));
+      var saleDate = $('#maDate').value || todayISO(); /* capture before closeModal() wipes the form */
+      state.events.push({ id: uid(), category: cat === 'gold' ? 'mobile' : cat, gold_confirmed: cat === 'gold', gold_candidate: cat === 'gold', subtype: $('#maSub').value.trim() || CAT_LABEL[cat], service_number: $('#maNum').value.trim(), date: saleDate, time: '', amount: parseFloat($('#maAmt').value) || 0, note: $('#maNote').value.trim(), source: 'manual', txn_ids: [], components: [], created_at: new Date().toISOString() });
+      S.saveAll(); closeModal(); toast('اتسجل البيع ✅'); targetMonth = saleDate.slice(0, 7); renderTarget($('#view'));
     };
   }
   function openTargetsEditor() {
@@ -1314,7 +1379,7 @@
     var pairs = 0, seen = {};
     monthEvents(mk).forEach(function (e) { if (effCat(e) === 'fbb') { var k = window.WEParser.digitsOf(e.service_number) + '|' + e.date; if (fvNums[k] && !seen[k]) { pairs++; seen[k] = true; } } });
     var il = $('#insightsLine');
-    if (il) il.textContent = '💡 أفضل يوم: ' + bestDay + ' (' + (daily[bestDay - 1] || 0) + ' وحدة) — بيع مشترك (أرضي + إنترنت لنفس الرقم): ' + pairs + ' حالة.';
+    if (il) il.textContent = (daily[bestDay - 1] ? '💡 أفضل يوم: ' + bestDay + ' (' + daily[bestDay - 1] + ' وحدة)' : '💡 لسه مفيش مبيعات الشهر ده') + ' — بيع مشترك (أرضي + إنترنت لنفس الرقم): ' + pairs + ' حالة.';
   }
   function whatsappReport(mk) {
     var L = ['📊 تقرير تارجت ' + mk + ' — سنترال أسوان الرئيسي'];
@@ -1328,7 +1393,7 @@
   function exportCSV(mk) {
     var rows = [['التاريخ', 'رقم الخدمة', 'الفئة', 'نوع العملية', 'المبلغ', 'المصدر', 'ملاحظة']];
     monthEvents(mk).forEach(function (e) { rows.push([S.fmtDate(e.date), e.service_number || '', CAT_LABEL[effCat(e)] || effCat(e), e.subtype || '', e.amount, e.source === 'import' ? 'شيت' : 'يدوي', e.note || '']); });
-    var csv = '\uFEFF' + rows.map(function (r) { return r.map(function (c) { return '"' + String(c).replace(/"/g, '""') + '"'; }).join(','); }).join('\n');
+    var csv = '\uFEFF' + rows.map(function (r) { return r.map(function (c) { var s = String(c); if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; /* neutralize spreadsheet formula injection */ return '"' + s.replace(/"/g, '""') + '"'; }).join(','); }).join('\n');
     download(new Blob([csv], { type: 'text/csv;charset=utf-8' }), 'we-sales-' + mk + '.csv');
   }
   function buildPrintReport(mk) {
@@ -1345,6 +1410,7 @@
     var reader = new FileReader();
     reader.onload = function (e) {
       try {
+        if (typeof XLSX === 'undefined') { prog.innerHTML = '<div class="alert err">تعذر تحميل مكتبة قراءة ملفات Excel — اتأكد من اتصال الإنترنت وحدّث الصفحة.</div>'; return; }
         var wb = XLSX.read(new Uint8Array(e.target.result), { type: 'array', cellDates: true });
         var ws = wb.Sheets[wb.SheetNames[0]];
         var aoa = XLSX.utils.sheet_to_json(ws, { header: 1, raw: true, defval: '' });
@@ -1546,7 +1612,7 @@
         '<div class="actions"><button class="btn sm" id="upSave">⬆️ رفع النموذج سحابيًا</button></div></div>' : '') +
       '<div id="formsBox"><p class="muted">⏳ جارٍ تحميل النماذج…</p></div>';
     $all('[data-fdiv]').forEach(function (b) { b.onclick = function () { formsFilter.div = b.dataset.fdiv; renderForms(el); }; });
-    $('#formsQ').addEventListener('input', function (e) { formsFilter.q = e.target.value; renderFormsList(); });
+    $('#formsQ').addEventListener('input', function (e) { formsFilter.q = e.target.value; var bx = $('#formsBox'); if (bx) drawFormsList(bx); });
     if (isAdmin()) {
       $('#upSave').onclick = function () {
         var f = $('#upFile').files[0];
@@ -1557,20 +1623,22 @@
         if (f.size > 3.2 * 1024 * 1024) { toast('الملف كبير — الحد الأقصى حوالي 3 ميجا'); return; }
         var b = $('#upSave'); b.disabled = true; b.textContent = '⏳ جارٍ الرفع…';
         window.WEForms.uploadCloudForm({ password: cloudPw, title: title, division: $('#upDiv').value, purpose: $('#upPurpose').value.trim(), file: f })
-          .then(function () { toast('اترفع النموذج سحابيًا ☁️ وظهر لكل الموظفين'); renderForms(el); })
+          .then(function () { toast('اترفع النموذج سحابيًا ☁️ وظهر لكل الموظفين'); cloudFormsLoaded = false; renderForms(el); })
           .catch(function (e) { toast(e.message); b.disabled = false; b.textContent = '⬆️ رفع النموذج سحابيًا'; });
       };
     }
     renderFormsList();
   }
 
-  function renderFormsList() {
+  var cloudFormsLoaded = false;
+  function renderFormsList(force) {
     var box = $('#formsBox'); if (!box) return;
+    if (cloudFormsLoaded && !force) { drawFormsList(box); return; } /* typing/filtering reuses the cache — no fetch per keystroke */
     window.WEForms.listCloudForms().then(function (cloud) {
-      cloudFormsCache = cloud; cloudFormsError = false;
+      cloudFormsCache = cloud; cloudFormsError = false; cloudFormsLoaded = true;
       drawFormsList(box);
     }).catch(function () {
-      cloudFormsCache = []; cloudFormsError = true;
+      cloudFormsCache = []; cloudFormsError = true; cloudFormsLoaded = true;
       drawFormsList(box);
     });
   }
@@ -1608,10 +1676,12 @@
     var pwField = $('#upPw');
     if (pwField) cloudPw = pwField.value;
     if (!cloudPw) { toast('ادخل كلمة سر الرفع السحابي في خانة الرفع فوق أولاً'); if (pwField) pwField.focus(); return; }
-    if (!confirm('حذف النموذج السحابي «' + f.title + '» نهائيًا من عند كل الموظفين؟')) return;
-    window.WEForms.deleteCloudForm({ password: cloudPw, pathname: f.pathname, id: f.id })
-      .then(function () { toast('اتحذف النموذج السحابي'); renderFormsList(); })
-      .catch(function (e) { toast(e.message); });
+    confirmModal('حذف النموذج السحابي «' + f.title + '» نهائيًا من عند كل الموظفين؟', { title: 'حذف نموذج سحابي', okLabel: 'احذف نهائيًا', danger: true }).then(function (ok) {
+      if (!ok) return;
+      window.WEForms.deleteCloudForm({ password: cloudPw, pathname: f.pathname, id: f.id })
+        .then(function () { toast('اتحذف النموذج السحابي'); renderFormsList(true); })
+        .catch(function (e) { toast(e.message); });
+    });
   }
 
   function openForm(id, cloud) {
@@ -1667,7 +1737,7 @@
     function calcSetup() {
       var p = S.getPackage($('#calcPkg').value), r = S.getPackage($('#calcRouter').value);
       if (!p) return;
-      var pay = $('#calcPay').value, down = Math.min(90, Math.max(0, +$('#calcDown').value || 0)), extra = +$('#calcExtra').value || 0;
+      var pay = $('#calcPay').value, down = Math.min(90, Math.max(0, +$('#calcDown').value || 0)), extra = Math.max(0, +$('#calcExtra').value || 0);
       var devicePrice = r ? S.priceOf(r) : 0, downAmt = 0, monthlyDevice = 0;
       if (r && pay !== 'cash') { downAmt = Math.round(devicePrice * down / 100 * 100) / 100; monthlyDevice = Math.round((devicePrice - downAmt) / +pay * 100) / 100; }
       var first = S.setupOf(p) + S.priceOf(p) + (pay === 'cash' ? devicePrice : downAmt) + extra;
@@ -1683,6 +1753,7 @@
     function calcCap() {
       var u = Math.max(1, +$('#capUsers').value || 1);
       var prof = (state.K.usage_profiles || []).find(function (x) { return x.id === $('#capProfile').value; });
+      if (!prof) { $('#capOut').innerHTML = '<p class="muted">ملفات الاستخدام غير متاحة حاليًا.</p>'; return; }
       var need = u * prof.gb_per_user_month;
       var fits = [];
       ['we-space', 'we-life', 'we-sonic', 'we-onehome', 'we-air'].forEach(function (sid) {
@@ -1803,9 +1874,11 @@
       $('#admResetAll2').onclick = function () { window.WEAdmin.resetAllAdmin(); };
       $all('[data-mapdel]').forEach(function (b) { b.onclick = function () { delete state.mappings[b.dataset.mapdel]; S.saveAll(); renderSettings(el); }; });
       $('#wipeAll').onclick = function () {
-        if (!confirm('مسح كل البيانات نهائيًا؟')) return;
-        Object.keys(localStorage).filter(function (k) { return k.indexOf('wesmart.') === 0; }).forEach(function (k) { localStorage.removeItem(k); });
-        location.reload();
+        confirmModal('مسح كل البيانات نهائيًا من الجهاز ده؟ التارجت والمبيعات والإعدادات هتتمسح ومش هترجع إلا من نسخة احتياطية.', { title: '⚠️ مسح كل البيانات', okLabel: 'امسح نهائيًا', danger: true }).then(function (ok) {
+          if (!ok) return;
+          Object.keys(localStorage).filter(function (k) { return k.indexOf('wesmart.') === 0; }).forEach(function (k) { localStorage.removeItem(k); });
+          location.reload();
+        });
       };
     }
     $('#bkExport').onclick = function () {
@@ -1829,7 +1902,8 @@
         try {
           var parsed = JSON.parse(ev.target.result);
           var d = parsed.data || parsed;
-          if (!confirm('استعادة النسخة هتستبدل البيانات الحالية. متأكد؟')) return;
+          confirmModal('استعادة النسخة الاحتياطية هتستبدل البيانات الحالية (التارجت والمبيعات والتعديلات). متأكد؟', { title: 'استعادة نسخة احتياطية', okLabel: 'استعيد', danger: true }).then(function (ok) {
+          if (!ok) return;
           state.settings = d.settings || state.settings; state.events = d.events || []; state.payments = d.payments || [];
           state.importsLog = d.imports || []; state.mappings = d.mappings || {};
           state.favorites = d.favorites || []; state.recentSearches = d.recent || [];
@@ -1844,9 +1918,11 @@
           if (d.adminHash) { try { localStorage.setItem('wesmart.adminHash', d.adminHash); } catch (e2) {} }
           S.saveAll(); S.refreshIndex();
           toast('اترجعت النسخة الاحتياطية ✅'); renderSettings(el);
+          });
         } catch (err) { toast('الملف مش نسخة احتياطية صالحة'); }
       };
       r.readAsText(f);
+      e.target.value = ''; /* allow re-picking the same backup file */
     });
   }
 
@@ -1869,14 +1945,19 @@
   }
 
   /* ---------- init ---------- */
-  function initTheme() {
-    var t = S.LS.get('theme', 'light');
+  function applyTheme(t) {
     document.documentElement.dataset.theme = t;
     $('#themeBtn').textContent = t === 'dark' ? '☀️' : '🌙';
+    var meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute('content', t === 'dark' ? '#0f0d17' : '#5b2a86');
+  }
+  function initTheme() {
+    /* stored choice wins; first visit follows the device's dark/light preference (matches the inline head script — no flash) */
+    var t = S.LS.get('theme', null) || document.documentElement.dataset.theme || 'light';
+    applyTheme(t === 'dark' ? 'dark' : 'light');
     $('#themeBtn').onclick = function () {
       var nt = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
-      document.documentElement.dataset.theme = nt; S.LS.set('theme', nt);
-      $('#themeBtn').textContent = nt === 'dark' ? '☀️' : '🌙';
+      S.LS.set('theme', nt); applyTheme(nt);
     };
   }
   var knowledgeReady = S.loadKnowledge();

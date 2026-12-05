@@ -4,7 +4,7 @@
   "source": "All In One 7-11-2026 (إعداد Mohamed Soliman) — مدققة نظامًا نظامًا مقابل جداول الملف",
   "source_note": "الأسعار الأساسية من ملف All In One (نوفمبر 2026) وقابلة للتعديل — السيستم الحي هو المرجع النهائي",
   "vat_rate": 0.14,
-  "cleaned": "merged-v4: audit2 textual leakage replaced with fact text; package conflict warnings added (Life 375, Space annual)."
+  "cleaned": "merged-v4: audit2 textual leakage replaced with fact text; package conflict warnings added (Life 375, Space annual). 2026-12-05 data-integrity pass (non-price structural fixes; see DATA-INTEGRITY-OVERNIGHT.md)."
  },
  "divisions": [
   {
@@ -311,8 +311,8 @@
    "fees": [
     {
      "name": "تكلفة التعاقد + الطلب",
-     "amount_incl": "233.43 / 245.29 / 282.22 شهري آجل حسب الفئة (انظر الباقات)",
-     "source_page": 3
+     "source_page": 3,
+     "notes": "233.43 / 245.29 / 282.22 شهري آجل حسب الفئة (انظر الباقات)"
     },
     {
      "name": "ضريبة دمغة الخط (سنوية)",
@@ -341,7 +341,7 @@
     185,
     211
    ],
-   "official_url": "https://www.te.eg/web/guest/personal/home/we-int",
+   "official_url": "https://www.te.eg/web/guest/personal/home/we-landline",
    "official_url_type": "direct",
    "availability": "current"
   },
@@ -557,8 +557,8 @@
    "fees": [
     {
      "name": "تكلفة التعاقد + الطلب",
-     "amount_incl": "685.03 آجل / 759.13–790.82 مسبق شهري / 907.33–1005.41 ربع سنوي",
-     "source_page": 4
+     "source_page": 4,
+     "notes": "685.03 آجل / 759.13–790.82 مسبق شهري / 907.33–1005.41 ربع سنوي"
     }
    ],
    "faqs": [],
@@ -585,7 +585,7 @@
    "source_notes": [
     "⚠️ سعر فئة 65 الشهري شامل الضريبة مطبوع 195 جنيهًا (3 أضعاف غير الشامل) في ص4 — يحتاج تأكيد السيستم الحي قبل البيع."
    ],
-   "official_url": "https://www.te.eg/web/guest/personal/home/we-int",
+   "official_url": "https://www.te.eg/web/te-business/voice-plans",
    "official_url_type": "direct",
    "availability": "current"
   },
@@ -796,8 +796,8 @@
     9,
     114
    ],
-   "official_url": "https://www.te.eg/search?q=%D8%A8%D8%A7%D9%82%D8%A7%D8%AA%20WE%20%D8%A5%D9%83%D8%B3%D8%AA%D8%B1%D8%A7%20%D8%A7%D9%84%D8%A5%D8%B6%D8%A7%D9%81%D9%8A%D8%A9",
-   "official_url_type": "search",
+   "official_url": "https://te.eg/personal/home/we-landline/we-ardy-postpaid",
+   "official_url_type": "direct",
    "availability": "current"
   },
   {
@@ -1061,8 +1061,7 @@
    "fees": [
     {
      "name": "رسم مقايسة",
-     "amount_incl": "قيمة شاملة الضريبة تُدرج يدوياً على السيستم بمعرفة الموظف عند التعاقد",
-     "notes": "خدمة تُقدَّم عند عدم إتاحة التعاقد نتيجة عدم وجود كابينة أو بوكس أو كابلات فيتم عمل مقايسة ويتحمل العميل مصاريفها.",
+     "notes": "قيمة شاملة الضريبة تُدرج يدوياً على السيستم بمعرفة الموظف عند التعاقد — خدمة تُقدَّم عند عدم إتاحة التعاقد نتيجة عدم وجود كابينة أو بوكس أو كابلات فيتم عمل مقايسة ويتحمل العميل مصاريفها.",
      "source_page": 6
     }
    ],
@@ -1085,10 +1084,12 @@
     6,
     9,
     99,
-    166
+    166,
+    116,
+    117
    ],
-   "official_url": "https://www.te.eg/search?q=%D8%AE%D9%88%D8%A7%D8%B5%20%D9%88%D8%AE%D8%AF%D9%85%D8%A7%D8%AA%20%D8%A7%D9%84%D8%AE%D8%B7%20%D8%A7%D9%84%D8%A3%D8%B1%D8%B6%D9%8A%20%D8%A7%D9%84%D8%A5%D8%B6%D8%A7%D9%81%D9%8A%D8%A9",
-   "official_url_type": "search",
+   "official_url": "https://www.te.eg/web/guest/personal/services/fixed-voice-services",
+   "official_url_type": "direct",
    "availability": "current"
   },
   {
@@ -1114,7 +1115,8 @@
      "price_excl_monthly": 60,
      "price_incl_monthly": 68.4,
      "notes": "60 جنيه (خصم 50% لمدة 12 شهر).",
-     "source_page": 4
+     "source_page": 4,
+     "price_incl": 68.4
     },
     {
      "id": "commercial-marketing-call-fv",
@@ -1122,7 +1124,8 @@
      "price_excl_monthly": 60,
      "price_incl_monthly": 68.4,
      "notes": "60 جنيه (خصم 50% لمدة 12 شهر).",
-     "source_page": 4
+     "source_page": 4,
+     "price_incl": 68.4
     }
    ],
    "system_features": [
@@ -1200,8 +1203,8 @@
     97,
     178
    ],
-   "official_url": "https://www.te.eg/search?q=%D8%AE%D8%AF%D9%85%D8%A9%20%D8%A7%D9%84%D9%85%D9%83%D8%A7%D9%84%D9%85%D8%A7%D8%AA%20%D8%A7%D9%84%D8%AA%D8%B3%D9%88%D9%8A%D9%82%D9%8A%D8%A9%20%D9%85%D9%86%20%D8%A7%D9%84%D8%AE%D8%B7%20%D8%A7%D9%84%D8%AB%D8%A7%D8%A8%D8%AA",
-   "official_url_type": "search",
+   "official_url": "https://www.te.eg/web/te-business/marketing-calls",
+   "official_url_type": "direct",
    "availability": "current"
   },
   {
@@ -1268,8 +1271,8 @@
    "fees": [
     {
      "name": "تأمين مكالمات دولية",
-     "amount_incl": "120 (Business 60) / 170 (Business 85) / 500 (أجانب)",
-     "source_page": 4
+     "source_page": 4,
+     "notes": "120 (Business 60) / 170 (Business 85) / 500 (أجانب)"
     }
    ],
    "faqs": [],
@@ -1293,8 +1296,8 @@
     7,
     8
    ],
-   "official_url": "https://www.te.eg/search?q=%D8%A7%D9%84%D9%85%D9%83%D8%A7%D9%84%D9%85%D8%A7%D8%AA%20%D8%A7%D9%84%D8%AF%D9%88%D9%84%D9%8A%D8%A9%20%D8%B9%D9%84%D9%89%20%D8%A7%D9%84%D8%AE%D8%B7%20%D8%A7%D9%84%D8%A3%D8%B1%D8%B6%D9%8A",
-   "official_url_type": "search",
+   "official_url": "https://www.te.eg/web/guest/w/international-calling",
+   "official_url_type": "direct",
    "availability": "current"
   },
   {
@@ -1419,8 +1422,8 @@
     9,
     108
    ],
-   "official_url": "https://www.te.eg/search?q=%D8%AC%D9%87%D8%A7%D8%B2%20%D8%A7%D9%84%D8%AA%D9%84%D9%8A%D9%81%D9%88%D9%86%20%D8%A7%D9%84%D9%84%D8%A7%D8%B3%D9%84%D9%83%D9%8A%20DEX%20D1005%20%D9%88%D8%AA%D9%82%D8%B3%D9%8A%D8%B7%D9%87",
-   "official_url_type": "search",
+   "official_url": "https://www.te.eg/web/guest/w/dex-cordless-d1005",
+   "official_url_type": "direct",
    "availability": "current"
   },
   {
@@ -1581,14 +1584,13 @@
     },
     {
      "name": "رسم مقايسة",
-     "amount_incl": "قيمة شاملة الضريبة تُدرج يدوياً عند التعاقد",
-     "notes": "عند عدم إتاحة التعاقد لعدم وجود كابينة/بوكس/كابلات.",
+     "notes": "قيمة شاملة الضريبة تُدرج يدوياً عند التعاقد — عند عدم إتاحة التعاقد لعدم وجود كابينة/بوكس/كابلات.",
      "source_page": 6
     },
     {
      "name": "أسعار المكالمات خارج الباقة",
-     "amount_incl": "محلي/محافظات/موبايل WE: 3 قروش/دقيقة + 10 قروش فتح مكالمة — الشبكات الأخرى: 14 قرش/دقيقة + 10 قروش فتح مكالمة",
-     "source_page": 211
+     "source_page": 211,
+     "notes": "محلي/محافظات/موبايل WE: 3 قروش/دقيقة + 10 قروش فتح مكالمة — الشبكات الأخرى: 14 قرش/دقيقة + 10 قروش فتح مكالمة"
     }
    ],
    "faqs": [],
@@ -1614,8 +1616,8 @@
     166,
     211
    ],
-   "official_url": "https://www.te.eg/search?q=%D8%AE%D8%AF%D9%85%D8%A7%D8%AA%20%D9%88%D8%B1%D8%B3%D9%88%D9%85%20%D8%A7%D9%84%D8%AE%D8%B7%20%D8%A7%D9%84%D8%A3%D8%B1%D8%B6%D9%8A%20%28%D9%86%D9%82%D9%84%20%D9%88%D8%AA%D8%BA%D9%8A%D9%8A%D8%B1%20%D9%88%D8%AA%D8%AD%D9%88%D9%8A%D9%84%20%D9%81%D8%A6%D8%A9%29",
-   "official_url_type": "search",
+   "official_url": "https://www.te.eg/web/guest/personal/services/fixed-voice-services",
+   "official_url_type": "direct",
    "availability": "current"
   },
   {
@@ -2694,7 +2696,7 @@
       "توفير"
      ],
      "throttling_note": "الـ PDF لا يذكر سرعة ما بعد استهلاك السعة؛ تُراجع من السيستم الحي عند البيع.",
-     "conflict_note": "تعارض ملخص ص187: 12075/13765.50 (مدرجة Ultra 100) جنيه (قبل/شامل) مقابل جدول ص14 التفصيلي — يُؤكد من السيستم الحي عند البيع",
+     "conflict_note": "لا تعارض في السعر: ص187 يدرج نفس السعر 12075/13765.50 لكن تحت اسم Ultra 100 — اختلاف تسمية فقط، والسعر مطابق لجدول ص14.",
      "notes": "⚠️ بعض الأسعار السنوية في ملف الشركة متعارضة بين ملخص ص187 وجدول ص14 التفصيلي (المعتمد هنا) — سعر هذه الباقة من الأسعار المتعارضة (انظر تنبيه التعارض بالأسفل)، أكّده من السيستم الحي قبل البيع.",
      "official": {
       "excl": 12075,
@@ -2756,7 +2758,7 @@
       "توفير"
      ],
      "throttling_note": "الـ PDF لا يذكر سرعة ما بعد استهلاك السعة؛ تُراجع من السيستم الحي عند البيع.",
-     "conflict_note": "تعارض ملخص ص187: 17600/20064 (مدرجة Ultra 100) جنيه (قبل/شامل) مقابل جدول ص14 التفصيلي — يُؤكد من السيستم الحي عند البيع",
+     "conflict_note": "تعارض ملخص ص187: 17600/20064 جنيه (قبل/شامل) مدرجة Max 200 مقابل جدول ص14 التفصيلي — يُؤكد من السيستم الحي عند البيع",
      "notes": "⚠️ بعض الأسعار السنوية في ملف الشركة متعارضة بين ملخص ص187 وجدول ص14 التفصيلي (المعتمد هنا) — سعر هذه الباقة من الأسعار المتعارضة (انظر تنبيه التعارض بالأسفل)، أكّده من السيستم الحي قبل البيع.",
      "official": {
       "excl": 23500,
@@ -2784,7 +2786,43 @@
       "جيجا",
       "انترنت",
       "شحن"
-     ]
+     ],
+     "speed_mbps": 30
+    },
+    {
+     "id": "space-elite-3000",
+     "name": "ELITE 3TB",
+     "family": "WE Space ELITE",
+     "category": "home-internet",
+     "billing": "prepaid",
+     "period": "monthly",
+     "price_excl": 3500,
+     "price_incl": 3990,
+     "quota_gb": 3000,
+     "speed_mbps": 1000,
+     "features": [
+      "سرعة حتى 1 جيجابت/ث",
+      "سعة 3 تيرابايت"
+     ],
+     "source_page": null,
+     "source_note": "الموقع الرسمي te.eg (فحص 2026-12-05): باقة ELITE بسرعة حتى 1 جيجابت وسعة 3 تيرابايت بـ3500 جنيه قبل الضريبة شهريًا. غير موجودة في ملف الأنظمة PDF؛ لا سعر سنوي منشور. يُؤكد التوفر من السيستم الحي عند البيع.",
+     "tags": [
+      "انترنت",
+      "نت",
+      "منزلي",
+      "adsl",
+      "vdsl",
+      "واي فاي",
+      "راوتر",
+      "elite"
+     ],
+     "throttling_note": "الموقع الرسمي لا يذكر سرعة ما بعد استهلاك السعة؛ تُراجع من السيستم الحي عند البيع.",
+     "official": {
+      "excl": 3500,
+      "incl": 3990.0,
+      "checked": "2026-12-05",
+      "note": "سعر رسمي te.eg"
+     }
     }
    ],
    "system_features": [
@@ -2807,27 +2845,41 @@
    "procedures": [
     {
      "title": "التعاقد: خط أرضي + اختيار الباقة + راوتر CPE (1710 كاش أو تقسيط 57)",
-     "steps": []
+     "steps": [
+      "خط أرضي",
+      "اختيار الباقة",
+      "راوتر CPE (1710 كاش أو تقسيط 57)"
+     ]
     },
     {
      "title": "إلغاء الخدمة: نموذج طلب إلغاء خدمة الإنترنت الثابت ص120",
-     "steps": []
+     "steps": [
+      "نموذج طلب إلغاء خدمة الإنترنت الثابت ص120"
+     ]
     },
     {
      "title": "تحويل من موفر آخر: نموذج ص121",
-     "steps": []
+     "steps": [
+      "نموذج ص121"
+     ]
     },
     {
      "title": "تغيير رقم خدمة ADSL: نموذج ص122",
-     "steps": []
+     "steps": [
+      "نموذج ص122"
+     ]
     },
     {
      "title": "حجز الخط الأرضي للإنترنت: استمارة ص106/118",
-     "steps": []
+     "steps": [
+      "استمارة ص106/118"
+     ]
     },
     {
      "title": "عرض مضاعفة الباقة للعملاء الجدد WE Space: نموذج ص107",
-     "steps": []
+     "steps": [
+      "نموذج ص107"
+     ]
     },
     {
      "title": "استلام الراوتر بتفويض",
@@ -2952,14 +3004,16 @@
      "home_visit": "مجانية",
      "stb_offer": "خصم 50% على Set Top Box",
      "iptv_note": "103 قناة مباشرة لكل الفئات (ص96)",
-     "conflict_note": "السعة 220 جيجا في ص96 وص188 مقابل 200 ص16 — تُؤكد من السيستم الحي",
+     "conflict_note": "السعة الإجمالية 220 جيجا (200 أساسي + 20 ستريمنج) — ص96 وص188 والموقع الرسمي te.eg يؤكدون الإجمالي، وص16 يذكر الأساسي 200. العرض للعميل: 220 إجمالًا.",
      "official": {
       "excl": 375,
       "incl": 427.5,
       "checked": "2026-12-04",
       "note": "السعة على الموقع الرسمي 220 جيجا (أساسي + ستريمنج)"
      },
-     "official_note": "الموقع الرسمي te.eg (فحص 2026-12-04) يوضح: 220 جيجا إجمالًا = 200 أساسي + 20 ستريمنج — وهو ما يفسر رقمي 200 و220 في ملف الشركة."
+     "official_note": "الموقع الرسمي te.eg (فحص 2026-12-04) يوضح: 220 جيجا إجمالًا = 200 أساسي + 20 ستريمنج — وهو ما يفسر رقمي 200 و220 في ملف الشركة.",
+     "quota_streaming_gb": 20,
+     "quota_total_gb": 220
     },
     {
      "id": "life-570",
@@ -3347,19 +3401,32 @@
    "procedures": [
     {
      "title": "التعاقد للجدد: اختيار الباقة + التأكد من التكنولوجيا + إضافة IPTV وجهاز STB",
-     "steps": []
+     "steps": [
+      "اختيار الباقة",
+      "التأكد من التكنولوجيا",
+      "إضافة IPTV وجهاز STB"
+     ]
     },
     {
      "title": "التعاقد للحاليين: ترقية الباقة الحالية إلى WE Life",
-     "steps": []
+     "steps": [
+      "ترقية الباقة الحالية إلى WE Life"
+     ]
     },
     {
      "title": "الاشتراك في beIN/OSN: من خطوات الاشتراك المخصصة (ص17 لقوائم القنوات)",
-     "steps": []
+     "steps": [
+      "من خطوات الاشتراك المخصصة (ص17 لقوائم القنوات)"
+     ]
     },
     {
      "title": "تفعيل beIN Connect: تطبيق My WE ← Entertainment Bundle ← Subscribe ← تصلك رسالة باسم المستخدم وكلمة السر وموقع connect.bein.com",
-     "steps": []
+     "steps": [
+      "تطبيق My WE",
+      "Entertainment Bundle",
+      "Subscribe",
+      "تصلك رسالة باسم المستخدم وكلمة السر وموقع connect.bein.com"
+     ]
     },
     {
      "title": "وثيقة التزام عميل WE Life",
@@ -3447,7 +3514,8 @@
     16,
     17,
     96,
-    188
+    188,
+    20
    ],
    "source_notes": [
     "⚠️ تعارض سعة WE Life 375: 220 جيجا في ص96 وص188 مقابل 200 جيجا في ص16 (المعتمد في جدول الباقات) — أكّد السعة من السيستم الحي قبل البيع."
@@ -3585,11 +3653,15 @@
    "procedures": [
     {
      "title": "التعاقد كإنترنت منزلي عادي مع اختيار باقة Sonic حسب نوع الاستخدام",
-     "steps": []
+     "steps": [
+      "التعاقد كإنترنت منزلي عادي مع اختيار باقة Sonic حسب نوع الاستخدام"
+     ]
     },
     {
      "title": "للعميل الذي يحتاج خطًا أرضيًا أيضًا: نسخ OneHome Sonic (ص212)",
-     "steps": []
+     "steps": [
+      "نسخ OneHome Sonic (ص212)"
+     ]
     }
    ],
    "fees": [],
@@ -3621,7 +3693,7 @@
    "source_notes": [
     "⚠️ نسب الأسعار المطبوعة في ص35 لا تطابق ضريبة 14% وحدها — الأسعار الشاملة المعتمدة هنا كما هي مطبوعة، وتُؤكد من السيستم الحي."
    ],
-   "official_url": "https://www.te.eg/web/guest/personal/home/we-int",
+   "official_url": "https://www.te.eg/personal/home/we-internet/we-sonic",
    "official_url_type": "direct",
    "availability": "current"
   },
@@ -4058,7 +4130,7 @@
      "billing": "prepaid",
      "period": "monthly",
      "price_excl": 2040,
-     "price_incl": 2325.3,
+     "price_incl": 2325.6,
      "quota_gb": 1500,
      "speed_mbps": 70,
      "minutes_local_gov": 600,
@@ -4304,7 +4376,13 @@
      "voice_minutes": 7200,
      "voice_scope": "محلي ومحافظات",
      "voice_component_excl": 480,
-     "internet_component_excl": 3120
+     "internet_component_excl": 3120,
+     "official": {
+      "excl": 3600,
+      "incl": 4104.0,
+      "checked": "2026-12-05",
+      "note": "سنوي رسمي من te.eg — 7200 دقيقة سنويًا (600 شهريًا)"
+     }
     },
     {
      "id": "onehome-a-super-2400",
@@ -4332,7 +4410,13 @@
      "voice_minutes": 7200,
      "voice_scope": "محلي ومحافظات",
      "voice_component_excl": 480,
-     "internet_component_excl": 3960
+     "internet_component_excl": 3960,
+     "official": {
+      "excl": 4440,
+      "incl": 5061.6,
+      "checked": "2026-12-05",
+      "note": "سنوي رسمي من te.eg — 7200 دقيقة سنويًا (600 شهريًا)"
+     }
     },
     {
      "id": "onehome-a-super-3000",
@@ -4360,7 +4444,13 @@
      "voice_minutes": 7200,
      "voice_scope": "محلي ومحافظات",
      "voice_component_excl": 440,
-     "internet_component_excl": 4345
+     "internet_component_excl": 4345,
+     "official": {
+      "excl": 4785,
+      "incl": 5454.9,
+      "checked": "2026-12-05",
+      "note": "سنوي رسمي من te.eg — 7200 دقيقة سنويًا (600 شهريًا)"
+     }
     },
     {
      "id": "onehome-a-super-3600",
@@ -4388,7 +4478,13 @@
      "voice_minutes": 7200,
      "voice_scope": "محلي ومحافظات",
      "voice_component_excl": 440,
-     "internet_component_excl": 5060
+     "internet_component_excl": 5060,
+     "official": {
+      "excl": 5500,
+      "incl": 6270.0,
+      "checked": "2026-12-05",
+      "note": "سنوي رسمي من te.eg — 7200 دقيقة سنويًا (600 شهريًا)"
+     }
     },
     {
      "id": "onehome-a-super-4800",
@@ -4416,7 +4512,13 @@
      "voice_minutes": 7200,
      "voice_scope": "محلي ومحافظات",
      "voice_component_excl": 440,
-     "internet_component_excl": 6380
+     "internet_component_excl": 6380,
+     "official": {
+      "excl": 6820,
+      "incl": 7774.8,
+      "checked": "2026-12-05",
+      "note": "سنوي رسمي من te.eg — 7200 دقيقة سنويًا (600 شهريًا)"
+     }
     },
     {
      "id": "onehome-a-super-6000",
@@ -4444,7 +4546,13 @@
      "voice_minutes": 7200,
      "voice_scope": "محلي ومحافظات",
      "voice_component_excl": 440,
-     "internet_component_excl": 6930
+     "internet_component_excl": 6930,
+     "official": {
+      "excl": 7370,
+      "incl": 8401.8,
+      "checked": "2026-12-05",
+      "note": "سنوي رسمي من te.eg — 7200 دقيقة سنويًا (600 شهريًا)"
+     }
     },
     {
      "id": "onehome-a-super-9000",
@@ -4472,7 +4580,13 @@
      "voice_minutes": 7200,
      "voice_scope": "محلي ومحافظات",
      "voice_component_excl": 440,
-     "internet_component_excl": 9715
+     "internet_component_excl": 9715,
+     "official": {
+      "excl": 10155,
+      "incl": 11576.7,
+      "checked": "2026-12-05",
+      "note": "سنوي رسمي من te.eg — 7200 دقيقة سنويًا (600 شهريًا)"
+     }
     },
     {
      "id": "onehome-a-super-18000",
@@ -4500,7 +4614,13 @@
      "voice_minutes": 7200,
      "voice_scope": "محلي ومحافظات",
      "voice_component_excl": 440,
-     "internet_component_excl": 16500
+     "internet_component_excl": 16500,
+     "official": {
+      "excl": 16940,
+      "incl": 19311.6,
+      "checked": "2026-12-05",
+      "note": "سنوي رسمي من te.eg — 7200 دقيقة سنويًا (600 شهريًا)"
+     }
     },
     {
      "id": "onehome-a-mega-3000",
@@ -4528,7 +4648,13 @@
      "voice_minutes": 7200,
      "voice_scope": "محلي ومحافظات",
      "voice_component_excl": 440,
-     "internet_component_excl": 6490
+     "internet_component_excl": 6490,
+     "official": {
+      "excl": 6930,
+      "incl": 7900.2,
+      "checked": "2026-12-05",
+      "note": "سنوي رسمي من te.eg — 7200 دقيقة سنويًا (600 شهريًا)"
+     }
     },
     {
      "id": "onehome-a-mega-6000",
@@ -4556,7 +4682,13 @@
      "voice_minutes": 7200,
      "voice_scope": "محلي ومحافظات",
      "voice_component_excl": 440,
-     "internet_component_excl": 9450
+     "internet_component_excl": 9450,
+     "official": {
+      "excl": 9890,
+      "incl": 11274.6,
+      "checked": "2026-12-05",
+      "note": "سنوي رسمي من te.eg — 7200 دقيقة سنويًا (600 شهريًا)"
+     }
     },
     {
      "id": "onehome-a-mega-9000",
@@ -4584,7 +4716,13 @@
      "voice_minutes": 7200,
      "voice_scope": "محلي ومحافظات",
      "voice_component_excl": 440,
-     "internet_component_excl": 12340
+     "internet_component_excl": 12340,
+     "official": {
+      "excl": 12780,
+      "incl": 14569.2,
+      "checked": "2026-12-05",
+      "note": "سنوي رسمي من te.eg — 7200 دقيقة سنويًا (600 شهريًا)"
+     }
     },
     {
      "id": "onehome-a-mega-18000",
@@ -4612,7 +4750,13 @@
      "voice_minutes": 7200,
      "voice_scope": "محلي ومحافظات",
      "voice_component_excl": 440,
-     "internet_component_excl": 20000
+     "internet_component_excl": 20000,
+     "official": {
+      "excl": 20440,
+      "incl": 23301.6,
+      "checked": "2026-12-05",
+      "note": "سنوي رسمي من te.eg — 7200 دقيقة سنويًا (600 شهريًا)"
+     }
     },
     {
      "id": "onehome-a-ultra-3000",
@@ -4641,7 +4785,14 @@
      "voice_scope": "محلي ومحافظات",
      "voice_component_excl": 440,
      "internet_component_excl": 8635,
-     "notes": "السعر الشامل كما هو مطبوع في الملف (لا يساوي 14% فوق غير الشامل — يشمل رسومًا/ضرائب إضافية حسب نوع الخدمة)."
+     "notes": "السعر الشامل كما هو مطبوع في الملف (لا يساوي 14% فوق غير الشامل — يشمل رسومًا/ضرائب إضافية حسب نوع الخدمة).",
+     "conflict_note": "ملف الشركة يطبع السعر الشامل 10312 بينما حساب المكونات (9075×1.14) = 10346 — البيانات تنسخ المطبوع؛ يُؤكد من BSS قبل البيع.",
+     "official": {
+      "excl": 9075,
+      "incl": 10345.5,
+      "checked": "2026-12-05",
+      "note": "سنوي رسمي من te.eg — 7200 دقيقة سنويًا (600 شهريًا)"
+     }
     },
     {
      "id": "onehome-a-ultra-6000",
@@ -4669,7 +4820,13 @@
      "voice_minutes": 7200,
      "voice_scope": "محلي ومحافظات",
      "voice_component_excl": 440,
-     "internet_component_excl": 12075
+     "internet_component_excl": 12075,
+     "official": {
+      "excl": 12515,
+      "incl": 14267.1,
+      "checked": "2026-12-05",
+      "note": "سنوي رسمي من te.eg — 7200 دقيقة سنويًا (600 شهريًا)"
+     }
     },
     {
      "id": "onehome-a-ultra-9000",
@@ -4697,7 +4854,13 @@
      "voice_minutes": 7200,
      "voice_scope": "محلي ومحافظات",
      "voice_component_excl": 440,
-     "internet_component_excl": 14965
+     "internet_component_excl": 14965,
+     "official": {
+      "excl": 15405,
+      "incl": 17561.7,
+      "checked": "2026-12-05",
+      "note": "سنوي رسمي من te.eg — 7200 دقيقة سنويًا (600 شهريًا)"
+     }
     },
     {
      "id": "onehome-a-max-18000",
@@ -4725,7 +4888,13 @@
      "voice_minutes": 7200,
      "voice_scope": "محلي ومحافظات",
      "voice_component_excl": 440,
-     "internet_component_excl": 23500
+     "internet_component_excl": 23500,
+     "official": {
+      "excl": 23940,
+      "incl": 27291.6,
+      "checked": "2026-12-05",
+      "note": "سنوي رسمي من te.eg — 7200 دقيقة سنويًا (600 شهريًا)"
+     }
     },
     {
      "id": "onehome50-super-150",
@@ -4747,7 +4916,10 @@
       "incl": 353.4,
       "checked": "2026-12-04",
       "note": "3750 دقيقة"
-     }
+     },
+     "family": "WE OneHome",
+     "minutes_local_gov": 2500,
+     "minutes_we_mobile": 1250
     },
     {
      "id": "onehome50-super-200",
@@ -4769,7 +4941,10 @@
       "incl": 433.2,
       "checked": "2026-12-04",
       "note": "3750 دقيقة"
-     }
+     },
+     "family": "WE OneHome",
+     "minutes_local_gov": 2500,
+     "minutes_we_mobile": 1250
     },
     {
      "id": "onehome50-super-250",
@@ -4791,7 +4966,10 @@
       "incl": 507.3,
       "checked": "2026-12-04",
       "note": "3750 دقيقة"
-     }
+     },
+     "family": "WE OneHome",
+     "minutes_local_gov": 2500,
+     "minutes_we_mobile": 1250
     },
     {
      "id": "onehome50-super-300",
@@ -4813,7 +4991,10 @@
       "incl": 581.4,
       "checked": "2026-12-04",
       "note": "3750 دقيقة"
-     }
+     },
+     "family": "WE OneHome",
+     "minutes_local_gov": 2500,
+     "minutes_we_mobile": 1250
     },
     {
      "id": "onehome50-super-400",
@@ -4835,7 +5016,10 @@
       "incl": 718.2,
       "checked": "2026-12-04",
       "note": "3750 دقيقة"
-     }
+     },
+     "family": "WE OneHome",
+     "minutes_local_gov": 2500,
+     "minutes_we_mobile": 1250
     },
     {
      "id": "onehome50-super-500",
@@ -4857,7 +5041,10 @@
       "incl": 809.4,
       "checked": "2026-12-04",
       "note": "3750 دقيقة"
-     }
+     },
+     "family": "WE OneHome",
+     "minutes_local_gov": 2500,
+     "minutes_we_mobile": 1250
     },
     {
      "id": "onehome50-super-750",
@@ -4879,7 +5066,10 @@
       "incl": 1111.5,
       "checked": "2026-12-04",
       "note": "3750 دقيقة"
-     }
+     },
+     "family": "WE OneHome",
+     "minutes_local_gov": 2500,
+     "minutes_we_mobile": 1250
     },
     {
      "id": "onehome50-super-1500",
@@ -4901,7 +5091,10 @@
       "incl": 1938.0,
       "checked": "2026-12-04",
       "note": "3750 دقيقة"
-     }
+     },
+     "family": "WE OneHome",
+     "minutes_local_gov": 2500,
+     "minutes_we_mobile": 1250
     },
     {
      "id": "onehome50-mega-250",
@@ -4924,7 +5117,10 @@
       "incl": 729.6,
       "checked": "2026-12-04",
       "note": "3750 دقيقة"
-     }
+     },
+     "family": "WE OneHome",
+     "minutes_local_gov": 2500,
+     "minutes_we_mobile": 1250
     },
     {
      "id": "onehome50-mega-500",
@@ -4946,7 +5142,10 @@
       "incl": 1083.0,
       "checked": "2026-12-04",
       "note": "3750 دقيقة"
-     }
+     },
+     "family": "WE OneHome",
+     "minutes_local_gov": 2500,
+     "minutes_we_mobile": 1250
     },
     {
      "id": "onehome50-mega-750",
@@ -4968,7 +5167,10 @@
       "incl": 1396.5,
       "checked": "2026-12-04",
       "note": "3750 دقيقة"
-     }
+     },
+     "family": "WE OneHome",
+     "minutes_local_gov": 2500,
+     "minutes_we_mobile": 1250
     },
     {
      "id": "onehome50-mega-1500",
@@ -4990,7 +5192,10 @@
       "incl": 2337.0,
       "checked": "2026-12-04",
       "note": "3750 دقيقة"
-     }
+     },
+     "family": "WE OneHome",
+     "minutes_local_gov": 2500,
+     "minutes_we_mobile": 1250
     },
     {
      "id": "onehome50-ultra-250",
@@ -5013,7 +5218,10 @@
       "incl": 951.9,
       "checked": "2026-12-04",
       "note": "3750 دقيقة"
-     }
+     },
+     "family": "WE OneHome",
+     "minutes_local_gov": 2500,
+     "minutes_we_mobile": 1250
     },
     {
      "id": "onehome50-ultra-500",
@@ -5035,7 +5243,10 @@
       "incl": 1368.0,
       "checked": "2026-12-04",
       "note": "3750 دقيقة"
-     }
+     },
+     "family": "WE OneHome",
+     "minutes_local_gov": 2500,
+     "minutes_we_mobile": 1250
     },
     {
      "id": "onehome50-ultra-750",
@@ -5057,7 +5268,10 @@
       "incl": 1681.5,
       "checked": "2026-12-04",
       "note": "3750 دقيقة"
-     }
+     },
+     "family": "WE OneHome",
+     "minutes_local_gov": 2500,
+     "minutes_we_mobile": 1250
     },
     {
      "id": "onehome50-max-1500",
@@ -5079,7 +5293,10 @@
       "incl": 2736.0,
       "checked": "2026-12-04",
       "note": "3750 دقيقة"
-     }
+     },
+     "family": "WE OneHome",
+     "minutes_local_gov": 2500,
+     "minutes_we_mobile": 1250
     },
     {
      "id": "onehome50-maxplus-1500",
@@ -5101,7 +5318,10 @@
       "incl": 3135.0,
       "checked": "2026-12-04",
       "note": "3750 دقيقة"
-     }
+     },
+     "family": "WE OneHome",
+     "minutes_local_gov": 2500,
+     "minutes_we_mobile": 1250
     },
     {
      "id": "onehome50-a-super-1800",
@@ -5118,7 +5338,16 @@
      "voice_component_excl": 500,
      "internet_component_excl": 3120,
      "source_page": 212,
-     "notes": "السعر الشامل كما هو مطبوع في الملف (لا يساوي 14% فوق غير الشامل — يشمل رسومًا/ضرائب إضافية حسب نوع الخدمة)."
+     "notes": "السعر الشامل كما هو مطبوع في الملف (لا يساوي 14% فوق غير الشامل — يشمل رسومًا/ضرائب إضافية حسب نوع الخدمة).",
+     "family": "WE OneHome",
+     "minutes_local_gov": 30000,
+     "minutes_we_mobile": 15000,
+     "official": {
+      "excl": 3620,
+      "incl": 4126.8,
+      "checked": "2026-12-05",
+      "note": "سنوي رسمي من te.eg — 45000 دقيقة سنويًا (3750 شهريًا)"
+     }
     },
     {
      "id": "onehome50-a-super-2400",
@@ -5135,7 +5364,16 @@
      "voice_component_excl": 500,
      "internet_component_excl": 3960,
      "source_page": 212,
-     "notes": "السعر الشامل كما هو مطبوع في الملف (لا يساوي 14% فوق غير الشامل — يشمل رسومًا/ضرائب إضافية حسب نوع الخدمة)."
+     "notes": "السعر الشامل كما هو مطبوع في الملف (لا يساوي 14% فوق غير الشامل — يشمل رسومًا/ضرائب إضافية حسب نوع الخدمة).",
+     "family": "WE OneHome",
+     "minutes_local_gov": 30000,
+     "minutes_we_mobile": 15000,
+     "official": {
+      "excl": 4460,
+      "incl": 5084.4,
+      "checked": "2026-12-05",
+      "note": "سنوي رسمي من te.eg — 45000 دقيقة سنويًا (3750 شهريًا)"
+     }
     },
     {
      "id": "onehome50-a-super-3000",
@@ -5152,7 +5390,16 @@
      "voice_component_excl": 500,
      "internet_component_excl": 4345,
      "source_page": 212,
-     "notes": "السعر الشامل كما هو مطبوع في الملف (لا يساوي 14% فوق غير الشامل — يشمل رسومًا/ضرائب إضافية حسب نوع الخدمة)."
+     "notes": "السعر الشامل كما هو مطبوع في الملف (لا يساوي 14% فوق غير الشامل — يشمل رسومًا/ضرائب إضافية حسب نوع الخدمة).",
+     "family": "WE OneHome",
+     "minutes_local_gov": 30000,
+     "minutes_we_mobile": 15000,
+     "official": {
+      "excl": 4845,
+      "incl": 5523.3,
+      "checked": "2026-12-05",
+      "note": "سنوي رسمي من te.eg — 45000 دقيقة سنويًا (3750 شهريًا)"
+     }
     },
     {
      "id": "onehome50-a-super-3600",
@@ -5169,7 +5416,16 @@
      "voice_component_excl": 500,
      "internet_component_excl": 5060,
      "source_page": 212,
-     "notes": "السعر الشامل كما هو مطبوع في الملف (لا يساوي 14% فوق غير الشامل — يشمل رسومًا/ضرائب إضافية حسب نوع الخدمة)."
+     "notes": "السعر الشامل كما هو مطبوع في الملف (لا يساوي 14% فوق غير الشامل — يشمل رسومًا/ضرائب إضافية حسب نوع الخدمة).",
+     "family": "WE OneHome",
+     "minutes_local_gov": 30000,
+     "minutes_we_mobile": 15000,
+     "official": {
+      "excl": 5560,
+      "incl": 6338.4,
+      "checked": "2026-12-05",
+      "note": "سنوي رسمي من te.eg — 45000 دقيقة سنويًا (3750 شهريًا)"
+     }
     },
     {
      "id": "onehome50-a-super-4800",
@@ -5186,7 +5442,16 @@
      "voice_component_excl": 500,
      "internet_component_excl": 6380,
      "source_page": 212,
-     "notes": "السعر الشامل كما هو مطبوع في الملف (لا يساوي 14% فوق غير الشامل — يشمل رسومًا/ضرائب إضافية حسب نوع الخدمة)."
+     "notes": "السعر الشامل كما هو مطبوع في الملف (لا يساوي 14% فوق غير الشامل — يشمل رسومًا/ضرائب إضافية حسب نوع الخدمة).",
+     "family": "WE OneHome",
+     "minutes_local_gov": 30000,
+     "minutes_we_mobile": 15000,
+     "official": {
+      "excl": 6880,
+      "incl": 7843.2,
+      "checked": "2026-12-05",
+      "note": "سنوي رسمي من te.eg — 45000 دقيقة سنويًا (3750 شهريًا)"
+     }
     },
     {
      "id": "onehome50-a-super-6000",
@@ -5203,7 +5468,16 @@
      "voice_component_excl": 500,
      "internet_component_excl": 6930,
      "source_page": 212,
-     "notes": "السعر الشامل كما هو مطبوع في الملف (لا يساوي 14% فوق غير الشامل — يشمل رسومًا/ضرائب إضافية حسب نوع الخدمة)."
+     "notes": "السعر الشامل كما هو مطبوع في الملف (لا يساوي 14% فوق غير الشامل — يشمل رسومًا/ضرائب إضافية حسب نوع الخدمة).",
+     "family": "WE OneHome",
+     "minutes_local_gov": 30000,
+     "minutes_we_mobile": 15000,
+     "official": {
+      "excl": 7430,
+      "incl": 8470.2,
+      "checked": "2026-12-05",
+      "note": "سنوي رسمي من te.eg — 45000 دقيقة سنويًا (3750 شهريًا)"
+     }
     },
     {
      "id": "onehome50-a-super-9000",
@@ -5220,7 +5494,16 @@
      "voice_component_excl": 500,
      "internet_component_excl": 9715,
      "source_page": 212,
-     "notes": "السعر الشامل كما هو مطبوع في الملف (لا يساوي 14% فوق غير الشامل — يشمل رسومًا/ضرائب إضافية حسب نوع الخدمة)."
+     "notes": "السعر الشامل كما هو مطبوع في الملف (لا يساوي 14% فوق غير الشامل — يشمل رسومًا/ضرائب إضافية حسب نوع الخدمة).",
+     "family": "WE OneHome",
+     "minutes_local_gov": 30000,
+     "minutes_we_mobile": 15000,
+     "official": {
+      "excl": 10215,
+      "incl": 11645.1,
+      "checked": "2026-12-05",
+      "note": "سنوي رسمي من te.eg — 45000 دقيقة سنويًا (3750 شهريًا)"
+     }
     },
     {
      "id": "onehome50-a-super-18000",
@@ -5237,7 +5520,16 @@
      "voice_component_excl": 500,
      "internet_component_excl": 16500,
      "source_page": 212,
-     "notes": "السعر الشامل كما هو مطبوع في الملف (لا يساوي 14% فوق غير الشامل — يشمل رسومًا/ضرائب إضافية حسب نوع الخدمة)."
+     "notes": "السعر الشامل كما هو مطبوع في الملف (لا يساوي 14% فوق غير الشامل — يشمل رسومًا/ضرائب إضافية حسب نوع الخدمة).",
+     "family": "WE OneHome",
+     "minutes_local_gov": 30000,
+     "minutes_we_mobile": 15000,
+     "official": {
+      "excl": 17000,
+      "incl": 19380.0,
+      "checked": "2026-12-05",
+      "note": "سنوي رسمي من te.eg — 45000 دقيقة سنويًا (3750 شهريًا)"
+     }
     },
     {
      "id": "onehome50-a-mega-3000",
@@ -5254,7 +5546,16 @@
      "voice_component_excl": 500,
      "internet_component_excl": 6490,
      "source_page": 212,
-     "notes": "السعر الشامل كما هو مطبوع في الملف (لا يساوي 14% فوق غير الشامل — يشمل رسومًا/ضرائب إضافية حسب نوع الخدمة)."
+     "notes": "السعر الشامل كما هو مطبوع في الملف (لا يساوي 14% فوق غير الشامل — يشمل رسومًا/ضرائب إضافية حسب نوع الخدمة).",
+     "family": "WE OneHome",
+     "minutes_local_gov": 30000,
+     "minutes_we_mobile": 15000,
+     "official": {
+      "excl": 6990,
+      "incl": 7968.6,
+      "checked": "2026-12-05",
+      "note": "سنوي رسمي من te.eg — 45000 دقيقة سنويًا (3750 شهريًا)"
+     }
     },
     {
      "id": "onehome50-a-mega-6000",
@@ -5271,7 +5572,16 @@
      "voice_component_excl": 500,
      "internet_component_excl": 9450,
      "source_page": 212,
-     "notes": "السعر الشامل كما هو مطبوع في الملف (لا يساوي 14% فوق غير الشامل — يشمل رسومًا/ضرائب إضافية حسب نوع الخدمة)."
+     "notes": "السعر الشامل كما هو مطبوع في الملف (لا يساوي 14% فوق غير الشامل — يشمل رسومًا/ضرائب إضافية حسب نوع الخدمة).",
+     "family": "WE OneHome",
+     "minutes_local_gov": 30000,
+     "minutes_we_mobile": 15000,
+     "official": {
+      "excl": 9950,
+      "incl": 11343.0,
+      "checked": "2026-12-05",
+      "note": "سنوي رسمي من te.eg — 45000 دقيقة سنويًا (3750 شهريًا)"
+     }
     },
     {
      "id": "onehome50-a-mega-9000",
@@ -5288,7 +5598,16 @@
      "voice_component_excl": 500,
      "internet_component_excl": 12340,
      "source_page": 212,
-     "notes": "السعر الشامل كما هو مطبوع في الملف (لا يساوي 14% فوق غير الشامل — يشمل رسومًا/ضرائب إضافية حسب نوع الخدمة)."
+     "notes": "السعر الشامل كما هو مطبوع في الملف (لا يساوي 14% فوق غير الشامل — يشمل رسومًا/ضرائب إضافية حسب نوع الخدمة).",
+     "family": "WE OneHome",
+     "minutes_local_gov": 30000,
+     "minutes_we_mobile": 15000,
+     "official": {
+      "excl": 12840,
+      "incl": 14637.6,
+      "checked": "2026-12-05",
+      "note": "سنوي رسمي من te.eg — 45000 دقيقة سنويًا (3750 شهريًا)"
+     }
     },
     {
      "id": "onehome50-a-mega-18000",
@@ -5305,7 +5624,16 @@
      "voice_component_excl": 500,
      "internet_component_excl": 20000,
      "source_page": 212,
-     "notes": "السعر الشامل كما هو مطبوع في الملف (لا يساوي 14% فوق غير الشامل — يشمل رسومًا/ضرائب إضافية حسب نوع الخدمة)."
+     "notes": "السعر الشامل كما هو مطبوع في الملف (لا يساوي 14% فوق غير الشامل — يشمل رسومًا/ضرائب إضافية حسب نوع الخدمة).",
+     "family": "WE OneHome",
+     "minutes_local_gov": 30000,
+     "minutes_we_mobile": 15000,
+     "official": {
+      "excl": 20500,
+      "incl": 23370.0,
+      "checked": "2026-12-05",
+      "note": "سنوي رسمي من te.eg — 45000 دقيقة سنويًا (3750 شهريًا)"
+     }
     },
     {
      "id": "onehome50-a-ultra-3000",
@@ -5322,7 +5650,16 @@
      "voice_component_excl": 500,
      "internet_component_excl": 8635,
      "source_page": 212,
-     "notes": "السعر الشامل كما هو مطبوع في الملف (لا يساوي 14% فوق غير الشامل — يشمل رسومًا/ضرائب إضافية حسب نوع الخدمة)."
+     "notes": "السعر الشامل كما هو مطبوع في الملف (لا يساوي 14% فوق غير الشامل — يشمل رسومًا/ضرائب إضافية حسب نوع الخدمة).",
+     "family": "WE OneHome",
+     "minutes_local_gov": 30000,
+     "minutes_we_mobile": 15000,
+     "official": {
+      "excl": 9135,
+      "incl": 10413.9,
+      "checked": "2026-12-05",
+      "note": "سنوي رسمي من te.eg — 45000 دقيقة سنويًا (3750 شهريًا)"
+     }
     },
     {
      "id": "onehome50-a-ultra-6000",
@@ -5339,7 +5676,16 @@
      "voice_component_excl": 500,
      "internet_component_excl": 12075,
      "source_page": 212,
-     "notes": "السعر الشامل كما هو مطبوع في الملف (لا يساوي 14% فوق غير الشامل — يشمل رسومًا/ضرائب إضافية حسب نوع الخدمة)."
+     "notes": "السعر الشامل كما هو مطبوع في الملف (لا يساوي 14% فوق غير الشامل — يشمل رسومًا/ضرائب إضافية حسب نوع الخدمة).",
+     "family": "WE OneHome",
+     "minutes_local_gov": 30000,
+     "minutes_we_mobile": 15000,
+     "official": {
+      "excl": 12575,
+      "incl": 14335.5,
+      "checked": "2026-12-05",
+      "note": "سنوي رسمي من te.eg — 45000 دقيقة سنويًا (3750 شهريًا)"
+     }
     },
     {
      "id": "onehome50-a-ultra-9000",
@@ -5356,7 +5702,16 @@
      "voice_component_excl": 500,
      "internet_component_excl": 14965,
      "source_page": 212,
-     "notes": "السعر الشامل كما هو مطبوع في الملف (لا يساوي 14% فوق غير الشامل — يشمل رسومًا/ضرائب إضافية حسب نوع الخدمة)."
+     "notes": "السعر الشامل كما هو مطبوع في الملف (لا يساوي 14% فوق غير الشامل — يشمل رسومًا/ضرائب إضافية حسب نوع الخدمة).",
+     "family": "WE OneHome",
+     "minutes_local_gov": 30000,
+     "minutes_we_mobile": 15000,
+     "official": {
+      "excl": 15465,
+      "incl": 17630.1,
+      "checked": "2026-12-05",
+      "note": "سنوي رسمي من te.eg — 45000 دقيقة سنويًا (3750 شهريًا)"
+     }
     },
     {
      "id": "onehome50-a-max-18000",
@@ -5373,7 +5728,16 @@
      "voice_component_excl": 500,
      "internet_component_excl": 23500,
      "source_page": 212,
-     "notes": "السعر الشامل كما هو مطبوع في الملف (لا يساوي 14% فوق غير الشامل — يشمل رسومًا/ضرائب إضافية حسب نوع الخدمة)."
+     "notes": "السعر الشامل كما هو مطبوع في الملف (لا يساوي 14% فوق غير الشامل — يشمل رسومًا/ضرائب إضافية حسب نوع الخدمة).",
+     "family": "WE OneHome",
+     "minutes_local_gov": 30000,
+     "minutes_we_mobile": 15000,
+     "official": {
+      "excl": 24000,
+      "incl": 27360.0,
+      "checked": "2026-12-05",
+      "note": "سنوي رسمي من te.eg — 45000 دقيقة سنويًا (3750 شهريًا)"
+     }
     },
     {
      "id": "onehome-sa7el-annual",
@@ -5389,7 +5753,9 @@
      "voice_scope": "محلي ومحافظات",
      "voice_component_excl": 480,
      "internet_component_excl": 1500,
-     "source_page": 211
+     "source_page": 211,
+     "family": "WE OneHome Sa7el",
+     "minutes_local_gov": 7200
     },
     {
      "id": "sonic-oh-gamerz-voice40",
@@ -5397,7 +5763,7 @@
      "category": "bundle-home",
      "price_excl": 690,
      "price_incl": 787,
-     "quota_gb": 500,
+     "quota_gb": 375,
      "speed_mbps": 80,
      "period": "monthly",
      "voice_variant": "voice40",
@@ -5406,7 +5772,20 @@
      "internet_component_excl": 650,
      "source_page": 212,
      "notes": "سعة الإنترنت حتى 500GB (PLUS حتى 1500GB) بتفاصيل Sonic",
-     "quota_split": "250 أساسي + 125 جيمنج (تصل 250)"
+     "quota_split": "250 أساسي + 125 جيمنج (تصل 250)",
+     "family": "WE Sonic",
+     "minutes_local_gov": 600,
+     "quota_main_gb": 250,
+     "quota_gaming_gb": 125,
+     "quota_gaming_max_gb": 250,
+     "quota_total_gb": 375,
+     "quota_total_max_gb": 500,
+     "official": {
+      "excl": 690,
+      "incl": 786.6,
+      "checked": "2026-12-05",
+      "note": "مشتق: Sonic رسمي 650/1400 + صوت أرضي 40/50 (الموقع ينشر Sonic منفصلًا)"
+     }
     },
     {
      "id": "sonic-oh-streamerz-voice40",
@@ -5414,7 +5793,7 @@
      "category": "bundle-home",
      "price_excl": 690,
      "price_incl": 787,
-     "quota_gb": 500,
+     "quota_gb": 350,
      "speed_mbps": 80,
      "period": "monthly",
      "voice_variant": "voice40",
@@ -5423,7 +5802,20 @@
      "internet_component_excl": 650,
      "source_page": 212,
      "notes": "سعة الإنترنت حتى 500GB (PLUS حتى 1500GB) بتفاصيل Sonic",
-     "quota_split": "200 أساسي + 150 ستريمنج (تصل 300)"
+     "quota_split": "200 أساسي + 150 ستريمنج (تصل 300)",
+     "family": "WE Sonic",
+     "minutes_local_gov": 600,
+     "quota_main_gb": 200,
+     "quota_streaming_gb": 150,
+     "quota_streaming_max_gb": 300,
+     "quota_total_gb": 350,
+     "quota_total_max_gb": 500,
+     "official": {
+      "excl": 690,
+      "incl": 786.6,
+      "checked": "2026-12-05",
+      "note": "مشتق: Sonic رسمي 650/1400 + صوت أرضي 40/50 (الموقع ينشر Sonic منفصلًا)"
+     }
     },
     {
      "id": "sonic-oh-plus-voice40",
@@ -5431,7 +5823,7 @@
      "category": "bundle-home",
      "price_excl": 1440,
      "price_incl": 1642,
-     "quota_gb": 1500,
+     "quota_gb": 1000,
      "speed_mbps": 150,
      "period": "monthly",
      "voice_variant": "voice40",
@@ -5440,7 +5832,21 @@
      "internet_component_excl": 1400,
      "source_page": 212,
      "notes": "سعة الإنترنت حتى 500GB (PLUS حتى 1500GB) بتفاصيل Sonic",
-     "quota_split": "500 أساسي + 250 جيمنج + 250 ستريمنج (تصل كل منها 500)"
+     "quota_split": "500 أساسي + 250 جيمنج + 250 ستريمنج (تصل كل منها 500)",
+     "family": "WE Sonic",
+     "minutes_local_gov": 600,
+     "quota_main_gb": 500,
+     "quota_gaming_gb": 250,
+     "quota_streaming_gb": 250,
+     "quota_bonus_max_gb": 500,
+     "quota_total_gb": 1000,
+     "quota_total_max_gb": 1500,
+     "official": {
+      "excl": 1440,
+      "incl": 1641.6,
+      "checked": "2026-12-05",
+      "note": "مشتق: Sonic رسمي 650/1400 + صوت أرضي 40/50 (الموقع ينشر Sonic منفصلًا)"
+     }
     },
     {
      "id": "sonic-oh-gamerz-voice50",
@@ -5448,7 +5854,7 @@
      "category": "bundle-home",
      "price_excl": 700,
      "price_incl": 799,
-     "quota_gb": 500,
+     "quota_gb": 375,
      "speed_mbps": 80,
      "period": "monthly",
      "voice_variant": "voice50",
@@ -5457,7 +5863,21 @@
      "internet_component_excl": 650,
      "source_page": 212,
      "notes": "سعة الإنترنت حتى 500GB (PLUS حتى 1500GB) بتفاصيل Sonic",
-     "quota_split": "250 أساسي + 125 جيمنج (تصل 250)"
+     "quota_split": "250 أساسي + 125 جيمنج (تصل 250)",
+     "family": "WE Sonic",
+     "minutes_local_gov": 2500,
+     "minutes_we_mobile": 1250,
+     "quota_main_gb": 250,
+     "quota_gaming_gb": 125,
+     "quota_gaming_max_gb": 250,
+     "quota_total_gb": 375,
+     "quota_total_max_gb": 500,
+     "official": {
+      "excl": 700,
+      "incl": 798.0,
+      "checked": "2026-12-05",
+      "note": "مشتق: Sonic رسمي 650/1400 + صوت أرضي 40/50 (الموقع ينشر Sonic منفصلًا)"
+     }
     },
     {
      "id": "sonic-oh-streamerz-voice50",
@@ -5465,7 +5885,7 @@
      "category": "bundle-home",
      "price_excl": 700,
      "price_incl": 799,
-     "quota_gb": 500,
+     "quota_gb": 350,
      "speed_mbps": 80,
      "period": "monthly",
      "voice_variant": "voice50",
@@ -5474,7 +5894,21 @@
      "internet_component_excl": 650,
      "source_page": 212,
      "notes": "سعة الإنترنت حتى 500GB (PLUS حتى 1500GB) بتفاصيل Sonic",
-     "quota_split": "200 أساسي + 150 ستريمنج (تصل 300)"
+     "quota_split": "200 أساسي + 150 ستريمنج (تصل 300)",
+     "family": "WE Sonic",
+     "minutes_local_gov": 2500,
+     "minutes_we_mobile": 1250,
+     "quota_main_gb": 200,
+     "quota_streaming_gb": 150,
+     "quota_streaming_max_gb": 300,
+     "quota_total_gb": 350,
+     "quota_total_max_gb": 500,
+     "official": {
+      "excl": 700,
+      "incl": 798.0,
+      "checked": "2026-12-05",
+      "note": "مشتق: Sonic رسمي 650/1400 + صوت أرضي 40/50 (الموقع ينشر Sonic منفصلًا)"
+     }
     },
     {
      "id": "sonic-oh-plus-voice50",
@@ -5482,7 +5916,7 @@
      "category": "bundle-home",
      "price_excl": 1450,
      "price_incl": 1654,
-     "quota_gb": 1500,
+     "quota_gb": 1000,
      "speed_mbps": 150,
      "period": "monthly",
      "voice_variant": "voice50",
@@ -5491,7 +5925,22 @@
      "internet_component_excl": 1400,
      "source_page": 212,
      "notes": "سعة الإنترنت حتى 500GB (PLUS حتى 1500GB) بتفاصيل Sonic",
-     "quota_split": "500 أساسي + 250 جيمنج + 250 ستريمنج (تصل كل منها 500)"
+     "quota_split": "500 أساسي + 250 جيمنج + 250 ستريمنج (تصل كل منها 500)",
+     "family": "WE Sonic",
+     "minutes_local_gov": 2500,
+     "minutes_we_mobile": 1250,
+     "quota_main_gb": 500,
+     "quota_gaming_gb": 250,
+     "quota_streaming_gb": 250,
+     "quota_bonus_max_gb": 500,
+     "quota_total_gb": 1000,
+     "quota_total_max_gb": 1500,
+     "official": {
+      "excl": 1450,
+      "incl": 1653.0,
+      "checked": "2026-12-05",
+      "note": "مشتق: Sonic رسمي 650/1400 + صوت أرضي 40/50 (الموقع ينشر Sonic منفصلًا)"
+     }
     }
    ],
    "system_features": [
@@ -5512,11 +5961,15 @@
    "procedures": [
     {
      "title": "التعاقد على خط أرضي + باقة OneHome في طلب واحد",
-     "steps": []
+     "steps": [
+      "التعاقد على خط أرضي + باقة OneHome في طلب واحد"
+     ]
     },
     {
      "title": "عند عدم التجديد تُرفع خدمتا الخط والإنترنت معًا (لا يمكن فصل إحداهما)",
-     "steps": []
+     "steps": [
+      "عند عدم التجديد تُرفع خدمتا الخط والإنترنت معًا (لا يمكن فصل إحداهما)"
+     ]
     }
    ],
    "fees": [
@@ -5681,7 +6134,9 @@
    "procedures": [
     {
      "title": "التعاقد من باقات Fixed BSS Consumer (رابط الويكي ص76)",
-     "steps": []
+     "steps": [
+      "التعاقد من باقات Fixed BSS Consumer (رابط الويكي ص76)"
+     ]
     }
    ],
    "fees": [],
@@ -5708,7 +6163,7 @@
    "source_pages": [
     76
    ],
-   "official_url": "https://www.te.eg/web/guest/personal/home/we-int",
+   "official_url": "https://www.te.eg/web/guest/personal/home/we-landline/we-telephonet",
    "official_url_type": "direct",
    "availability": "grandfather",
    "availability_note": "بانر تليفونت في صفحة GRANDFATHER PACKAGES (ص2) وتفاصيلها ص76",
@@ -6098,7 +6553,13 @@
       "هوائي",
       "جيجا"
      ],
-     "notes": "السعر الشامل كما هو مطبوع في الملف (لا يساوي 14% فوق غير الشامل — يشمل رسومًا/ضرائب إضافية حسب نوع الخدمة)."
+     "notes": "السعر الشامل كما هو مطبوع في الملف (لا يساوي 14% فوق غير الشامل — يشمل رسومًا/ضرائب إضافية حسب نوع الخدمة).",
+     "official": {
+      "excl": 23,
+      "incl": 26.22,
+      "checked": "2026-12-05",
+      "note": "رسمي غير شامل الضريبة؛ سعرنا الشامل محسوب بإجمالي الشحن (÷0.7) فيظهر فرق مقابل ×1.14 — للمراجعة فقط."
+     }
     },
     {
      "id": "airaddon-69",
@@ -6116,7 +6577,13 @@
       "هوائي",
       "جيجا"
      ],
-     "notes": "السعر الشامل كما هو مطبوع في الملف (لا يساوي 14% فوق غير الشامل — يشمل رسومًا/ضرائب إضافية حسب نوع الخدمة)."
+     "notes": "السعر الشامل كما هو مطبوع في الملف (لا يساوي 14% فوق غير الشامل — يشمل رسومًا/ضرائب إضافية حسب نوع الخدمة).",
+     "official": {
+      "excl": 69,
+      "incl": 78.66,
+      "checked": "2026-12-05",
+      "note": "رسمي غير شامل الضريبة؛ سعرنا الشامل محسوب بإجمالي الشحن (÷0.7) فيظهر فرق مقابل ×1.14 — للمراجعة فقط."
+     }
     },
     {
      "id": "airaddon-105",
@@ -6134,7 +6601,13 @@
       "هوائي",
       "جيجا"
      ],
-     "notes": "السعر الشامل كما هو مطبوع في الملف (لا يساوي 14% فوق غير الشامل — يشمل رسومًا/ضرائب إضافية حسب نوع الخدمة)."
+     "notes": "السعر الشامل كما هو مطبوع في الملف (لا يساوي 14% فوق غير الشامل — يشمل رسومًا/ضرائب إضافية حسب نوع الخدمة).",
+     "official": {
+      "excl": 105,
+      "incl": 119.7,
+      "checked": "2026-12-05",
+      "note": "رسمي غير شامل الضريبة؛ سعرنا الشامل محسوب بإجمالي الشحن (÷0.7) فيظهر فرق مقابل ×1.14 — للمراجعة فقط."
+     }
     },
     {
      "id": "airaddon-150",
@@ -6152,7 +6625,13 @@
       "هوائي",
       "جيجا"
      ],
-     "notes": "السعر الشامل كما هو مطبوع في الملف (لا يساوي 14% فوق غير الشامل — يشمل رسومًا/ضرائب إضافية حسب نوع الخدمة)."
+     "notes": "السعر الشامل كما هو مطبوع في الملف (لا يساوي 14% فوق غير الشامل — يشمل رسومًا/ضرائب إضافية حسب نوع الخدمة).",
+     "official": {
+      "excl": 150,
+      "incl": 171.0,
+      "checked": "2026-12-05",
+      "note": "رسمي غير شامل الضريبة؛ سعرنا الشامل محسوب بإجمالي الشحن (÷0.7) فيظهر فرق مقابل ×1.14 — للمراجعة فقط."
+     }
     }
    ],
    "system_features": [
@@ -6181,15 +6660,24 @@
    "procedures": [
     {
      "title": "فحص التغطية بأداة LTE Tool أو Check-Availability قبل التعاقد",
-     "steps": []
+     "steps": [
+      "فحص التغطية بأداة LTE Tool أو Check-Availability قبل التعاقد"
+     ]
     },
     {
      "title": "التعاقد: اختيار باقة كارت/فاتورة + شراء الجهاز كاش أو تقسيط",
-     "steps": []
+     "steps": [
+      "اختيار باقة كارت/فاتورة",
+      "شراء الجهاز كاش أو تقسيط"
+     ]
     },
     {
      "title": "إقرار استلام WE Air: نموذج ص200-201؛ عقد خدمات خاصة WE Air: ص202-203؛ قائمة انتظار راوتر 4G: ص97",
-     "steps": []
+     "steps": [
+      "إقرار استلام WE Air: نموذج ص200-201",
+      "عقد خدمات خاصة WE Air: ص202-203",
+      "قائمة انتظار راوتر 4G: ص97"
+     ]
     },
     {
      "title": "إرجاع جهاز K-10",
@@ -6505,7 +6993,16 @@
      "category": "device",
      "price_incl": 1700,
      "source_page": 55,
-     "notes": "مدرج منفصلًا عن B320-923 في جدول ص55 بنفس السعر"
+     "notes": "مدرج منفصلًا عن B320-923 في جدول ص55 بنفس السعر",
+     "family": "الأجهزة",
+     "billing": "cash",
+     "period": "once",
+     "tags": [
+      "جهاز",
+      "راوتر",
+      "تقسيط",
+      "شراء"
+     ]
     }
    ],
    "installments": [
@@ -6546,7 +7043,7 @@
    "source_notes": [
     "⚠️ سعات/أسعار إضافات WE Air في ص55 تختلف عن ص192 — أكّد من السيستم الحي قبل البيع."
    ],
-   "official_url": "https://www.te.eg/web/guest/personal/home-5g",
+   "official_url": "https://www.te.eg/personal/we-air-prepaid",
    "official_url_type": "direct",
    "availability": "current"
   },
@@ -6649,7 +7146,16 @@
      "price_incl": 20.94,
      "quota_mb": 3000,
      "source_page": 65,
-     "notes": "Onetime & Renewable — تُضاف مرة واحدة وقابلة للتجديد"
+     "notes": "Onetime & Renewable — تُضاف مرة واحدة وقابلة للتجديد",
+     "period": "once",
+     "billing": "postpaid",
+     "family": "WE Business Air Add-Ons",
+     "tags": [
+      "شركات",
+      "هوائي",
+      "انترنت"
+     ],
+     "quota_gb": 3
     },
     {
      "id": "bizair-add-on-52",
@@ -6658,7 +7164,16 @@
      "price_incl": 64.03,
      "quota_mb": 9500,
      "source_page": 65,
-     "notes": "Onetime & Renewable — تُضاف مرة واحدة وقابلة للتجديد"
+     "notes": "Onetime & Renewable — تُضاف مرة واحدة وقابلة للتجديد",
+     "period": "once",
+     "billing": "postpaid",
+     "family": "WE Business Air Add-Ons",
+     "tags": [
+      "شركات",
+      "هوائي",
+      "انترنت"
+     ],
+     "quota_gb": 9.5
     },
     {
      "id": "bizair-add-on-780",
@@ -6667,7 +7182,16 @@
      "price_incl": 98.5,
      "quota_mb": 12000,
      "source_page": 65,
-     "notes": "Onetime & Renewable — تُضاف مرة واحدة وقابلة للتجديد"
+     "notes": "Onetime & Renewable — تُضاف مرة واحدة وقابلة للتجديد",
+     "period": "once",
+     "billing": "postpaid",
+     "family": "WE Business Air Add-Ons",
+     "tags": [
+      "شركات",
+      "هوائي",
+      "انترنت"
+     ],
+     "quota_gb": 12
     },
     {
      "id": "bizair-add-on-115",
@@ -6676,7 +7200,16 @@
      "price_incl": 141.59,
      "quota_mb": 20000,
      "source_page": 65,
-     "notes": "Onetime & Renewable — تُضاف مرة واحدة وقابلة للتجديد"
+     "notes": "Onetime & Renewable — تُضاف مرة واحدة وقابلة للتجديد",
+     "period": "once",
+     "billing": "postpaid",
+     "family": "WE Business Air Add-Ons",
+     "tags": [
+      "شركات",
+      "هوائي",
+      "انترنت"
+     ],
+     "quota_gb": 20
     },
     {
      "id": "bizair-add-on-1040",
@@ -6685,7 +7218,16 @@
      "price_incl": 1280.45,
      "quota_mb": 325000,
      "source_page": 65,
-     "notes": "Onetime & Renewable — تُضاف مرة واحدة وقابلة للتجديد"
+     "notes": "Onetime & Renewable — تُضاف مرة واحدة وقابلة للتجديد",
+     "period": "once",
+     "billing": "postpaid",
+     "family": "WE Business Air Add-Ons",
+     "tags": [
+      "شركات",
+      "هوائي",
+      "انترنت"
+     ],
+     "quota_gb": 325
     },
     {
      "id": "bizair-add-on-1270",
@@ -6694,7 +7236,16 @@
      "price_incl": 1563.63,
      "quota_mb": 400000,
      "source_page": 65,
-     "notes": "Onetime & Renewable — تُضاف مرة واحدة وقابلة للتجديد"
+     "notes": "Onetime & Renewable — تُضاف مرة واحدة وقابلة للتجديد",
+     "period": "once",
+     "billing": "postpaid",
+     "family": "WE Business Air Add-Ons",
+     "tags": [
+      "شركات",
+      "هوائي",
+      "انترنت"
+     ],
+     "quota_gb": 400
     }
    ],
    "system_features": [
@@ -6712,7 +7263,9 @@
    "procedures": [
     {
      "title": "التعاقد التجاري بمستندات النشاط (سجل تجاري/بطاقة ضريبية/حيازة)",
-     "steps": []
+     "steps": [
+      "التعاقد التجاري بمستندات النشاط (سجل تجاري/بطاقة ضريبية/حيازة)"
+     ]
     }
    ],
    "fees": [],
@@ -6739,7 +7292,7 @@
    "source_pages": [
     65
    ],
-   "official_url": "https://www.te.eg/web/guest/personal/home-5g",
+   "official_url": "https://www.te.eg/web/te-business/we-air-business",
    "official_url_type": "direct",
    "availability": "current"
   },
@@ -6987,7 +7540,9 @@
    "procedures": [
     {
      "title": "الإضافة من الفرع أو قنوات الخدمة الذاتية على نفس الخط",
-     "steps": []
+     "steps": [
+      "الإضافة من الفرع أو قنوات الخدمة الذاتية على نفس الخط"
+     ]
     }
    ],
    "fees": [],
@@ -7020,7 +7575,7 @@
     187,
     211
    ],
-   "official_url": "https://www.te.eg/web/guest/personal/home/we-int",
+   "official_url": "https://www.te.eg/personal/home/we-internet/we-space/super?filterBy=we-internet-space-super#we-internet-space-super",
    "official_url_type": "direct",
    "availability": "current"
   },
@@ -7218,11 +7773,15 @@
    "procedures": [
     {
      "title": "شراء الجهاز مع التعاقد أو من الفرع لاحقًا",
-     "steps": []
+     "steps": [
+      "شراء الجهاز مع التعاقد أو من الفرع لاحقًا"
+     ]
     },
     {
      "title": "إقرار استلام راوتر: نموذج ص119 (تفويض استلام راوتر) وص167-168 للشركات",
-     "steps": []
+     "steps": [
+      "نموذج ص119 (تفويض استلام راوتر) وص167-168 للشركات"
+     ]
     }
    ],
    "fees": [
@@ -7278,8 +7837,8 @@
     15,
     16
    ],
-   "official_url": "https://www.te.eg/search?q=%D8%A7%D9%84%D8%B1%D8%A7%D9%88%D8%AA%D8%B1%D8%A7%D8%AA%20%D9%88%D8%A7%D9%84%D8%A3%D8%AC%D9%87%D8%B2%D8%A9%20%D8%A7%D9%84%D9%85%D9%86%D8%B2%D9%84%D9%8A%D8%A9",
-   "official_url_type": "search",
+   "official_url": "https://www.te.eg/web/guest/personal/devices/routers",
+   "official_url_type": "direct",
    "availability": "current"
   },
   {
@@ -7955,7 +8514,9 @@
    "procedures": [
     {
      "title": "التعاقد التجاري بمستندات النشاط التجاري",
-     "steps": []
+     "steps": [
+      "التعاقد التجاري بمستندات النشاط التجاري"
+     ]
     }
    ],
    "fees": [
@@ -7994,7 +8555,8 @@
    ],
    "official_url": "https://www.te.eg/web/guest/personal/home/one-home",
    "official_url_type": "direct",
-   "availability": "current"
+   "availability": "current",
+   "official_note": "لا توجد صفحة رسمية مخصصة على te.eg لهذا النظام (فحص 2026-12-05) — الرابط الحالي أقرب صفحة رسمية متاحة."
   },
   {
    "id": "we-mix-plus",
@@ -8089,8 +8651,8 @@
    "source_notes": [
     "⚠️ سعر Mix Plus 400 في ص204 يبدو به خطأ طباعي (غير الشامل 591.89 هو نفسه سعر فئة 250 الشامل) — أكّد من السيستم الحي."
    ],
-   "official_url": "https://www.te.eg/web/guest/personal/home-5g",
-   "official_url_type": "direct",
+   "official_url": "https://www.te.eg/search?q=WE%20Mix%20Plus",
+   "official_url_type": "search",
    "availability": "current"
   },
   {
@@ -8142,13 +8704,19 @@
    "fees": [],
    "faqs": [],
    "cross_refs": [
-    "nitro",
-    "we-air"
+    {
+     "system": "nitro",
+     "note": ""
+    },
+    {
+     "system": "we-air",
+     "note": ""
+    }
    ],
    "source_pages": [
     67
    ],
-   "official_url": "https://www.te.eg/web/guest/nitro-mifi",
+   "official_url": "https://www.te.eg/web/guest/personal/mobile/nitro-mifi",
    "official_url_type": "direct",
    "availability": "current"
   },
@@ -8186,7 +8754,13 @@
      "source_page": 36,
      "notes": "السعر الأساسي عند Super 150؛ السعر يتغير حسب سعة Super المختارة (المصفوفة)",
      "conflict_note": "✅ مؤكد من BSS (عمرو، 2026-12-04): سعر البيع الفعلي 383 ج شامل الضريبة كما في جدول ص36. رقم 282.5 في ملخص ص190 غير صحيح/قديم ولا يُستخدم.",
-     "price_confirmed": "BSS 2026-12-04"
+     "price_confirmed": "BSS 2026-12-04",
+     "official": {
+      "excl": 300,
+      "incl": 342.0,
+      "checked": "2026-12-05",
+      "note": "سعر أساسي رسمي فقط؛ الموقع لا ينشر إجمالي باقة Home (الإنترنت المنزلي يُحسب بالحاسبة/فرق السعر). لا يُقارن مباشرة بسعرنا الشامل — للمراجعة فقط."
+     }
     },
     {
      "id": "gold-home-600",
@@ -8212,7 +8786,13 @@
      "we_bonus_points_per_egp": 1,
      "annual_purchase_voucher_egp": 1000,
      "phone_installment_cap_egp": 10000,
-     "source_page": 36
+     "source_page": 36,
+     "official": {
+      "excl": 600,
+      "incl": 684.0,
+      "checked": "2026-12-05",
+      "note": "سعر أساسي رسمي فقط؛ الموقع لا ينشر إجمالي باقة Home (الإنترنت المنزلي يُحسب بالحاسبة/فرق السعر). لا يُقارن مباشرة بسعرنا الشامل — للمراجعة فقط."
+     }
     },
     {
      "id": "gold-home-890",
@@ -8238,7 +8818,13 @@
      "we_bonus_points_per_egp": 1,
      "annual_purchase_voucher_egp": 1500,
      "phone_installment_cap_egp": 15000,
-     "source_page": 36
+     "source_page": 36,
+     "official": {
+      "excl": 890,
+      "incl": 1014.6,
+      "checked": "2026-12-05",
+      "note": "سعر أساسي رسمي فقط؛ الموقع لا ينشر إجمالي باقة Home (الإنترنت المنزلي يُحسب بالحاسبة/فرق السعر). لا يُقارن مباشرة بسعرنا الشامل — للمراجعة فقط."
+     }
     },
     {
      "id": "gold-home-1200",
@@ -8264,7 +8850,13 @@
      "we_bonus_points_per_egp": 1,
      "annual_purchase_voucher_egp": 2000,
      "phone_installment_cap_egp": 25000,
-     "source_page": 36
+     "source_page": 36,
+     "official": {
+      "excl": 1200,
+      "incl": 1368.0,
+      "checked": "2026-12-05",
+      "note": "سعر أساسي رسمي فقط؛ الموقع لا ينشر إجمالي باقة Home (الإنترنت المنزلي يُحسب بالحاسبة/فرق السعر). لا يُقارن مباشرة بسعرنا الشامل — للمراجعة فقط."
+     }
     },
     {
      "id": "gold-home-1500",
@@ -8290,7 +8882,13 @@
      "we_bonus_points_per_egp": 2,
      "annual_purchase_voucher_egp": 3000,
      "phone_installment_cap_egp": 25000,
-     "source_page": 36
+     "source_page": 36,
+     "official": {
+      "excl": 1500,
+      "incl": 1710.0,
+      "checked": "2026-12-05",
+      "note": "سعر أساسي رسمي فقط؛ الموقع لا ينشر إجمالي باقة Home (الإنترنت المنزلي يُحسب بالحاسبة/فرق السعر). لا يُقارن مباشرة بسعرنا الشامل — للمراجعة فقط."
+     }
     },
     {
      "id": "gold-home-2300",
@@ -8316,7 +8914,13 @@
      "we_bonus_points_per_egp": 2,
      "annual_purchase_voucher_egp": 5000,
      "phone_installment_cap_egp": 25000,
-     "source_page": 36
+     "source_page": 36,
+     "official": {
+      "excl": 2300,
+      "incl": 2622.0,
+      "checked": "2026-12-05",
+      "note": "سعر أساسي رسمي فقط؛ الموقع لا ينشر إجمالي باقة Home (الإنترنت المنزلي يُحسب بالحاسبة/فرق السعر). لا يُقارن مباشرة بسعرنا الشامل — للمراجعة فقط."
+     }
     },
     {
      "id": "gold-standalone-300",
@@ -8339,7 +8943,13 @@
      "we_bonus_points_per_egp": 1,
      "annual_purchase_voucher_egp": 0,
      "phone_installment_cap_egp": 5000,
-     "source_page": 57
+     "source_page": 57,
+     "official": {
+      "excl": 300,
+      "incl": 342.0,
+      "checked": "2026-12-05",
+      "note": "سعر أساسي رسمي من te.eg (غير شامل الضريبة: جميع أسعار الباقات غير شاملة للضريبة). سعرنا الشامل أعلى — للمراجعة فقط، BSS هو المرجع."
+     }
     },
     {
      "id": "gold-standalone-600",
@@ -8362,7 +8972,13 @@
      "we_bonus_points_per_egp": 1,
      "annual_purchase_voucher_egp": 1000,
      "phone_installment_cap_egp": 10000,
-     "source_page": 57
+     "source_page": 57,
+     "official": {
+      "excl": 600,
+      "incl": 684.0,
+      "checked": "2026-12-05",
+      "note": "سعر أساسي رسمي من te.eg (غير شامل الضريبة: جميع أسعار الباقات غير شاملة للضريبة). سعرنا الشامل أعلى — للمراجعة فقط، BSS هو المرجع."
+     }
     },
     {
      "id": "gold-standalone-890",
@@ -8385,7 +9001,13 @@
      "we_bonus_points_per_egp": 1,
      "annual_purchase_voucher_egp": 1500,
      "phone_installment_cap_egp": 15000,
-     "source_page": 57
+     "source_page": 57,
+     "official": {
+      "excl": 890,
+      "incl": 1014.6,
+      "checked": "2026-12-05",
+      "note": "سعر أساسي رسمي من te.eg (غير شامل الضريبة: جميع أسعار الباقات غير شاملة للضريبة). سعرنا الشامل أعلى — للمراجعة فقط، BSS هو المرجع."
+     }
     },
     {
      "id": "gold-standalone-1200",
@@ -8408,7 +9030,13 @@
      "we_bonus_points_per_egp": 1,
      "annual_purchase_voucher_egp": 2000,
      "phone_installment_cap_egp": 25000,
-     "source_page": 57
+     "source_page": 57,
+     "official": {
+      "excl": 1200,
+      "incl": 1368.0,
+      "checked": "2026-12-05",
+      "note": "سعر أساسي رسمي من te.eg (غير شامل الضريبة: جميع أسعار الباقات غير شاملة للضريبة). سعرنا الشامل أعلى — للمراجعة فقط، BSS هو المرجع."
+     }
     },
     {
      "id": "gold-standalone-1500",
@@ -8431,7 +9059,13 @@
      "we_bonus_points_per_egp": 2,
      "annual_purchase_voucher_egp": 3000,
      "phone_installment_cap_egp": 25000,
-     "source_page": 57
+     "source_page": 57,
+     "official": {
+      "excl": 1500,
+      "incl": 1710.0,
+      "checked": "2026-12-05",
+      "note": "سعر أساسي رسمي من te.eg (غير شامل الضريبة: جميع أسعار الباقات غير شاملة للضريبة). سعرنا الشامل أعلى — للمراجعة فقط، BSS هو المرجع."
+     }
     },
     {
      "id": "gold-standalone-2300",
@@ -8454,7 +9088,13 @@
      "we_bonus_points_per_egp": 2,
      "annual_purchase_voucher_egp": 5000,
      "phone_installment_cap_egp": 25000,
-     "source_page": 57
+     "source_page": 57,
+     "official": {
+      "excl": 2300,
+      "incl": 2622.0,
+      "checked": "2026-12-05",
+      "note": "سعر أساسي رسمي من te.eg (غير شامل الضريبة: جميع أسعار الباقات غير شاملة للضريبة). سعرنا الشامل أعلى — للمراجعة فقط، BSS هو المرجع."
+     }
     }
    ],
    "matrices": {
@@ -9576,7 +10216,7 @@
     95,
     194
    ],
-   "official_url": "https://www.te.eg/web/guest/personal/mobile/prepaid",
+   "official_url": "https://www.te.eg/personal/mobile/control/super-kix",
    "official_url_type": "direct",
    "availability": "current"
   },
@@ -9682,7 +10322,6 @@
    "codes": [
     {
      "code": "*666#",
-     "purpose": "اشتراك New Kix 25",
      "source_page": 82,
      "service": "اشتراك New Kix 25"
     }
@@ -9808,7 +10447,6 @@
    "codes": [
     {
      "code": "*666#",
-     "purpose": "اشتراك Old Kix 17",
      "source_page": 82,
      "service": "اشتراك Old Kix 17"
     }
@@ -9974,7 +10612,7 @@
    "official_url": "https://www.te.eg/personal/mobile/control",
    "official_url_type": "direct",
    "availability": "grandfather",
-   "availability_note": "أكواد خدمات نظام الكنترول القديم للعملاء الحاليين",
+   "availability_note": "أكواد خدمات نظام الكنترول القديم للعملاء الحاليين (ص71–72)",
    "successor": "tazbeet-new",
    "division_orig": "Mobile"
   },
@@ -10190,7 +10828,7 @@
    "source_notes": [
     "⚠️ أسعار New Tazbeet في ص61 تختلف قليلًا عن ص81 — أكّد من السيستم الحي قبل البيع."
    ],
-   "official_url": "https://www.te.eg/web/guest/personal/mobile/prepaid",
+   "official_url": "https://www.te.eg/personal/mobile/control-tazbeet",
    "official_url_type": "direct",
    "availability": "current"
   },
@@ -10279,7 +10917,17 @@
      ],
      "code": "*660*25#",
      "notes": "فئة قديمة — الاشتراك الجديد غير متاح",
-     "source_page": 2
+     "source_page": 2,
+     "quota_mb": 400,
+     "billing": "prepaid",
+     "period": "monthly",
+     "family": "Tazbeet",
+     "category": "mobile-prepaid",
+     "tags": [
+      "موبايل",
+      "قديم",
+      "تظبيط"
+     ]
     },
     {
      "id": "gf-control-40",
@@ -10291,7 +10939,17 @@
      ],
      "code": "*660*40#",
      "notes": "فئة قديمة — الاشتراك الجديد غير متاح",
-     "source_page": 2
+     "source_page": 2,
+     "quota_mb": 700,
+     "billing": "prepaid",
+     "period": "monthly",
+     "family": "Tazbeet",
+     "category": "mobile-prepaid",
+     "tags": [
+      "موبايل",
+      "قديم",
+      "تظبيط"
+     ]
     },
     {
      "id": "gf-control-65",
@@ -10303,7 +10961,17 @@
      ],
      "code": "*660*65#",
      "notes": "فئة قديمة — الاشتراك الجديد غير متاح",
-     "source_page": 2
+     "source_page": 2,
+     "quota_mb": 800,
+     "billing": "prepaid",
+     "period": "monthly",
+     "family": "Tazbeet",
+     "category": "mobile-prepaid",
+     "tags": [
+      "موبايل",
+      "قديم",
+      "تظبيط"
+     ]
     },
     {
      "id": "gf-control-100",
@@ -10315,7 +10983,17 @@
      ],
      "code": "*660*100#",
      "notes": "فئة قديمة — الاشتراك الجديد غير متاح",
-     "source_page": 2
+     "source_page": 2,
+     "quota_mb": 800,
+     "billing": "prepaid",
+     "period": "monthly",
+     "family": "Tazbeet",
+     "category": "mobile-prepaid",
+     "tags": [
+      "موبايل",
+      "قديم",
+      "تظبيط"
+     ]
     }
    ],
    "system_features": [
@@ -10335,7 +11013,6 @@
     },
     {
      "code": "*660#",
-     "purpose": "اشتراك Old Tazbeet 37",
      "source_page": 81,
      "service": "اشتراك Old Tazbeet 37"
     },
@@ -10362,9 +11039,10 @@
    "cross_refs": [],
    "source_pages": [
     81,
-    72
+    72,
+    2
    ],
-   "official_url": "https://www.te.eg/web/guest/personal/mobile/prepaid",
+   "official_url": "https://www.te.eg/personal/mobile/control-tazbeet",
    "official_url_type": "direct",
    "availability": "grandfather",
    "availability_note": "بانر TAZBEET في صفحة GRANDFATHER PACKAGES (ص2) وأكواد اشتراكه «غير متاح» ص72 و«Old Tazbeet» ص81",
@@ -10501,7 +11179,19 @@
      ],
      "validity_days": 28,
      "code": "*617*32#",
-     "source_page": 62
+     "source_page": 62,
+     "quota_mb": 1000,
+     "billing": "prepaid",
+     "period": "monthly",
+     "family": "WE Club",
+     "category": "mobile-prepaid",
+     "tags": [
+      "موبايل",
+      "كارت",
+      "نادي",
+      "كلوب",
+      "اصحاب"
+     ]
     },
     {
      "id": "club-control-50",
@@ -10514,21 +11204,55 @@
      ],
      "validity_days": 28,
      "code": "*617*50#",
-     "source_page": 62
+     "source_page": 62,
+     "quota_mb": 2000,
+     "billing": "prepaid",
+     "period": "monthly",
+     "family": "WE Club",
+     "category": "mobile-prepaid",
+     "tags": [
+      "موبايل",
+      "كارت",
+      "نادي",
+      "كلوب",
+      "اصحاب"
+     ]
     },
     {
      "id": "club-control-85",
      "name": "WE Club Control 85",
      "code": "*617*85#",
      "notes": "المحتوى والسعر غير مذكورين في الملف (كود فقط)",
-     "source_page": 62
+     "source_page": 62,
+     "billing": "prepaid",
+     "period": "monthly",
+     "family": "WE Club",
+     "category": "mobile-prepaid",
+     "tags": [
+      "موبايل",
+      "كارت",
+      "نادي",
+      "كلوب",
+      "اصحاب"
+     ]
     },
     {
      "id": "club-control-130",
      "name": "WE Club Control 130",
      "code": "*617*130#",
      "notes": "المحتوى والسعر غير مذكورين في الملف (كود فقط)",
-     "source_page": 62
+     "source_page": 62,
+     "billing": "prepaid",
+     "period": "monthly",
+     "family": "WE Club",
+     "category": "mobile-prepaid",
+     "tags": [
+      "موبايل",
+      "كارت",
+      "نادي",
+      "كلوب",
+      "اصحاب"
+     ]
     }
    ],
    "system_features": [
@@ -10602,8 +11326,8 @@
    "source_notes": [
     "⚠️ أسعار WE Club في ملصق ص95 تختلف عن جدول ص62 (المعتمد هنا) ويبدو الملصق منسوخًا من Super Kix — أكّد من السيستم الحي."
    ],
-   "official_url": "https://www.te.eg/search?q=WE%20Club",
-   "official_url_type": "search",
+   "official_url": "https://www.te.eg/personal/mobile/control-we-club",
+   "official_url_type": "direct",
    "availability": "current"
   },
   {
@@ -10736,8 +11460,8 @@
     83,
     72
    ],
-   "official_url": "https://www.te.eg/search?q=Ahlawy",
-   "official_url_type": "search",
+   "official_url": "https://www.te.eg/web/guest/personal/mobile/prepaid",
+   "official_url_type": "direct",
    "availability": "grandfather",
    "availability_note": "بانر باقة الأهلاوية في صفحة GRANDFATHER PACKAGES (ص2) وتفاصيلها ص83",
    "successor": "super-kix",
@@ -10839,8 +11563,8 @@
     63,
     197
    ],
-   "official_url": "https://www.te.eg/search?q=Mobile%20Egypt",
-   "official_url_type": "search",
+   "official_url": "https://www.te.eg/web/guest/w/mobile-egypt",
+   "official_url_type": "direct",
    "availability": "current"
   },
   {
@@ -10870,7 +11594,13 @@
       "نيترو",
       "ميجا",
       "داتا"
-     ]
+     ],
+     "official": {
+      "excl": 15,
+      "incl": 17.1,
+      "checked": "2026-12-05",
+      "note": "رسمي غير شامل الضريبة؛ سعرنا الشامل محسوب بإجمالي الشحن (÷0.7) فيظهر فرق مقابل ×1.14 — للمراجعة فقط."
+     }
     },
     {
      "id": "nitro-29",
@@ -10892,7 +11622,13 @@
       "نيترو",
       "ميجا",
       "داتا"
-     ]
+     ],
+     "official": {
+      "excl": 29,
+      "incl": 33.06,
+      "checked": "2026-12-05",
+      "note": "رسمي غير شامل الضريبة؛ سعرنا الشامل محسوب بإجمالي الشحن (÷0.7) فيظهر فرق مقابل ×1.14 — للمراجعة فقط."
+     }
     },
     {
      "id": "nitro-58",
@@ -10914,7 +11650,13 @@
       "نيترو",
       "ميجا",
       "داتا"
-     ]
+     ],
+     "official": {
+      "excl": 58,
+      "incl": 66.12,
+      "checked": "2026-12-05",
+      "note": "رسمي غير شامل الضريبة؛ سعرنا الشامل محسوب بإجمالي الشحن (÷0.7) فيظهر فرق مقابل ×1.14 — للمراجعة فقط."
+     }
     },
     {
      "id": "nitro-105",
@@ -10936,7 +11678,13 @@
       "نيترو",
       "ميجا",
       "داتا"
-     ]
+     ],
+     "official": {
+      "excl": 105,
+      "incl": 119.7,
+      "checked": "2026-12-05",
+      "note": "رسمي غير شامل الضريبة؛ سعرنا الشامل محسوب بإجمالي الشحن (÷0.7) فيظهر فرق مقابل ×1.14 — للمراجعة فقط."
+     }
     },
     {
      "id": "nitro-150",
@@ -10958,7 +11706,13 @@
       "نيترو",
       "ميجا",
       "داتا"
-     ]
+     ],
+     "official": {
+      "excl": 150,
+      "incl": 171.0,
+      "checked": "2026-12-05",
+      "note": "رسمي غير شامل الضريبة؛ سعرنا الشامل محسوب بإجمالي الشحن (÷0.7) فيظهر فرق مقابل ×1.14 — للمراجعة فقط."
+     }
     },
     {
      "id": "nitro-300",
@@ -10980,7 +11734,13 @@
       "نيترو",
       "ميجا",
       "داتا"
-     ]
+     ],
+     "official": {
+      "excl": 300,
+      "incl": 342.0,
+      "checked": "2026-12-05",
+      "note": "رسمي غير شامل الضريبة؛ سعرنا الشامل محسوب بإجمالي الشحن (÷0.7) فيظهر فرق مقابل ×1.14 — للمراجعة فقط."
+     }
     },
     {
      "id": "nitro-675",
@@ -11002,7 +11762,13 @@
       "نيترو",
       "ميجا",
       "داتا"
-     ]
+     ],
+     "official": {
+      "excl": 675,
+      "incl": 769.5,
+      "checked": "2026-12-05",
+      "note": "رسمي غير شامل الضريبة؛ سعرنا الشامل محسوب بإجمالي الشحن (÷0.7) فيظهر فرق مقابل ×1.14 — للمراجعة فقط."
+     }
     }
    ],
    "system_features": [
@@ -11056,43 +11822,36 @@
     },
     {
      "code": "*999*15#",
-     "purpose": "اشتراك Nitro 15",
      "source_page": 66,
      "service": "اشتراك Nitro 15"
     },
     {
      "code": "*999*29#",
-     "purpose": "اشتراك Nitro 29",
      "source_page": 66,
      "service": "اشتراك Nitro 29"
     },
     {
      "code": "*999*58#",
-     "purpose": "اشتراك Nitro 58",
      "source_page": 66,
      "service": "اشتراك Nitro 58"
     },
     {
      "code": "*999*105#",
-     "purpose": "اشتراك Nitro 105",
      "source_page": 66,
      "service": "اشتراك Nitro 105"
     },
     {
      "code": "*999*150#",
-     "purpose": "اشتراك Nitro 150",
      "source_page": 66,
      "service": "اشتراك Nitro 150"
     },
     {
      "code": "*999*300#",
-     "purpose": "اشتراك Nitro 300",
      "source_page": 66,
      "service": "اشتراك Nitro 300"
     },
     {
      "code": "*999*675#",
-     "purpose": "اشتراك Nitro 675",
      "source_page": 66,
      "service": "اشتراك Nitro 675"
     },
@@ -11164,7 +11923,13 @@
      "notes": "السعر الشامل كما هو مطبوع في الملف (لا يساوي 14% فوق غير الشامل — يشمل رسومًا/ضرائب إضافية حسب نوع الخدمة).",
      "features": [
       "X: فيسبوك تصفح وواتساب (شاملة المكالمات) وماسنجر وجوجل مابس؛ فيديوهات فيسبوك تُحسب من الباقة الأساسية"
-     ]
+     ],
+     "official": {
+      "excl": 29,
+      "incl": 33.06,
+      "checked": "2026-12-05",
+      "note": "رسمي غير شامل الضريبة؛ سعرنا الشامل محسوب بإجمالي الشحن (÷0.7) فيظهر فرق مقابل ×1.14 — للمراجعة فقط."
+     }
     },
     {
      "id": "nitrox-plus-75",
@@ -11179,7 +11944,13 @@
      "notes": "كود الإلغاء: الجدول ص68 يذكر *990*21# بينما نص الصفحة يذكر *990*51# — تعارض داخل الملف، يُؤكد من السيستم الحي. السعر الشامل كما هو مطبوع في الملف (لا يساوي 14% فوق غير الشامل — يشمل رسومًا/ضرائب إضافية حسب نوع الخدمة).",
      "features": [
       "X: فيسبوك تصفح وواتساب (شاملة المكالمات) وماسنجر وجوجل مابس؛ فيديوهات فيسبوك تُحسب من الباقة الأساسية"
-     ]
+     ],
+     "official": {
+      "excl": 75,
+      "incl": 85.5,
+      "checked": "2026-12-05",
+      "note": "رسمي غير شامل الضريبة؛ سعرنا الشامل محسوب بإجمالي الشحن (÷0.7) فيظهر فرق مقابل ×1.14 — للمراجعة فقط."
+     }
     }
    ],
    "system_features": [
@@ -11253,7 +12024,7 @@
    "source_notes": [
     "⚠️ كود إلغاء Nitro X ورد بصورتين داخل الملف: *990*21# في الجدول و*990*51# في النص — جرّب الجدول أولًا وأكّد من السيستم الحي."
    ],
-   "official_url": "https://www.te.eg/web/guest/personal/mobile/nitro-mobile-internet/prime",
+   "official_url": "https://www.te.eg/personal/mobile/nitro-mobile-internet/nitro-x?filterBy=social",
    "official_url_type": "direct",
    "availability": "current"
   },
@@ -11272,7 +12043,13 @@
      "quota_mb": 250,
      "validity": "24 ساعة",
      "code": "*999*250#",
-     "source_page": 69
+     "source_page": 69,
+     "official": {
+      "excl": 3,
+      "incl": 3.42,
+      "checked": "2026-12-05",
+      "note": "رسمي غير شامل الضريبة؛ سعرنا الشامل محسوب بإجمالي الشحن (÷0.7) فيظهر فرق مقابل ×1.14 — للمراجعة فقط."
+     }
     },
     {
      "id": "nitro-extra-stream-weekly",
@@ -11283,7 +12060,13 @@
      "validity": "7 أيام",
      "code": "*999*1250#",
      "source_page": 69,
-     "notes": "السعر الشامل كما هو مطبوع في الملف (لا يساوي 14% فوق غير الشامل — يشمل رسومًا/ضرائب إضافية حسب نوع الخدمة)."
+     "notes": "السعر الشامل كما هو مطبوع في الملف (لا يساوي 14% فوق غير الشامل — يشمل رسومًا/ضرائب إضافية حسب نوع الخدمة).",
+     "official": {
+      "excl": 15,
+      "incl": 17.1,
+      "checked": "2026-12-05",
+      "note": "رسمي غير شامل الضريبة؛ سعرنا الشامل محسوب بإجمالي الشحن (÷0.7) فيظهر فرق مقابل ×1.14 — للمراجعة فقط."
+     }
     },
     {
      "id": "nitro-extra-stream-monthly",
@@ -11294,7 +12077,13 @@
      "validity": "28 يوم",
      "code": "*999*3500#",
      "source_page": 69,
-     "notes": "السعر الشامل كما هو مطبوع في الملف (لا يساوي 14% فوق غير الشامل — يشمل رسومًا/ضرائب إضافية حسب نوع الخدمة)."
+     "notes": "السعر الشامل كما هو مطبوع في الملف (لا يساوي 14% فوق غير الشامل — يشمل رسومًا/ضرائب إضافية حسب نوع الخدمة).",
+     "official": {
+      "excl": 37,
+      "incl": 42.18,
+      "checked": "2026-12-05",
+      "note": "رسمي غير شامل الضريبة؛ سعرنا الشامل محسوب بإجمالي الشحن (÷0.7) فيظهر فرق مقابل ×1.14 — للمراجعة فقط."
+     }
     },
     {
      "id": "nitro-extra-daily-25",
@@ -11304,7 +12093,13 @@
      "quota_mb": 25,
      "validity": "24 ساعة",
      "code": "*999*11#",
-     "source_page": 69
+     "source_page": 69,
+     "official": {
+      "excl": 1.5,
+      "incl": 1.71,
+      "checked": "2026-12-05",
+      "note": "رسمي غير شامل الضريبة؛ سعرنا الشامل محسوب بإجمالي الشحن (÷0.7) فيظهر فرق مقابل ×1.14 — للمراجعة فقط."
+     }
     },
     {
      "id": "nitro-extra-daily-315",
@@ -11315,7 +12110,13 @@
      "validity": "24 ساعة",
      "code": "*999*315#",
      "source_page": 69,
-     "notes": "السعر الشامل كما هو مطبوع في الملف (لا يساوي 14% فوق غير الشامل — يشمل رسومًا/ضرائب إضافية حسب نوع الخدمة)."
+     "notes": "السعر الشامل كما هو مطبوع في الملف (لا يساوي 14% فوق غير الشامل — يشمل رسومًا/ضرائب إضافية حسب نوع الخدمة).",
+     "official": {
+      "excl": 7.5,
+      "incl": 8.55,
+      "checked": "2026-12-05",
+      "note": "رسمي غير شامل الضريبة؛ سعرنا الشامل محسوب بإجمالي الشحن (÷0.7) فيظهر فرق مقابل ×1.14 — للمراجعة فقط."
+     }
     },
     {
      "id": "nitro-extra-monthly-1000",
@@ -11326,7 +12127,13 @@
      "validity": "شهر",
      "code": "*999*101#",
      "source_page": 69,
-     "notes": "السعر الشامل كما هو مطبوع في الملف (لا يساوي 14% فوق غير الشامل — يشمل رسومًا/ضرائب إضافية حسب نوع الخدمة)."
+     "notes": "السعر الشامل كما هو مطبوع في الملف (لا يساوي 14% فوق غير الشامل — يشمل رسومًا/ضرائب إضافية حسب نوع الخدمة).",
+     "official": {
+      "excl": 29,
+      "incl": 33.06,
+      "checked": "2026-12-05",
+      "note": "رسمي غير شامل الضريبة؛ سعرنا الشامل محسوب بإجمالي الشحن (÷0.7) فيظهر فرق مقابل ×1.14 — للمراجعة فقط."
+     }
     }
    ],
    "system_features": [],
@@ -11384,7 +12191,7 @@
     69,
     73
    ],
-   "official_url": "https://www.te.eg/web/guest/personal/mobile/nitro-mobile-internet/prime",
+   "official_url": "https://www.te.eg/personal/mobile/nitro-mobile-internet/nitro-extra?filterBy=streaming",
    "official_url_type": "direct",
    "availability": "current"
   },
@@ -11462,8 +12269,8 @@
    "source_notes": [
     "⚠️ أسعار WE Mix في ص96 وص191 تختلف قليلًا عن ص54 — أكّد من السيستم الحي قبل البيع."
    ],
-   "official_url": "https://www.te.eg/search?q=WE%20Mix",
-   "official_url_type": "search",
+   "official_url": "https://www.te.eg/personal/mobile/control-we-mix",
+   "official_url_type": "direct",
    "availability": "current"
   },
   {
@@ -11657,8 +12464,8 @@
    "source_pages": [
     64
    ],
-   "official_url": "https://www.te.eg/search?q=WE%20Business%20Value",
-   "official_url_type": "search",
+   "official_url": "https://www.te.eg/web/te-business/we-buissnes-value",
+   "official_url_type": "direct",
    "availability": "current"
   },
   {
@@ -11811,8 +12618,8 @@
    "source_pages": [
     64
    ],
-   "official_url": "https://www.te.eg/search?q=WE%20Business",
-   "official_url_type": "search",
+   "official_url": "https://www.te.eg/web/te-business",
+   "official_url_type": "direct",
    "availability": "current"
   },
   {
@@ -11876,8 +12683,8 @@
    "source_pages": [
     65
    ],
-   "official_url": "https://www.te.eg/search?q=WE%20Business%20Prepaid",
-   "official_url_type": "search",
+   "official_url": "https://www.te.eg/web/te-business/we-business-prepaid",
+   "official_url_type": "direct",
    "availability": "current"
   },
   {
@@ -12051,7 +12858,8 @@
       "الصلاحية تتجدد تلقائيًا مع تاريخ تجديد الفاتورة",
       "1 ميجابايت = 1 ميجا على جميع المواقع والتطبيقات"
      ],
-     "source_page": 65
+     "source_page": 65,
+     "period": "monthly"
     }
    ],
    "system_features": [],
@@ -12067,43 +12875,36 @@
     },
     {
      "code": "*999*15#",
-     "purpose": "اشتراك WE Business Internet Nitro 15",
      "source_page": 66,
      "service": "اشتراك WE Business Internet Nitro 15"
     },
     {
      "code": "*999*29#",
-     "purpose": "اشتراك WE Business Internet Nitro 29",
      "source_page": 66,
      "service": "اشتراك WE Business Internet Nitro 29"
     },
     {
      "code": "*999*58#",
-     "purpose": "اشتراك WE Business Internet Nitro 58",
      "source_page": 66,
      "service": "اشتراك WE Business Internet Nitro 58"
     },
     {
      "code": "*999*105#",
-     "purpose": "اشتراك WE Business Internet Nitro 105",
      "source_page": 66,
      "service": "اشتراك WE Business Internet Nitro 105"
     },
     {
      "code": "*999*150#",
-     "purpose": "اشتراك WE Business Internet Nitro 150",
      "source_page": 66,
      "service": "اشتراك WE Business Internet Nitro 150"
     },
     {
      "code": "*999*300#",
-     "purpose": "اشتراك WE Business Internet Nitro 300",
      "source_page": 66,
      "service": "اشتراك WE Business Internet Nitro 300"
     },
     {
      "code": "*999*675#",
-     "purpose": "اشتراك WE Business Internet Nitro 675",
      "source_page": 66,
      "service": "اشتراك WE Business Internet Nitro 675"
     }
@@ -12127,10 +12928,11 @@
    ],
    "source_pages": [
     64,
-    65
+    65,
+    66
    ],
-   "official_url": "https://www.te.eg/search?q=WE%20Business%20Internet",
-   "official_url_type": "search",
+   "official_url": "https://www.te.eg/web/te-business/we-buissnes-internet",
+   "official_url_type": "direct",
    "availability": "current"
   },
   {
@@ -12318,8 +13120,8 @@
    "source_pages": [
     65
    ],
-   "official_url": "https://www.te.eg/search?q=WE%20Business%20SMS",
-   "official_url_type": "search",
+   "official_url": "https://www.te.eg/web/te-business/we-business-sms",
+   "official_url_type": "direct",
    "availability": "current"
   },
   {
@@ -12488,7 +13290,7 @@
    "source_pages": [
     70
    ],
-   "official_url": "https://www.te.eg/web/guest/personal/mobile/prepaid",
+   "official_url": "https://www.te.eg/personal/mobile/prepaid/agda3-sha7na",
    "official_url_type": "direct",
    "availability": "current"
   },
@@ -12632,7 +13434,7 @@
     70,
     71
    ],
-   "official_url": "https://www.te.eg/web/guest/personal/mobile/prepaid",
+   "official_url": "https://www.te.eg/web/guest/personal/services/mobile-call-services",
    "official_url_type": "direct",
    "availability": "current"
   },
@@ -12749,8 +13551,8 @@
     79,
     80
    ],
-   "official_url": "https://www.te.eg/search?q=%D8%A8%D8%A7%D9%82%D8%A7%D8%AA%20%D8%A7%D9%84%D8%AA%D8%AC%D9%88%D8%A7%D9%84%20%D8%A7%D9%84%D8%AF%D9%88%D9%84%D9%8A",
-   "official_url_type": "search",
+   "official_url": "https://www.te.eg/web/guest/personal/services/international-roaming",
+   "official_url_type": "direct",
    "availability": "current"
   },
   {
@@ -12953,8 +13755,8 @@
     75,
     97
    ],
-   "official_url": "https://www.te.eg/search?q=WE%20Pay",
-   "official_url_type": "search",
+   "official_url": "https://www.te.eg/web/guest/personal/we-pay",
+   "official_url_type": "direct",
    "availability": "current"
   },
   {
@@ -13140,8 +13942,8 @@
     71,
     74
    ],
-   "official_url": "https://www.te.eg/search?q=%D8%AE%D8%AF%D9%85%D8%A7%D8%AA%20%D8%A7%D9%84%D9%85%D9%88%D8%A8%D8%A7%D9%8A%D9%84%20%D8%A7%D9%84%D8%A5%D8%B6%D8%A7%D9%81%D9%8A%D8%A9%20%D9%88%D8%A3%D9%83%D9%88%D8%A7%D8%AF%20%D8%A7%D9%84%D9%85%D9%83%D8%A7%D9%84%D9%85%D8%A7%D8%AA",
-   "official_url_type": "search",
+   "official_url": "https://www.te.eg/web/guest/personal/services/mobile-call-services",
+   "official_url_type": "direct",
    "availability": "current"
   },
   {
@@ -13273,8 +14075,8 @@
     206,
     207
    ],
-   "official_url": "https://www.te.eg/search?q=%D8%A8%D8%A7%D9%82%D8%A9%20%D8%A7%D9%84%D8%B7%D9%81%D9%84",
-   "official_url_type": "search",
+   "official_url": "https://te.eg/personal/parental-control",
+   "official_url_type": "direct",
    "availability": "current"
   },
   {
@@ -13313,14 +14115,17 @@
    "fees": [],
    "faqs": [],
    "cross_refs": [
-    "mobile-sim-services"
+    {
+     "system": "mobile-sim-services",
+     "note": ""
+    }
    ],
    "source_pages": [
     137,
     138
    ],
-   "official_url": "https://www.te.eg/search?q=%D9%86%D9%82%D9%84%20%D8%A7%D9%84%D8%B1%D9%82%D9%85%20%D8%A8%D9%8A%D9%86%20%D8%A7%D9%84%D8%B4%D8%A8%D9%83%D8%A7%D8%AA%20%28MNP%29",
-   "official_url_type": "search",
+   "official_url": "https://www.te.eg/w/mobile-number-portability",
+   "official_url_type": "direct",
    "availability": "current"
   },
   {
@@ -13358,14 +14163,17 @@
    "fees": [],
    "faqs": [],
    "cross_refs": [
-    "mnp"
+    {
+     "system": "mnp",
+     "note": ""
+    }
    ],
    "source_pages": [
     125,
     126
    ],
-   "official_url": "https://www.te.eg/search?q=%D8%AE%D8%AF%D9%85%D8%A7%D8%AA%20%D8%A7%D9%84%D8%B4%D8%B1%D9%8A%D8%AD%D8%A9%20%D9%88eSIM",
-   "official_url_type": "search",
+   "official_url": "https://te.eg/w/e-sim",
+   "official_url_type": "direct",
    "availability": "current"
   },
   {
@@ -13392,7 +14200,10 @@
    "fees": [],
    "faqs": [],
    "cross_refs": [
-    "fv-marketing-calls"
+    {
+     "system": "fv-marketing-calls",
+     "note": ""
+    }
    ],
    "source_pages": [
     147,
@@ -13404,8 +14215,8 @@
     153,
     113
    ],
-   "official_url": "https://www.te.eg/search?q=%D8%A7%D9%84%D9%85%D9%83%D8%A7%D9%84%D9%85%D8%A7%D8%AA%20%D8%A7%D9%84%D8%AA%D8%B3%D9%88%D9%8A%D9%82%D9%8A%D8%A9%20%D9%84%D9%84%D9%85%D9%88%D8%A8%D8%A7%D9%8A%D9%84%20%28CNAM%29",
-   "official_url_type": "search",
+   "official_url": "https://www.te.eg/web/te-business/marketing-calls",
+   "official_url_type": "direct",
    "availability": "current"
   },
   {
@@ -13442,8 +14253,14 @@
    "fees": [],
    "faqs": [],
    "cross_refs": [
-    "mnp",
-    "mobile-sim-services"
+    {
+     "system": "mnp",
+     "note": ""
+    },
+    {
+     "system": "mobile-sim-services",
+     "note": ""
+    }
    ],
    "source_pages": [
     127,
@@ -13473,8 +14290,14 @@
    "fees": [],
    "faqs": [],
    "cross_refs": [
-    "we-gold",
-    "nitro"
+    {
+     "system": "we-gold",
+     "note": ""
+    },
+    {
+     "system": "nitro",
+     "note": ""
+    }
    ],
    "source_pages": [
     66,
@@ -13507,16 +14330,19 @@
    "fees": [],
    "faqs": [],
    "cross_refs": [
-    "nitro-x"
+    {
+     "system": "nitro-x",
+     "note": ""
+    }
    ],
    "source_pages": [
     71,
     68
    ],
-   "official_url": "https://www.te.eg/search?q=%D9%86%D8%B8%D8%A7%D9%85%2012%20%D9%82%D8%B1%D8%B4",
-   "official_url_type": "search",
+   "official_url": "https://www.te.eg/personal/mobile/prepaid/12pt",
+   "official_url_type": "direct",
    "availability": "grandfather",
-   "availability_note": "تعريفة قديمة بالدقيقة (12 قرش) للخطوط القائمة",
+   "availability_note": "تعريفة قديمة بالدقيقة (12 قرش) للخطوط القائمة (ص68، ص71)",
    "successor": "super-kix",
    "division_orig": "Mobile"
   },
@@ -13594,7 +14420,10 @@
    "fees": [],
    "faqs": [],
    "cross_refs": [
-    "we-life"
+    {
+     "system": "we-life",
+     "note": ""
+    }
    ],
    "source_pages": [
     202,
@@ -13641,14 +14470,17 @@
    "fees": [],
    "faqs": [],
    "cross_refs": [
-    "we-business"
+    {
+     "system": "we-business",
+     "note": ""
+    }
    ],
    "source_pages": [
     160,
     161
    ],
-   "official_url": "https://www.te.eg/search?q=%D8%AA%D8%AA%D8%A8%D8%B9%20%D8%A7%D9%84%D9%85%D8%B1%D9%83%D8%A8%D8%A7%D8%AA%20ETIT",
-   "official_url_type": "search",
+   "official_url": "https://www.te.eg/web/te-business/fleet-tracking-service",
+   "official_url_type": "direct",
    "availability": "current"
   },
   {
@@ -13698,7 +14530,10 @@
    "fees": [],
    "faqs": [],
    "cross_refs": [
-    "we-business"
+    {
+     "system": "we-business",
+     "note": ""
+    }
    ],
    "source_pages": [
     160
@@ -16615,6 +17450,36 @@
     "category": "Old Control Kix — كيكس كنترول القديم"
    },
    {
+    "code": "*666*12#",
+    "service": "اشتراك/تحويل Old Control Kix 12 — غير متاح",
+    "category": "Old Control Kix — كيكس كنترول القديم"
+   },
+   {
+    "code": "*666*20#",
+    "service": "اشتراك/تحويل Old Control Kix 20 — غير متاح",
+    "category": "Old Control Kix — كيكس كنترول القديم"
+   },
+   {
+    "code": "*666*30#",
+    "service": "اشتراك/تحويل Old Control Kix 30 — غير متاح",
+    "category": "Old Control Kix — كيكس كنترول القديم"
+   },
+   {
+    "code": "*666*40#",
+    "service": "اشتراك/تحويل Old Control Kix 40 — غير متاح",
+    "category": "Old Control Kix — كيكس كنترول القديم"
+   },
+   {
+    "code": "*666*60#",
+    "service": "اشتراك/تحويل Old Control Kix 60 — غير متاح",
+    "category": "Old Control Kix — كيكس كنترول القديم"
+   },
+   {
+    "code": "*666*4#",
+    "service": "الاستفسار عن الرصيد (Old Control Kix)",
+    "category": "Old Control Kix — كيكس كنترول القديم"
+   },
+   {
     "code": "*600*7#",
     "service": "تحويل كيكسات لأي رقم كيكس كنترول",
     "category": "Grandfather Control — كنترول الجد"
@@ -16898,11 +17763,6 @@
     "code": "*999*315#",
     "service": "Extra Daily 315 ميجا",
     "category": "Nitro Extra — باقات إضافية"
-   },
-   {
-    "code": "*222*1*2#",
-    "service": "استعلام الوحدات المتبقية (شركات)",
-    "category": "WE Business Value — باقات شركات القيمة"
    },
    {
     "code": "*555#",
@@ -17397,7 +18257,18 @@
      "التوكيل الخاص مطلوب فقط عند عدم حضور الوارث بنفسه، حتى لا يُحرر توكيل بلا داعٍ."
     ],
     "source": "إخطار WE وتعليمات NTRA (محتوى معتمد من عمرو 2026-12-01) — التأكيد النهائي من الفرع",
-    "source_page": null
+    "source_page": null,
+    "id": "proc-deceased-line",
+    "category": "خط أرضي",
+    "keywords": [
+     "وفاة",
+     "متوفى",
+     "نقل ملكية",
+     "ايقاف خط",
+     "حيازة مؤقتة",
+     "ورثة",
+     "55 يوم"
+    ]
    }
   ],
   "fees": [
@@ -17841,7 +18712,9 @@
     14,
     187,
     95
-   ]
+   ],
+   "id": "conflict-01",
+   "status": "open"
   },
   {
    "topic": "سعة WE Life 375",
@@ -17850,7 +18723,9 @@
     16,
     96,
     188
-   ]
+   ],
+   "id": "conflict-02",
+   "status": "open"
   },
   {
    "topic": "إضافيات WE Air",
@@ -17858,21 +18733,27 @@
    "pages": [
     55,
     192
-   ]
+   ],
+   "id": "conflict-03",
+   "status": "open"
   },
   {
    "topic": "قسط B320-923",
    "detail": "عند مقدم 50% مطبوع 83.33 مقابل 70.83 لجهاز MF293N بنفس السعر — يبدو خطأ طباعيًا في الملف.",
    "pages": [
     55
-   ]
+   ],
+   "id": "conflict-04",
+   "status": "open"
   },
   {
    "topic": "كود إلغاء Nitro X",
    "detail": "الجدول *990*21# والنص *990*51# داخل نفس الملف.",
    "pages": [
     68
-   ]
+   ],
+   "id": "conflict-05",
+   "status": "open"
   },
   {
    "topic": "أسعار New Tazbeet",
@@ -17880,7 +18761,9 @@
    "pages": [
     61,
     81
-   ]
+   ],
+   "id": "conflict-06",
+   "status": "open"
   },
   {
    "topic": "خواص الخط الأرضي",
@@ -17888,40 +18771,52 @@
    "pages": [
     6,
     9
-   ]
+   ],
+   "id": "conflict-07",
+   "status": "open"
   },
   {
    "topic": "سرعة ما بعد نفاد سعة Space",
    "detail": "الملف لا يذكر سرعة التخفيض بعد نفاد السعة — تُؤكد من السيستم الحي.",
    "pages": [
     14
-   ]
+   ],
+   "id": "conflict-08",
+   "status": "open"
   },
   {
    "topic": "كروت الشحن وكارت الفكة",
    "detail": "لا ذكر لها في ملف All In One إطلاقًا — الشحن الموثق هو أجدع شحنة وأكواد الشحن فقط.",
-   "pages": []
+   "pages": [],
+   "id": "conflict-09",
+   "status": "open"
   },
   {
    "topic": "سعر WE Mix Plus 400",
    "detail": "غير الشامل مطبوع 591.89 والشامل 802.70 (نسبة 1.356) بينما باقي الفئات بنسبة 1.14 — و591.89 هو نفسه سعر Mix Plus 250 الشامل، يبدو خطأ طباعيًا في جدول ص204.",
    "pages": [
     204
-   ]
+   ],
+   "id": "conflict-10",
+   "status": "open"
   },
   {
    "topic": "نسب أسعار WE Sonic",
    "detail": "GAMERZ/STREAMERZ: 600→741 (1.235) وPLUS: 1200→1596 (1.33) — الشامل يطابق 650×1.14 و1400×1.14، أي أن غير الشامل المطبوع لا يطابق الشامل بضريبة 14% وحدها (ص35).",
    "pages": [
     35
-   ]
+   ],
+   "id": "conflict-11",
+   "status": "open"
   },
   {
    "topic": "سعر WE Ardy Business الشهري",
    "detail": "فئة 65: غير الشامل 65 والشامل 195 (3 أضعاف) بينما الربع سنوي 180→222.30 (1.235) — الشامل الشهري كما هو مطبوع ص4 ويحتاج تأكيد السيستم الحي.",
    "pages": [
     4
-   ]
+   ],
+   "id": "conflict-12",
+   "status": "open"
   },
   {
    "topic": "أسعار WE Club بين ص62 وص95",
@@ -17929,7 +18824,9 @@
    "pages": [
     62,
     95
-   ]
+   ],
+   "id": "conflict-13",
+   "status": "open"
   },
   {
    "topic": "أسعار WE Mix",
@@ -17938,14 +18835,18 @@
     54,
     96,
     191
-   ]
+   ],
+   "id": "conflict-14",
+   "status": "open"
   },
   {
    "topic": "كود أضعاف الشحن *501#",
    "detail": "يرد 50 ضعفًا في موضع و10 أضعاف في آخر داخل الملف.",
    "pages": [
     71
-   ]
+   ],
+   "id": "conflict-15",
+   "status": "open"
   },
   {
    "topic": "معنى *600*4#",
@@ -17953,7 +18854,9 @@
    "pages": [
     71,
     72
-   ]
+   ],
+   "id": "conflict-16",
+   "status": "open"
   },
   {
    "topic": "أسماء بدائل WE Air في Gold Home",
@@ -17961,7 +18864,9 @@
    "pages": [
     55,
     190
-   ]
+   ],
+   "id": "conflict-17",
+   "status": "open"
   },
   {
    "topic": "أسعار خواص الخط الأرضي غير المنزلي",
@@ -17969,7 +18874,9 @@
    "pages": [
     6,
     209
-   ]
+   ],
+   "id": "conflict-18",
+   "status": "open"
   },
   {
    "topic": "أهلية beIN Connect",
@@ -17977,14 +18884,18 @@
    "pages": [
     16,
     34
-   ]
+   ],
+   "id": "conflict-19",
+   "status": "open"
   },
   {
    "topic": "حساب قسط MF296R",
    "detail": "المطبوع 113.33/70.83 والصحيح حسابيًا 133.33/83.33 (نفس قيم MF293N رغم اختلاف السعر).",
    "pages": [
     55
-   ]
+   ],
+   "id": "conflict-20",
+   "status": "open"
   },
   {
    "id": "gold-home-300-price",
@@ -17995,13 +18906,29 @@
     190
    ],
    "adopted": "383 ج (ص36) — مؤكد من BSS بتاريخ 2026-12-04",
-   "resolution": "حُسم: البيع الفعلي على BSS بسعر 383 ج؛ قيمة 282.5 في ص190 خاطئة."
+   "resolution": "حُسم: البيع الفعلي على BSS بسعر 383 ج؛ قيمة 282.5 في ص190 خاطئة.",
+   "topic": "سعر WE Gold Home 300 (مع Super 150)",
+   "status": "resolved"
   },
   {
    "id": "mix-prices-p54-p191",
    "title": "أسعار WE Mix بين ص54 وص191",
    "detail": "ص54: Mix 250 = 357.15 وMix 355 = 507.15؛ ملخص ص191: 357.5 و507.65. المعروض حاليًا أرقام ص191 بانتظار تأكيد BSS.",
-   "status": "open"
+   "status": "open",
+   "topic": "أسعار WE Mix بين ص54 وص191",
+   "pages": [
+    54,
+    191
+   ]
+  },
+  {
+   "id": "onehome-ultra3000-annual-math",
+   "topic": "OneHome ULTRA 3000 السنوية: المطبوع 10312 مقابل حساب المكونات 10346",
+   "status": "open",
+   "pages": [
+    211
+   ],
+   "detail": "PDF prints incl 10312; component math 9075x1.14=10346 (te.eg excl 9075 confirms). Data copies print; BSS confirmation needed. Found 2026-12-05 overnight verification."
   }
  ]
 }
