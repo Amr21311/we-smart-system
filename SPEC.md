@@ -83,3 +83,10 @@ Mobile: WE Gold، Indigo، Super Kix/Kix، Tazbeet، WE Club، Ahlawy، Nitro، 
 5. Quota display rounding (0.0244140625 GB → round to sensible units, MB for small).
 6. Month switch: prompt to carry targets to the new month instead of silently showing zeros.
 7. Reversal clusters (negative amounts): keep «عكسية» badge + exclude option (already in static build; port to Space).
+
+
+## Architecture update (2026-12-05, A-to-Z brief)
+- Chat: rules-first engine answers instantly; the Gemini layer only rephrases/searches under the numeric grounding guard (`verifyReply`, sentence-bound, no competitor exemption). Search mode uses the real `google_search` tool and displays `groundingMetadata` sources; the web-search label shows only when the server reports `searched:true`. Grounded mode runs under the verbatim SYSTEM prompt (facts-only, no internet claim).
+- API: single default model `gemini-flash-latest` (≤2 via `GEMINI_MODELS`), 20s deadline, `upstream_auth`/`upstream_quota` mapping, 30/min/IP rate limit, mode allowlist. Optional token gate (`AUTH_SECRET`): `/api/login` issues bearer tokens; without the secret, `warning:'auth_off'` and legacy behavior.
+- Build: `npm run build` (scripts/build.js) minifies + splits the app with SHA-256 manifests; the loader verifies size+hash before executing; data stays exactly 10 chunks. `npm test` runs all batteries incl. guard-test/api-test/xss-test.
+- Security headers via vercel.json (CSP with Google Fonts allowances + inline-script hashes, nosniff, DENY framing, HSTS, no-store on /api/*); external scripts carry SRI sha384.
