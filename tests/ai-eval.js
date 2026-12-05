@@ -372,6 +372,64 @@ t('r48-negation-bare', 'عاوز نت موبايل بدون دقائق', ['Nitro
   t('r54-family-budget-assumption', 'ميزانيتي تلتمية جنيه عاوز نت بيت يكفي عيله', [/حاسب العيلة 4 أفراد|4 أشخاص/, /296\.40|جوه ميزانيتك|55%|21%/]);
 })();
 
+/* zero-error package sweep defects (2026-12-05) */
+t('z01-glued-super', 'سعر SUPER250GB', ['450.30']);
+t('z02-typo-extra', 'سعر إكترا 100', ['216.60', (txt, r) => (r.ctx.lastPackages || [])[0] === 'addon-extra-100gb' || 'headline=' + (r.ctx.lastPackages || [])[0]]);
+t('z03-spec-quota', 'MEGA 250GB فيها كام جيجا', ['672.60', (txt, r) => (r.ctx.lastPackages || [])[0] === 'space-mega-250' || 'spec hijacked by cheapest']);
+t('z04-spec-speed', 'سرعة MEGA 250GB كام', ['70 ميجا']);
+t('z05-spec-minutes', 'WE Ardy 40 دقائقها كام', ['600']);
+t('z06-gf-named', 'سعر Grandfather Control Tazbeet 25', [/موقوفة/, /البديل الحالي/, '28.50']);
+t('z07-cancel-guard', 'سعر خدمة الدليل 140 (إضافة/إلغاء بيانات الخط)', ['السعر غير مسجل', (txt, r) => (r.ctx.lastPackages || [])[0] === 'feat-directory-140' || 'cancel answer hijacked a price ask']);
+t('z08-annual-swap', 'سعر سبيس 250 سنوي', ['4,953.30', (txt, r) => (r.ctx.lastPackages || [])[0] === 'space-a-super-3000' || 'monthly headlined over annual']);
+t('z09-home-quota-100', 'باقة بيت 100 جيجا بكام', ['171.00', (txt, r) => (r.ctx.lastPackages || [])[0] === 'space-super-100' || 'wrong home-quota headline']);
+t('z10-home-quota-50', 'باقة بيت 50 جيجا بكام', ['171.00', txt => !txt.includes('731.00') || 'voice50 digit hijacked the 50GB ask']);
+t('z11-voice40', 'سعر وان هوم 250 صوت 40', ['495.90', (txt, r) => (r.ctx.lastPackages || [])[0] === 'onehome-super-250' || 'voice40 headline wrong']);
+t('z12-voice50', 'سعر وان هوم 250 صوت 50', ['508.00']);
+t('z13-onehome-list', 'باقات WE OneHome — خطك الأرضي وإنترنت البيت في اشتراك واحد', [/باقة/, '495.90']);
+t('z14-club-excl', 'سعر WE Club Control 32', ['قبل الضريبة', '32.00', /غير مسجل/]);
+t('z15-derived-label', 'سعر غير منزلي — تتبع', ['محسوب من السعر قبل الضريبة', '1.90']);
+t('z16-sa7el-annual', 'سعر WE OneHome Sa7el 1TB سنوي', ['2,258', txt => txt.indexOf('2,258') < txt.indexOf('1,710') || 'monthly headlined over annual']);
+t('z17-free-framing', 'ارخص باقة في خواص وخدمات الخط الأرضي الإضافية', [/بدون رسوم/]);
+t('z18-typo-tracking', 'سعر تتع', ['تتبع', /بدون رسوم/]);
+t('z19-typo-waiting', 'سعر انظار', ['انتظار']);
+t('z20-home-quota-3000', 'باقة بيت 3000 جيجا بكام', ['3,990', (txt, r) => (r.ctx.lastPackages || [])[0] === 'space-elite-3000' || 'annual mega headlined over ELITE']);
+
+/* x-cases: expansion sweep defects (2026-12-05 17:47 all question types) */
+t('x01-wala-compare', 'سوبر 250 ولا ميجا 250', ['450.30', '672.60']);
+t('x02-roaming', 'مسافر بره مصر عاوز تجوال', [/تجوال/, '20.00']);
+t('x03-upgrade', 'عاوز أرقي من سوبر 100 لباقة اكبر', [/ترقية/, '296.40']);
+t('x04-downgrade', 'عاوز أقلل باقتي سوبر 400 عشان اوفر', [/تقليل|توفير/, '524.40']);
+t('x05-annual-named', 'سوبر 250 سنوي اوفر ولا شهري', ['4,953.30', '5,403.60', /أوفر/]);
+t('x06-gf-code', 'كود اشتراك Telephonet', [/موقوفة/, /البديل/]);
+t('x07-gf-code-ref', 'كود اشتراك Old Tazbeet 37', [/موقوفة/, '*660#']);
+t('x08-transfer', 'نقل الخط الأرضي لعنوان جديد', [/نقل/, /طلب نقل تليفون|نقل مسلسل/]);
+t('x09-bss-reversal', 'يعني ايه عملية عكسية في الBSS', [/عكسية/, /صافي|تستبعدها/]);
+t('x10-bss-goldcand', 'امتى العملية تتحسب مرشح جولد', [/80/, /مرشح/]);
+t('x11-spelled-super', 'سعر سوبر ميتين وخمسين', ['450.30', (txt, r) => (r.ctx.lastPackages || [])[0] === 'space-super-250' || 'spelled 250 misrouted']);
+t('x12-spelled-nitro', 'سعر نيترو تلتمية', ['428.58']);
+t('x13-conditions', 'شروط باقة WE OneHome MAX 200 1500GB', [/شروط/, '2,724.60']);
+t('x14-glued-maxplus', 'سعر WE OneHome MAX+5001500GB (صوت50)', [(txt, r) => (r.ctx.lastPackages || [])[0] === 'onehome50-maxplus-1500' || 'glued MAX+5001500 not identified']);
+t('x15-form-which', 'انهي نموذج لطلب نقل تليفون', [/نموذج/, /نقل تليفون/]);
+t('x16-chain-spec-anaph', 'فيها كام ميجا', ['10,000 ميجا'], { lastPackages: ['nitro-150'], lastSystem: 'nitro' });
+t('x17-chain-gold-variant', 'والستاندالون؟', ['752.40'], { lastPackages: ['gold-home-600'], lastSystem: 'we-gold' });
+t('x18-chain-code-anaph', 'كود اشتراكها', ['*999*'], { lastPackages: ['nitro-150'], lastSystem: 'nitro' });
+t('x19-chain-fastest-pair', 'مين اسرع فيهم', [(txt, r) => (r.ctx.lastPackages || [])[0] === 'space-mega-250' || 'fastest-of-pair ignored ctx'], { lastPackages: ['space-super-250', 'space-mega-250'], lastSystem: 'we-space' });
+t('x20-chain-budget-bare', 'طب لو 300؟', [txt => /مش هتغطي|171\.00/.test(txt) || 'bare budget follow-up priced a tier'], { lastPackages: ['space-super-250'], lastSystem: 'we-space', budgetQuota: 250, budgetN: 400 });
+
+/* y-cases: fresh round-3 defects */
+t('y01-deceased-grandfather', 'الخط بتاع جدي اتوفى اعمل ايه', ['55', /شهادة الوفاة|شهاده الوفاه/]);
+t('y02-gf-old-kix-price', 'سعر كيكس قديم 29', [/موقوفة/, /البديل الحالي/]);
+t('y03-gf-tazbeet-migrate', 'احول العميل لتظبيط قديم', [/موقوفة|مش متاح/, /تظبيط الجديد|البديل/]);
+t('y04-downgrade-yqll', 'العميل عاوز يقلل من ميجا 750 لاقل', [/تقليل|أقل|توفير/]);
+t('y05-budget-only-largest', 'عاوز نت بيت بميزانية 450 بالظبط', [txt => /376\.20|450\.30/.test(txt) || 'budget-only did not headline largest within budget']);
+t('y06-next-tier-quota', 'طب والاكبر منها؟', ['752.40'], { lastPackages: ['space-super-400'], lastSystem: 'we-space' });
+t('y07-pair-slice', 'مين ارخص فيهم', [(txt, r) => (r.ctx.lastPackages || [])[0] === 'space-super-500' || 'pair compared stale third package'], { lastPackages: ['space-super-500', 'space-mega-750', 'space-super-400'], lastSystem: 'we-space' });
+t('y08-student-solo', 'طالب لوحده بيذاكر اونلاين', [/جيجا/]);
+t('y09-spelled-thousand', 'جولد الف وخمسمية ستاندالون سعرها', ['1,861.30']);
+t('y10-repeated-letters', 'سوووبر 250 بكااام', ['450.30']);
+t('y11-glued-arabic-prefix', 'سعراللايف800', ['912.00']);
+t('y12-bare-system-compare', 'قارنلي ميجا 1500 بسبيس ووان هوم', ['2,280.00', '2,325.60']);
+
 console.log('AI-EVAL: ' + pass + ' passed, ' + fail + ' failed, total ' + (pass + fail));
 failures.forEach(f => console.log('FAIL', f));
 process.exit(fail ? 1 : 0); })();

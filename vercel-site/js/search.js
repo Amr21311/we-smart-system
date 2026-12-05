@@ -77,13 +77,13 @@
     var intent = { type: 'general', budget: null, divisionHint: null, systemHint: null };
     var m = q.match(/(?:تحت|اقل من|بحد اقصي|حتي|ب|بسعر)\s*(\d{2,5})/) || q.match(/(\d{2,5})\s*(?:جنيه|جم|egp)/);
     if (m) intent.budget = parseInt(m[1], 10);
-    if (/(ارخص|اوفر|اقل سعر|اقتصادي)/.test(q)) intent.type = 'cheapest';
+    if (/(ارخص|اوفر|اقل سعر|اقل.*فلوس|اقل باقه|اقتصادي)/.test(q)) intent.type = 'cheapest';
     else if (/(اسرع|اعلي سرعه|سرعه عاليه)/.test(q)) intent.type = 'fastest';
-    else if (/(اكبر سعه|اكبر جيجا|سعه اكبر|جيجا اكتر|اكبر باقه|اعلى سعه|اكبر نت|اكتر جيجا)/.test(q)) intent.type = 'biggest';
+    else if (/(اكبر سعه|اكبر جيجا|سعه اكبر|جيجا اكتر|اكبر باقه|اعلي سعه|اكبر نت|اكتر جيجا|اوسع سعه|اوسع باقه|اعلي جيجا)/.test(q)) intent.type = 'biggest';
     else if (/(الفرق بين|مقارنه|قارن)/.test(q)) intent.type = 'compare';
     else if (/(كود|اكواد|ازاي اشترك|اشترك ازاي|الغاء الباقه|الغي الباقه|تفعيل)/.test(q)) intent.type = 'code';
     else if (/(اوراق|مستندات|خطوات|اجراءات|ازاي اعمل|نقل ملكيه|تنازل|نقل خط|الغاء خط|نموذج|استماره)/.test(q)) intent.type = 'procedure';
-    else if (/(بكام|سعر|ثمن|تكلفه)/.test(q)) intent.type = 'price';
+    else if (/(بكام|سعر|ثمن|تمن|تكلفه|تكلفت)/.test(q)) intent.type = 'price';
     if (/(تحويل الرقم|نقل الرقم|بين الشبكات|لشبكه تانيه|شبكه اخري|mnp)/.test(q)) intent.systemHint = 'mnp';
     else if (/(هوائي|اير|air|بدون خط|ماي فاي)/.test(q)) intent.systemHint = 'we-air';
     else if (/(جولد|gold)/.test(q)) intent.systemHint = 'we-gold';

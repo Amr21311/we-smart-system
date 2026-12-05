@@ -53,6 +53,19 @@ function moneyStr(v) { return S.fmtMoney(v); }
     allowedPrices.add(S.firstPayment(p));
     if (p.period === 'annual') allowedPrices.add(Math.round(S.priceOf(p) / 12 * 100) / 100);
   });
+  /* excl-only + derived (excl×1.14) figures are legitimate «ج/شهر» prints (zero-error sweep) */
+  systems.forEach(sys => S.visiblePackages(sys).forEach(p => {
+    const ex = S.priceExclOf(p); if (ex == null) return;
+    allowedPrices.add(ex);
+    if (sys.division !== 'Mobile') {
+      const der = Math.round(ex * 1.14 * 100) / 100;
+      allowedPrices.add(der);
+      allowedPrices.add(Math.round(((S.setupOf(p) || 0) + der) * 100) / 100);
+      const mult = p.period === 'annual' ? 1 : p.period === 'quarterly' ? 4 : p.period === 'once' ? 1 : 12;
+      allowedPrices.add(Math.round(((S.setupOf(p) || 0) + der * mult) * 100) / 100);
+      if (p.period === 'annual') allowedPrices.add(Math.round(der / 12 * 100) / 100);
+    }
+  }));
   // gold matrix + staff prices are legitimate monthly figures
   const raw = JSON.parse(dataTxt);
   JSON.stringify(raw).replace(/"price_incl"\s*:\s*([\d.]+)/g, (m, v) => { allowedPrices.add(parseFloat(v)); return m; });
@@ -565,6 +578,154 @@ function moneyStr(v) { return S.fmtMoney(v); }
   /* admission answers stay rule-final */
   var adm = ask('مين كسب ماتش الزمالك امبارح', {}, '28 admission-final');
   check('28 admission-final', !adm.llm && /مش موجودة عندي في المصادر/.test(strip(adm.html)), strip(adm.html).slice(0, 160));
+})();
+
+/* 29) zero-error package sweep 2026-12-05: every package (incl excl-only/unpriced) price+firstpay identification,
+   glued forms, spec answers, GF named pricing, home-quota/annual/voice oracles, list completeness */
+(function () {
+  var all29 = [];
+  systems.forEach(function (sys) { S.visiblePackages(sys).forEach(function (p) { all29.push({ p: p, sys: sys }); }); });
+  function eff29(p, sys) { var pr = S.priceOf(p); if (pr != null) return pr; var ex = S.priceExclOf(p); return (ex != null && sys.division !== 'Mobile') ? Math.round(ex * 1.14 * 100) / 100 : null; }
+  function N29(s) { return String(s || '').toLowerCase().replace(/[ً-ٰٟ]/g, '').replace(/[إأآا]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/ؤ/g, 'و').replace(/ئ/g, 'ي'); }
+  function ambKey29(nm) { return N29(nm).split(/[^a-z0-9\u0600-\u06FF+]+/).filter(Boolean).map(function (t) { return t === 'اكسترا' ? 'extra' : t.replace(/^(\d+)(gb|mb)$/, '$1'); }).filter(function (t) { return ['gb', 'mb', 'we', 'monthly', 'ارضي', 'ardy'].indexOf(t) === -1; }).sort().join(' '); }
+  var byName29 = {}; all29.forEach(function (e) { (byName29[ambKey29(e.p.name)] = byName29[ambKey29(e.p.name)] || []).push(e.p.id); });
+  var amb29 = {}; Object.keys(byName29).forEach(function (k) { if (byName29[k].length > 1) byName29[k].forEach(function (id) { amb29[id] = 1; }); });
+  all29.forEach(function (e, idx) {
+    var p = e.p, sys = e.sys, eff = eff29(p, sys), ex = S.priceExclOf(p);
+    var r = ask('سعر ' + p.name, {}, '29 price ' + p.id);
+    var txt = strip(r.html); var ids = (r.ctx && r.ctx.lastPackages) || [];
+    check('29 identify ' + p.id, ids.indexOf(p.id) !== -1 || txt.toLowerCase().indexOf(p.name.toLowerCase()) !== -1, txt.slice(0, 160));
+    if (!amb29[p.id] && ids.length) check('29 headline ' + p.id, ids[0] === p.id, 'headline=' + ids[0] + ' :: ' + txt.slice(0, 160));
+    if (eff != null) {
+      check('29 price ' + p.id, txt.indexOf(moneyStr(eff)) !== -1, txt.slice(0, 160));
+      var fp = Math.round(((S.setupOf(p) || 0) + eff) * 100) / 100;
+      check('29 firstpay ' + p.id, txt.indexOf(moneyStr(fp)) !== -1, txt.slice(0, 160));
+      if (S.priceOf(p) == null) check('29 derived-label ' + p.id, /محسوب من السعر قبل الضريبة/.test(txt), txt.slice(0, 160));
+    } else if (ex != null) {
+      check('29 excl-only ' + p.id, txt.indexOf('قبل الضريبة') !== -1 && txt.indexOf(moneyStr(ex)) !== -1 && !/(?<![\d,])0\.00 ج/.test(txt), txt.slice(0, 160));
+    } else {
+      check('29 unpriced ' + p.id, txt.indexOf('السعر غير مسجل') !== -1 && !/(?<![\d,])0\.00 ج/.test(txt), txt.slice(0, 160));
+    }
+    if (S.isGrandfather(p)) check('29 gf ' + p.id, /موقوفة/.test(txt) && /البديل الحالي/.test(txt), txt.slice(0, 160));
+    if (p.period === 'once' || p.category === 'device') check('29 device-once ' + p.id, /مرة واحدة/.test(txt), txt.slice(0, 160));
+    var glued = p.name.replace(/\s+(\d)/g, '$1');
+    if (glued !== p.name) {
+      var gr = ask('سعر ' + glued, {}, '29 glued ' + p.id);
+      var gtxt = strip(gr.html); var gids = (gr.ctx && gr.ctx.lastPackages) || [];
+      check('29 glued ' + p.id, gids.indexOf(p.id) !== -1 || gtxt.indexOf(p.name) !== -1, gtxt.slice(0, 160));
+    }
+    if (idx % 5 === 0) {
+      var lr = ask('سعر ' + p.name, { lastPackages: ['space-super-100'], lastSystem: 'we-space' }, '29 ctxleak ' + p.id);
+      var ltxt = strip(lr.html); var lids = (lr.ctx && lr.ctx.lastPackages) || [];
+      check('29 ctxleak ' + p.id, lids.indexOf(p.id) !== -1 || ltxt.indexOf(p.name) !== -1, ltxt.slice(0, 160));
+    }
+    var mb = p.quota_mb != null ? p.quota_mb : (p.mobile_internet_mb != null ? p.mobile_internet_mb : null);
+    if (mb != null) {
+      var stxt = strip(ask(p.name + ' فيها كام ميجا', {}, '29 spec-mb ' + p.id).html);
+      check('29 spec-mb ' + p.id, stxt.indexOf(S.fmtNum(mb) + ' ميجا') !== -1 && (eff29(p, sys) != null ? stxt.indexOf('ج/1000 ميجا') !== -1 : stxt.indexOf('قبل الضريبة') !== -1), stxt.slice(0, 160));
+    } else if (S.quotaGB(p)) {
+      var qtxt = strip(ask(p.name + ' فيها كام جيجا', {}, '29 spec-q ' + p.id).html);
+      check('29 spec-q ' + p.id, qtxt.toLowerCase().indexOf(p.name.toLowerCase()) !== -1 && qtxt.indexOf('الأرخص:') === -1, qtxt.slice(0, 160));
+    }
+    if (p.speed_mbps) {
+      var sptxt = strip(ask('سرعة ' + p.name + ' كام', {}, '29 spec-s ' + p.id).html);
+      check('29 spec-s ' + p.id, sptxt.indexOf(S.fmtNum(p.speed_mbps) + ' ميجا') !== -1 || sptxt.indexOf(p.speed_mbps + ' ميجا') !== -1, sptxt.slice(0, 160));
+    }
+    var minFigs = ['minutes_local_gov', 'minutes_we_mobile', 'minutes_other_mobile', 'minutes_local', 'minutes_gov', 'minutes_free', 'voice_minutes', 'local_minutes_and_sms', 'units', 'base_minutes_total', 'company_minutes', 'group_minutes', 'international_minutes'].filter(function (k) { return typeof p[k] === 'number'; }).map(function (k) { return p[k]; });
+    if (minFigs.length) {
+      var mtxt = strip(ask(p.name + ' دقائقها كام', {}, '29 spec-m ' + p.id).html);
+      check('29 spec-m ' + p.id, minFigs.some(function (v) { return mtxt.indexOf(S.fmtNum(v)) !== -1 || mtxt.indexOf(String(v)) !== -1; }), mtxt.slice(0, 160));
+    }
+  });
+  var homePool29 = all29.filter(function (e) { return e.sys.division === 'FBB' && !S.isGrandfather(e.p) && e.p.category !== 'addon' && e.p.category !== 'device' && e.p.period === 'monthly' && eff29(e.p, e.sys) != null && eff29(e.p, e.sys) > 0 && S.quotaGB(e.p); });
+  [50, 100, 150, 250, 400, 1000, 3000].forEach(function (Nq) {
+    var r = ask('باقة بيت ' + Nq + ' جيجا بكام', {}, '29 home-quota-' + Nq);
+    var adq = homePool29.filter(function (e) { return S.quotaGB(e.p) >= Nq; }).sort(function (a, b) { return eff29(a.p, a.sys) - eff29(b.p, b.sys); })[0];
+    var hid = r.ctx && r.ctx.lastPackages && r.ctx.lastPackages[0];
+    check('29 home-quota-' + Nq, !!adq && hid === adq.p.id, 'want ' + (adq && adq.p.id) + ' got ' + hid + ' :: ' + strip(r.html).slice(0, 160));
+  });
+  var annR = ask('سعر سبيس 250 سنوي', {}, '29 annual-swap');
+  check('29 annual-swap', !!(annR.ctx && annR.ctx.lastPackages && annR.ctx.lastPackages[0] === 'space-a-super-3000') && strip(annR.html).indexOf('4,953.30') !== -1, strip(annR.html).slice(0, 160));
+  check('29 voice40', strip(ask('سعر وان هوم 250 صوت 40', {}, '29 voice40').html).indexOf('495.90') !== -1);
+  check('29 voice50', strip(ask('سعر وان هوم 250 صوت 50', {}, '29 voice50').html).indexOf('508.00') !== -1);
+  systems.forEach(function (sys) {
+    var vis = S.visiblePackages(sys);
+    if (!vis.length) return;
+    var txt = strip(ask('باقات ' + sys.name_ar, {}, '29 list ' + sys.id).html);
+    var shown = vis.filter(function (p) { return txt.indexOf(p.name) !== -1; }).length;
+    check('29 list ' + sys.id, shown === vis.length || txt.indexOf(vis.length + ' باقة') !== -1, 'shown ' + shown + '/' + vis.length + ' :: ' + txt.slice(0, 160));
+  });
+  var ohTxt = strip(ask('باقات WE OneHome — خطك الأرضي وإنترنت البيت في اشتراك واحد', {}, '29 onehome-list').html);
+  check('29 onehome-list', /باقة/.test(ohTxt) && ohTxt.indexOf('495.90') !== -1, ohTxt.slice(0, 160));
+})();
+
+/* section 30: all-question-types expansion (2026-12-05) — rankings, ولا-compare, upgrade/downgrade,
+   named annual savings, roaming, conditions, GF code reference, transfer, BSS rules, spelled tiers,
+   anaphoric chains, budget honesty at Space price edges */
+(function () {
+  var all29 = [];
+  systems.forEach(function (sys) { S.visiblePackages(sys).forEach(function (p) { all29.push({ p: p, sys: sys }); }); });
+  function eff29(p, sys) { var pr = S.priceOf(p); if (pr != null) return pr; var ex = S.priceExclOf(p); return (ex != null && sys.division !== 'Mobile') ? Math.round(ex * 1.14 * 100) / 100 : null; }
+  function hid30(r) { return r.ctx && r.ctx.lastPackages && r.ctx.lastPackages[0]; }
+  function pkg30(id) { return all29.filter(function (e) { return e.p.id === id; })[0]; }
+  var sell30 = function (e) { return !S.isGrandfather(e.p) && e.p.category !== 'addon' && e.p.category !== 'device' && e.p.period === 'monthly' && eff29(e.p, e.sys) > 0; };
+  systems.forEach(function (sys) {
+    var pool = all29.filter(function (e) { return e.sys.id === sys.id && sell30(e); });
+    if (!pool.length) return;
+    var cheap = pool.slice().sort(function (a, b) { return eff29(a.p, sys) - eff29(b.p, sys); })[0];
+    var r = ask('ارخص باقة في ' + sys.name_en, {}, '30 cheapest ' + sys.id);
+    check('30 cheapest ' + sys.id, hid30(r) === cheap.p.id || strip(r.html).indexOf(S.fmtMoney(eff29(cheap.p, sys))) !== -1, strip(r.html).slice(0, 140));
+    var wq = pool.filter(function (e) { return S.quotaGB(e.p) != null; });
+    if (wq.length) {
+      var big = wq.slice().sort(function (a, b) { return S.quotaGB(b.p) - S.quotaGB(a.p) || eff29(a.p, sys) - eff29(b.p, sys); })[0];
+      r = ask('اكبر باقة في ' + sys.name_en, {}, '30 biggest ' + sys.id);
+      check('30 biggest ' + sys.id, hid30(r) === big.p.id || strip(r.html).indexOf(big.p.name) !== -1, strip(r.html).slice(0, 140));
+      var val = wq.slice().sort(function (a, b) { return eff29(a.p, sys) / S.quotaGB(a.p) - eff29(b.p, sys) / S.quotaGB(b.p); })[0];
+      r = ask('احسن قيمة للجيجا في ' + sys.name_en, {}, '30 value ' + sys.id);
+      var hp = pkg30(hid30(r));
+      check('30 value ' + sys.id, !hp || S.quotaGB(hp.p) == null || eff29(hp.p, hp.sys) / S.quotaGB(hp.p) <= eff29(val.p, sys) / S.quotaGB(val.p) + 0.01 || strip(r.html).indexOf(val.p.name) !== -1, strip(r.html).slice(0, 140));
+    }
+    var ws2 = pool.filter(function (e) { return e.p.speed_mbps; });
+    if (ws2.length) {
+      var fast = ws2.slice().sort(function (a, b) { return b.p.speed_mbps - a.p.speed_mbps || eff29(a.p, sys) - eff29(b.p, sys); })[0];
+      r = ask('اسرع باقة في ' + sys.name_en, {}, '30 fastest ' + sys.id);
+      check('30 fastest ' + sys.id, hid30(r) === fast.p.id || strip(r.html).indexOf(String(fast.p.speed_mbps)) !== -1, strip(r.html).slice(0, 140));
+    }
+  });
+  [250, 500, 750, 1500].forEach(function (n) {
+    var t = strip(ask('سوبر ' + n + ' ولا ميجا ' + n, {}, '30 wala-' + n).html);
+    check('30 wala-' + n, t.indexOf(S.fmtMoney(eff29(pkg30('space-super-' + n).p, pkg30('space-super-' + n).sys))) !== -1 && t.indexOf(S.fmtMoney(eff29(pkg30('space-mega-' + n).p, pkg30('space-mega-' + n).sys))) !== -1, t.slice(0, 160));
+  });
+  var prices30 = [];
+  all29.filter(function (e) { return e.sys.id === 'we-space' && e.p.period === 'monthly' && eff29(e.p, e.sys) > 0; }).forEach(function (e) { var v = eff29(e.p, e.sys); if (prices30.indexOf(v) === -1) prices30.push(v); });
+  prices30.forEach(function (pr) {
+    [Math.floor(pr) - 1, Math.ceil(pr) + 1].forEach(function (b) {
+      if (b < 50) return;
+      var r = ask('عاوز باقة بيت 250 جيجا ميزانيتي ' + b + ' جنيه', {}, '30 budget-' + b);
+      var hp = pkg30(hid30(r));
+      check('30 budget-' + b, !hp || eff29(hp.p, hp.sys) <= b || /مش هتغطي|أقل من أرخص|فوق الميزانية/.test(strip(r.html)), strip(r.html).slice(0, 160));
+    });
+  });
+  check('30 upgrade', /ترقية/.test(strip(ask('عاوز أرقي من سوبر 100 لباقة اكبر', {}, '30 upgrade').html)));
+  check('30 downgrade', /524\.40/.test(strip(ask('عاوز أقلل باقتي سوبر 400 عشان اوفر', {}, '30 downgrade').html)));
+  check('30 annual-named', strip(ask('سوبر 250 سنوي اوفر ولا شهري', {}, '30 annual-named').html).indexOf('4,953.30') !== -1);
+  check('30 roaming', /تجوال/.test(strip(ask('مسافر بره مصر عاوز تجوال', {}, '30 roaming').html)));
+  check('30 conditions', /شروط/.test(strip(ask('شروط باقة WE OneHome MAX 200 1500GB', {}, '30 conditions').html)));
+  check('30 gf-code', /موقوفة/.test(strip(ask('كود اشتراك Telephonet', {}, '30 gf-code').html)));
+  check('30 gf-code-ref', strip(ask('كود اشتراك Old Tazbeet 37', {}, '30 gf-code-ref').html).indexOf('*660#') !== -1);
+  check('30 transfer', /نقل/.test(strip(ask('نقل الخط الأرضي لعنوان جديد', {}, '30 transfer').html)));
+  check('30 bss-reversal', /عكسية/.test(strip(ask('يعني ايه عملية عكسية في الBSS', {}, '30 bss').html)));
+  check('30 spelled', hid30(ask('سعر سوبر ميتين وخمسين', {}, '30 spelled')) === 'space-super-250');
+  check('30 glued-maxplus', hid30(ask('سعر WE OneHome MAX+5001500GB (صوت50)', {}, '30 glued-maxplus')) === 'onehome50-maxplus-1500');
+  check('30 chain-spec', strip(ask('فيها كام ميجا', { lastPackages: ['nitro-150'], lastSystem: 'nitro' }, '30 chain-spec').html).indexOf('10,000 ميجا') !== -1);
+  check('30 chain-variant', strip(ask('والستاندالون؟', { lastPackages: ['gold-home-600'], lastSystem: 'we-gold' }, '30 chain-variant').html).indexOf('752.40') !== -1);
+  check('30 chain-fastest', hid30(ask('مين اسرع فيهم', { lastPackages: ['space-super-250', 'space-mega-250'], lastSystem: 'we-space' }, '30 chain-fastest')) === 'space-mega-250');
+  check('30 chain-budget', /مش هتغطي|171\.00/.test(strip(ask('طب لو 300؟', { lastPackages: ['space-super-250'], lastSystem: 'we-space', budgetQuota: 250, budgetN: 400 }, '30 chain-budget').html)));
+  for (var n30 = 1; n30 <= 8; n30++) {
+    var rr = ask('احنا ' + n30 + ' اشخاص بنذاكر وبنتفرج يوتيوب نجيب ايه', {}, '30 household-' + n30);
+    var hp2 = pkg30(hid30(rr));
+    check('30 household-' + n30, (!hp2 || !S.isGrandfather(hp2.p)) && /جيجا/.test(strip(rr.html)), strip(rr.html).slice(0, 140));
+  }
 })();
 
 console.log('\nQA SWEEP 2: ' + pass + ' passed, ' + fail + ' failed (packages ' + allPkgs.length + ', codes ' + codeSet.size + ', procedures ' + procSet.size + ')');
