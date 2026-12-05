@@ -4,7 +4,8 @@
   "source": "All In One 7-11-2026 (إعداد Mohamed Soliman) — مدققة نظامًا نظامًا مقابل جداول الملف",
   "source_note": "الأسعار الأساسية من ملف All In One (نوفمبر 2026) وقابلة للتعديل — السيستم الحي هو المرجع النهائي",
   "vat_rate": 0.14,
-  "cleaned": "merged-v4: audit2 textual leakage replaced with fact text; package conflict warnings added (Life 375, Space annual). 2026-12-05 data-integrity pass (non-price structural fixes; see DATA-INTEGRITY-OVERNIGHT.md)."
+  "cleaned": "merged-v4: audit2 textual leakage replaced with fact text; package conflict warnings added (Life 375, Space annual). 2026-12-05 data-integrity pass (non-price structural fixes; see DATA-INTEGRITY-OVERNIGHT.md).",
+  "wiki_adoption": "جداول الويكي الرسمي (عمرو، 2026-12-05) معتمدة أسعارًا أكيدة لأنظمة WE Mix وWE OneHome وWE Air وWE Space وWE Sonic — ملف المطابقة: data/wiki-prices-20261205.json"
  },
  "divisions": [
   {
@@ -1613,9 +1614,4 @@
      "source_page": 6
     },
     {
-     "name": "رسم مقايسة",
-     "notes": "قيمة شاملة الضريبة تُدرج يدوياً عند التعاقد — عند عدم إتاحة التعاقد لعدم وجود كابينة/بوكس/كابلات.",
-     "source_page": 6
-    },
-    {
-     "name": "أسعار ا
+     "name"

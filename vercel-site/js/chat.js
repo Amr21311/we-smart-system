@@ -116,9 +116,9 @@
     return h + '</div>';
   }
   function conflictHtml(p) {
+    /* resolved conflicts (confirmed prices) are confirmations, not warnings */
+    if (p.price_confirmed) return '<div class="chat-ok">✅ ' + esc(p.conflict_note ? p.conflict_note.replace(/^✅\s*/, '') : 'سعر البيع مؤكد من ' + p.price_confirmed + '.') + '</div>';
     if (!p.conflict_note) return '';
-    /* resolved conflicts (confirmed from BSS) are confirmations, not warnings */
-    if (p.price_confirmed) return '<div class="chat-ok">✅ ' + esc(p.conflict_note.replace(/^✅\s*/, '')) + '</div>';
     return '<div class="chat-warn">⚠️ تعارض في ملف الشركة: ' + esc(p.conflict_note) + '</div>';
   }
   function pkgLine(S, x) {
@@ -127,7 +127,7 @@
       '💰 ' + money(S, pr) + perTxt(p) + ' شامل الضريبة' +
       (q ? ' — 📦 ' + S.quotaLabel(p) : '') + (p.speed_mbps ? ' — 🚀 ' + p.speed_mbps + ' ميجا' : '') +
       (S.unitPriceLabel(p, pr) ? ' — ' + S.unitPriceLabel(p, pr) : '') + (p.staff50_price_incl ? ' — 👔 موظفين: ' + money(S, p.staff50_price_incl) : '') + (S.gfBadge(p) ? ' — <span class="badge amber">' + S.gfBadge(p) + '</span>' : '') +
-      (p.official && pr != null && Math.abs(pr - p.official.incl) > 1 ? '<br>🌐 الرسمي على te.eg: ' + money(S, p.official.incl) + ' شامل الضريبة — أكّد من السيستم الحي' : '');
+      (p.official && pr != null && Math.abs(pr - p.official.incl) > 1 ? (p.price_confirmed ? '<br>🌐 سعر الباقة على te.eg: ' + money(S, p.official.incl) + ' شامل الضريبة (سعر باقة فقط على الموقع للمراجعة — سعر البيع المؤكد هو المعروض عندنا)' : '<br>🌐 الرسمي على te.eg: ' + money(S, p.official.incl) + ' شامل الضريبة — أكّد من السيستم الحي') : '');
   }
   function pkgActions(x) {
     return '<div class="chat-actions"><button class="btn sm" data-detail="' + esc(x.p.id) + '">التفاصيل الكاملة</button>' +
@@ -146,7 +146,8 @@
     var dep = (x.sys.fees || []).filter(function (f) { return /تأمين|deposit/i.test(f.name || ''); })[0];
     if (p.deposit_egp) h += '<br>🔒 المبلغ التأميني: ' + money(S, p.deposit_egp) + (dep && dep.note ? ' (' + esc(dep.note) + ')' : '') + ' — يضاف عند التعاقد، فيكون المستحق تقريبًا ' + money(S, S.firstPayment(p) + p.deposit_egp);
     else if (dep) h += '<br>🔒 ' + esc(dep.name) + ': ' + (dep.amount_incl != null ? money(S, dep.amount_incl) : 'حسب الشروط') + (dep.note ? ' (' + esc(dep.note) + ')' : '') + (dep.amount_incl != null ? ' — يضاف عند التعاقد حسب تقييم ATP، فيكون المستحق تقريبًا ' + money(S, S.firstPayment(p) + dep.amount_incl) : '');
-    if (p.source_page) h += '<br><span class="muted small">المصدر: ملف الشركة ص' + p.source_page + ' — الأسعار النهائية تُؤكد من السيستم الحي عند البيع.</span>';
+    if (p.price_confirmed) h += '<br><span class="muted small">✅ سعر البيع مؤكد من ' + esc(p.price_confirmed) + (p.source_page ? ' (وملف الشركة ص' + p.source_page + ')' : '') + '.</span>';
+    else if (p.source_page) h += '<br><span class="muted small">المصدر: ملف الشركة ص' + p.source_page + ' — الأسعار النهائية تُؤكد من السيستم الحي عند البيع.</span>';
     h += conflictHtml(p) + gfHtml(S, p) + pkgActions(x);
     return { html: h, ctx: { lastPackages: [x.p.id], lastSystem: x.sys.id } };
   }
@@ -981,7 +982,7 @@
       var _twin = found.length && found[0].score >= 8 ? found.filter(function (x) { return x.p.id !== found[0].p.id && _baseName(x.p.name) === _baseName(found[0].p.name) && x.sys.id !== found[0].sys.id; })[0] : null;
       if (_twin) {
         var bothSys = 'الباقة دي موجودة في نظامين:<br>' +
-          '<div class="chat-item">' + pkgLine(S, found[0]) + '</div><div class="chat-item">' + pkgLine(S, _twin) + '</div>' + gfHtml(S, found[0].p) + gfHtml(S, _twin.p) +
+          '<div class="chat-item">' + pkgLine(S, found[0]) + '</div><div class="chat-item">' + pkgLine(S, _twin) + '</div>' + conflictHtml(found[0].p) + gfHtml(S, found[0].p) + gfHtml(S, _twin.p) +
           '<div class="chat-actions"><button class="btn sm" data-detail="' + esc(found[0].p.id) + '">' + esc(found[0].sys.name_ar) + '</button><button class="btn secondary sm" data-detail="' + esc(_twin.p.id) + '">' + esc(_twin.sys.name_ar) + '</button></div>';
         return { html: bothSys, ctx: { lastPackages: [found[0].p.id, _twin.p.id], lastSystem: found[0].sys.id } };
       }
@@ -1058,7 +1059,7 @@
       if (/(موبايل|شريحه)/.test(q) && !/(بيت|منزل|ارضي)/.test(q)) intent.divisionHint = 'Mobile';
       var _voiceAsk = /(مكالمات|دقائق)/.test(q) && intent.divisionHint !== 'FV' && intent.divisionHint !== 'FBB';
       if (_voiceAsk && !intent.divisionHint) intent.divisionHint = 'Mobile';
-      if (!/(اضافيه|اكسترا|extra|اضافات)/.test(q)) pool = pool.filter(function (x) { return !/(extra|addons|features)/.test(x.sys.id) && !/add-?on/i.test(x.p.name); });
+      if (!/(اضافيه|اكسترا|extra|اضافات)/.test(q)) pool = pool.filter(function (x) { return !/(extra|addons|features)/.test(x.sys.id) && !/add-?on/i.test(x.p.name) && x.p.category !== 'addon'; });
       if (!/(جهاز|راوتر|تليفون لاسلكي|onu|patch)/.test(q)) pool = pool.filter(function (x) { return x.p.category !== 'device' && !/(routers|devices)/.test(x.sys.id); });
       if (!/(شحن|شحنه|رصيد)/.test(q)) pool = pool.filter(function (x) { return x.p.category !== 'recharge' && x.p.period !== 'once'; });
       var _namedSys = findSystem(S, raw);
@@ -1208,7 +1209,7 @@
       var p = r.item, pr = S.priceOf(p);
       lines.push('باقة: ' + p.name + ' | نظام: ' + r.system.name_ar + ' | السعر شامل الضريبة: ' + (pr != null ? pr : 'غير محدد') + ' جنيه' + perTxt(p) +
         (S.quotaGB(p) ? ' | السعة: ' + S.quotaLabel(p) : '') + (S.availabilityOf(p) === 'grandfather' ? ' | التوفر: Grandfather موقوف — ممنوع عرضه أو ترشيحه للبيع أو التحويل إليه لأي عميل؛ يُذكر فقط كمرجع للمشتركين فيه فعليًا مع توجيه العميل للبديل الحالي' : (S.availabilityOf(p) === 'check' ? ' | التوفر: قيد التأكيد — لا ترشحه قبل التأكد' : '')) + (p.speed_mbps ? ' | السرعة: ' + p.speed_mbps + ' ميجا' : '') +
-        ' | أول فاتورة: ' + S.firstPayment(p) + ' جنيه' + (p.official ? ' | سعر الموقع الرسمي te.eg: ' + p.official.excl + ' بدون ضريبة ≈ ' + p.official.incl + ' شامل الضريبة (فحص ' + p.official.checked + ')' : '') + (p.source_page ? ' | مصدر: ص' + p.source_page : '') +
+        ' | أول فاتورة: ' + S.firstPayment(p) + ' جنيه' + (p.price_confirmed ? ' | سعر البيع مؤكد من ' + p.price_confirmed + ' — اعرضه كسعر نهائي ولا تحذر منه' : '') + (p.official ? ' | سعر الموقع الرسمي te.eg: ' + p.official.excl + ' بدون ضريبة ≈ ' + p.official.incl + ' شامل الضريبة (فحص ' + p.official.checked + ')' + (p.price_confirmed ? ' — سعر باقة فقط على الموقع للمراجعة، لا يلغي سعر البيع المؤكد' : '') : '') + (p.source_page ? ' | مصدر: ص' + p.source_page : '') +
         (p.conflict_note ? (p.price_confirmed ? ' | تأكيد سعر (محسوم): ' : ' | تنبيه تعارض: ') + p.conflict_note : ''));
     });
     res.systems.filter(function (r) { return (r.score || 0) >= 6; }).slice(0, 3).forEach(function (r) { lines.push('نظام: ' + r.system.name_ar + ' — ' + (r.system.description || '').slice(0, 160) + (r.system.official_url ? ' | الرابط الرسمي: ' + r.system.official_url : '')); });

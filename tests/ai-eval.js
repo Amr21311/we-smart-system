@@ -201,6 +201,24 @@ t('biggest-elite', 'اكبر باقة نت', ['ELITE']);
 t('mega1500-price', 'سعر OneHome MEGA 1500', ['2,325.60']);
 t('sonic-oh-base', 'سعر Sonic GAMERZ صوت 40', ['375']);
 
+/* wiki price adoption 2026-12-05 */
+t('wiki-mix-250', 'سعر WE Mix 250', ['357.50', 'جدول الويكي الرسمي', (txt) => txt.indexOf('يحتاج تأكيدًا من BSS') === -1 || 'mix still warns BSS']);
+t('wiki-mix-355', 'سعر WE Mix 355', ['507.65', (txt) => txt.indexOf('357.15') === -1 || 'old p54 value leaked as price']);
+t('wiki-air-290-pre', 'سعر WE Air 290 Prepaid', ['414.28', 'سعر البيع المؤكد', (txt) => txt.indexOf('أكّد من السيستم الحي') === -1 || 'air still warns']);
+t('wiki-air-1270-post', 'سعر WE Air 1270 Postpaid', ['1,576.76']);
+t('wiki-onehome-ultra3000-annual', 'سعر OneHome ULTRA 3000 سنوي', ['10,312', (txt) => txt.indexOf('يُؤكد من BSS قبل البيع') === -1 || 'ultra3000 still warns']);
+t('wiki-onehome-ultra3000-50', 'سعر OneHome ULTRA 3000 سنوي صوت 50', ['10,419']);
+t('wiki-space-annual-max-speed', 'سعر WE Space MAX 3000 سنوي', ['9,843.90', '200 ميجا']);
+t('wiki-space-annual-ultra-speed', 'سعر WE Space ULTRA 18000 سنوي', ['26,790', '100 ميجا']);
+t('wiki-space-sa7el', 'سعر Sa7el 1TB', ['1,710']);
+t('wiki-giga-tank', 'سعر Giga Tank 400GB', ['570']);
+t('wiki-level-up', 'سعر LEVEL UP 150GB', ['136.80']);
+t('wiki-game-on', 'سعر GAME ON 40GB', ['45.60']);
+t('wiki-option-pack', 'سعر Option Pack 5 IP ثابت', ['376.20']);
+t('wiki-extra-100', 'سعر Extra Package 100GB', ['216.60']);
+t('wiki-sonic-plus-voice50', 'سعر Sonic PLUS صوت 50', ['1,654']);
+t('wiki-sonic-excl-basis', 'سعر سونيك جيمرز', ['741.00', '650']);
+
 console.log('AI-EVAL: ' + pass + ' passed, ' + fail + ' failed, total ' + (pass + fail));
 failures.forEach(f => console.log('FAIL', f));
 process.exit(fail ? 1 : 0); })();

@@ -398,6 +398,34 @@ function moneyStr(v) { return S.fmtMoney(v); }
   check('23 coach-still-works', txt2.indexOf('غالية') !== -1 || txt2.indexOf('السعر') !== -1, txt2.slice(0, 160));
 })();
 
+/* 24) wiki price adoption (Amr, 2026-12-05): confirmed values, no stale warnings */
+(function () {
+  var mix = strip(Chat.answer(S, 'سعر WE Mix 250', {}).html);
+  check('24 mix-250-confirmed', mix.indexOf('357.50') !== -1 && mix.indexOf('جدول الويكي الرسمي') !== -1 && mix.indexOf('يحتاج تأكيدًا من BSS') === -1, mix.slice(0, 220));
+  var mix355 = strip(Chat.answer(S, 'سعر WE Mix 355', {}).html);
+  check('24 mix-355-confirmed', mix355.indexOf('507.65') !== -1, mix355.slice(0, 180));
+  var air = strip(Chat.answer(S, 'سعر WE Air 290 Prepaid', {}).html);
+  check('24 air-290-confirmed', air.indexOf('414.28') !== -1 && air.indexOf('سعر البيع المؤكد') !== -1 && air.indexOf('أكّد من السيستم الحي') === -1, air.slice(0, 240));
+  var oh = strip(Chat.answer(S, 'سعر OneHome ULTRA 3000 سنوي', {}).html);
+  check('24 onehome-ultra3000', oh.indexOf('10,312') !== -1 && oh.indexOf('يُؤكد من BSS قبل البيع') === -1, oh.slice(0, 220));
+  var oh50 = strip(Chat.answer(S, 'سعر OneHome ULTRA 3000 سنوي صوت 50', {}).html);
+  check('24 onehome-ultra3000-50', oh50.indexOf('10,419') !== -1, oh50.slice(0, 180));
+  var mx = strip(Chat.answer(S, 'سعر WE Space MAX 3000 سنوي', {}).html);
+  check('24 space-max-annual-200', mx.indexOf('9,843.90') !== -1 && mx.indexOf('200 ميجا') !== -1 && mx.indexOf('تعارض ملخص') === -1, mx.slice(0, 220));
+  var ul = strip(Chat.answer(S, 'سعر WE Space ULTRA 18000 سنوي', {}).html);
+  check('24 space-ultra-annual-100', ul.indexOf('26,790') !== -1 && ul.indexOf('100 ميجا') !== -1, ul.slice(0, 180));
+  var gt = strip(Chat.answer(S, 'سعر Giga Tank 400GB', {}).html);
+  check('24 giga-tank', gt.indexOf('570') !== -1, gt.slice(0, 160));
+  var lu = strip(Chat.answer(S, 'سعر LEVEL UP 300GB', {}).html);
+  check('24 level-up', lu.indexOf('273.60') !== -1, lu.slice(0, 160));
+  var op = strip(Chat.answer(S, 'سعر Option Pack 13 IP ثابت', {}).html);
+  check('24 option-pack', op.indexOf('855') !== -1, op.slice(0, 160));
+  var sn = strip(Chat.answer(S, 'سعر سونيك جيمرز', {}).html);
+  check('24 sonic-excl-650', sn.indexOf('741') !== -1 && sn.indexOf('650') !== -1, sn.slice(0, 200));
+  var f = Chat.factsFor(S, 'سعر WE Air 290 Prepaid');
+  check('24 facts-air-confirmed', f.indexOf('سعر البيع مؤكد') !== -1 && f.indexOf('لا يلغي سعر البيع المؤكد') !== -1, f.slice(0, 240));
+})();
+
 console.log('\nQA SWEEP 2: ' + pass + ' passed, ' + fail + ' failed (packages ' + allPkgs.length + ', codes ' + codeSet.size + ', procedures ' + procSet.size + ')');
   failures.forEach(f => console.log('FAIL ' + f));
   console.log('total failures:', failures.length);

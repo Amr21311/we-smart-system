@@ -70,7 +70,7 @@ function moneyStr(v) { return S.fmtMoney(v); }
   /* ---------- D. cheapest / biggest / fastest per division & system ---------- */
   const all = []; systems.forEach(s => S.visiblePackages(s).forEach(p => { if (S.priceOf(p) != null) all.push({ p, sys: s }); }));
   function oracleCheapest(filter) {
-    const pool = all.filter(x => filter(x) && !/(extra|addons|features)/.test(x.sys.id) && !/add-?on/i.test(x.p.name) && x.p.category !== 'device' && !/(routers|devices)/.test(x.sys.id));
+    const pool = all.filter(x => filter(x) && !/(extra|addons|features)/.test(x.sys.id) && !/add-?on/i.test(x.p.name) && x.p.category !== 'device' && x.p.category !== 'addon' && !/(routers|devices)/.test(x.sys.id));
     return pool.sort((a, b) => S.priceOf(a.p) - S.priceOf(b.p))[0];
   }
   let oc = oracleCheapest(x => x.sys.division === 'FBB' && (S.quotaGB(x.p) == null || S.quotaGB(x.p) >= 1));
@@ -214,7 +214,7 @@ function moneyStr(v) { return S.fmtMoney(v); }
   ['we-space', 'nitro', 'we-life', 'we-onehome'].forEach(id => {
     const sys = S.getSystem(id);
     const rr = ask('أرخص باقة في ' + sys.name_ar);
-    const cheap = S.visiblePackages(sys).filter(p => S.priceOf(p) != null).sort((a, b) => S.priceOf(a) - S.priceOf(b))[0];
+    const cheap = S.visiblePackages(sys).filter(p => S.priceOf(p) != null && p.category !== 'addon' && p.category !== 'device').sort((a, b) => S.priceOf(a) - S.priceOf(b))[0];
     check('N cheapest-in ' + id, strip(rr.html).includes(cheap.name), strip(rr.html).slice(0, 160));
   });
   let m1 = ask('سعر WE Space SUPER 250');

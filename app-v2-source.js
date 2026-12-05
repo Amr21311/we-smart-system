@@ -590,11 +590,11 @@
     openModal(
       (sys ? breadcrumb(sys, e) : '') +
       '<h2>' + esc(e.name) + '</h2>' +
-      '<p>' + (e._edited ? '<span class="badge amber">معدّل يدويًا</span> <span class="muted small">آخر تعديل: ' + esc(e._updated_at || '') + '</span>' : '<span class="badge">البيانات من ملف All In One</span>') +
+      '<p>' + (e._edited ? '<span class="badge amber">معدّل يدويًا</span> <span class="muted small">آخر تعديل: ' + esc(e._updated_at || '') + '</span>' : e.price_confirmed ? '<span class="badge">✅ السعر مؤكد من ' + esc(e.price_confirmed) + '</span>' : '<span class="badge">البيانات من ملف All In One</span>') +
       (e.source_page ? ' <span class="muted small">(صفحة ' + e.source_page + ')</span>' : '') + '</p>' +
       '<div class="kv"><span>💰 العميل هيدفع أول مرة</span><b>' + S.fmtMoney(S.firstPayment(p)) + ' ج</b></div>' +
       (p.official ? '<div class="kv"><span>🌐 سعر الموقع الرسمي te.eg</span><b>' + S.fmtMoney(p.official.excl) + ' ج بدون ضريبة ≈ ' + S.fmtMoney(p.official.incl) + ' شامل الضريبة</b></div>' +
-        (price == null ? '<div class="alert warn">⚠️ سعرنا غير مسجل في البيانات — اعتمد سعر الموقع الرسمي مؤقتًا وأكّد من السيستم الحي قبل البيع.</div>' : Math.abs(price - p.official.incl) > 1 ? '<div class="alert warn">⚠️ فرق عن سعر الموقع الرسمي: سعرنا ' + S.fmtMoney(price) + ' ج (من ملف الشركة) مقابل الرسمي ' + S.fmtMoney(p.official.incl) + ' ج شامل الضريبة — آخر فحص ' + esc(p.official.checked) + '. أكّد من السيستم الحي قبل البيع.</div>' : '<div class="alert ok">✅ مطابق لسعر الموقع الرسمي (آخر فحص ' + esc(p.official.checked) + ')</div>') : '') +
+        (price == null ? '<div class="alert warn">⚠️ سعرنا غير مسجل في البيانات — اعتمد سعر الموقع الرسمي مؤقتًا وأكّد من السيستم الحي قبل البيع.</div>' : p.price_confirmed ? '<div class="alert ok">✅ سعر البيع مؤكد من ' + esc(p.price_confirmed) + ' — سعر te.eg المعروض سعر باقة فقط على الموقع للمراجعة ولا يلغي سعر البيع المؤكد.</div>' : Math.abs(price - p.official.incl) > 1 ? '<div class="alert warn">⚠️ فرق عن سعر الموقع الرسمي: سعرنا ' + S.fmtMoney(price) + ' ج (من ملف الشركة) مقابل الرسمي ' + S.fmtMoney(p.official.incl) + ' ج شامل الضريبة — آخر فحص ' + esc(p.official.checked) + '. أكّد من السيستم الحي قبل البيع.</div>' : '<div class="alert ok">✅ مطابق لسعر الموقع الرسمي (آخر فحص ' + esc(p.official.checked) + ')</div>') : '') +
       (p.official_note ? '<div class="alert ok">📌 ' + esc(p.official_note) + '</div>' : '') +
       '<div class="kv"><span>تكلفة 12 شهر</span><b>' + S.fmtMoney(S.twelveMonth(p)) + ' ج</b></div>' +
       rows.map(function (r) { return '<div class="kv"><span>' + esc(r.label) + '</span><b>' + (r.key === 'code' || r.key === 'cancel_code' ? ussd(r.raw) : esc(r.value)) + '</b></div>'; }).join('') +
@@ -1805,7 +1805,7 @@
     var diffs = [];
     S.getSystems(true).forEach(function (s) {
       (s.packages || []).forEach(function (p) {
-        if (p.official && S.priceOf(p) != null && Math.abs(S.priceOf(p) - p.official.incl) > 1) diffs.push({ p: p, sys: s });
+        if (p.official && !p.price_confirmed && S.priceOf(p) != null && Math.abs(S.priceOf(p) - p.official.incl) > 1) diffs.push({ p: p, sys: s });
       });
     });
     var h = '<div class="card"><h3>🌐 مراجعة الأسعار الرسمية te.eg</h3>' +

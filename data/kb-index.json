@@ -173,7 +173,7 @@
    "source_page": 14,
    "official_url": "https://www.te.eg/personal/home/we-internet/we-space/super?filterBy=we-internet-space-super#we-internet-space-super",
    "official_url_type": "direct",
-   "packages": 36,
+   "packages": 47,
    "priced": 36,
    "official_prices": 35,
    "successor": null
@@ -864,6 +864,7 @@
   "procedures": 14,
   "forms": 74
  },
- "conflicts_open": 22,
- "conflicts_resolved": 1
+ "conflicts_open": 16,
+ "conflicts_resolved": 7,
+ "wiki_adoption": "جداول الويكي الرسمي (عمرو، 2026-12-05) — data/wiki-prices-20261205.json"
 }
