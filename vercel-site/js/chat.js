@@ -378,12 +378,12 @@
     if (!mx) return null;
     if (sup) {
       var cell = mx.rows_super_gb[String(sup)] && mx.rows_super_gb[String(sup)][String(tier)];
-      if (cell == null) return { html: 'تركيبة Gold ' + tier + ' مع Super ' + sup + ' مش متاحة في جدول ص36. التركيبات المتاحة لـ' + tier + ': ' + Object.keys(mx.rows_super_gb).filter(function (s2) { return mx.rows_super_gb[s2][String(tier)] != null; }).map(function (s2) { return 'Super ' + s2 + ' بـ' + money(S, mx.rows_super_gb[s2][String(tier)]); }).join('، ') + '.', ctx: { lastSystem: 'we-gold' } };
-      return { html: '⭐ WE Gold Home ' + tier + ' مع Super ' + sup + (staff ? ' (خصم موظفين 50%)' : '') + ': <b>' + money(S, cell) + '/شهر شامل الضريبة</b> (جدول ص36).' + (tier === 300 && sup === 150 && !staff ? '<div class="chat-warn">⚠️ ملحوظة: ملخص ص190 بيذكر 282.5 لنفس التركيبة، والمعتمد جدول ص36 التفصيلي — أكّد من السيستم الحي قبل البيع.</div>' : ''), ctx: { lastSystem: 'we-gold', lastPackages: ['gold-home-' + tier] } };
+      if (cell == null) return { html: 'تركيبة Gold ' + tier + ' مع Super ' + sup + ' مش متاحة في جدول الأسعار. التركيبات المتاحة لـ' + tier + ': ' + Object.keys(mx.rows_super_gb).filter(function (s2) { return mx.rows_super_gb[s2][String(tier)] != null; }).map(function (s2) { return 'Super ' + s2 + ' بـ' + money(S, mx.rows_super_gb[s2][String(tier)]); }).join('، ') + '.', ctx: { lastSystem: 'we-gold' } };
+      return { html: '⭐ WE Gold Home ' + tier + ' مع Super ' + sup + (staff ? ' (خصم موظفين 50%)' : '') + ': <b>' + money(S, cell) + '/شهر شامل الضريبة</b>.' + (tier === 300 && sup === 150 && !staff ? '<div class="chat-ok">✅ مؤكد من BSS (عمرو، 2026-12-04): سعر البيع الفعلي 383 ج — الرقم 282.5 الوارد في ملخص قديم غير صحيح ولا يُستخدم.</div>' : ''), ctx: { lastSystem: 'we-gold', lastPackages: ['gold-home-' + tier] } };
     }
     var opts = Object.keys(mx.rows_super_gb).filter(function (s2) { return mx.rows_super_gb[s2][String(tier)] != null; })
       .map(function (s2) { return 'Super ' + s2 + ': <b>' + money(S, mx.rows_super_gb[s2][String(tier)]) + '</b>'; });
-    return { html: '⭐ أسعار WE Gold Home ' + tier + (staff ? ' بعد خصم الموظفين 50%' : '') + ' حسب سعة الإنترنت المنزلي (ص36):<br>' + opts.join('<br>'), ctx: { lastSystem: 'we-gold', lastPackages: ['gold-home-' + tier] } };
+    return { html: '⭐ أسعار WE Gold Home ' + tier + (staff ? ' بعد خصم الموظفين 50%' : '') + ' حسب سعة الإنترنت المنزلي:<br>' + opts.join('<br>'), ctx: { lastSystem: 'we-gold', lastPackages: ['gold-home-' + tier] } };
   }
   function targetAnswer(S) {
     var st = S.state, now = new Date(), mk = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0');
