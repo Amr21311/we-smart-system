@@ -587,7 +587,7 @@ html[data-theme="dark"] .v8-card:hover{border-color:#4a3a75;box-shadow:0 14px 34
 .v8-head-main{min-width:0}
 .v8-name{margin:0;font-size:18px;font-weight:900;line-height:1.35;color:#fff}
 .v8-badges{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
-.v8-badge{background:rgba(255,255,255,.2);border:1px solid rgba(255,255,255,.35);color:#fff;border-radius:999px;padding:2px 10px;font-size:11px;font-weight:800}
+.v8-badge{white-space:nowrap;background:rgba(255,255,255,.2);border:1px solid rgba(255,255,255,.35);color:#fff;border-radius:999px;padding:2px 10px;font-size:11px;font-weight:800}
 .v8-badge.ok{background:#e2f5ec;color:#14703f;border-color:#bfe8d2}
 .v8-badge.gf{background:#fdf0dc;color:#9a5b00;border-color:#f3ddba}
 .v8-badge.best{background:#fff3cd;color:#8a6d00;border-color:#f0dfa0}
