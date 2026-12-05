@@ -46,7 +46,7 @@
 
   function loadKnowledge() {
     function fetchText(url) { return fetch(url).then(function (r) { if (!r.ok) throw 0; return r.text(); }); }
-    return fetchText('data/systems.json').catch(function () {
+    function legacyChunks() {
       var parts = [];
       function next(i) {
         return fetch('data/systems.json.' + i).then(function (r) {
@@ -55,6 +55,22 @@
         });
       }
       return next(0);
+    }
+    function manifestChunks() {
+      return fetchText('data/systems.manifest.json').then(function (mt) {
+        var manifest = JSON.parse(mt);
+        var parts = (manifest && manifest.parts) || [];
+        if (!parts.length) throw 0;
+        return Promise.all(parts.map(function (p) {
+          return fetchText('data/' + p.file).then(function (t) {
+            if (t.length !== p.chars) throw new Error('chunk size ' + p.file);
+            return t;
+          });
+        })).then(function (texts) { return texts.join(''); });
+      });
+    }
+    return fetchText('data/systems.json').catch(function () {
+      return manifestChunks().catch(function () { return legacyChunks(); });
     }).then(function (txt) { state.K = JSON.parse(txt); buildIndex(); return state.K; }).then(function (K) {
       return fetch('data/sales-coach.json').then(function (r) { return r.ok ? r.json() : null; }).then(function (c) { state.coach = c; return K; }).catch(function () { return K; });
     });

@@ -1,0 +1,19 @@
+{
+  "name": "we-smart-system",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "directories": {
+    "test": "tests"
+  },
+  "scripts": {
+    "build": "node scripts/build.js",
+    "test": "node tests/ai-eval.js && node tests/fuzz-overnight.js && node tests/qa-sweep.js && node tests/qa-sweep2.js && node tests/chat-test.js && node tests/guard-test.js && node tests/api-test.js && node tests/xss-test.js"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "terser": "^5.51.4"
+  }
+}

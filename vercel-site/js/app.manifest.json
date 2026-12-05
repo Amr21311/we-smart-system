@@ -1,0 +1,26 @@
+{
+ "parts": [
+  {
+   "file": "app.js.0",
+   "bytes": 43708,
+   "sha256": "1c971f66f1385d5bb826f198ba2699f7bdac58785aa8cdda4bd8934be1adcaf0"
+  },
+  {
+   "file": "app.js.1",
+   "bytes": 43955,
+   "sha256": "10e4b440f66091ad8a2ef90fcfe929ca02d711d4209045d7dde30ba5e48c263a"
+  },
+  {
+   "file": "app.js.2",
+   "bytes": 44943,
+   "sha256": "37a250e96f45a0fb3622df13e99713ebd28e87369e11ec8c2cf9a976a2a1a8be"
+  },
+  {
+   "file": "app.js.3",
+   "bytes": 16460,
+   "sha256": "537a29c9c49612deba65378a1f0de1b2cfa315ebcf7702fa548a6317382392fc"
+  }
+ ],
+ "totalBytes": 149066,
+ "sha256": "dc9610ea089d9ec719cfc7493a3b0553595f9e5d55e893b03086990ad464d564"
+}
