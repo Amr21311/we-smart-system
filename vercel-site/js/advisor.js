@@ -185,7 +185,7 @@
     if (math) L.push('حساب الاحتياج: ' + math);
     rec.reasons.slice(0, 3).forEach(function (r) { L.push('• ' + r); });
     if (p.code) L.push('كود الاشتراك: ' + p.code);
-    L.push('الأسعار من ملف All In One (نوفمبر 2026) — التأكيد النهائي عند التعاقد في الفرع.');
+    L.push(S.SOURCE_NOTE);
     return L.join('\n');
   }
 

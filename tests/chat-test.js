@@ -30,7 +30,7 @@ function strip(h) { return String(h || '').replace(/<[^>]+>/g, ' '); }
 
   let r = ask('سعر WE Gold 300');
   check('gold300 price 383', strip(r.html).includes('383'), strip(r.html).slice(0, 160));
-  check('gold300 BSS confirmation (not warning)', r.html.includes('chat-ok') && !r.html.includes('⚠️ تعارض'), strip(r.html).slice(0, 200));
+  check('gold300 BSS confirmation (not warning)', r.html.includes('chat-ok') && !r.html.includes('chat-warn'), strip(r.html).slice(0, 200));
 
   r = ask('جولد 890 مع سوبر 400 بكام');
   check('gold matrix 890x400=1337', strip(r.html).includes('1,337'), strip(r.html).slice(0, 160));
@@ -69,7 +69,7 @@ function strip(h) { return String(h || '').replace(/<[^>]+>/g, ' '); }
   check('super 200 price', /3\d\d\.\d\d|342/.test(strip(r.html)) || strip(r.html).includes('SUPER'), strip(r.html).slice(0, 200));
 
   r = ask('أول فاتورة WE Life 375');
-  check('life 375 first payment + conflict', strip(r.html).includes('أول فاتورة') && r.html.includes('تعارض'), strip(r.html).slice(0, 200));
+  check('life 375 first payment + conflict', strip(r.html).includes('أول فاتورة') && r.html.includes('chat-warn') && strip(r.html).includes('220') && strip(r.html).includes('200'), strip(r.html).slice(0, 200));
 
   // recommendation flow
   let f = ask('رشحلي باقة');

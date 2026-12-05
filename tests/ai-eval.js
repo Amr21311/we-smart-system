@@ -64,7 +64,7 @@ t('rec-mother', 'والدتي بتستخدم سوشيال خفيف اجيب اي
 t('rec-gaming', 'ابني بيلعب ألعاب وبيحمل كتير اجيب ايه', [/ميجا|الترشيح/]);
 t('rec-budget', 'احنا 3 أشخاص بنتفرج على مسلسلات ميزانيتي 500', [/500|ميزانية|الترشيح/]);
 t('rec-clarify', 'عايز باقة نت للبيت', ['استهلاك العميل']);
-t('rec-conditions', 'أنا لوحدي بفتح يوتيوب 4 ساعات', ['240', '450.30', 'الشروط', 'المصدر']);
+t('rec-conditions', 'أنا لوحدي بفتح يوتيوب 4 ساعات', ['240', '450.30', 'الشروط', 'WE Wiki']);
 t('rec-mobile-honest', 'عايز نت موبايل يكفيني 300 جيجا', [/جيجا|موبايل/]);
 t('rec-followup-budget', 'ميزانيتي ٥٠٠ جنيه', [/440|الترشيح|ميزانية/], { scenario: { people: 4, acts: ['study'] } });
 t('rec-followup-save', 'طب لو عايز أوفر؟', [/الترشيح|جيجا|أوفر/], { scenario: { people: 4, acts: ['study'] } });
@@ -218,6 +218,17 @@ t('wiki-option-pack', 'سعر Option Pack 5 IP ثابت', ['376.20']);
 t('wiki-extra-100', 'سعر Extra Package 100GB', ['216.60']);
 t('wiki-sonic-plus-voice50', 'سعر Sonic PLUS صوت 50', ['1,654']);
 t('wiki-sonic-excl-basis', 'سعر سونيك جيمرز', ['741.00', '650']);
+
+/* source scrub 2026-12-05 — no PDF/page/file leakage in answers; official-source disclaimer instead */
+const noLeak = txt => !/PDF|ملف الشركة|ملف الأنظمة|All In One|ص\d|صفحة \d/.test(txt) || 'source leaked';
+t('scrub-mix-price', 'سعر WE Mix 250', ['357.50', noLeak]);
+t('scrub-gold300', 'سعر WE Gold Home 300', ['383', noLeak]);
+t('scrub-gf-price', 'سعر Indigo Open 52', ['موقوفة', noLeak]);
+t('scrub-scenario', 'أحنا اربع اشخاص بنذاكر على النت ترشحلي ايه', ['WE Wiki', noLeak]);
+t('scrub-procedure', 'أوراق نقل ملكية خط متوفى', ['شهادة الوفاة', noLeak]);
+t('scrub-onehome-annual', 'سعر OneHome ULTRA 3000 سنوي', ['10,312', noLeak]);
+t('scrub-price-disclaimer', 'سعر نيترو 29', ['WE Wiki', noLeak]);
+t('scrub-facts-clean', 'سعر WE Mix 250', [(txt, r) => { const f = Chat.factsFor(S, 'سعر WE Mix 250'); return !/PDF|ملف الشركة|ص\d|All In One/.test(f) ? true : 'facts leaked: ' + f.slice(0, 160); }]);
 
 console.log('AI-EVAL: ' + pass + ' passed, ' + fail + ' failed, total ' + (pass + fail));
 failures.forEach(f => console.log('FAIL', f));

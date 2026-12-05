@@ -426,6 +426,21 @@ function moneyStr(v) { return S.fmtMoney(v); }
   check('24 facts-air-confirmed', f.indexOf('سعر البيع مؤكد') !== -1 && f.indexOf('لا يلغي سعر البيع المؤكد') !== -1, f.slice(0, 240));
 })();
 
+/* 25 source scrub: no PDF/page/file leakage in any package price answer; disclaimer present */
+(function () {
+  var leakRe = /PDF|ملف الشركة|ملف الأنظمة|All In One|ص\d|صفحة \d/;
+  allPkgs.forEach(function (e) {
+    var a = strip(Chat.answer(S, 'سعر ' + e.p.name, {}).html);
+    check('25 noleak ' + e.p.id, !leakRe.test(a), a.slice(0, 180));
+  });
+  var sc = strip(Chat.answer(S, 'أحنا اربع اشخاص بنذاكر على النت ترشحلي ايه', {}).html);
+  check('25 scenario disclaimer', sc.indexOf('WE Wiki') !== -1 && !leakRe.test(sc), sc.slice(0, 200));
+  var pr = strip(Chat.answer(S, 'سعر نيترو 29', {}).html);
+  check('25 price disclaimer', pr.indexOf('WE Wiki') !== -1 && !leakRe.test(pr), pr.slice(0, 200));
+  var f = Chat.factsFor(S, 'سعر WE Mix 250');
+  check('25 facts clean', !leakRe.test(f), f.slice(0, 200));
+})();
+
 console.log('\nQA SWEEP 2: ' + pass + ' passed, ' + fail + ' failed (packages ' + allPkgs.length + ', codes ' + codeSet.size + ', procedures ' + procSet.size + ')');
   failures.forEach(f => console.log('FAIL ' + f));
   console.log('total failures:', failures.length);

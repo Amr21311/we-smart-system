@@ -271,10 +271,10 @@
     roaming_receive_minute_egp: 'دقيقة الاستقبال بالتجوال', favourite_number: 'رقم مفضل', favourite_number_egp: 'رقم مفضل (جنيه)',
     net_rollover: 'ترحيل السعة', consumption_rate: 'معدل الاستهلاك', audience: 'الفئة المستهدفة',
     price_per_minute_piasters: 'سعر الدقيقة (قرش)', price_first_time_excl: 'أول مرة قبل الضريبة', price_annual_excl: 'السنوي قبل الضريبة',
-    installments: 'التقسيط', source_page: 'صفحة المصدر'
+    installments: 'التقسيط'
   };
   Object.assign(FIELD_LABELS, {
-    conflict_note: 'تعارض في ملف الشركة', installment: 'التقسيط', iptv_note: 'ملحوظة IPTV',
+    conflict_note: 'ملاحظة على السعر', installment: 'التقسيط', iptv_note: 'ملحوظة IPTV',
     minutes_note: 'ملحوظة الدقائق', price_note: 'ملحوظة السعر', quota_split: 'توزيع السعة',
     we_air_quota_gb: 'سعة WE Air'
   });
@@ -338,7 +338,7 @@
     targetCats: targetCats, fmtMoney: fmtMoney, fmtQuota: fmtQuota, fmtNum: fmtNum, fmtDate: fmtDate,
     periodLabel: periodLabel, billingLabel: billingLabel, specRows: specRows, fieldValueText: fieldValueText,
     FIELD_LABELS: FIELD_LABELS, priceRange: priceRange, refreshIndex: refreshIndex,
-    SOURCE_NOTE: 'الأسعار الأساسية من ملف All In One (نوفمبر 2026) وقابلة للتعديل — السيستم الحي هو المرجع النهائي'
+    SOURCE_NOTE: 'المعلومات المعروضة قد لا تكون دقيقة بالكامل — يُرجى مراجعة المواقع الرسمية للشركة مثل WE Wiki للتأكد من المعلومة قبل التعاقد.'
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.WEStore = api;

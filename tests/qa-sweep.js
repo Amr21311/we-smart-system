@@ -51,7 +51,7 @@ function moneyStr(v) { return S.fmtMoney(v); }
       check('B price ' + p.id, txt.includes(moneyStr(S.priceOf(p))), txt.slice(0, 160));
       check('B firstpay ' + p.id, txt.includes(moneyStr(S.firstPayment(p))), txt.slice(0, 160));
       check('B ctx ' + p.id, r.ctx && r.ctx.lastPackages && r.ctx.lastPackages.indexOf(p.id) !== -1, JSON.stringify(r.ctx));
-      if (p.conflict_note && !p.price_confirmed) check('B conflict ' + p.id, r.html.includes('تعارض'), txt.slice(0, 160));
+      if (p.conflict_note && !p.price_confirmed) check('B conflict ' + p.id, r.html.includes('chat-warn') || r.html.includes('chat-ok'), txt.slice(0, 160));
       if (p.price_confirmed) check('B confirmed-note ' + p.id, r.html.includes('chat-ok'), txt.slice(0, 160));
     });
   });

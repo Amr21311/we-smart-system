@@ -495,7 +495,6 @@
   }
   function sourceLine(p, sys) {
     var e = S.effectivePackage(p), parts = [];
-    if (e.source_page) parts.push('ملف All In One ص' + e.source_page);
     if (e.price_confirmed) parts.push('السعر مؤكد: ' + e.price_confirmed);
     if (sys && sys.official_url) parts.push('<a href="' + esc(sys.official_url) + '" target="_blank" rel="noopener">المصدر الرسمي te.eg</a>');
     return parts.length ? '<div class="v8-src">📚 ' + parts.join(' · ') + '</div>' : '';
@@ -595,7 +594,7 @@
     var sysPriceRange = S.priceRange(sys);
     el.innerHTML = breadcrumb(sys) +
       '<div class="v8-cathead"><div class="v8-cathead-main"><h1>' + esc(sys.name_ar) + '</h1>' +
-      '<p>' + esc(sys.name_en || '') + (sys.source_pages && sys.source_pages.length ? ' — صفحات الملف: ' + sys.source_pages.join('، ') : '') + '</p></div>' +
+      '<p>' + esc(sys.name_en || '') + '</p></div>' +
       '<div class="v8-cathead-meta"><span class="v8-count">إجمالي العناصر: ' + filtered.length + (filtered.length !== pkgs.length ? ' من ' + pkgs.length : '') + '</span>' +
       (sysPriceRange ? '<span class="v8-range">' + S.fmtMoney(sysPriceRange.min) + ' – ' + S.fmtMoney(sysPriceRange.max) + ' ج</span>' : '') + '</div></div>' +
       (sys._hidden ? '<div class="alert warn">النظام ده مخفي عن الزوار (يظهر لك كمدير فقط).</div>' : '') +
@@ -767,7 +766,7 @@
       (sys ? breadcrumb(sys, e) : '') +
       '<div class="v8-head v8-modal-head"><div class="v8-head-main"><h2 class="v8-name">' + esc(e.name) + '</h2><div class="v8-badges">' +
       (sys ? '<span class="v8-badge sys">' + esc(sys.name_ar) + '</span>' : '') + cardBadges(p, sys, null) +
-      (e._edited ? '<span class="v8-badge soft">معدّل يدويًا — ' + esc(e._updated_at || '') + '</span>' : e.price_confirmed ? '<span class="v8-badge ok">✅ السعر مؤكد من ' + esc(e.price_confirmed) + '</span>' : '<span class="v8-badge soft">البيانات من ملف All In One</span>') +
+      (e._edited ? '<span class="v8-badge soft">معدّل يدويًا — ' + esc(e._updated_at || '') + '</span>' : e.price_confirmed ? '<span class="v8-badge ok">✅ السعر مؤكد من ' + esc(e.price_confirmed) + '</span>' : '<span class="v8-badge soft">بيانات الشركة الرسمية</span>') +
       '</div></div></div>' +
       '<div class="v8-modal-body">' + priceStrip(p) +
       (price != null && e.period !== 'once' ? dottedLine('💰 العميل هيدفع أول مرة', S.fmtMoney(pkgFirstDue(p)) + ' ج' + (pkgDeposit(p) ? ' <span class="v8-fee-note">(تشمل التأمين ' + S.fmtMoney(pkgDeposit(p)) + ' ج)</span>' : '')) : '') +
@@ -780,6 +779,7 @@
       (upsell ? '<p>⬆️ ترقية مقترحة في نفس النظام: <b>' + esc(upsell.name) + '</b> بـ' + S.fmtMoney(S.priceOf(upsell)) + ' ج <button class="btn ghost sm" data-detail="' + upsell.id + '">عرض</button></p>' : '') +
       '<p class="muted small">البيع ده بيتحسب في تارجت: ' + S.targetCats(p).map(function (c) { return CAT_LABEL[c] || c; }).join(' + ') + '</p>' +
       sourceLine(p, sys) + officialLink(sys) +
+      '<p class="muted small">' + esc(S.SOURCE_NOTE) + '</p>' +
       '<div class="actions"><button class="btn sm" id="dCopy">📋 انسخ ملخص واتساب</button><button class="btn ghost sm" id="dShare">🔗 رابط الباقة</button><button class="btn secondary sm" id="dCompare">⚖️ أضف للمقارنة</button>' +
       (sys ? '<button class="btn ghost sm" id="dSys">🗂️ صفحة النظام</button>' : '') + '</div>' +
       (isAdmin() ? '<div class="card adminbar"><b>🛠️ تحكم المدير:</b> <button class="btn sm" id="dEdit">✏️ تعديل الباقة</button> <button class="btn ghost sm" id="dCustom">➕ حقول مخصصة</button> <button class="btn ghost sm" id="dHide">' + (state.admin.hiddenPackages[id] ? 'إظهار' : 'إخفاء') + '</button>' +
@@ -848,7 +848,7 @@
         compareSet = res.direct.items.map(function (r) { return r.item.id; });
       } else if (res.direct.type === 'procedure') {
         html += res.direct.fees.map(function (r) { return '<div class="kv"><span>💰 ' + esc(r.item.fee.name) + '</span><b>' + (r.item.fee.amount_incl != null ? S.fmtMoney(r.item.fee.amount_incl) + ' ج' : (typeof r.item.fee.amount === 'number' ? S.fmtMoney(r.item.fee.amount) + ' ج' : ((r.item.fee.note || r.item.fee.notes) ? 'حسب الشروط' : '—'))) + '</b></div>'; }).join('');
-        html += res.direct.forms.map(function (r) { return '<div class="kv"><span>📄 ' + esc(r.item.title) + ' (صفحة ' + (r.item.pages || [r.item.page]).join('، ') + ')</span><button class="btn ghost sm" data-form="' + esc(r.item.id) + '">التفاصيل والتنزيل</button></div>'; }).join('');
+        html += res.direct.forms.map(function (r) { return '<div class="kv"><span>📄 ' + esc(r.item.title) + '</span><button class="btn ghost sm" data-form="' + esc(r.item.id) + '">التفاصيل والتنزيل</button></div>'; }).join('');
         html += res.direct.procs.map(function (r) { return '<div class="kv"><span>🧭 ' + esc(r.item.proc.title) + (r.item.system ? ' <span class="badge">' + esc(r.item.system.name_ar) + '</span>' : '') + '</span><button class="btn ghost sm" data-proc="' + esc(r.item.proc.title) + '" data-procsys="' + (r.item.system ? r.item.system.id : '') + '">الخطوات</button></div>'; }).join('');
       }
       html += '</div>';
@@ -866,7 +866,7 @@
     });
     if (res.codes.length) html += '<div class="card"><h3>📟 أكواد</h3>' + res.codes.map(function (r) { return '<div class="kv"><span>' + esc(r.item.service) + (r.item.system ? ' <span class="badge">' + esc(r.item.system.name_ar) + '</span>' : (r.item.category ? ' <span class="badge">' + esc(r.item.category) + '</span>' : '')) + '</span><span>' + ussdCopy(r.item.code) + '</span></div>'; }).join('') + '</div>';
     if (res.procedures.length) html += '<div class="card"><h3>🧭 إجراءات</h3>' + res.procedures.map(function (r) { return '<div class="kv"><span>' + esc(r.item.proc.title) + (r.item.system ? ' <span class="badge">' + esc(r.item.system.name_ar) + '</span>' : '') + '</span><button class="btn ghost sm" data-proc="' + esc(r.item.proc.title) + '" data-procsys="' + (r.item.system ? r.item.system.id : '') + '">الخطوات والأوراق</button></div>'; }).join('') + '</div>';
-    if (res.forms.length) html += '<div class="card"><h3>📄 نماذج</h3>' + res.forms.map(function (r) { return '<div class="kv"><span>' + esc(r.item.title) + ' (صفحة ' + (r.item.pages || [r.item.page]).join('، ') + ')</span><button class="btn ghost sm" data-form="' + esc(r.item.id) + '">التفاصيل والتنزيل</button></div>'; }).join('') + '</div>';
+    if (res.forms.length) html += '<div class="card"><h3>📄 نماذج</h3>' + res.forms.map(function (r) { return '<div class="kv"><span>' + esc(r.item.title) + '</span><button class="btn ghost sm" data-form="' + esc(r.item.id) + '">التفاصيل والتنزيل</button></div>'; }).join('') + '</div>';
     if (res.fees.length) html += '<div class="card"><h3>💰 رسوم</h3>' + res.fees.map(function (r) { return '<div class="kv"><span>' + esc(r.item.fee.name) + (r.item.system ? ' <span class="badge">' + esc(r.item.system.name_ar) + '</span>' : '') + '</span><b>' + (r.item.fee.amount_incl != null ? S.fmtMoney(r.item.fee.amount_incl) + ' ج' : (typeof r.item.fee.amount === 'number' ? S.fmtMoney(r.item.fee.amount) + ' ج' : ((r.item.fee.note || r.item.fee.notes) ? 'حسب الشروط' : '—'))) + '</b></div>'; }).join('') + '</div>';
     if (!html) {
       var dym = window.WEChat.didYouMean(S, q);
@@ -1249,7 +1249,7 @@
           if (!web && /غير متاحة في البيانات/.test(gt)) return false;
           var srcHtml = '';
           if (web && j.sources && j.sources.length) srcHtml = '<div class="muted small" style="margin-top:6px">🌐 مصادر البحث: ' + j.sources.map(function (u) { return '<a href="' + esc(u) + '" target="_blank" rel="noopener">' + esc(String(u).replace(/^https?:\/\//, '').split('/')[0]) + '</a>'; }).join('، ') + '</div>';
-          var webBlock = esc(j.text).replace(/\n/g, '<br>') + srcHtml + '<div class="muted small" style="margin-top:6px">' + (web ? '🌐 رد ذكي مدعوم ببحث الإنترنت — أسعار WE من بياناتنا المدققة، ومعلومات الويب تحتاج تأكيدًا قبل البيع' : '✨ رد ذكي مبني على بيانات الأنظمة المدققة') + '</div>';
+          var webBlock = esc(j.text).replace(/\n/g, '<br>') + srcHtml + '<div class="muted small" style="margin-top:6px">' + (web ? '🌐 رد ذكي مدعوم ببحث الإنترنت — أسعار WE من بيانات الشركة الرسمية، ومعلومات الويب تحتاج تأكيدًا قبل البيع' : '✨ رد ذكي مبني على بيانات الشركة الرسمية') + '</div>';
           /* replace THIS question's bubble only (by id) — a late smart reply must never overwrite a newer answer */
           var myIdx = -1;
           for (var _i = 0; _i < chatMsgs.length; _i++) { if (chatMsgs[_i]._id === myId) { myIdx = _i; break; } }
@@ -1265,7 +1265,7 @@
             .then(function (resp) { return resp.json(); });
         };
         /* thin facts or explicit live-info intent -> web search; otherwise grounded first, web as fallback */
-        if (r.webAppend || factsTxt.length < 350) {
+        if (r.webAppend || factsTxt.length < 513) {
           llmCall('search').then(function (j) {
             if (showSmart(j, true)) return;
             llmCall('search').then(function (j2) { if (!showSmart(j2, true)) llmCall().then(function (j3) { showSmart(j3, false); }); }).catch(function () {});
@@ -1626,13 +1626,13 @@
     if (fvT.length) {
       var ardySys = S.getSystem('we-ardy-home');
       var ardy = ardySys ? S.visiblePackages(ardySys).filter(function (p) { return p.period === 'monthly'; }).map(function (p) { return p.name + ': ' + S.fmtMoney(S.setupOf(p)); }).join('، ') : '';
-      notes.push('إجمالي حزم الخط الأرضي في الشيت: ' + fvT.map(function (p) { return p + ' ج (×' + o.fvClusterTotals[p] + ')'; }).join('، ') + '. تكلفة التعاقد في الملف: ' + ardy + '.');
+      notes.push('إجمالي حزم الخط الأرضي في الشيت: ' + fvT.map(function (p) { return p + ' ج (×' + o.fvClusterTotals[p] + ')'; }).join('، ') + '. تكلفة التعاقد في الشيت: ' + ardy + '.');
     }
     var dev = Object.keys(o.deviceAmounts);
     if (dev.length) {
       var airSys = S.getSystem('we-air');
       var devPrices = airSys ? (airSys.devices || []).map(function (p) { return p.name + ' بـ' + S.fmtMoney(S.priceOf(p)); }).join('، ') : '';
-      notes.push('مبالغ أجهزة ظهرت: ' + dev.map(function (p) { return p + ' ج (×' + o.deviceAmounts[p] + ')'; }).join('، ') + ' — أسعار الأجهزة في الملف: ' + devPrices + '.');
+      notes.push('مبالغ أجهزة ظهرت: ' + dev.map(function (p) { return p + ' ج (×' + o.deviceAmounts[p] + ')'; }).join('، ') + ' — أسعار الأجهزة في الشيت: ' + devPrices + '.');
     }
     var fees = Object.keys(o.fbbOfferFees).filter(function (f) { return +f > 150; });
     if (fees.length) notes.push('رسوم عرض الإنترنت (Offer Sale Fee): ' + fees.map(function (p) { return p + ' ج (×' + o.fbbOfferFees[p] + ')'; }).join('، ') + '.');
@@ -1759,7 +1759,6 @@
     var docs = (f.documents || []).slice(0, 3);
     return '<div class="card form-card"><h3>' + esc(f.title) + (cloud ? ' <span class="badge blue">☁️ سحابي</span>' : '') + '</h3>' +
       '<p><span class="badge">' + (DIV_LABEL[f.division] || f.division) + '</span>' +
-      (f.pages ? ' <span class="badge">صفحة ' + (f.pages || []).join('، ') + ' في الملف</span>' : '') +
       ' <span class="badge">' + window.WEForms.fmtSize(f.size) + '</span></p>' +
       (f.purpose ? '<p class="small">' + esc(f.purpose.slice(0, 220)) + '</p>' : '') +
       (docs.length ? '<p class="muted small">المستندات: ' + docs.map(esc).join('، ') + ((f.documents || []).length > 3 ? '…' : '') + '</p>' : '') +
@@ -1865,7 +1864,6 @@
       : (state.K.general.forms || []).find(function (x) { return x.id === id; });
     if (!f) return;
     openModal('<h2>' + esc(f.title) + '</h2><p><span class="badge">' + (DIV_LABEL[f.division] || '') + '</span>' +
-      (f.pages ? ' <span class="badge">صفحة ' + (f.pages || []).join('، ') + ' في الملف</span>' : '') +
       ' <span class="badge">' + window.WEForms.fmtSize(f.size) + '</span>' + (cloud ? ' <span class="badge blue">☁️ سحابي</span>' : '') + '</p>' +
       (f.purpose ? '<p>' + esc(f.purpose) + '</p>' : '') +
       ((f.documents || []).length ? '<h3>المستندات المطلوبة</h3>' + f.documents.map(function (d) { return '<label class="chk"><input type="checkbox"> ' + esc(d) + '</label>'; }).join('') : '') +
@@ -1968,12 +1966,12 @@
   /* ---------- settings & backup ---------- */
   function conflictsCard() {
     var cf = state.K.conflicts || [];
-    return '<div class="card"><h3>📌 مصادر البيانات وتعارضات ملف الشركة</h3>' +
+    return '<div class="card"><h3>📌 مصادر البيانات وملاحظات الأسعار</h3>' +
       '<p class="muted">' + S.SOURCE_NOTE + '</p>' +
       '<p class="muted small">المصدر: ' + esc(state.K.meta.source || '') + '</p>' +
       (cf.length ? cf.map(function (c) {
-        return '<div class="kv"><span><b>' + esc(c.topic) + '</b><br><span class="muted small">' + esc(c.detail) + '</span></span><b>' + ((c.pages || []).length ? 'ص' + c.pages.join('، ص') : '—') + '</b></div>';
-      }).join('') : '<p class="muted">لا توجد تعارضات مسجلة.</p>') + '</div>';
+        return '<div class="kv"><span><b>' + esc(c.topic) + '</b><br><span class="muted small">' + esc(c.detail) + '</span>' + (c.resolution ? '<br><span class="muted small">' + esc(c.resolution) + '</span>' : '') + '</span><b>' + (c.status === 'resolved' ? '✅ محسوم' : '⏳ قيد التأكيد') + '</b></div>';
+      }).join('') : '<p class="muted">لا توجد ملاحظات مسجلة.</p>') + '</div>';
   }
 
   function officialCard() {
@@ -1984,7 +1982,7 @@
       });
     });
     var h = '<div class="card"><h3>🌐 مراجعة الأسعار الرسمية te.eg</h3>' +
-      '<p class="muted">أسعار الموقع الرسمي بدون ضريبة، محولة ×1.14 للمقارنة. آخر فحص: 2026-12-04. الاعتماد يغير السعر المعروض عندك فقط (تعديل مدير) ولا يغير ملف الشركة الأصلي.</p>';
+      '<p class="muted">أسعار الموقع الرسمي بدون ضريبة، محولة ×1.14 للمقارنة. آخر فحص: 2026-12-04. الاعتماد يغير السعر المعروض عندك فقط (تعديل مدير) ولا يغير البيانات الأصلية.</p>';
     if (!diffs.length) h += '<p class="muted">لا توجد فروقات أكبر من جنيه واحد.</p>';
     else h += diffs.map(function (x) {
       return '<div class="kv"><span><b>' + esc(x.p.name) + '</b> <span class="muted small">' + esc(x.sys.name_ar) + '</span><br><span class="muted small">عندنا ' + S.fmtMoney(S.priceOf(x.p)) + ' ج — الرسمي ' + S.fmtMoney(x.p.official.incl) + ' ج شامل الضريبة (' + S.fmtMoney(x.p.official.excl) + ' بدون)</span></span>' +
