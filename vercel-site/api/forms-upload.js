@@ -28,8 +28,12 @@ function makeId() {
 async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
   if (req.method !== 'POST') { res.status(405).json({ error: 'الطريقة غير مدعومة' }); return; }
+  let body = req.body;
+  if (typeof body === 'string') {
+    try { body = JSON.parse(body || '{}'); } catch (e) { res.status(400).json({ error: 'بيانات غير صحيحة' }); return; }
+  }
+  body = body || {};
   try {
-    const body = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : (req.body || {});
     if (!verifyAdmin(body.email, body.password)) {
       res.status(401).json({ error: 'بيانات الدخول غير صحيحة — تأكد من كلمة سر الرفع السحابي' });
       return;
