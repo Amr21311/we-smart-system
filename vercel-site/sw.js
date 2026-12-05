@@ -1,9 +1,12 @@
 /* WE Smart service worker — network-first for data/API, cache-first for static shell. */
-var CACHE = 'wesmart-20261205023029';
-var CORE = ['./', 'index.html', 'css/style.css', 'manifest.json', 'icon-192.png', 'icon-512.png',
+var CACHE = 'wesmart-20261205043946';
+var CORE = ['./', 'index.html', 'css/style.css', 'manifest.json', 'api/icon?s=192', 'api/icon?s=512',
   'js/auth.js', 'js/store.js', 'js/search.js', 'js/advisor.js', 'js/chat.js', 'js/parser.js', 'js/admin.js', 'js/forms.js', 'js/app-loader.js'];
 self.addEventListener('install', function (e) {
-  e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(CORE); }).then(function () { return self.skipWaiting(); }));
+  /* cache CORE items one by one: a single 404 (e.g. a missing icon) must not abort the whole SW install */
+  e.waitUntil(caches.open(CACHE).then(function (c) {
+    return Promise.all(CORE.map(function (u) { return c.add(u).catch(function () {}); }));
+  }).then(function () { return self.skipWaiting(); }));
 });
 self.addEventListener('activate', function (e) {
   e.waitUntil(caches.keys().then(function (ks) {

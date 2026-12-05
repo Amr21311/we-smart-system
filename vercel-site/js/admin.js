@@ -206,19 +206,23 @@
     S.saveAdmin(); S.refreshIndex(); U().rerender();
   }
   function deletePackage(id) {
-    if (!confirm('حذف الباقة دي نهائيًا؟')) return;
-    Object.keys(S.state.admin.addedPackages).forEach(function (sid) {
-      S.state.admin.addedPackages[sid] = S.state.admin.addedPackages[sid].filter(function (p) { return p.id !== id; });
+    U().confirmModal('حذف الباقة دي نهائيًا؟', { title: 'حذف باقة', okLabel: 'احذف نهائيًا', danger: true }).then(function (ok) {
+      if (!ok) return;
+      Object.keys(S.state.admin.addedPackages).forEach(function (sid) {
+        S.state.admin.addedPackages[sid] = S.state.admin.addedPackages[sid].filter(function (p) { return p.id !== id; });
+      });
+      delete S.state.admin.pkgOverrides[id]; delete S.state.admin.pkgCustomFields[id]; delete S.state.admin.hiddenPackages[id];
+      S.saveAdmin(); S.refreshIndex(); U().toast('اتحذفت الباقة'); U().rerender();
     });
-    delete S.state.admin.pkgOverrides[id]; delete S.state.admin.pkgCustomFields[id]; delete S.state.admin.hiddenPackages[id];
-    S.saveAdmin(); S.refreshIndex(); U().toast('اتحذفت الباقة'); U().rerender();
   }
   function deleteSystem(id) {
-    if (!confirm('حذف النظام ده وباقاته نهائيًا؟')) return;
-    S.state.admin.addedSystems = S.state.admin.addedSystems.filter(function (s) { return s.id !== id; });
-    delete S.state.admin.addedPackages[id]; delete S.state.admin.sysOverrides[id];
-    delete S.state.admin.sysCustomFields[id]; delete S.state.admin.hiddenSystems[id];
-    S.saveAdmin(); S.refreshIndex(); U().toast('اتحذف النظام'); U().go('systems');
+    U().confirmModal('حذف النظام ده وباقاته نهائيًا؟', { title: 'حذف نظام', okLabel: 'احذف نهائيًا', danger: true }).then(function (ok) {
+      if (!ok) return;
+      S.state.admin.addedSystems = S.state.admin.addedSystems.filter(function (s) { return s.id !== id; });
+      delete S.state.admin.addedPackages[id]; delete S.state.admin.sysOverrides[id];
+      delete S.state.admin.sysCustomFields[id]; delete S.state.admin.hiddenSystems[id];
+      S.saveAdmin(); S.refreshIndex(); U().toast('اتحذف النظام'); U().go('systems');
+    });
   }
   function resetPackage(id) {
     delete S.state.admin.pkgOverrides[id]; delete S.state.admin.pkgCustomFields[id]; delete S.state.admin.hiddenPackages[id];
@@ -229,9 +233,11 @@
     S.saveAdmin(); S.refreshIndex(); U().toast('رجع النظام للأصلي'); U().rerender();
   }
   function resetAllAdmin() {
-    if (!confirm('استعادة البيانات الأصلية هتمسح كل تعديلاتك وإضافاتك (الباقات والأنظمة المضافة والتعديلات). التارجت والمبيعات مش هيتأثروا. متأكد؟')) return;
-    S.state.admin = { pkgOverrides: {}, pkgCustomFields: {}, sysCustomFields: {}, sysOverrides: {}, addedPackages: {}, addedSystems: [], hiddenPackages: {}, hiddenSystems: {} };
-    S.saveAdmin(); S.refreshIndex(); U().toast('رجعنا للبيانات الأصلية ✅'); U().rerender();
+    U().confirmModal('استعادة البيانات الأصلية هتمسح كل تعديلاتك وإضافاتك (الباقات والأنظمة المضافة والتعديلات). التارجت والمبيعات مش هيتأثروا. متأكد؟', { title: 'استعادة البيانات الأصلية', okLabel: 'استعيد الأصلي', danger: true }).then(function (ok) {
+      if (!ok) return;
+      S.state.admin = { pkgOverrides: {}, pkgCustomFields: {}, sysCustomFields: {}, sysOverrides: {}, addedPackages: {}, addedSystems: [], hiddenPackages: {}, hiddenSystems: {} };
+      S.saveAdmin(); S.refreshIndex(); U().toast('رجعنا للبيانات الأصلية ✅'); U().rerender();
+    });
   }
 
   function adminStats() {

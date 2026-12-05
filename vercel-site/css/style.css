@@ -523,3 +523,44 @@ html[data-theme="dark"] .btn.secondary{background:#1a1626;border-color:#2e2748;c
 html[data-theme="dark"] .btn.secondary:hover{background:#221c33}
 html[data-theme="dark"] .sec-title{color:#f5f3fb}
 html[data-theme="dark"] .gold-banner{box-shadow:0 10px 28px rgba(0,0,0,.5)}
+
+/* ===== v8: overnight UI audit fixes (contrast, overflow, iOS zoom, modal) ===== */
+/* long values in .kv rows must wrap instead of overflowing/clipping on narrow screens */
+.kv b{white-space:normal;text-align:left;overflow-wrap:anywhere}
+.kv>span{overflow-wrap:anywhere;min-width:0}
+/* suggestion list: overflow:hidden shorthand was killing the intended vertical scroll */
+.suggest-box{overflow-x:hidden;overflow-y:auto}
+/* wide tables inside chat bubbles scroll within the bubble, never widen the page */
+.msg-body{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.msg-body .chat-table{min-width:0}
+/* modal: dynamic viewport height + safe-area + lock background scroll */
+.modal{max-height:92vh;max-height:92dvh;padding-bottom:calc(18px + env(safe-area-inset-bottom))}
+body.modal-open{overflow:hidden}
+/* FAB greeting/label must fit small screens */
+#aiFab .fab-greet{max-width:calc(100vw - 104px);white-space:normal;line-height:1.5}
+#aiFab .fab-label{max-width:calc(100vw - 104px);white-space:normal}
+/* iOS Safari auto-zooms focused fields under 16px — keep form text at 16px on phones/tablets */
+@media(max-width:900px){
+  input,select,textarea{font-size:16px}
+  table.tbl select{font-size:13px} /* selects open a native picker; keep table density */
+  .chat-inputrow input{font-size:16px}
+}
+/* contrast fixes (WCAG AA for small bold text) */
+input::placeholder,textarea::placeholder{color:#6f6a7d}
+.badge.green{color:#14703f}
+.badge.amber{color:#9a5b00}
+.badge.red{color:#b3261e}
+.badge.blue{color:#1d4e9e}
+.rolebadge{background:#efe9fb;color:#4b2a85}
+html[data-theme="dark"] .rolebadge{background:#2c2350;color:#e3d5ff}
+html[data-theme="dark"] .logo-sub{color:#c9a8ff}
+html[data-theme="dark"] .coach-avoid{color:#ff9d94}
+html[data-theme="dark"] .coach-say{background:#2a2440;border-inline-start-color:#6d3fb0}
+/* login inputs keep a light field in both themes — typed text must stay dark */
+.login-card input{color:#1d1430}
+/* bottom nav on very narrow phones: shrink labels instead of overflowing */
+@media(max-width:380px){
+  nav.bottomnav button{flex:1 1 0;min-width:0;padding:5px 2px;font-size:9.5px}
+  nav.bottomnav button .navlbl{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+}
+@media print{#modalRoot,#toastRoot{display:none!important}}

@@ -4,7 +4,7 @@
   "source": "All In One 7-11-2026 (إعداد Mohamed Soliman) — مدققة نظامًا نظامًا مقابل جداول الملف",
   "source_note": "الأسعار الأساسية من ملف All In One (نوفمبر 2026) وقابلة للتعديل — السيستم الحي هو المرجع النهائي",
   "vat_rate": 0.14,
-  "cleaned": "merged-v4: audit2 textual leakage replaced with fact text; package conflict warnings added (Life 375, Space annual)."
+  "cleaned": "merged-v4: audit2 textual leakage replaced with fact text; package conflict warnings added (Life 375, Space annual). 2026-12-05 data-integrity pass (non-price structural fixes; see DATA-INTEGRITY-OVERNIGHT.md)."
  },
  "divisions": [
   {
@@ -311,8 +311,8 @@
    "fees": [
     {
      "name": "تكلفة التعاقد + الطلب",
-     "amount_incl": "233.43 / 245.29 / 282.22 شهري آجل حسب الفئة (انظر الباقات)",
-     "source_page": 3
+     "source_page": 3,
+     "notes": "233.43 / 245.29 / 282.22 شهري آجل حسب الفئة (انظر الباقات)"
     },
     {
      "name": "ضريبة دمغة الخط (سنوية)",
@@ -341,7 +341,7 @@
     185,
     211
    ],
-   "official_url": "https://www.te.eg/web/guest/personal/home/we-int",
+   "official_url": "https://www.te.eg/web/guest/personal/home/we-landline",
    "official_url_type": "direct",
    "availability": "current"
   },
@@ -557,8 +557,8 @@
    "fees": [
     {
      "name": "تكلفة التعاقد + الطلب",
-     "amount_incl": "685.03 آجل / 759.13–790.82 مسبق شهري / 907.33–1005.41 ربع سنوي",
-     "source_page": 4
+     "source_page": 4,
+     "notes": "685.03 آجل / 759.13–790.82 مسبق شهري / 907.33–1005.41 ربع سنوي"
     }
    ],
    "faqs": [],
@@ -585,7 +585,7 @@
    "source_notes": [
     "⚠️ سعر فئة 65 الشهري شامل الضريبة مطبوع 195 جنيهًا (3 أضعاف غير الشامل) في ص4 — يحتاج تأكيد السيستم الحي قبل البيع."
    ],
-   "official_url": "https://www.te.eg/web/guest/personal/home/we-int",
+   "official_url": "https://www.te.eg/web/te-business/voice-plans",
    "official_url_type": "direct",
    "availability": "current"
   },
@@ -796,8 +796,8 @@
     9,
     114
    ],
-   "official_url": "https://www.te.eg/search?q=%D8%A8%D8%A7%D9%82%D8%A7%D8%AA%20WE%20%D8%A5%D9%83%D8%B3%D8%AA%D8%B1%D8%A7%20%D8%A7%D9%84%D8%A5%D8%B6%D8%A7%D9%81%D9%8A%D8%A9",
-   "official_url_type": "search",
+   "official_url": "https://te.eg/personal/home/we-landline/we-ardy-postpaid",
+   "official_url_type": "direct",
    "availability": "current"
   },
   {
@@ -1061,8 +1061,7 @@
    "fees": [
     {
      "name": "رسم مقايسة",
-     "amount_incl": "قيمة شاملة الضريبة تُدرج يدوياً على السيستم بمعرفة الموظف عند التعاقد",
-     "notes": "خدمة تُقدَّم عند عدم إتاحة التعاقد نتيجة عدم وجود كابينة أو بوكس أو كابلات فيتم عمل مقايسة ويتحمل العميل مصاريفها.",
+     "notes": "قيمة شاملة الضريبة تُدرج يدوياً على السيستم بمعرفة الموظف عند التعاقد — خدمة تُقدَّم عند عدم إتاحة التعاقد نتيجة عدم وجود كابينة أو بوكس أو كابلات فيتم عمل مقايسة ويتحمل العميل مصاريفها.",
      "source_page": 6
     }
    ],
@@ -1085,10 +1084,12 @@
     6,
     9,
     99,
-    166
+    166,
+    116,
+    117
    ],
-   "official_url": "https://www.te.eg/search?q=%D8%AE%D9%88%D8%A7%D8%B5%20%D9%88%D8%AE%D8%AF%D9%85%D8%A7%D8%AA%20%D8%A7%D9%84%D8%AE%D8%B7%20%D8%A7%D9%84%D8%A3%D8%B1%D8%B6%D9%8A%20%D8%A7%D9%84%D8%A5%D8%B6%D8%A7%D9%81%D9%8A%D8%A9",
-   "official_url_type": "search",
+   "official_url": "https://www.te.eg/web/guest/personal/services/fixed-voice-services",
+   "official_url_type": "direct",
    "availability": "current"
   },
   {
@@ -1114,7 +1115,8 @@
      "price_excl_monthly": 60,
      "price_incl_monthly": 68.4,
      "notes": "60 جنيه (خصم 50% لمدة 12 شهر).",
-     "source_page": 4
+     "source_page": 4,
+     "price_incl": 68.4
     },
     {
      "id": "commercial-marketing-call-fv",
@@ -1122,7 +1124,8 @@
      "price_excl_monthly": 60,
      "price_incl_monthly": 68.4,
      "notes": "60 جنيه (خصم 50% لمدة 12 شهر).",
-     "source_page": 4
+     "source_page": 4,
+     "price_incl": 68.4
     }
    ],
    "system_features": [
@@ -1200,8 +1203,8 @@
     97,
     178
    ],
-   "official_url": "https://www.te.eg/search?q=%D8%AE%D8%AF%D9%85%D8%A9%20%D8%A7%D9%84%D9%85%D9%83%D8%A7%D9%84%D9%85%D8%A7%D8%AA%20%D8%A7%D9%84%D8%AA%D8%B3%D9%88%D9%8A%D9%82%D9%8A%D8%A9%20%D9%85%D9%86%20%D8%A7%D9%84%D8%AE%D8%B7%20%D8%A7%D9%84%D8%AB%D8%A7%D8%A8%D8%AA",
-   "official_url_type": "search",
+   "official_url": "https://www.te.eg/web/te-business/marketing-calls",
+   "official_url_type": "direct",
    "availability": "current"
   },
   {
@@ -1268,8 +1271,8 @@
    "fees": [
     {
      "name": "تأمين مكالمات دولية",
-     "amount_incl": "120 (Business 60) / 170 (Business 85) / 500 (أجانب)",
-     "source_page": 4
+     "source_page": 4,
+     "notes": "120 (Business 60) / 170 (Business 85) / 500 (أجانب)"
     }
    ],
    "faqs": [],
@@ -1293,8 +1296,8 @@
     7,
     8
    ],
-   "official_url": "https://www.te.eg/search?q=%D8%A7%D9%84%D9%85%D9%83%D8%A7%D9%84%D9%85%D8%A7%D8%AA%20%D8%A7%D9%84%D8%AF%D9%88%D9%84%D9%8A%D8%A9%20%D8%B9%D9%84%D9%89%20%D8%A7%D9%84%D8%AE%D8%B7%20%D8%A7%D9%84%D8%A3%D8%B1%D8%B6%D9%8A",
-   "official_url_type": "search",
+   "official_url": "https://www.te.eg/web/guest/w/international-calling",
+   "official_url_type": "direct",
    "availability": "current"
   },
   {
@@ -1419,8 +1422,8 @@
     9,
     108
    ],
-   "official_url": "https://www.te.eg/search?q=%D8%AC%D9%87%D8%A7%D8%B2%20%D8%A7%D9%84%D8%AA%D9%84%D9%8A%D9%81%D9%88%D9%86%20%D8%A7%D9%84%D9%84%D8%A7%D8%B3%D9%84%D9%83%D9%8A%20DEX%20D1005%20%D9%88%D8%AA%D9%82%D8%B3%D9%8A%D8%B7%D9%87",
-   "official_url_type": "search",
+   "official_url": "https://www.te.eg/web/guest/w/dex-cordless-d1005",
+   "official_url_type": "direct",
    "availability": "current"
   },
   {
@@ -1581,10 +1584,37 @@
     },
     {
      "name": "رسم مقايسة",
-     "amount_incl": "قيمة شاملة الضريبة تُدرج يدوياً عند التعاقد",
-     "notes": "عند عدم إتاحة التعاقد لعدم وجود كابينة/بوكس/كابلات.",
+     "notes": "قيمة شاملة الضريبة تُدرج يدوياً عند التعاقد — عند عدم إتاحة التعاقد لعدم وجود كابينة/بوكس/كابلات.",
      "source_page": 6
     },
     {
      "name": "أسعار المكالمات خارج الباقة",
-     "amou
+     "source_page": 211,
+     "notes": "محلي/محافظات/موبايل WE: 3 قروش/دقيقة + 10 قروش فتح مكالمة — الشبكات الأخرى: 14 قرش/دقيقة + 10 قروش فتح مكالمة"
+    }
+   ],
+   "faqs": [],
+   "cross_refs": [
+    {
+     "system": "we-ardy-home",
+     "note": "قواعد القطع والرفع للباقات الشهرية/الربع سنوية/السنوية في نظام WE أرضي منزلي"
+    },
+    {
+     "system": "GEN",
+     "note": "نموذج التلغراف (ص110) خدمة تراثية ملحقة بالخطوط — ليست نظام باقات"
+    }
+   ],
+   "source_pages": [
+    3,
+    5,
+    6,
+    98,
+    105,
+    108,
+    111,
+    112,
+    166,
+    211
+   ],
+   "official_url": "https://www.te.eg/web/guest/personal/services/fixed-voice-services",
+   "official_u
