@@ -99,6 +99,16 @@ t('esim', 'ازاي أفعل eSIM', [/eSIM|شريحة|مش موجودة/]);
 t('mnp', 'تحويل الرقم لWE', [/تحويل|MNP|الرقم/]);
 t('followup-price', 'وطب سعرها كام؟', ['751.86'], { lastPackages: ['gold-home-600'], lastSystem: 'we-gold' });
 t('followup-list', 'قولي كل باقة وسعرها', ['625 ميجا'], { lastSystem: 'nitro' });
+t('followup-arabic-digits-new-pkg', 'لايف٥٧٠ سعرها كام', ['649.80'], { lastPackages: ['space-super-250'], lastSystem: 'we-space' });
+/* chained-context regressions (2026-12-05): real two-turn sequences, ctx fed from the first answer */
+t('chain-super-life570', 'لايف٥٧٠ سعرها كام', ['649.80', (txt, r) => r.ctx.lastPackages.includes('life-570') || 'ctx not updated'], t('chain-super-life570-q1', 'سعر SUPER 250', ['450.30']).ctx);
+t('chain-gold-super400', 'سوبر٤٠٠ سعرها كام', ['661.20', (txt, r) => r.ctx.lastPackages.includes('space-super-400') || 'ctx not updated'], t('chain-gold-super400-q1', 'سعر WE Gold 600', ['751.86']).ctx);
+t('chain-life-nitro58', 'نيترو٥٨ بكام', ['82.86', (txt, r) => r.ctx.lastPackages.includes('nitro-58') || 'ctx not updated'], t('chain-life-nitro58-q1', 'سعر WE Life 375', ['428.00']).ctx);
+t('chain-nitro-gold890', 'جولد٨٩٠ سعرها كام', ['1,108.90', (txt, r) => r.ctx.lastPackages.includes('gold-home-890') || 'ctx not updated'], t('chain-nitro-gold890-q1', 'سعر نيترو 29', ['41.43']).ctx);
+t('chain-super-life800', 'لايف٨٠٠ سعرها كام', ['912.00', (txt, r) => r.ctx.lastPackages.includes('life-800') || 'ctx not updated'], t('chain-super-life800-q1', 'سعر SUPER 250', ['450.30']).ctx);
+t('chain-life570-elite', 'سعر ايليت الجديدة', ['3,990', (txt, r) => r.ctx.lastPackages.includes('space-elite-3000') || 'ctx not updated'], t('chain-life570-elite-q1', 'سعر WE Life 570', ['649.80']).ctx);
+t('chain-gold-followup890', 'طب وال٨٩٠؟', ['1,108.90', (txt, r) => r.ctx.lastPackages.includes('gold-home-890') || 'ctx not updated'], t('chain-gold-followup890-q1', 'سعر WE Gold 600', ['751.86']).ctx);
+t('chain-super-followup400', 'وال٤٠٠ بكام؟', ['661.20', (txt, r) => r.ctx.lastPackages.includes('space-super-400') || 'ctx not updated'], t('chain-super-followup400-q1', 'سعر SUPER 250', ['450.30']).ctx);
 /* fuzz-overnight regressions (2026-12-05): defects found by tests/fuzz-overnight.js */
 t('fz-glued-super', 'سعر سوبر250', ['450.30']);
 t('fz-glued-nitro', 'نيترو29 بكام', ['41.43']);

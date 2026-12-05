@@ -999,7 +999,7 @@
       }
       if (ctx.lastPackages && ctx.lastPackages.length && /(اول فاتوره|الفاتوره الاولى|اول دفعه|سعرها|سعرهم|هيدفع كام اول)/.test(q)) {
         var _specT = WS.tokens(raw).filter(function (t) { return ['اول', 'فاتوره', 'كام', 'سعرها', 'واول', 'الفاتوره', 'الاولى', 'دفعه', 'هيدفع', 'سعر'].indexOf(t) === -1; });
-        var _namedOther = found.length && _specT.some(function (t) { return WS.tokens(found[0].p.name).indexOf(t) !== -1 && found[0].p.id !== ctx.lastPackages[0]; });
+        var _namedOther = found.length && found[0].p.id !== ctx.lastPackages[0] && (_specT.some(function (t) { var nt = N(t); return WS.tokens(found[0].p.name).indexOf(nt) !== -1 || N(found[0].p.name).indexOf(nt) !== -1; }) || (found[0].score >= 14 && found[0].sys.id !== (ctx.lastSystem || '')));
         if (!_namedOther) {
           var _cfp = S.getPackage(ctx.lastPackages[0]); var _cfs = _cfp && S.systemOfPackage(_cfp.id);
           if (_cfp && _cfs) return priceAnswer(S, { p: _cfp, sys: _cfs });
