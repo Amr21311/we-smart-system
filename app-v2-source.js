@@ -835,7 +835,7 @@
       saveChat();
     }
     el.innerHTML = '<h1 class="view-title">💬 المساعد الذكي</h1>' +
-      '<div class="card chat-card"><div class="chat-head"><span class="chat-head-t">🤖 المساعد الذكي</span><span class="chat-head-btns"><button class="btn ghost sm" id="chatCoach" title="مساعدة المبيعات">🎓</button><button class="btn ghost sm" id="chatWizard" title="ترشيح خطوة بخطوة">🧭</button><button class="btn ghost sm" id="chatClear" title="محادثة جديدة">🗑️</button></span></div>' +
+      '<div class="card chat-card"><div class="chat-head"><span class="chat-head-t">🤖 المساعد الذكي</span><span class="chat-head-btns"><button class="btn ghost sm" id="chatHome" title="الرجوع للرئيسية">🏠</button><button class="btn ghost sm" id="chatCoach" title="مساعدة المبيعات">🎓</button><button class="btn ghost sm" id="chatWizard" title="ترشيح خطوة بخطوة">🧭</button><button class="btn ghost sm" id="chatClear" title="محادثة جديدة">🗑️</button></span></div>' +
       '<div id="chatBox" class="chat-box">' + chatMsgs.map(chatBubble).join('') + '</div>' +
       '<div id="chatChips" class="chips"></div>' +
       '<div class="chat-inputwrap"><div id="chatSuggest" class="suggest-box" style="display:none"></div>' +
@@ -845,6 +845,7 @@
     renderChatChips(null);
     $('#chatWizard').onclick = function () { advMode = 'wizard'; renderAdvisor(el); };
     var cc = $('#chatCoach'); if (cc) cc.onclick = function () { go('coach'); };
+    var ch = $('#chatHome'); if (ch) ch.onclick = function () { go('dashboard'); };
     $('#chatClear').onclick = function () { chatMsgs = []; chatCtx = {}; saveChat(); renderChat(el); };
     $('#chatSend').onclick = function () { sendChat($('#chatInput').value); };
     var inp = $('#chatInput');
