@@ -716,6 +716,12 @@
     }
     if (q.length <= 24 && /(شكرا|تسلم|تمام كده|خلاص كده)/.test(q) && !/(كود|سعر|باقه|اوراق)/.test(q)) return { html: 'العفو يا عمرو 🙏 لو احتجت أي سعر أو مقارنة أنا موجود.', ctx: ctx };
     if (/(تقدر تعمل|بتعمل ايه|مساعده|help|ازاي استخدمك)/.test(q)) return { html: HELP, ctx: ctx };
+    if (/(فودافون|اورنج|اورانج|اتصالات|الشركه التانيه|الشركة التانية)/.test(q) || /(^|\s)و?ريد(?=[\s؟?.,،]|$)/.test(q)) {
+      if (/(فرق|قارن|مقارنه|احسن|افضل|ارخص|ليه)/.test(q)) {
+        var _comp = coachScenario(S, 'competitor');
+        if (_comp) return coachAnswer(S, _comp);
+      }
+    }
     if (ctx.preset) { var _ps = scenarioAnswer(S, raw, q, ctx); if (_ps) return _ps; }
     var _bareRec = /(عايز|عاوز|محتاج|رشح|اقترح|تنصح|اجيب ايه|نجيب ايه)/.test(q) && /(نت|انترنت|بيت|موبايل|منزل)/.test(q) && !/(\d|يوتيوب|نتفليكس|لعب|العاب|مذاكر|سوشيال|فيسبوك|تحميل|شغل|مسلسلات|افلام|فيديو|اشخاص|افراد|عيله|شخصين|لوحدي|والدتي|اطفال|ميزانيه|ميزانيتي|ساعه|ساعات|جيجا|ارضي|بيستهلك|استهلاك)/.test(q) && !(ctx.scenario || ctx.usage);
     if (_bareRec) return { html: 'تمام، عشان أرشحلك الباقة الصح من غير ما أخمّن: استهلاك العميل تقريبًا عامل إزاي؟ اختار الأقرب أو قولي عدد الأفراد ونوع الاستخدام والميزانية.', ctx: ctx, chips: [{ label: '🎬 فيديو يومي (شخص واحد)', send: 'أنا لوحدي بفتح يوتيوب ساعتين كل يوم' }, { label: '👨‍👩‍👧 عيلة بتستخدم النت', send: 'احنا اربع اشخاص بنتفرج على مسلسلات وبنذاكر' }, { label: '🎮 ألعاب وتحميل تقيل', send: 'أنا بلعب ألعاب وبحمل كتير' }, { label: '📱 سوشيال وتصفح خفيف', send: 'والدتي بتستخدم سوشيال وتصفح خفيف' }] };
@@ -869,7 +875,7 @@
       var _hasDistinct = found.length && _distinct.some(function (t) { return WS.tokens(found[0].p.name).indexOf(t) !== -1 || N(found[0].p.name).indexOf(t) !== -1 || (/\d/.test(t) && N(found[0].p.name).indexOf(t) !== -1); });
       if (found.length && found[0].score >= 8 && _hasDistinct) { var _th = tierHonesty(S, raw, found); if (_th) return _th; return priceAnswerFlagged(S, found[0], raw); }
       if (found.length && found[0].score >= 8 && !_hasDistinct && _distinct.length) {
-        return { llm: true, html: 'مش لاقي باقة بالاسم ده في بيانات الأنظمة — اتأكد من الاسم أو قولي النظام (جولد، سبيس، لايف، نيترو…) وأنا أجيبلك أسعارها كلها.', ctx: ctx, chips: [{ label: '📱 باقات النت الموبايل', send: 'قولي كل باقات النت الموبايل وأسعارها' }, { label: '🌐 باقات نت البيت', send: 'قولي كل باقات نت البيت وأسعارها' }, { label: '⭐ باقات جولد', send: 'قولي كل باقات جولد وأسعارها' }] };
+        return { html: 'مش لاقي باقة بالاسم ده في بيانات الأنظمة — اتأكد من الاسم أو قولي النظام (جولد، سبيس، لايف، نيترو…) وأنا أجيبلك أسعارها كلها.', ctx: ctx, chips: [{ label: '📱 باقات النت الموبايل', send: 'قولي كل باقات النت الموبايل وأسعارها' }, { label: '🌐 باقات نت البيت', send: 'قولي كل باقات نت البيت وأسعارها' }, { label: '⭐ باقات جولد', send: 'قولي كل باقات جولد وأسعارها' }] };
       }
       if (ctx.lastPackages && ctx.lastPackages.length && /(سعرها|سعرهم|بكام|كام سعر)/.test(q) && !found.length) {
         var _lp = S.getPackage(ctx.lastPackages[0]); var _ls = _lp && S.systemOfPackage(_lp.id);
@@ -879,7 +885,7 @@
         var _cs = S.getSystem(ctx.lastSystem); if (_cs) return listSystemPackages(S, _cs);
       }
       if (_distinct.length && !_hasDistinct) {
-        return { llm: true, html: 'مش لاقي باقة بالاسم ده في بيانات الأنظمة — اتأكد من الاسم أو قولي النظام (جولد، سبيس، لايف، نيترو…) وأنا أجيبلك أسعارها كلها.', ctx: ctx, chips: [{ label: '📱 باقات النت الموبايل', send: 'قولي كل باقات النت الموبايل وأسعارها' }, { label: '🌐 باقات نت البيت', send: 'قولي كل باقات نت البيت وأسعارها' }, { label: '⭐ باقات جولد', send: 'قولي كل باقات جولد وأسعارها' }] };
+        return { html: 'مش لاقي باقة بالاسم ده في بيانات الأنظمة — اتأكد من الاسم أو قولي النظام (جولد، سبيس، لايف، نيترو…) وأنا أجيبلك أسعارها كلها.', ctx: ctx, chips: [{ label: '📱 باقات النت الموبايل', send: 'قولي كل باقات النت الموبايل وأسعارها' }, { label: '🌐 باقات نت البيت', send: 'قولي كل باقات نت البيت وأسعارها' }, { label: '⭐ باقات جولد', send: 'قولي كل باقات جولد وأسعارها' }] };
       }
       if (res.direct && res.direct.type === 'packages' && res.direct.items.length) return priceAnswer(S, { p: res.direct.items[0].item, sys: res.direct.items[0].system });
       var _alt = found.length >= 2 && found[0].score >= 14 ? found.slice(1).filter(function (x) { return x.sys.id !== found[0].sys.id && x.score >= found[0].score - 2; })[0] : null;
@@ -939,7 +945,7 @@
     // unknown latin brand token (e.g. XYZ) with no strong match -> honest not-found, never price a wrong package
     var _latin = (String(raw).toLowerCase().match(/[a-z]{2,}/g) || []).filter(function (t) { return ['we', 'gold', 'nitro', 'space', 'life', 'super', 'onehome', 'air', 'mix', 'kix', 'club', 'indigo', 'sonic', 'ultra', 'mega', 'fmc', 'esim', 'mnp', 'postpaid', 'prepaid', 'streaming', 'osn', 'bein', 'pay', 'home', 'standalone', 'gamerz', 'streamerz', 'control', 'tazbeet', 'ardy', 'telephonet', 'ahlawy', 'mifi', 'plus', 'open', 'cl', 'x', 'gb', 'mb', 'price', 'of', 'the', 'what', 'is', 'how', 'much', 'cost', 'for', 'and', 'compare', 'vs', 'between', 'best', 'cheapest', 'package', 'packages', 'internet', 'mobile', 'monthly', 'per', 'month'].indexOf(t) === -1; });
     var _latinInMatch = found.length && _latin.some(function (t) { return (found[0].p.name + ' ' + (found[0].sys.name_en || '')).toLowerCase().indexOf(t) !== -1; });
-    if (_latin.length && !_latinInMatch) return { llm: true, html: 'مش لاقي باقة بالاسم ده في بيانات الأنظمة — اتأكد من الاسم أو قولي النظام (جولد، سبيس، لايف، نيترو…) وأنا أجيبلك أسعارها كلها.', ctx: ctx, chips: [{ label: '📱 باقات النت الموبايل', send: 'قولي كل باقات النت الموبايل وأسعارها' }, { label: '🌐 باقات نت البيت', send: 'قولي كل باقات نت البيت وأسعارها' }, { label: '⭐ باقات جولد', send: 'قولي كل باقات جولد وأسعارها' }] };
+    if (_latin.length && !_latinInMatch) return { html: 'مش لاقي باقة بالاسم ده في بيانات الأنظمة — اتأكد من الاسم أو قولي النظام (جولد، سبيس، لايف، نيترو…) وأنا أجيبلك أسعارها كلها.', ctx: ctx, chips: [{ label: '📱 باقات النت الموبايل', send: 'قولي كل باقات النت الموبايل وأسعارها' }, { label: '🌐 باقات نت البيت', send: 'قولي كل باقات نت البيت وأسعارها' }, { label: '⭐ باقات جولد', send: 'قولي كل باقات جولد وأسعارها' }] };
     // generic: best package match with decent score → price-style answer
     if (found.length && found[0].score >= 10) return priceAnswerFlagged(S, found[0], raw);
     // generic search summary

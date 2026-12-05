@@ -49,7 +49,8 @@ t('list-grandfather', 'ايه الباقات القديمة الموقوفة', [
 /* compare */
 t('compare-basic', 'قارن Nitro 29 مع Nitro 58', ['41.43', '82.86']);
 t('compare-gold-matrix', 'WE Gold 890 مع Super 400 بكام', ['1,337']);
-t('compare-red', 'ايه الفرق بين جولد وريد؟', [/فودافون|منافس|مقارنة|WE/]);
+t('compare-red', 'ايه الفرق بين جولد وريد؟', [/الشركة التانية|منافس|فودافون/]);
+t('notfound-rule-final', 'سعر باقة XYZ 999', [(txt, r) => r.llm ? 'llm flag on not-found' : true]);
 t('compare-anaphoric', 'قارنها مع جولد 890', ['1,108.90'], { lastPackages: ['gold-home-600'], lastSystem: 'we-gold' });
 /* recommend (brief examples) */
 t('rec-youtube', 'أنا بفتح يوتيوب كتير اقترحلي باقة', ['180', '376.20']);
