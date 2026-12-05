@@ -513,6 +513,60 @@ function moneyStr(v) { return S.fmtMoney(v); }
   check('27 voice-chips', (rr.chips || []).some(function (c) { return /دقائق/.test(c.label); }), JSON.stringify(rr.chips || []));
 })();
 
+/* 28) human-style round 2026-12-05: negation, spelled numbers, budget edges, MB quotas, follow-ups, GF traps */
+(function () {
+  /* negation: «من غير مكالمات» is a data ask on every phrasing */
+  ['باقات النت للموبايل بس من غير مكالمات', 'ارخص باقة نت موبايل من غير مكالمات', 'عاوز نت موبايل بدون دقائق'].forEach(function (q, i) {
+    var txt = strip(ask(q, {}, '28 negation-' + i).html);
+    check('28 negation-' + i, /Nitro|نيترو/.test(txt) && !/Super Kix 29 — 📞/.test(txt), txt.slice(0, 220));
+  });
+  /* spelled-out budgets reach the budget oracle (oracle: cheapest FBB monthly <= spelled amount) */
+  var spelled = [['عاوز باقة بميتين جنيه للبيت', 200], ['عاوز نت بيت بتلتمية جنيه', 300], ['باقة للبيت بخمسمية جنيه', 500]];
+  spelled.forEach(function (pair, i) {
+    var txt = strip(ask(pair[0], {}, '28 spelled-budget-' + i).html);
+    var within = allPkgs.filter(function (e) { return e.sys.division === 'FBB' && !S.isGrandfather(e.p) && S.priceOf(e.p) > 0 && S.priceOf(e.p) <= pair[1] && e.p.period !== 'annual' && e.p.category !== 'addon' && e.p.category !== 'device' && e.p.category !== 'recharge' && !/add-?on/i.test(e.p.name) && !/business|enterprise|شركات/i.test(e.sys.id + ' ' + (e.sys.name_en || '')) && S.quotaGB(e.p) != null && S.quotaGB(e.p) >= 1; }).sort(function (a, b) { return S.priceOf(a.p) - S.priceOf(b.p); })[0];
+    check('28 spelled-budget-' + i, within && txt.indexOf(within.p.name) !== -1, 'want ' + (within && within.p.name) + ' :: ' + txt.slice(0, 220));
+  });
+  /* MB quota oracle: cheapest pure-data mobile package covering the MB need headlines */
+  [5000, 10000, 20000].forEach(function (mb, i) {
+    var txt = strip(ask('عاوز باقة موبايل ' + mb + ' ميجا', {}, '28 mb-oracle-' + i).html);
+    var pool = allPkgs.filter(function (e) { return e.sys.division === 'Mobile' && !S.isGrandfather(e.p) && S.priceOf(e.p) > 0 && e.sys.id !== 'mobile-egypt' && e.sys.id !== 'nitro-x' && e.sys.id !== 'we-club' && !(e.sys.id === 'we-gold' && e.p.variant === 'Home') && S.quotaGB(e.p, 'mobile') != null && S.quotaGB(e.p, 'mobile') * 1024 >= mb; }).sort(function (a, b) { return S.priceOf(a.p) - S.priceOf(b.p); });
+    check('28 mb-oracle-' + i, pool.length && txt.indexOf(pool[0].p.name) !== -1 && txt.indexOf(S.fmtMoney(S.priceOf(pool[0].p))) !== -1, 'want ' + (pool[0] && pool[0].p.name) + ' :: ' + txt.slice(0, 220));
+  });
+  /* budget edge: 1 EGP below the cheapest FBB price still names it with the difference */
+  var fbbCheap = allPkgs.filter(function (e) { return e.sys.division === 'FBB' && !S.isGrandfather(e.p) && S.priceOf(e.p) > 0 && e.p.period !== 'annual' && e.p.category !== 'addon' && e.p.category !== 'device' && e.p.category !== 'recharge' && !/add-?on/i.test(e.p.name) && S.quotaGB(e.p) != null && S.quotaGB(e.p) >= 1; }).sort(function (a, b) { return S.priceOf(a.p) - S.priceOf(b.p); })[0];
+  var edgeTxt = strip(ask('عاوز نت بيت بـ' + Math.floor(S.priceOf(fbbCheap.p) - 1) + ' جنيه بالظبط', {}, '28 budget-edge').html);
+  check('28 budget-edge', edgeTxt.indexOf(fbbCheap.p.name) !== -1 && /أعلى من ميزانيتك/.test(edgeTxt), edgeTxt.slice(0, 220));
+  /* next-tier follow-up never lands on a grandfather package, for every current monthly tier with a successor */
+  var ntBad = 0, ntChecked = 0;
+  allPkgs.filter(function (e) { return !S.isGrandfather(e.p) && S.priceOf(e.p) > 0 && e.p.period !== 'annual' && e.p.category !== 'addon' && e.p.category !== 'device'; }).forEach(function (e) {
+    var r = ask('طب واللي بعدها؟', { lastPackages: [e.p.id], lastSystem: e.sys.id }, '28 next-tier');
+    var txt = strip(r.html); ntChecked++;
+    var named = allPkgs.filter(function (x) { return S.isGrandfather(x.p) && txt.indexOf(x.p.name) !== -1 && /الفئة اللي بعد/.test(txt); });
+    if (named.length) ntBad++;
+  });
+  check('28 next-tier-no-gf', ntBad === 0, ntBad + ' GF next-tiers across ' + ntChecked + ' tiers');
+  /* anaphoric cheapest compares discussed packages (oracle: min price of the ctx pair) */
+  var pair = [allPkgs.filter(function (e) { return e.p.id === 'space-super-250'; })[0], allPkgs.filter(function (e) { return e.p.id === 'space-super-400'; })[0]];
+  if (pair[0] && pair[1]) {
+    var acTxt = strip(ask('مين ارخص فيهم؟', { lastPackages: [pair[1].p.id, pair[0].p.id], lastSystem: 'we-space' }, '28 anaphoric-cheapest').html);
+    check('28 anaphoric-cheapest', acTxt.indexOf('الأرخص فيهم') !== -1 && acTxt.indexOf(pair[0].p.name) !== -1, acTxt.slice(0, 220));
+  }
+  /* GF code answers always carry the موقوفة notice */
+  ['كود اشتراك كيكس القديم', 'اكواد انديجو', 'كود تظبيط القديم'].forEach(function (q, i) {
+    var txt = strip(ask(q, {}, '28 gf-code-' + i).html);
+    check('28 gf-code-' + i, /الموقوفة|موقوفة/.test(txt), txt.slice(0, 220));
+  });
+  /* unknown Arabic brands never price a package */
+  ['سعر باقة وي برو ماكس 777', 'سعر باقة جولد ميني 100', 'بكام باقة سبيس لايت 50'].forEach(function (q, i) {
+    var txt = strip(ask(q, {}, '28 unknown-brand-' + i).html);
+    check('28 unknown-brand-' + i, /مش لاقي|مش موجودة/.test(txt) && !/ج\/شهر شامل الضريبة/.test(txt.split('مش لاقي')[0]), txt.slice(0, 220));
+  });
+  /* admission answers stay rule-final */
+  var adm = ask('مين كسب ماتش الزمالك امبارح', {}, '28 admission-final');
+  check('28 admission-final', !adm.llm && /مش موجودة عندي في المصادر/.test(strip(adm.html)), strip(adm.html).slice(0, 160));
+})();
+
 console.log('\nQA SWEEP 2: ' + pass + ' passed, ' + fail + ' failed (packages ' + allPkgs.length + ', codes ' + codeSet.size + ', procedures ' + procSet.size + ')');
   failures.forEach(f => console.log('FAIL ' + f));
   console.log('total failures:', failures.length);

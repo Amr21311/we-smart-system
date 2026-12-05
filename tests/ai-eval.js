@@ -266,6 +266,80 @@ t('v14-voice-guard-code', 'كود تشغيل انتظار المكالمات', [
 t('v15-voice-guard-sonic', 'سعر Sonic GAMERZ صوت 40', ['375']);
 t('v16-voice-guard-scenario', 'والدتي بتستخدم النت مكالمات وسوشيال بس', ['الترشيح', 'Ardy']);
 
+/* human-style round 2026-12-05 (48 fresh attempts) — one permanent check per defect, exact phrasings kept */
+t('r01-negation-data', 'باقات النت للموبايل بس من غير مكالمات', ['Nitro 15', '625 ميجا', txt => !/Super Kix 29 — 📞/.test(txt) || 'voice leaked into data ask']);
+t('r02-landline-minutes', 'دقائق الخط الأرضي بتيجي ازاي', ['WE Ardy 40', '600 دقيقة', txt => !/إنهاء الخط/.test(txt) || 'termination proc answered minutes ask']);
+t('r03-heavy-min-light-data', 'عميل عاوز دقائق كتير ونت قليل على الموبايل', ['Super Kix 150', '6,500 دقيقة', '256.34', txt => txt.indexOf('Super Kix 150') !== -1 && (txt.indexOf('WE Mix 250') === -1 || txt.indexOf('Super Kix 150') < txt.indexOf('WE Mix 250')) || 'family bundle headlined heavy-minutes ask']);
+t('r04-spelled-budget', 'عاوز باقة بميتين جنيه للبيت', ['SUPER 100GB', '171.00']);
+t('r05-spelled-mb', 'باقة نت موبايل بخمس آلاف ميجا بكام', ['Nitro 105', '6,250 ميجا', txt => !/MEGA 250GB/.test(txt) || 'MEGA family priced an MB-unit ask']);
+t('r06-price-by-amount', 'سعر الباقة اللى بتلتمية وخمسين ميكس', ['أقرب باقة', '350', 'WE Mix 250', '357.50']);
+t('r07-quota-exact-cheapest', 'بكام الاسبيس ٢٥٠ جيجا', ['SUPER 250GB', '450.30', 'MEGA 250GB']);
+t('r08-budget-edge-under', 'ميزانيتي 450 جنيه عاوز نت بيت 250 جيجا', ['SUPER 250GB', '450.30', /فوق الميزانية بـ0\.30|0\.30/, txt => !/الأولى سنوية/.test(txt) || 'annual headlined a monthly budget']);
+t('r09-budget-edge-over', 'ميزانيتي 451 جنيه عاوز نت بيت 250 جيجا', ['SUPER 250GB', '450.30', 'بديل سنوي']);
+t('r10-budget-exact-miss', 'عاوز نت بيت بـ170 جنيه بالظبط', ['SUPER 100GB', '171.00', /أعلى من ميزانيتك بـ1/]);
+t('r11-mb-exact', 'عاوز باقة موبايل 10000 ميجا بالظبط', ['Nitro 150', '10,000 ميجا', '214.29']);
+t('r12-mb-cheapest', 'أرخص باقة موبايل 5000 ميجا أو أكتر', ['Nitro 105', '6,250 ميجا', txt => !/Nitro 15 —/.test(txt) || 'below-quota package headlined']);
+t('r13-household-statement', 'احنا 5 في البيت بنتفرج على ماتشات ومسلسلات', ['900 جيجا', 'الترشيح', txt => !/رمضان/.test(txt) || 'ramadan coach stole a household scenario']);
+t('r14-couple-study-wfh', 'مراتي بتذاكر أونلاين وأنا بشتغل من البيت اجيب ايه', ['2 أشخاص', '306 جيجا', 'SUPER 400GB']);
+t('r15-4k-rate', 'بشغل نتفليكس 4K كل يوم ساعتين', ['420 جيجا', 'SUPER 500GB', '752.40']);
+t('r16-transfer-generic', 'ايه الأوراق المطلوبة لنقل ملكية خط لحد تاني', [/تنازل|نقل ملكية خط موبايل/, txt => !/شهادة الوفاة/.test(txt) || 'deceased docs answered a generic transfer']);
+t('r17-installation-fee', 'رسوم تركيب الخط الأرضي كام', ['233.43', '279.03', txt => !/إنهاء الخط/.test(txt) || 'termination proc answered a fee ask']);
+t('r18-installment-math', 'اقسط راوتر بـ1750 على 7 شهور يبقى القسط كام', ['250.00', /تقسيط/]);
+t('r19-migration-honest', 'ازاي العميل يغير باقته من سوبر لون هوم', ['تغيير الباقة', '342.00', /مش مسجل عندي|تُؤكد من الفرع/]);
+t('r20-gf-tier-missing', 'سعر باقة أهلاوي 30', ['موقوفة', 'Ahlawy 46', '65.71', 'Super Kix']);
+t('r21-gf-code-notice', 'كود اشتراك كيكس القديم', ['الموقوفة', 'Super Kix', '*666#']);
+t('r22-coverage-coach', 'العميل بيقول مفيش تغطية عندنا في القرية', [/الشبكة ضعيفة|5G/, txt => !/أقرب نتائج/.test(txt) || 'search junk answered a coverage objection']);
+t('r23-unknown-brand-ar', 'سعر باقة وي برو ماكس 777', [/مش لاقي/, txt => !/إظهار رقم الطالب/.test(txt) || 'invented a match for an unknown brand']);
+t('r24-admission-rule-final', 'مين كسب ماتش الزمالك امبارح', ['المعلومة دي مش موجودة عندي في المصادر المتاحة حاليًا، ومش هقدر أأكدها لك', (txt, r) => r.llm ? 'llm flag on admission' : true]);
+t('r25-gf-sell-variant-name', 'عاوز ابيع للعميل باقة انديجو بلس', ['Indigo Plus', 'مش متاح للبيع', txt => !/Indigo Open — فاتورة مفتوحة من باقات/.test(txt) || 'refusal named the wrong Indigo variant']);
+/* chains */
+(function () {
+  var c1 = t('r26-chain-people-5', 'احنا 3 اشخاص بنذاكر ع النت', ['330 جيجا']);
+  var c2 = t('r27-chain-baqina5', 'طب لو بقينا ٥؟', ['550 جيجا', 'SUPER 750GB'], c1.ctx);
+  t('r28-chain-budget600', 'طب لو ميزانيتي ٦٠٠ بس؟', ['550 جيجا', /55%|جوه ميزانيتك/], c2.ctx);
+  var d1 = t('r29-chain-space250', 'سعر سوبر 250', ['450.30']);
+  var d2 = t('r30-chain-space400', 'طب وسبيس 400؟', ['SUPER 400GB', '661.20'], d1.ctx);
+  t('r31-chain-cheapest-them', 'مين ارخص فيهم؟', ['الأرخص فيهم', 'SUPER 250GB', '450.30'], d2.ctx);
+  var e1 = t('r32-chain-life570', 'سعر لايف 570', ['649.80']);
+  var e2 = t('r33-chain-next-tier', 'طب واللي بعدها؟', ['WE Life 800', '912.00'], e1.ctx);
+  t('r34-chain-bigger-no-gf', 'والأكبر منها بكام؟', ['WE Life 1100', txt => !/FMC/.test(txt) || 'grandfather FMC offered as next tier'], e2.ctx);
+  var f1 = t('r35-chain-voice', 'عاوز باقة مكالمات للموبايل', ['Super Kix 29']);
+  var f2 = t('r36-chain-voice-heavy', 'عاوز دقائق كتير', ['Super Kix 150'], f1.ctx);
+  t('r37-chain-voice-plus-data', 'طب ولو عاوز نت معاها؟', ['مكالمات ونت مع بعض', 'WE Mix 250'], f2.ctx);
+  var g1 = t('r38-chain-home4', 'احنا 4 وبنتفرج كتير', ['720 جيجا', 'SUPER 750GB']);
+  t('r39-chain-save', 'طب لو عايز أوفر؟', ['لو الأولوية للتوفير', 'SUPER 500GB', '752.40'], g1.ctx);
+})();
+/* target status with seeded store state (events + targets for the current month) */
+(function () {
+  var now = new Date(); var mk = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0');
+  S.state.settings.targets = S.state.settings.targets || {}; S.state.settings.targets[mk] = { mobile: 20, gold: 10, fbb: 30, fv: 25, wallet: 15 };
+  S.state.events = [
+    { date: mk + '-02', category: 'mobile', amount: 100 }, { date: mk + '-03', category: 'mobile', amount: 100 },
+    { date: mk + '-04', category: 'fbb', amount: 200 }, { date: mk + '-05', category: 'fv', amount: 300 },
+    { date: mk + '-06', category: 'wallet', amount: 50 }, { date: mk + '-07', category: 'mobile', gold_confirmed: true, amount: 400 }
+  ];
+  S.state.payments = [{ date: mk + '-08', amount: 1000 }];
+  t('r40-target-seeded', 'التارجت بتاعي وصلت لفين الشهر ده', [/Mobile:\s*2\s*\/\s*20/, /WE Gold:\s*1\s*\/\s*10/, /FBB:\s*1\s*\/\s*30/, 'فاضل 18']);
+  S.state.events = []; S.state.payments = []; S.state.settings.targets = {};
+})();
+/* verifier-round defects (independent re-test 2026-12-05) */
+t('r41-compare-arabic-digits', 'قارنلي نيترو ١٥٠ مع ميكس ٢٥٠', ['Nitro 150', '214.29', '357.50', txt => !/Nitro 15 —|Nitro 15 أرخص/.test(txt) || 'compared Nitro 15 instead of 150']);
+t('r42-nitrox-cancel-first', 'كود إلغاء باقة نيترو اكس', ['*990*21#', txt => txt.indexOf('*990*21#') < txt.indexOf('*999*4#') || 'Nitro Extra cancel led a Nitro X ask']);
+t('r43-kix-cancel-honest', 'كود الغاء سوبر كيكس', ['مفيش كود إلغاء مستقل', '*707#']);
+t('r44-spelled-900-amount', 'سعر الباقة اللي بتسعمية جنيه للبيت', ['أقرب باقة', '900', '894.90']);
+t('r45-gold-multipart', 'سعر جولد ٨٩٠ هوم واول فاتوره وخصم موظفين', ['1,108.90', '664.72']);
+t('r46-voice-no-data-footer', 'عاوز باقة مكالمات للموبايل بس من غير نت خالص', ['Super Kix 29', txt => !/مكالمات ونت مع بعض.*WE Gold|WE Club/.test(txt) || 'data bundles suggested after «من غير نت»']);
+t('r47-voice-whats-light', 'عميل بيكلم ٢٠٠٠ دقيقة وبيفتح واتس بس', ['Super Kix 69', /واتساب|سوشيال/, 'الإجمالي التقريبي']);
+t('r48-negation-bare', 'عاوز نت موبايل بدون دقائق', ['Nitro 15', '625 ميجا']);
+(function () {
+  var h1 = t('r49-chain-home250', 'عاوز نت بيت 250 جيجا', ['SUPER 250GB', '450.30']);
+  t('r50-chain-budget400', 'طب لو ميزانيتي 400 بس؟', [/SUPER 200GB|376\.20/, txt => !/Extend Your Line|Roaming/.test(txt) || 'budget follow-up lost home context'], h1.ctx);
+  var n1 = t('r51-chain-nitro29', 'سعر نيترو 29', ['41.43']);
+  var n2 = t('r52-chain-nitro-next', 'طب واللي بعدها؟', ['Nitro 58', '82.86'], n1.ctx);
+  t('r53-chain-calls-with-it', 'طب ولو عاوز مكالمات معاها؟', ['مكالمات ونت مع بعض', 'WE Mix 250'], n2.ctx);
+  t('r54-family-budget-assumption', 'ميزانيتي تلتمية جنيه عاوز نت بيت يكفي عيله', [/حاسب العيلة 4 أفراد|4 أشخاص/, /296\.40|جوه ميزانيتك|55%|21%/]);
+})();
+
 console.log('AI-EVAL: ' + pass + ' passed, ' + fail + ' failed, total ' + (pass + fail));
 failures.forEach(f => console.log('FAIL', f));
 process.exit(fail ? 1 : 0); })();
