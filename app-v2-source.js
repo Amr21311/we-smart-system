@@ -603,7 +603,7 @@
       (isAdmin() ? '<div class="card adminbar"><b>🛠️ تحكم المدير:</b> <button class="btn sm" id="admEditSys">✏️ تعديل النظام</button> <button class="btn secondary sm" id="admAddPkg">➕ إضافة باقة</button> <button class="btn ghost sm" id="admCustomSys">➕ حقول مخصصة</button> <button class="btn ghost sm" id="admHideSys">' + (sys._hidden ? 'إظهار' : 'إخفاء') + '</button>' +
         (sys._adminAdded ? ' <button class="btn danger sm" id="admDelSys">حذف النظام</button>' : '') + '</div>' : '') +
       '<div class="card"><h3>📖 نبذة النظام</h3><p>' + esc(sys.description || '') + '</p>' + officialLink(sys) + '<p><button class="btn ghost sm" id="shareSys">🔗 انسخ رابط النظام</button></p>' +
-      (sys.source_notes || []).map(function (n) { return '<div class="alert warn">📌 ' + esc(n) + '</div>'; }).join('') +
+      (sys.source_notes || []).map(function (n) { return '<div class="alert ' + (/^✅/.test(String(n).trim()) ? 'ok' : 'warn') + '">📌 ' + esc(n) + '</div>'; }).join('') +
       (customSys.length ? '<h3>بيانات إضافية</h3>' + customSys.map(function (f) { return '<div class="kv"><span>' + esc(f.label) + '</span><b>' + esc(f.value) + '</b></div>'; }).join('') : '') + '</div>' +
       '<div class="card v8-filters"><h3>📦 الباقات (' + filtered.length + ')</h3>' +
       '<div class="chips">' + [['all', 'كل الفترات'], ['monthly', 'شهري'], ['quarterly', 'ربع سنوي'], ['annual', 'سنوي'], ['once', 'مرة واحدة']].map(function (x) { return '<button class="chip' + (sysFilters.period === x[0] ? ' active' : '') + '" data-fperiod="' + x[0] + '">' + x[1] + '</button>'; }).join('') +
