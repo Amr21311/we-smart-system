@@ -109,6 +109,12 @@ t('chain-super-life800', 'لايف٨٠٠ سعرها كام', ['912.00', (txt, r)
 t('chain-life570-elite', 'سعر ايليت الجديدة', ['3,990', (txt, r) => r.ctx.lastPackages.includes('space-elite-3000') || 'ctx not updated'], t('chain-life570-elite-q1', 'سعر WE Life 570', ['649.80']).ctx);
 t('chain-gold-followup890', 'طب وال٨٩٠؟', ['1,108.90', (txt, r) => r.ctx.lastPackages.includes('gold-home-890') || 'ctx not updated'], t('chain-gold-followup890-q1', 'سعر WE Gold 600', ['751.86']).ctx);
 t('chain-super-followup400', 'وال٤٠٠ بكام؟', ['661.20', (txt, r) => r.ctx.lastPackages.includes('space-super-400') || 'ctx not updated'], t('chain-super-followup400-q1', 'سعر SUPER 250', ['450.30']).ctx);
+/* context-carry quota-exact regressions (2026-12-05): a named quota price ask headlines the cheapest exact-quota tier even after a recommendation context */
+t('ctx-quota-exact-nocalls', 'الاسبيس ٢٥٠ جيجا سعرها كام', ['450.30', txt => txt.indexOf('450.30') !== -1 && txt.indexOf('450.30') < txt.indexOf('672.60') || 'faster MEGA tier headlined over cheapest SUPER', (txt, r) => r.ctx.lastPackages[0] === 'space-super-250' || 'ctx leads with wrong twin'], t('ctx-quota-exact-nocalls-q1', 'عاوز باقة نت من غير مكالمات', ['171.00']).ctx);
+t('ctx-quota-exact-gaming', 'الاسبيس ٢٥٠ جيجا سعرها كام', ['450.30', txt => txt.indexOf('450.30') !== -1 && txt.indexOf('450.30') < txt.indexOf('672.60') || 'gaming context promoted MEGA over SUPER', (txt, r) => r.ctx.lastPackages[0] === 'space-super-250' || 'ctx leads with wrong twin'], t('ctx-quota-exact-gaming-q1', 'باقه للجيمنج سريعه متقطعش', [/GAMERZ|741/]).ctx);
+t('ctx-quota-exact-firstpay', 'الاسبيس ٢٥٠ جيجا اول فاتورة كام', ['450.30', txt => txt.indexOf('450.30') < txt.indexOf('672.60') || 'first-payment ask headlined MEGA']);
+t('ctx-quota-exact-mega-named', 'سعر ميجا 250', ['672.60', txt => txt.indexOf('672.60') < (txt.indexOf('450.30') === -1 ? 1e9 : txt.indexOf('450.30')) || 'named MEGA family was re-headlined to SUPER']);
+t('ctx-quota-exact-budget-life', 'سعر لايف 570', ['649.80'], t('ctx-quota-exact-budget-life-q1', 'عميل عاوز نت للبيت رخيص اوي ميزانيته 200 جنيه', ['171.00']).ctx);
 /* fuzz-overnight regressions (2026-12-05): defects found by tests/fuzz-overnight.js */
 t('fz-glued-super', 'سعر سوبر250', ['450.30']);
 t('fz-glued-nitro', 'نيترو29 بكام', ['41.43']);

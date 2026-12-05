@@ -209,6 +209,42 @@
     }
     return pa;
   }
+  /* quota-exact headline: a named price ask for a quota («سبيس 250 جيجا سعرها كام») headlines the CHEAPEST
+     package with exactly that quota in the named system — prior recommendation context (a faster twin sitting
+     in lastPackages/lastSystem) must never promote the faster tier. Explicit family/speed/variant asks opt out. */
+  function quotaExactHead(S, raw, q, x) {
+    if (!x || !x.p || !x.sys || S.isGrandfather(x.p)) return null;
+    if (x.p.period === 'annual' || x.p.period === 'quarterly') return null;
+    var _D = null, _qm = q.match(/(\d+)\s*(جيجا|gb)/);
+    if (_qm) _D = +_qm[1];
+    else if (nums(raw).indexOf(S.quotaGB(x.p)) !== -1) _D = S.quotaGB(x.p);
+    if (_D == null || S.quotaGB(x.p) !== _D) return null;
+    if (/(^|\s)(برو|ميني|لايت)(\s|$)/.test(q)) return null;
+    var _famNamed = /(سوبر|الترا|ماكس|ايليت|super|mega|ultra|max|elite)/.test(q) || /(^|\s)(ال)?ميجا\s*\d/.test(q) || WS.tokens(raw).some(function (t) { return ['ultra', 'mega', 'super', 'max', 'elite'].some(function (fw) { return t.length >= 3 && lev(t.toLowerCase(), fw) <= 1; }); });
+    if (_famNamed) return null;
+    if (/(اسرع|سرعه|fastest|faster)/.test(q)) return null;
+    if (/(صوت|دقيقه|دقايق)/.test(q)) return null; /* voice-variant ask («250 صوت 50»): minutes matching owns the headline */
+    if (/(prepaid|postpaid|مسبق)/i.test(raw)) return null;
+    if (/(فاتوره|فاتورة)/.test(q) && !/(اول فاتوره|الفاتوره الاولى|اول دفعه)/.test(q)) return null;
+    if (/\d+\s*(mb|ميجا)/i.test(raw)) return null;
+    var _sameQ = S.visiblePackages(x.sys).filter(function (p) { return S.quotaGB(p) === _D && S.priceOf(p) > 0 && p.period !== 'annual' && p.period !== 'quarterly' && !S.isGrandfather(p) && p.category !== 'addon' && p.category !== 'device'; });
+    if (x.p.variant) { var _sv = _sameQ.filter(function (p) { return p.variant === x.p.variant; }); if (_sv.length) _sameQ = _sv; }
+    _sameQ.sort(function (a, b) { return S.priceOf(a) - S.priceOf(b); });
+    if (_sameQ.length < 2) return null;
+    var head = _sameQ[0];
+    var faster = _sameQ.filter(function (p) { return p.id !== head.id && (p.speed_mbps || 0) > (head.speed_mbps || 0); })[0] || null;
+    var other = _sameQ.filter(function (p) { return p.id !== head.id; })[0] || null;
+    if (head.id === x.p.id && !faster) return null;
+    return { head: head, faster: faster, other: other };
+  }
+  function quotaExactAnswer(S, raw, q, x) {
+    var _qh = quotaExactHead(S, raw, q, x);
+    if (!_qh) return null;
+    var qa = priceAnswer(S, { p: _qh.head, sys: x.sys });
+    if (_qh.faster) qa.html += '<br>⚡ وفيه نسخة أسرع بنفس السعة: ' + pkgLine(S, { p: _qh.faster, sys: x.sys }) + ' — الفرق في السرعة بس.';
+    else if (_qh.other) qa.html += '<br>وفيه نسخة تانية بنفس السعة: ' + pkgLine(S, { p: _qh.other, sys: x.sys }) + '.';
+    return qa;
+  }
   function compareAnswer(S, a, b) {
     var pa = S.priceOf(a.p), pb = S.priceOf(b.p), qa = S.quotaGB(a.p), qb = S.quotaGB(b.p);
     function row(lbl, va, vb) { return '<tr><td>' + lbl + '</td><td>' + va + '</td><td>' + vb + '</td></tr>'; }
@@ -1330,7 +1366,11 @@
     /* follow-up tier price («طب وسبيس 400؟» after SUPER 250): price the named tier, never dump the whole system list */
     if (ctx.lastSystem && /\d/.test(q) && !/(باقات|كل الباقات|قولي كل|اسعارها|قارن|الفرق|مقارنه|بديل|انهي|ايهما|احسن|افضل)/.test(q)) {
       var _fuFound = findPackages(S, raw, 3);
-      if (_fuFound.length && _fuFound[0].score >= 10 && _fuFound[0].sys.id === ctx.lastSystem) return priceAnswerFlagged(S, _fuFound[0], raw);
+      if (_fuFound.length && _fuFound[0].score >= 10 && _fuFound[0].sys.id === ctx.lastSystem) {
+        /* a named quota price ask headlines the cheapest exact-quota tier even when a faster twin sits in ctx */
+        var _qeFu = quotaExactAnswer(S, raw, q, _fuFound[0]); if (_qeFu) return _qeFu;
+        return priceAnswerFlagged(S, _fuFound[0], raw);
+      }
     }
     /* list-packages intent: «قولي كل باقة وسعرها» / «باقات النت الموبايل» / «باقات X وأسعارها» */
     var _explicitList = /(كل الباقات|الباقات كلها|ايه هي الباقات|ايه الباقات|قولي الباقات|قولي كل|كل باقه|اسعار الباقات|اذكر الباقات|قايمه الباقات|قائمة الباقات|باقات[^.]{0,30}(واسعارها|باسعارها|واسعار)|باقات النت|باقات الانترنت)/.test(q) && !/(كود|اكواد|اوراق|خطوات|رسوم|اجراءات|مستندات)/.test(q);
@@ -1515,7 +1555,7 @@
     if (_dqEarly) return _dqEarly;
     // price / first payment (cheapest/biggest/fastest intents win over the bare word «سعر»)
     if ((intent.type === 'price' || /(بكام|سعر|اول فاتوره|هيدفع|تكلفه)/.test(q)) && intent.type !== 'cheapest' && intent.type !== 'biggest' && intent.type !== 'fastest') {
-      if (ctx.lastPackages && ctx.lastPackages.length && /(اول فاتوره|الفاتوره الاولى|اول دفعه|سعرها|سعرهم|هيدفع كام اول)/.test(q) && !(found.length && found[0].score >= 14)) {
+      if (ctx.lastPackages && ctx.lastPackages.length && /(اول فاتوره|الفاتوره الاولى|اول دفعه|سعرها|سعرهم|هيدفع كام اول)/.test(q) && !(found.length && found[0].score >= 14) && !(found.length && found[0].score >= 8 && quotaExactHead(S, raw, q, found[0]))) {
         var _clp = S.getPackage(ctx.lastPackages[0]); var _cls = _clp && S.systemOfPackage(_clp.id);
         if (_clp && _cls) return priceAnswer(S, { p: _clp, sys: _cls });
       }
@@ -1542,6 +1582,8 @@
       if (ctx.lastPackages && ctx.lastPackages.length && /(اول فاتوره|الفاتوره الاولى|اول دفعه|سعرها|سعرهم|هيدفع كام اول)/.test(q)) {
         var _specT = WS.tokens(raw).filter(function (t) { return ['اول', 'فاتوره', 'كام', 'سعرها', 'واول', 'الفاتوره', 'الاولى', 'دفعه', 'هيدفع', 'سعر'].indexOf(t) === -1; });
         var _namedOther = found.length && found[0].p.id !== ctx.lastPackages[0] && (_specT.some(function (t) { var nt = N(t); return WS.tokens(found[0].p.name).indexOf(nt) !== -1 || N(found[0].p.name).indexOf(nt) !== -1; }) || (found[0].score >= 14 && found[0].sys.id !== (ctx.lastSystem || '')));
+        /* «الاسبيس 250 جيجا سعرها كام» names system+quota: not an anaphoric follow-up, even if the faster twin is the ctx package */
+        if (!_namedOther && found.length && found[0].score >= 8 && quotaExactHead(S, raw, q, found[0])) _namedOther = true;
         if (!_namedOther) {
           var _cfp = S.getPackage(ctx.lastPackages[0]); var _cfs = _cfp && S.systemOfPackage(_cfp.id);
           if (_cfp && _cfs) return priceAnswer(S, { p: _cfp, sys: _cfs });
@@ -1593,16 +1635,7 @@
         }
       }
       /* quota-exact ask («سبيس 250 جيجا»): headline the cheapest package with exactly that quota, note the faster twin */
-      var _qGB = q.match(/(\d+)\s*(جيجا|gb)/);
-      var _famNamed = /(سوبر|الترا|ماكس|ايليت|super|mega|ultra|max|elite)/.test(q) || WS.tokens(raw).some(function (t) { return ['ultra','mega','super','max','elite'].some(function (fw) { return t.length >= 3 && lev(t.toLowerCase(), fw) <= 1; }); });
-      if (_qGB && found.length && found[0].score >= 8 && _hasDistinct && S.quotaGB(found[0].p) === +_qGB[1] && !_famNamed && !/(prepaid|postpaid|مسبق|فاتوره|فاتورة)/i.test(raw) && !/\d+\s*(mb|ميجا)/i.test(raw)) {
-        var _sameQ = S.visiblePackages(found[0].sys).filter(function (p) { return S.quotaGB(p) === +_qGB[1] && S.priceOf(p) > 0 && p.period !== 'annual' && !S.isGrandfather(p); }).sort(function (a, b) { return S.priceOf(a) - S.priceOf(b); });
-        if (_sameQ.length > 1 && _sameQ[0].id !== found[0].p.id) {
-          var _qa = priceAnswer(S, { p: _sameQ[0], sys: found[0].sys });
-          _qa.html += '<br>⚡ وفيه نسخة أسرع بنفس السعة: ' + pkgLine(S, { p: _sameQ[1], sys: found[0].sys }) + ' — الفرق في السرعة بس.';
-          return _qa;
-        }
-      }
+      if (found.length && found[0].score >= 8 && _hasDistinct) { var _qe = quotaExactAnswer(S, raw, q, found[0]); if (_qe) return _qe; }
       if (found.length && found[0].score >= 8 && _hasDistinct) { var _th = tierHonesty(S, raw, found); if (_th) return _th; return priceAnswerFlagged(S, found[0], raw); }
       /* «سعر جولد» / «سعر الارضي» (system named, no tier): list the system's prices instead of not-found */
       if (!_hasDistinct && _listSys && !/\d/.test(q)) return listSystemPackages(S, _listSys);
