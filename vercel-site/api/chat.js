@@ -1,10 +1,24 @@
 /* WE Smart — optional LLM layer (Gemini). Grounded: answers only from facts sent by the client (retrieved from the verified knowledge data). No key -> {ok:false} and the client keeps the rule-engine answer. */
+const _buckets = new Map();
+function rateLimited(req) {
+  const ip = String((req.headers && (req.headers['x-forwarded-for'] || req.headers['x-real-ip'])) || 'unknown').split(',')[0].trim();
+  const now = Date.now(); const win = 60000; const max = 30;
+  const b = _buckets.get(ip) || [];
+  const fresh = b.filter(t => now - t < win);
+  if (fresh.length >= max) { _buckets.set(ip, fresh); return true; }
+  fresh.push(now); _buckets.set(ip, fresh);
+  if (_buckets.size > 5000) _buckets.clear();
+  return false;
+}
 module.exports = async (req, res) => {
   if (req.method !== 'POST') { res.status(405).json({ ok: false, reason: 'method' }); return; }
+  if (rateLimited(req)) { res.status(429).json({ ok: false, reason: 'rate_limited' }); return; }
   const key = process.env.GEMINI_API_KEY || process.env.WE_GEMINI_KEY;
   if (!key) { res.status(200).json({ ok: false, reason: 'no_key' }); return; }
   let body = req.body;
   if (typeof body === 'string') { try { body = JSON.parse(body); } catch (e) { body = {}; } }
+  const _modes = ['', 'search', 'route', 'roleplay'];
+  if (body && body.mode && _modes.indexOf(body.mode) === -1) { res.status(400).json({ ok: false, reason: 'bad_mode' }); return; }
   const q = String((body && body.q) || '').slice(0, 500);
   const facts = String((body && body.facts) || '').slice(0, 6000);
   if (!q) { res.status(400).json({ ok: false, reason: 'empty' }); return; }
