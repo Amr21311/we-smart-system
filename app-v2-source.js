@@ -2557,6 +2557,8 @@
     /* stored choice wins; first visit follows the device's dark/light preference (matches the inline head script — no flash) */
     var t = S.LS.get('theme', null) || document.documentElement.dataset.theme || 'light';
     applyTheme(t === 'dark' ? 'dark' : 'light');
+    var hb0 = $('#homeBtn'); if (hb0) hb0.onclick = function () { go('dashboard'); };
+    var lg0 = $('#logoBtn'); if (lg0) lg0.onclick = function () { go('dashboard'); };
     $('#themeBtn').onclick = function () {
       var nt = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
       S.LS.set('theme', nt); applyTheme(nt);
