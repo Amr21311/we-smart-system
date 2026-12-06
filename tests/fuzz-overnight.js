@@ -271,6 +271,21 @@ function expectRec(name, q, opts) {
     check('fz-c18 [gf-cmp-warn]', /موقوفة|Grandfather/.test(txtOf(r4)) && txtOf(r4).includes(money(priceOfId('superkix-52'))), txtOf(r4).slice(0, 220));
     expectCmp('fz-c19', 'قارن بين لايف 570 ولايف 800', 'life-570', 'life-800');
     expectCmp('fz-c20', 'ايهما افضل نيترو 105 ولا نيترو 150', 'nitro-105', 'nitro-150');
+    /* fix2 item 6: compare answers must price ONLY the two named tiers. Before the
+       zero-sweep/wala fixes these answers leaked the whole Nitro tier list, which
+       generated extra dynamic [price-exists] invariant checks (1885 baseline); the
+       leaked figures are gone because the answers improved, so the lost coverage is
+       restored here as explicit no-leak assertions. */
+    (function () {
+      const a = txtOf(ask('Nitro 29 vs Nitro 58', {}, 'fz-c07x'));
+      check('fz-c07x [cmp-only-named-a]', a.includes(money(priceOfId('nitro-29'))) && a.includes(money(priceOfId('nitro-58'))), a.slice(0, 220));
+      check('fz-c07x [cmp-no-leak-300]', !a.includes(money(priceOfId('nitro-300'))) && !a.includes(money(priceOfId('nitro-675'))), a.slice(0, 220));
+      check('fz-c07x [cmp-no-leak-150]', !a.includes(money(priceOfId('nitro-150'))) && !a.includes(money(priceOfId('nitro-15'))), a.slice(0, 220));
+      const b = txtOf(ask('ايهما افضل نيترو 105 ولا نيترو 150', {}, 'fz-c20x'));
+      check('fz-c20x [cmp-only-named-b]', b.includes(money(priceOfId('nitro-105'))) && b.includes(money(priceOfId('nitro-150'))), b.slice(0, 220));
+      check('fz-c20x [cmp-no-leak-300]', !b.includes(money(priceOfId('nitro-300'))) && !b.includes(money(priceOfId('nitro-675'))), b.slice(0, 220));
+      check('fz-c20x [cmp-no-leak-29]', !b.includes(money(priceOfId('nitro-29'))) && !b.includes(money(priceOfId('nitro-58'))), b.slice(0, 220));
+    })();
   })();
 
   /* ================= 4. RECOMMENDATIONS ================= */
@@ -294,6 +309,14 @@ function expectRec(name, q, opts) {
   expectRec('fz-r18', 'عايز باقة موبايل 50 جيجا', { division: 'Mobile' });
   expectRec('fz-r19', 'محتاج نت موبايل 20 جيجا بميزانية 500', { budget: 500, division: 'Mobile' });
   expectRec('fz-r20', 'عايز 400 جيجا نت بيت بميزانية 900', { budget: 900, division: 'FBB' });
+  /* fix2 item 6: the 400GB/900 answer changed across the zero-sweep budget-honesty
+     fixes (old figures 606.10/706.80/719 replaced by the exact-quota headline);
+     assert the current honest shape explicitly. */
+  (function () {
+    const t = txtOf(ask('عايز 400 جيجا نت بيت بميزانية 900', {}, 'fz-r20x'));
+    check('fz-r20x [exact-quota-headline]', t.includes(money(priceOfId('space-super-400'))) && S.priceOf(P('space-super-400')) <= 900, t.slice(0, 220));
+    check('fz-r20x [faster-alt-flagged]', !t.includes(money(priceOfId('life-800'))) || /سرعة أعلى|أسرع/.test(t), t.slice(0, 220));
+  })();
   expectRec('fz-r21', 'عايز 100 جيجا بميزانية 150 جنيه', { budget: 150, division: 'FBB' });
   expectRec('fz-r22', 'العميل بيستهلك كتير وعايز يوفر اعمله ايه', {});
   expectRec('fz-r23', 'عاوز نت ميخلصش طول الشهر', {});
