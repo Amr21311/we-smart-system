@@ -1187,6 +1187,15 @@
     return h;
   }
 
+  /* WEB SEARCH GATE (fix2 item 1): Gemini grounding (google_search) quota is exhausted
+     in production — every search-mode request returns upstream_quota while grounded
+     replies work (verified 2026-12-06). While this flag is false the UI NEVER calls
+     search mode and never promises web search: smart replies are grounded in company
+     data only, and live-info questions get the rule/grounded answer plus a quiet note.
+     Re-enable (set true) ONLY after a live search-mode request returns searched:true
+     with sources. Server search handling in api/chat.js stays dormant meanwhile. */
+  var WEB_SEARCH_ENABLED = false;
+
   /* ---- smart-reply number guard (brief 2.3) ---- */
   function canonNum(s) {
     var n = String(s).replace(/[٠-٩]/g, function (c) { return '٠١٢٣٤٥٦٧٨٩'.indexOf(c); }).replace(/,/g, '');
@@ -1311,7 +1320,7 @@
              grounded in the rule answer or facts, bound to its sentence's package context. No competitor/web exemption. */
           if (!verifyReply(gt, (r.html || '').replace(/<[^>]+>/g, ' ') + '\n' + (factsTxt || ''))) return false;
           if (!web && /غير متاحة في البيانات/.test(gt)) return false;
-          var didSearch = !!(web && j.searched);
+          var didSearch = WEB_SEARCH_ENABLED && !!(web && j.searched);
           var srcHtml = '';
           if (didSearch && j.sources && j.sources.length) srcHtml = '<div class="muted small" style="margin-top:6px">🌐 مصادر البحث: ' + j.sources.map(function (u) { return '<a href="' + safeUrl(u) + '" target="_blank" rel="noopener">' + esc(String(u).replace(/^https?:\/\//, '').split('/')[0]) + '</a>'; }).join('، ') + '</div>';
           var webBlock = esc(j.text).replace(/\n/g, '<br>') + srcHtml + '<div class="muted small" style="margin-top:6px">' + (didSearch ? '🌐 رد ذكي مدعوم ببحث الإنترنت — أسعار WE من بيانات الشركة الرسمية، ومعلومات الويب تحتاج تأكيدًا قبل البيع' : '✨ رد ذكي مبني على بيانات الشركة الرسمية') + '</div>';
@@ -1329,8 +1338,23 @@
           return fetch('api/chat', { method: 'POST', headers: apiHeaders(), body: JSON.stringify({ q: text, facts: factsTxt, mode: mode || undefined }) })
             .then(function (resp) { return resp.json(); });
         };
-        /* thin facts or explicit live-info intent -> web search; otherwise grounded first, web as fallback */
-        if (r.webAppend || factsTxt.length < 513) {
+        /* quiet honest note when the smart layer is unavailable: the rule answer stays
+           primary; the user never sees an error bubble (fix2 item 1) */
+        var noteSmartOff = function () {
+          var idx = -1;
+          for (var _i = 0; _i < chatMsgs.length; _i++) { if (chatMsgs[_i]._id === myId) { idx = _i; break; } }
+          if (idx === -1 || /البحث الحي غير متاح/.test(chatMsgs[idx].html)) return;
+          chatMsgs[idx].html += '<div class="muted small" style="margin-top:6px">ℹ️ البحث الحي غير متاح حاليًا — الإجابة دي من بيانات الشركة الرسمية بس.</div>';
+          saveChat();
+          var b3 = $('#chatBox'); if (!b3) return;
+          b3.innerHTML = chatMsgs.map(chatBubble).join(''); b3.scrollTop = b3.scrollHeight; bindChatActions(b3);
+        };
+        var wantsLive = !!(r.webAppend || factsTxt.length < 513);
+        if (!WEB_SEARCH_ENABLED) {
+          /* grounded only — search mode is never called while grounding quota is dead */
+          llmCall().then(function (j) { if (!showSmart(j, false) && wantsLive) noteSmartOff(); }).catch(function () { if (wantsLive) noteSmartOff(); });
+        } else if (wantsLive) {
+          /* thin facts or explicit live-info intent -> web search; otherwise grounded first, web as fallback */
           llmCall('search').then(function (j) {
             if (showSmart(j, true)) return;
             llmCall('search').then(function (j2) { if (!showSmart(j2, true)) llmCall().then(function (j3) { showSmart(j3, false); }); }).catch(function () {});
