@@ -384,3 +384,11 @@ function clickStub(stub, what) { check('clickable: ' + what, !!stub && typeof st
   if (failures.length) console.log('FAILURES:', failures.join(' | '));
   process.exit(fail ? 1 : 0);
 })().catch(e => { console.error('TEST CRASH', e && e.stack || e); process.exit(2); });
+
+/* Amr 2026-12-06: card action labels — primary opens details, copy copies details */
+(function labelsCheck(){
+  var src = require('fs').readFileSync(__dirname + '/../app-v2-source.js', 'utf8');
+  check('label-detail', src.indexOf('>تفاصيل الباقة</button>') !== -1, 'primary card button reads تفاصيل الباقة');
+  check('label-copy', src.indexOf('>نسخ تفاصيل الباقة</button>') !== -1, 'copy card button reads نسخ تفاصيل الباقة');
+  check('label-no-old', src.indexOf('احسب للعميل') === -1 && src.indexOf('>واتساب</button>') === -1, 'old labels احسب للعميل / واتساب gone');
+})();

@@ -456,7 +456,7 @@
   /* most-used selection from existing state only: favorites first; otherwise a labeled quick-start set of real packages */
   function dashboardPicks() {
     var favs = state.favorites.map(function (id) { return S.getPackage(id); }).filter(Boolean).slice(0, 4);
-    if (favs.length) return { title: '⭐ المفضلة', sub: 'باقاتك المفضلة — اضغط «احسب للعميل» للتفاصيل الكاملة', pkgs: favs };
+    if (favs.length) return { title: '⭐ المفضلة', sub: 'باقاتك المفضلة — اضغط «تفاصيل الباقة» للتفاصيل الكاملة', pkgs: favs };
     var picks = [], seen = {};
     [divisionCheapest('FBB'), S.getPackage('gold-home-300'), divisionCheapest('Mobile'), divisionCheapest('FV')].forEach(function (p) {
       if (p && !seen[p.id]) { seen[p.id] = 1; picks.push(p); }
@@ -773,9 +773,9 @@
           noteBoxes(p, sys) + sourceLine(p, sys)
         : pkgSpecsLine(p) + firstLine + gfNote +
           (pkgCodes(p).length ? '<div class="v8-dsec"><div class="v8-dsec-t">📟 الأكواد</div>' + codesTable(pkgCodes(p)) + '</div>' : '')) +
-      '<div class="we-actions"><button class="btn we-primary" data-detail="' + esc(p.id) + '">احسب للعميل</button>' +
+      '<div class="we-actions"><button class="btn we-primary" data-detail="' + esc(p.id) + '">تفاصيل الباقة</button>' +
       '<button class="btn secondary" data-compare="' + esc(p.id) + '">' + (inCompare ? '✓ في المقارنة' : 'قارن') + '</button>' +
-      '<button class="btn ghost" data-wacopy="' + esc(p.id) + '">واتساب</button>' +
+      '<button class="btn ghost" data-wacopy="' + esc(p.id) + '">نسخ تفاصيل الباقة</button>' +
       (opts.showSys && sys ? '<button class="btn ghost" data-gocard="' + esc(p.id) + '">صفحة النظام</button>' : '') +
       '</div></div></article>';
   }
@@ -1132,7 +1132,7 @@
     return '<section class="we-answer"><div class="we-answer-t">' + weIcon('check') + 'الإجابة في 3 ثواني — أرخص نتيجة مطابقة لبحثك' + (fromShown ? ' (من النتائج المعروضة)' : '') + '</div>' +
       '<div class="we-answer-name">' + esc(S.effectivePackage(p).name) + (sys ? ' <span class="v8-badge sys">' + esc(sys.name_ar) + '</span>' : '') + '</div>' +
       priceBlock(p) + pkgSpecsLine(p) + sourceLine(p, sys) +
-      '<div class="we-actions"><button class="btn we-primary" data-detail="' + esc(p.id) + '">احسب للعميل</button>' +
+      '<div class="we-actions"><button class="btn we-primary" data-detail="' + esc(p.id) + '">تفاصيل الباقة</button>' +
       '<button class="btn secondary" data-compare="' + esc(p.id) + '">' + (inCompare ? '✓ في المقارنة' : 'قارن') + '</button>' +
       (sys ? '<button class="btn ghost" data-gocard="' + esc(p.id) + '">صفحة النظام</button>' : '') + '</div></section>';
   }
