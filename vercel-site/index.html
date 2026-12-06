@@ -5,10 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>WE Sales Hub — منصة موظفي مبيعات WE</title>
 <meta name="description" content="أنظمة WE كاملة نظامًا نظامًا: بحث ذكي، مقارنة باقات، مستشار ترشيح، نماذج للتنزيل، ومتابعة التارجت باستيراد شيت المبيعات.">
-<script>
-/* apply the saved theme (or the device preference on first visit) before first paint — the app bundle loads async, so without this dark-mode users get a light flash on every load */
-(function(){try{var t=JSON.parse(localStorage.getItem('wesmart.theme'));if(t!=='dark'&&t!=='light'){t=(window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches)?'dark':'light';}document.documentElement.dataset.theme=t;}catch(e){}})();
-</script>
+<script src="js/theme-init.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@400;500;600;700;800&family=Cairo:wght@400;700;800;900&display=swap" rel="stylesheet">
@@ -48,6 +45,6 @@
 <script src="js/forms.js"></script>
 <script src="js/admin.js"></script>
 <script src="js/app-loader.js"></script>
-<script>if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(function(){});}</script>
+<script src="js/sw-register.js"></script>
 </body>
 </html>

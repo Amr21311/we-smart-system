@@ -1,0 +1,2 @@
+/* apply the saved theme (or the device preference on first visit) before first paint — the app bundle loads async, so without this dark-mode users get a light flash on every load */
+(function(){try{var t=JSON.parse(localStorage.getItem('wesmart.theme'));if(t!=='dark'&&t!=='light'){t=(window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches)?'dark':'light';}document.documentElement.dataset.theme=t;}catch(e){}})();

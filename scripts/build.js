@@ -72,10 +72,36 @@ function stampSw() {
   return stamp;
 }
 
+/* CSP inline-script hash verification (fix2 item 2): recompute the sha256 of every
+   inline <script> in the shipped index.html and fail the build unless the CSP in
+   vercel.json carries exactly those hashes (no missing, no orphans). */
+function verifyCspHashes() {
+  const html = fs.readFileSync(path.join(ROOT, 'vercel-site/index.html'), 'utf8');
+  const inline = [];
+  const re = /<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/g;
+  let m;
+  while ((m = re.exec(html)) !== null) {
+    inline.push('sha256-' + crypto.createHash('sha256').update(Buffer.from(m[1], 'utf8')).digest('base64'));
+  }
+  const vj = JSON.parse(fs.readFileSync(path.join(ROOT, 'vercel-site/vercel.json'), 'utf8'));
+  let csp = '';
+  (vj.headers || []).forEach((h) => (h.headers || []).forEach((x) => { if (x.key === 'Content-Security-Policy') csp = x.value; }));
+  if (!csp) throw new Error('CSP check: no Content-Security-Policy found in vercel.json');
+  const inCsp = (csp.match(/'sha256-[A-Za-z0-9+/=]+'/g) || []).map((s) => s.slice(1, -1));
+  const missing = inline.filter((h) => inCsp.indexOf(h) === -1);
+  const orphans = inCsp.filter((h) => inline.indexOf(h) === -1);
+  if (missing.length || orphans.length) {
+    throw new Error('CSP hash mismatch — inline scripts missing from CSP: [' + missing.join(', ') + ']; orphan hashes in CSP: [' + orphans.join(', ') + ']. Regenerate hashes from vercel-site/index.html or move the scripts to external files.');
+  }
+  return inline.length;
+}
+
 (async () => {
+  const cspScripts = verifyCspHashes();
   const app = await buildApp();
   const data = buildData();
   const stamp = stampSw();
+  console.log('csp: inline-script hashes verified (' + cspScripts + ' inline script(s))');
   console.log('app: ' + app.parts.length + ' parts, ' + app.totalBytes + ' bytes');
   console.log('data: ' + data.parts.length + ' chunks, ' + data.chars + ' chars');
   console.log('sw: ' + stamp);
