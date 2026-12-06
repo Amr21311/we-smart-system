@@ -696,3 +696,38 @@ html[data-theme="dark"] .we-price-num{color:#e3c8ff}
 .we-empty{background:var(--we-card);border:1.5px dashed var(--we-border);border-radius:var(--we-radius);padding:20px 16px;color:var(--we-muted);text-align:center;line-height:1.7}
 html[data-theme="dark"] .we-empty{background:var(--we-card);color:var(--we-muted)}
 @media(max-width:380px){.we-price-num{font-size:30px}.we-price-missing .we-price-num{font-size:20px}}
+
+/* ===== redesign step 2: unified package card ===== */
+.we-pkg{background:var(--we-card);border:1px solid var(--we-border);border-radius:var(--we-radius);box-shadow:var(--we-shadow);overflow:hidden;display:flex;flex-direction:column}
+html[data-theme="dark"] .we-pkg{background:var(--we-card);border-color:var(--we-border)}
+.we-pkg-head{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;padding:14px 16px 0}
+.we-pkg-head-main{min-width:0}
+.we-pkg-name{margin:0;font-size:18px;font-weight:900;line-height:1.35;color:var(--we-text);overflow-wrap:anywhere}
+.we-pkg-badges{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px;align-items:center}
+.we-pkg-tools{display:flex;gap:2px;flex-shrink:0}
+.we-iconbtn{background:transparent;border:none;color:var(--we-muted);width:44px;height:44px;border-radius:12px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;font-family:inherit}
+.we-iconbtn:hover{background:var(--we-soft-bg);color:var(--we-soft-text)}
+.we-iconbtn.fav{color:#9a6a00}
+html[data-theme="dark"] .we-iconbtn.fav{color:#ffd54d}
+.we-iconbtn.fav .we-icon svg{fill:#ffd54d}
+.we-pkg-body{padding:10px 16px 16px;display:flex;flex-direction:column;flex:1;gap:8px}
+.we-specs{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13.5px;color:var(--we-text)}
+.we-spec{display:inline-flex;align-items:center;gap:5px;font-weight:700}
+.we-spec .we-icon svg{width:17px;height:17px;color:var(--purple2)}
+html[data-theme="dark"] .we-spec .we-icon svg{color:#d9a7ff}
+.we-pkg-first{font-size:13px;color:var(--we-muted)}
+.we-pkg-first b{color:var(--we-text)}
+.we-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:auto;padding-top:10px}
+.we-actions .btn{min-height:48px}
+.we-actions .we-primary{flex:1 1 140px;justify-content:center;font-size:15px}
+.we-pkg .v8-strip{margin-top:2px}
+/* solid badges: readable on card and on the modal gradient head, both themes */
+.v8-badge{background:var(--we-soft-bg);border:1px solid var(--we-soft-dot);color:var(--we-soft-text)}
+.v8-badge.sys{background:var(--we-soft-bg);color:var(--we-soft-text)}
+.v8-badge.best{background:#fff3cd;color:#7a5c00;border-color:#e8cf7a}
+html[data-theme="dark"] .v8-badge.best{background:#3d2f10;color:#ffe1a1;border-color:#6b5316}
+.v8-iconbtn{width:44px;height:44px}
+/* dark-mode link/ghost contrast (purple2 on dark was 2.85:1) */
+html[data-theme="dark"] a{color:#d9a7ff}
+html[data-theme="dark"] .btn.ghost{color:#d9a7ff}
+.pkggrid{gap:var(--we-gap)}

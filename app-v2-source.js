@@ -77,25 +77,37 @@
     if (sys && sys.division === 'Mobile') return { value: null, derived: false, unrecorded: true, exclOnly: true };
     return { value: Math.round(ex * 1.14 * 100) / 100, derived: true, unrecorded: false };
   }
+  function trustDateOf(e) {
+    var off = e.official || null;
+    if (e._edited && e._updated_at) return e._updated_at;
+    if (off && off.checked) return off.checked;
+    var m = /(\d{4}-\d{2}-\d{2})/.exec(String(e.price_confirmed || ''));
+    if (m) return m[1];
+    return e._updated_at || '';
+  }
+  function officialIsReferenceOnly(off) {
+    return !!(off && /لا يُقارن|للمراجعة فقط|سعر أساسي/.test(String(off.note || '')));
+  }
   function trustState(p) {
     var e = S.effectivePackage(p);
     var recorded = S.priceOf(p);
     var shown = displayPrice(p);
-    var date = (p.official && p.official.checked) || e._updated_at || p._updated_at || '';
-    var base = { date: date, note: p.official_note || '', derived: !!shown.derived };
+    var off = e.official || p.official || null;
+    var base = { date: trustDateOf(e), note: p.official_note || '', derived: !!shown.derived, edited: !!e._edited };
     if (S.isGrandfather(p)) {
       var checking = S.availabilityOf(p) === 'check';
-      return Object.assign(base, { cls: 'soft', dot: 'amber', label: checking ? '⏳ قيد التأكيد — تأكد من التوفر قبل البيع' : '🕰️ Grandfather — للعملاء الحاليين' });
+      return Object.assign(base, { cls: 'soft', dot: 'amber', state: 'gf', label: checking ? '⏳ قيد التأكيد — تأكد من التوفر قبل البيع' : '🕰️ Grandfather — للعملاء الحاليين' });
     }
-    if (e.conflict_note && /^✅/.test(String(e.conflict_note).trim())) return Object.assign(base, { cls: 'ok', dot: 'ok', label: String(e.conflict_note) });
-    if (e.conflict_note) return Object.assign(base, { cls: 'warn', dot: 'warn', label: '⚠️ تعارض — راجع BSS' });
-    if (e.price_confirmed) return Object.assign(base, { cls: 'ok', dot: 'ok', label: '✅ مؤكد — ' + e.price_confirmed });
-    if (shown.derived) return Object.assign(base, { cls: 'warn', dot: 'warn', label: 'سعر محسوب من قبل الضريبة ×1.14' });
-    if (p.official && recorded == null) return Object.assign(base, { cls: 'warn', dot: 'warn', label: '⚠️ سعرنا غير مسجل' });
-    if (p.official && recorded != null && Math.abs(recorded - p.official.incl) <= 1) return Object.assign(base, { cls: 'ok', dot: 'ok', label: '✅ مطابق لـ te.eg' });
-    if (p.official && recorded != null) return Object.assign(base, { cls: 'warn', dot: 'warn', label: '⚠️ فرق عن te.eg' });
-    if (shown.value == null) return Object.assign(base, { cls: 'warn', dot: 'warn', label: shown.exclOnly ? 'السعر الشامل غير مسجل' : 'السعر غير مسجل في البيانات' });
-    return Object.assign(base, { cls: 'soft', dot: 'soft', label: 'بيانات الشركة الرسمية' });
+    if (e.conflict_note && /^✅/.test(String(e.conflict_note).trim())) return Object.assign(base, { cls: 'ok', dot: 'ok', state: 'conflict_resolved', label: String(e.conflict_note) });
+    if (e.conflict_note) return Object.assign(base, { cls: 'warn', dot: 'warn', state: 'conflict_open', label: '⚠️ تعارض — راجع BSS' });
+    if (e.price_confirmed) return Object.assign(base, { cls: 'ok', dot: 'ok', state: 'price_confirmed', label: '✅ مؤكد — ' + e.price_confirmed });
+    if (shown.derived) return Object.assign(base, { cls: 'warn', dot: 'warn', state: 'derived', label: 'سعر محسوب من قبل الضريبة ×1.14' });
+    if (off && recorded == null) return Object.assign(base, { cls: 'warn', dot: 'warn', state: 'official_only', label: '⚠️ سعرنا غير مسجل' });
+    if (officialIsReferenceOnly(off)) return Object.assign(base, { cls: 'soft', dot: 'soft', state: 'official_reference', label: 'سعر te.eg الأساسي للمراجعة فقط — سعرنا الشامل من بيانات الشركة', note: base.note || String(off.note || '') });
+    if (off && recorded != null && Math.abs(recorded - off.incl) <= 1) return Object.assign(base, { cls: 'ok', dot: 'ok', state: 'official_match', label: '✅ مطابق لـ te.eg' });
+    if (off && recorded != null) return Object.assign(base, { cls: 'warn', dot: 'warn', state: 'official_diff', label: '⚠️ فرق عن te.eg' });
+    if (shown.value == null) return Object.assign(base, { cls: 'warn', dot: 'warn', state: 'price_unrecorded', label: shown.exclOnly ? 'السعر الشامل غير مسجل' : 'السعر غير مسجل في البيانات' });
+    return Object.assign(base, { cls: 'soft', dot: 'soft', state: 'default', label: 'بيانات الشركة الرسمية' });
   }
   function trustDateText(st) { return st && st.date ? 'آخر فحص ' + S.fmtDate(st.date) : ''; }
   function trustPill(p) {
@@ -487,24 +499,25 @@
   var pendingPkgHighlight = null;
   function pkgDeposit(p) { var e = S.effectivePackage(p); return e.deposit_egp || e.deposit || 0; }
   function pkgFirstDue(p) { return Math.round((S.firstPayment(p) + pkgDeposit(p)) * 100) / 100; }
+  /* secondary price facts under the main priceBlock: first payment, staff price, monthly equivalent, official fallback */
   function priceStrip(p) {
     var e = S.effectivePackage(p), price = S.priceOf(p), boxes = [];
     var isDevice = e.category === 'device' || e.period === 'once';
     if (price == null) {
-      boxes.push({ label: 'السعر', value: p.official ? 'غير مسجل عندنا' : 'بدون رسوم', cls: 'muted' });
       if (p.official) boxes.push({ label: 'رسمي te.eg شامل الضريبة', value: S.fmtMoney(p.official.incl) + ' ج' });
-    } else {
-      boxes.push({ label: isDevice ? 'السعر (مرة واحدة)' : 'السعر شامل الضريبة', value: S.fmtMoney(price) + ' ج', sub: isDevice ? '' : S.periodLabel(e), cls: 'main' });
+    } else if (price > 0) {
       if (e.period === 'annual') boxes.push({ label: 'المكافئ الشهري', value: '≈ ' + S.fmtMoney(Math.round(price / 12 * 100) / 100) + ' ج/شهر' });
       var dep = pkgDeposit(p), setup = S.setupOf(p);
       if (setup || dep) boxes.push({ label: 'أول دفعة', value: S.fmtMoney(pkgFirstDue(p)) + ' ج', sub: [setup ? 'تعاقد ' + S.fmtMoney(setup) : '', dep ? 'تأمين ' + S.fmtMoney(dep) : ''].filter(Boolean).join(' + '), cls: 'first' });
       else if (!isDevice && e.period !== 'annual') boxes.push({ label: 'أول دفعة', value: S.fmtMoney(S.firstPayment(p)) + ' ج', cls: 'first' });
       if (e.staff50_price_incl) boxes.push({ label: 'موظفين −50%', value: S.fmtMoney(e.staff50_price_incl) + ' ج', cls: 'staff' });
     }
+    if (!boxes.length) return '';
     return '<div class="v8-strip">' + boxes.map(function (b) {
       return '<div class="v8-box ' + esc(b.cls || '') + '"><span class="v8-box-l">' + esc(b.label) + '</span><span class="v8-box-v">' + esc(b.value) + '</span>' + (b.sub ? '<span class="v8-box-s">' + esc(b.sub) + '</span>' : '') + '</div>';
     }).join('') + '</div>';
   }
+
   var DETAIL_SECTIONS = [
     ['📊 السعة والسرعة', /^(quota_|mobile_internet|home_internet|adsl_|speed|upload|technology|night_|streaming_rg|we_air_quota)/],
     ['📞 الدقائق والوحدات', /^(minutes_|local_minutes|units|quota_sms|base_minutes|group_|company_minutes|international|intl_|price_per_sms|price_per_minute|favourite)/],
@@ -581,6 +594,7 @@
     if (p.official) {
       if (price == null) html += '<div class="v8-note warn">⚠️ سعرنا غير مسجل في البيانات — سعر te.eg الرسمي ' + S.fmtMoney(p.official.incl) + ' ج شامل الضريبة (فحص ' + esc(p.official.checked) + ')، أكّد من السيستم الحي قبل البيع.</div>';
       else if (p.price_confirmed) html += '<div class="v8-note ok">🌐 سعر te.eg: ' + S.fmtMoney(p.official.incl) + ' ج شامل الضريبة — سعر باقة فقط على الموقع للمراجعة، وسعر البيع المؤكد هو المعروض عندنا.</div>';
+      else if (officialIsReferenceOnly(p.official)) html += '<div class="v8-note ok">🌐 سعر te.eg الأساسي ' + S.fmtMoney(p.official.incl) + ' ج شامل الضريبة — للمراجعة فقط ولا يُقارن مباشرة بسعرنا الشامل المعروض (فحص ' + esc(p.official.checked) + ').</div>';
       else if (Math.abs(price - p.official.incl) > 1) html += '<div class="v8-note warn">⚠️ فرق عن سعر te.eg الرسمي (' + S.fmtMoney(p.official.incl) + ' ج شامل الضريبة، فحص ' + esc(p.official.checked) + ') — أكّد من السيستم الحي قبل البيع.</div>';
       else html += '<div class="v8-note ok">✅ مطابق لسعر te.eg الرسمي (آخر فحص ' + esc(p.official.checked) + ')</div>';
     }
@@ -597,7 +611,6 @@
   }
   function cardBadges(p, sys, bestEg) {
     var e = S.effectivePackage(p), out = '';
-    out += trustDot(p);
     if (e.family) out += '<span class="v8-badge">' + esc(e.family) + '</span>';
     else if (e.variant) out += '<span class="v8-badge">' + esc(e.variant) + '</span>';
     if (S.billingLabel(e)) out += '<span class="v8-badge soft">' + esc(S.billingLabel(e)) + '</span>';
@@ -608,28 +621,80 @@
     if (state.admin.hiddenPackages[p.id]) out += '<span class="badge red">مخفية</span>';
     return out;
   }
-  function fullPkgCard(p, sys, bestEg) {
+  function minutesText(p) {
+    var e = S.effectivePackage(p);
+    if (e.minutes_local_gov) return esc(e.minutes_local_gov) + ' دقيقة' + (e.minutes_other_mobile ? ' + ' + esc(e.minutes_other_mobile) + ' لشبكات أخرى' : '');
+    if (e.voice_minutes) return esc(e.voice_minutes) + ' دقيقة';
+    if (e.local_minutes_and_sms) return esc(e.local_minutes_and_sms) + ' دقيقة/رسالة';
+    if (e.units) return esc(e.units) + ' وحدة';
+    return '';
+  }
+  function pkgSpecsLine(p) {
+    var e = S.effectivePackage(p), items = [];
+    if (S.quotaGB(p) != null) items.push('<span class="we-spec">' + weIcon('layers') + esc(S.quotaLabel(p)) + '</span>');
+    if (e.speed_mbps) items.push('<span class="we-spec">' + weIcon('gauge') + esc(e.speed_mbps) + ' ميجا</span>');
+    var mt = minutesText(p);
+    if (mt) items.push('<span class="we-spec">' + weIcon('phone') + mt + '</span>');
+    var unit = S.unitPriceLabel(p, S.priceOf(p));
+    if (unit) items.push('<span class="we-spec">' + weIcon('calc') + esc(unit) + '</span>');
+    return items.length ? '<div class="we-specs">' + items.join('') + '</div>' : '';
+  }
+  function emptyState(msg, extraHtml) {
+    return '<div class="we-empty"><p>' + esc(msg) + '</p>' + (extraHtml || '') + '</div>';
+  }
+  /* unified package card: name -> price (with trust dot) -> specs -> actions.
+     opts.full shows the complete detail sections (system page); compact is the
+     search/dashboard/compare-suggestion form. Same DOM order in both.
+     A numeric third argument is the legacy bestEg call from pkgCardsGrid. */
+  function fullPkgCard(p, sys, opts) {
+    if (typeof opts === 'number') opts = { full: true, bestEg: opts };
+    opts = opts || {};
+    sys = sys || S.systemOfPackage(p.id);
     var e = S.effectivePackage(p);
     var fav = state.favorites.indexOf(p.id) !== -1;
     var inCompare = compareSet.indexOf(p.id) !== -1;
-    var sysHasPrices = sys ? S.visiblePackages(sys).some(function (x) { return S.priceOf(x) != null; }) : S.priceOf(p) != null;
     var hidden = !!state.admin.hiddenPackages[p.id];
-    return '<article class="v8-card' + (hidden ? ' dimmed' : '') + '" id="pkgcard-' + esc(p.id) + '" data-pkgcard="' + esc(p.id) + '">' +
-      '<div class="v8-head' + (sysHasPrices ? '' : ' dark') + '"><div class="v8-head-main"><h3 class="v8-name">' + esc(e.name) + '</h3><div class="v8-badges">' + cardBadges(p, sys, bestEg) + '</div></div>' +
-      '<div class="v8-acts">' +
-      '<button class="v8-iconbtn" data-wacopy="' + esc(p.id) + '" title="نسخ ملخص واتساب">📋</button>' +
-      '<button class="v8-iconbtn' + (fav ? ' fav' : '') + '" data-fav="' + esc(p.id) + '" title="مفضلة">' + (fav ? '⭐' : '☆') + '</button>' +
-      '<button class="v8-iconbtn" data-sharepkg="' + esc(p.id) + '" title="نسخ رابط الباقة">🔗</button>' +
-      (isAdmin() ? '<button class="v8-iconbtn" data-pkgedit="' + esc(p.id) + '" title="تعديل الباقة">✏️</button>' : '') +
+    var full = !!opts.full;
+    var price = S.priceOf(p);
+    var gfNote = '';
+    if (!full && S.isGrandfather(p)) {
+      var succ = S.successorOf(p);
+      gfNote = '<div class="v8-note warn">🕰️ باقة موقوفة — للعملاء الحاليين فقط.' + (succ ? ' البديل الحالي: <button class="btn sm" data-sys="' + esc(succ.id) + '">' + esc(succ.name_ar) + '</button>' : '') + '</div>';
+    }
+    var firstLine = '';
+    if (!full && price != null && price > 0 && e.period !== 'once') {
+      firstLine = '<div class="we-pkg-first">أول دفعة: <b>' + S.fmtMoney(pkgFirstDue(p)) + ' ج</b>' + (e.staff50_price_incl ? ' · موظفين −50%: <b>' + S.fmtMoney(e.staff50_price_incl) + ' ج</b>' : '') + '</div>';
+    }
+    return '<article class="we-pkg v8-card' + (full ? '' : ' compact') + (hidden ? ' dimmed' : '') + '" id="' + (opts.cardId || 'pkgcard-' + esc(p.id)) + '" data-pkgcard="' + esc(p.id) + '">' +
+      '<div class="we-pkg-head"><div class="we-pkg-head-main"><h3 class="we-pkg-name">' + esc(e.name) + '</h3>' +
+      '<div class="we-pkg-badges">' + (opts.showSys && sys ? '<span class="v8-badge sys">' + esc(sys.name_ar) + '</span>' : '') + cardBadges(p, sys, opts.bestEg != null ? opts.bestEg : null) + '</div></div>' +
+      '<div class="we-pkg-tools">' +
+      '<button class="we-iconbtn' + (fav ? ' fav' : '') + '" data-fav="' + esc(p.id) + '" title="مفضلة" aria-label="مفضلة" aria-pressed="' + (fav ? 'true' : 'false') + '">' + weIcon('star') + '</button>' +
+      '<button class="we-iconbtn" data-sharepkg="' + esc(p.id) + '" title="نسخ رابط الباقة" aria-label="نسخ رابط الباقة">' + weIcon('share') + '</button>' +
+      (isAdmin() ? '<button class="we-iconbtn" data-pkgedit="' + esc(p.id) + '" title="تعديل الباقة" aria-label="تعديل الباقة">' + weIcon('edit') + '</button>' : '') +
       '</div></div>' +
-      '<div class="v8-body">' + priceStrip(p) + detailSections(p, sys, false) +
-      (pkgCodes(p).length ? '<div class="v8-dsec"><div class="v8-dsec-t">📟 الأكواد</div>' + codesTable(pkgCodes(p)) + '</div>' : '') +
-      noteBoxes(p, sys) + sourceLine(p, sys) +
-      '<div class="v8-foot"><button class="btn sm" data-detail="' + esc(p.id) + '">التفاصيل الكاملة</button>' +
-      '<button class="btn secondary sm" data-compare="' + esc(p.id) + '">' + (inCompare ? '✓ في المقارنة' : '⚖️ قارن') + '</button>' +
-      '<button class="btn ghost sm" data-wacopy="' + esc(p.id) + '">📋 واتساب</button></div>' +
-      '</div></article>';
+      '<div class="we-pkg-body">' + priceBlock(p) +
+      (full
+        ? priceStrip(p) + detailSections(p, sys, false) +
+          (pkgCodes(p).length ? '<div class="v8-dsec"><div class="v8-dsec-t">📟 الأكواد</div>' + codesTable(pkgCodes(p)) + '</div>' : '') +
+          noteBoxes(p, sys) + sourceLine(p, sys)
+        : pkgSpecsLine(p) + firstLine + gfNote +
+          (pkgCodes(p).length ? '<div class="v8-dsec"><div class="v8-dsec-t">📟 الأكواد</div>' + codesTable(pkgCodes(p)) + '</div>' : '')) +
+      '<div class="we-actions"><button class="btn we-primary" data-detail="' + esc(p.id) + '">احسب للعميل</button>' +
+      '<button class="btn secondary" data-compare="' + esc(p.id) + '">' + (inCompare ? '✓ في المقارنة' : 'قارن') + '</button>' +
+      '<button class="btn ghost" data-wacopy="' + esc(p.id) + '">واتساب</button>' +
+      (opts.showSys && sys ? '<button class="btn ghost" data-gocard="' + esc(p.id) + '">صفحة النظام</button>' : '') +
+      '</div></div></article>';
   }
+  /* compact entry point (search, dashboard, compare suggestions): same card, system link shown */
+  function pkgCard(p, sys, opts) {
+    opts = opts || {};
+    if (!sys) sys = S.systemOfPackage(p.id);
+    opts.cardId = 'pkgcard-' + esc(p.id);
+    if (opts.showSys == null) opts.showSys = true;
+    return fullPkgCard(p, sys, opts);
+  }
+
   function sortPkgs(pkgs) {
     var sorts = {
       price: function (a, b) { return (S.priceOf(a) || 1e9) - (S.priceOf(b) || 1e9); },
@@ -802,21 +867,6 @@
   }
   function pkgSummaryText(p) { return whatsappSummary(p); }
 
-  function pkgCard(p) {
-    var e = S.effectivePackage(p), sys = S.systemOfPackage(p.id);
-    var inCompare = compareSet.indexOf(p.id) !== -1;
-    var fav = state.favorites.indexOf(p.id) !== -1;
-    return '<article class="v8-card compact" data-pkgcard="' + esc(p.id) + '">' +
-      '<div class="v8-head"><div class="v8-head-main"><h3 class="v8-name">' + esc(e.name) + '</h3><div class="v8-badges">' +
-      (sys ? '<span class="v8-badge sys">' + esc(sys.name_ar) + '</span>' : '') + cardBadges(p, sys, null) + '</div></div>' +
-      '<div class="v8-acts"><button class="v8-iconbtn' + (fav ? ' fav' : '') + '" data-fav="' + esc(p.id) + '" title="مفضلة">' + (fav ? '⭐' : '☆') + '</button></div></div>' +
-      '<div class="v8-body">' + priceStrip(p) + detailSections(p, sys, true) +
-      (e.code ? '<div class="v8-dsec"><div class="v8-dsec-t">📟 الأكواد</div>' + codesTable(pkgCodes(p)) + '</div>' : '') +
-      '<div class="v8-foot"><button class="btn sm" data-detail="' + esc(p.id) + '">التفاصيل</button>' +
-      '<button class="btn secondary sm" data-compare="' + esc(p.id) + '">' + (inCompare ? '✓ في المقارنة' : '⚖️ قارن') + '</button>' +
-      '<button class="btn ghost sm" data-wacopy="' + esc(p.id) + '">📋 واتساب</button>' +
-      (sys ? '<button class="btn ghost sm" data-gocard="' + esc(p.id) + '">📍 صفحة النظام</button>' : '') + '</div></div></article>';
-  }
   function bindPkgCards(root) {
     bindPkgButtons(root); bindCopyCodes(root);
     $all('[data-copy]', root).forEach(function (b) { b.onclick = function () { var p = S.getPackage(b.dataset.copy); copyText(whatsappSummary(p), 'تم نسخ تفاصيل الباقة ✅'); }; });
@@ -836,7 +886,7 @@
         if (i !== -1) state.favorites.splice(i, 1); else state.favorites.push(id);
         S.saveAll();
         var on = state.favorites.indexOf(id) !== -1;
-        b.textContent = on ? '⭐' : '☆'; b.classList.toggle('fav', on);
+        b.classList.toggle('fav', on); b.setAttribute('aria-pressed', on ? 'true' : 'false');
         toast(on ? 'اتضافت للمفضلة ⭐' : 'اتشالت من المفضلة');
       };
     });
@@ -863,7 +913,7 @@
       (sys ? '<span class="v8-badge sys">' + esc(sys.name_ar) + '</span>' : '') + cardBadges(p, sys, null) +
       trustPill(p) + (e._edited ? '<span class="v8-badge soft">معدّل يدويًا — ' + esc(e._updated_at || '') + '</span>' : '') +
       '</div></div></div>' +
-      '<div class="v8-modal-body">' + priceStrip(p) +
+      '<div class="v8-modal-body">' + priceBlock(p) + priceStrip(p) +
       (price != null && e.period !== 'once' ? dottedLine('💰 العميل هيدفع أول مرة', S.fmtMoney(pkgFirstDue(p)) + ' ج' + (pkgDeposit(p) ? ' <span class="v8-fee-note">(تشمل التأمين ' + S.fmtMoney(pkgDeposit(p)) + ' ج)</span>' : '')) : '') +
       (p.official ? dottedLine('🌐 سعر الموقع الرسمي te.eg', S.fmtMoney(p.official.excl) + ' ج بدون ضريبة ≈ ' + S.fmtMoney(p.official.incl) + ' شامل الضريبة') : '') +
       noteBoxes(p, sys) +
@@ -957,7 +1007,7 @@
     res.groups.forEach(function (g) {
       var d = S.divisionOf(g.system);
       html += '<h3 class="grouphead">📦 ' + esc(g.system.name_ar) + ' <span class="muted small">(' + esc(d.icon) + ' ' + esc(d.name_ar) + ')</span> <button class="btn ghost sm" data-sys="' + esc(g.system.id) + '">صفحة النظام</button></h3>' +
-        '<div class="grid cols2">' + g.items.map(function (r) { return pkgCard(r.item); }).join('') + '</div>';
+        '<div class="grid cols2">' + g.items.map(function (r) { return pkgCard(r.item, r.system, { showSys: true }); }).join('') + '</div>';
     });
     if (res.codes.length) html += '<div class="card"><h3>📟 أكواد</h3>' + res.codes.map(function (r) { return '<div class="kv"><span>' + esc(r.item.service) + (r.item.system ? ' <span class="badge">' + esc(r.item.system.name_ar) + '</span>' : (r.item.category ? ' <span class="badge">' + esc(r.item.category) + '</span>' : '')) + '</span><span>' + ussdCopy(r.item.code) + '</span></div>'; }).join('') + '</div>';
     if (res.procedures.length) html += '<div class="card"><h3>🧭 إجراءات</h3>' + res.procedures.map(function (r) { return '<div class="kv"><span>' + esc(r.item.proc.title) + (r.item.system ? ' <span class="badge">' + esc(r.item.system.name_ar) + '</span>' : '') + '</span><button class="btn ghost sm" data-proc="' + esc(r.item.proc.title) + '" data-procsys="' + (r.item.system ? esc(r.item.system.id) : '') + '">الخطوات والأوراق</button></div>'; }).join('') + '</div>';
@@ -1010,11 +1060,11 @@
         var sys = S.systemOfPackage(ps[0].id);
         if (sys) {
           var sibs = S.visiblePackages(sys).filter(function (p) { return p.id !== ps[0].id && p.period === ps[0].period; }).slice(0, 6);
-          suggestions = '<div class="card"><h3>اقتراحات من نفس النظام (' + esc(sys.name_ar) + ')</h3><div class="grid cols2">' + sibs.map(pkgCard).join('') + '</div></div>';
+          suggestions = '<div class="card"><h3>اقتراحات من نفس النظام (' + esc(sys.name_ar) + ')</h3><div class="grid cols2">' + sibs.map(function (p) { return pkgCard(p, sys, { showSys: true }); }).join('') + '</div></div>';
         }
       }
       el.innerHTML = '<h1 class="view-title">⚖️ مقارنة الباقات</h1><div class="empty">اختار باقات للمقارنة من صفحة أي نظام أو من البحث (لحد 4 باقات).</div>' +
-        (ps.length === 1 ? '<div class="grid cols2">' + pkgCard(ps[0]) + '</div>' : '') + suggestions +
+        (ps.length === 1 ? '<div class="grid cols2">' + pkgCard(ps[0], null, { showSys: true }) + '</div>' : '') + suggestions +
         '<div class="actions"><button class="btn" id="cmpBrowse">تصفح الأنظمة</button></div>';
       bindPkgCards(el);
       $('#cmpBrowse').onclick = function () { go('systems'); };
