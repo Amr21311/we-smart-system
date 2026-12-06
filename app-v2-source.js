@@ -385,7 +385,7 @@
   function cheapestInPool(pkgs) {
     var pool = (pkgs || []).filter(function (p) {
       var e = S.effectivePackage(p);
-      return monthlyEqOf(p) != null && !S.isGrandfather(p) && e.category !== 'device' && e.period !== 'once' &&
+      return monthlyEqOf(p) != null && !S.isGrandfather(p) && e.category !== 'device' && e.category !== 'addon' && e.category !== 'recharge' && e.period !== 'once' &&
         !(e.validity_days != null && e.validity_days < 28) &&
         S.targetCats(p).some(function (c) { return ['mobile', 'gold', 'fbb', 'fv', 'wallet'].indexOf(c) !== -1; });
     });

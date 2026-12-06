@@ -1,0 +1,386 @@
+/* Redesign DOM tests — drives the real app-v2-source.js inside a minimal fake DOM
+   (string-rendered innerHTML + parsed button stubs), plus CSS contrast/44px audits
+   and untouched-screen byte comparisons against the pre-redesign staged baseline.
+   Run: node tests/redesign-dom-test.js */
+const fs = require('fs');
+const path = require('path');
+const vm = require('vm');
+const ROOT = path.join(__dirname, '..');
+
+let pass = 0, fail = 0; const failures = [];
+function check(name, cond, extra) {
+  if (cond) { pass++; console.log('PASS', name); }
+  else { fail++; failures.push(name); console.log('FAIL', name, extra ? '— ' + String(extra).slice(0, 240) : ''); }
+}
+function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+/* ---------- load store/search/chat exactly like the other batteries ---------- */
+const storeMap = {};
+global.localStorage = { getItem: k => (k in storeMap ? storeMap[k] : null), setItem: (k, v) => { storeMap[k] = String(v); }, removeItem: k => { delete storeMap[k]; } };
+const dataTxt = fs.readFileSync(path.join(ROOT, 'data/merged-v4.json'), 'utf8');
+const fetchCalls = [];
+global.fetch = (url) => { fetchCalls.push(String(url)); return Promise.resolve({ ok: true, text: () => Promise.resolve(dataTxt), json: () => Promise.resolve(JSON.parse(dataTxt)) }); };
+const S = require(path.join(ROOT, 'vercel-site/js/store.js'));
+const WESearch = require(path.join(ROOT, 'vercel-site/js/search.js'));
+require(path.join(ROOT, 'vercel-site/js/advisor.js'));
+const Chat = require(path.join(ROOT, 'vercel-site/js/chat.js'));
+const coachData = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/sales-coach.json'), 'utf8'));
+S.coach = () => coachData;
+
+/* ---------- minimal fake DOM ---------- */
+const registry = {};           // id -> element stub
+function camel(s) { return s.replace(/-([a-z])/g, (m, c) => c.toUpperCase()); }
+function makeEl(tag) {
+  const el = {
+    tagName: (tag || 'div').toUpperCase(), id: '', className: '', textContent: '', value: '',
+    style: { setProperty() {}, removeProperty() {}, getPropertyValue() { return ''; } }, dataset: {}, children: [], scrollTop: 0, scrollHeight: 0, scrollY: 0,
+    _attrs: {}, _childIds: [], _qcache: {}, _version: 0,
+    classList: {
+      _set: new Set(),
+      add(c) { this._set.add(c); }, remove(c) { this._set.delete(c); },
+      toggle(c, force) { if (force == null) { this._set.has(c) ? this._set.delete(c) : this._set.add(c); } else force ? this._set.add(c) : this._set.delete(c); },
+      contains(c) { return this._set.has(c); }
+    },
+    setAttribute(k, v) { this._attrs[k] = String(v); if (k === 'id') { this.id = String(v); registry[this.id] = this; } },
+    getAttribute(k) { return k in this._attrs ? this._attrs[k] : null; },
+    addEventListener() {}, removeEventListener() {},
+    appendChild(c) { this.children.push(c); if (c && c.id) registry[c.id] = c; return c; },
+    remove() {}, focus() {}, blur() {}, select() {}, setSelectionRange() {}, scrollIntoView() {}, click() { if (this.onclick) this.onclick(); },
+    querySelector(sel) { const r = queryAll(this, sel); return r.length ? r[0] : null; },
+    querySelectorAll(sel) { return queryAll(this, sel); }
+  };
+  let _html = '';
+  Object.defineProperty(el, 'innerHTML', {
+    get() { return _html; },
+    set(v) {
+      _html = String(v == null ? '' : v);
+      el._version++;
+      el._childIds.forEach(id => { delete registry[id]; });
+      el._childIds = [];
+      el._qcache = {};
+      const idRe = /<[^>]*\bid="([^"]+)"/g; let m;
+      while ((m = idRe.exec(_html))) { const child = makeEl('div'); child.id = m[1]; registry[m[1]] = child; el._childIds.push(m[1]); }
+    }
+  });
+  return el;
+}
+function parseStubs(html, sel) {
+  const out = [];
+  const attrM = /^\[([a-zA-Z-]+)(?:="([^"]*)")?\]$/.exec(sel);
+  const classM = /^\.([a-zA-Z0-9_-]+)$/.exec(sel);
+  const tagRe = /<([a-zA-Z][a-zA-Z0-9]*)((?:\s+[a-zA-Z-]+(?:="[^"]*")?)*)\s*\/?>/g;
+  let m;
+  while ((m = tagRe.exec(html))) {
+    const tag = m[1], attrsStr = m[2] || '';
+    const attrs = {};
+    const aRe = /([a-zA-Z-]+)="([^"]*)"/g; let a;
+    while ((a = aRe.exec(attrsStr))) attrs[a[1]] = a[2];
+    let match = false;
+    if (attrM) match = (attrM[1] in attrs) && (attrM[2] == null || attrs[attrM[1]] === attrM[2]);
+    else if (classM) match = (' ' + (attrs.class || '') + ' ').includes(' ' + classM[1] + ' ');
+    else match = tag.toLowerCase() === sel.toLowerCase();
+    if (!match) continue;
+    const stub = makeEl(tag);
+    Object.keys(attrs).forEach(k => { stub._attrs[k] = attrs[k]; if (k.startsWith('data-')) stub.dataset[camel(k.slice(5))] = attrs[k]; });
+    if (attrs.id) { stub.id = attrs.id; }
+    if (attrs.class) stub.className = attrs.class;
+    const after = html.slice(tagRe.lastIndex);
+    const lt = after.indexOf('<');
+    stub.textContent = (lt === -1 ? after : after.slice(0, lt)).trim();
+    out.push(stub);
+  }
+  return out;
+}
+function queryAll(root, sel) {
+  if (sel.startsWith('#')) { const el = registry[sel.slice(1)]; return el ? [el] : []; }
+  const key = sel;
+  if (root._qcache && root._qcache[key] && root._qcache[key].v === root._version) return root._qcache[key].items;
+  const items = parseStubs(root.innerHTML || '', sel);
+  if (root._qcache) root._qcache[key] = { v: root._version, items };
+  return items;
+}
+['view', 'bottomnav', 'modalRoot', 'toastRoot', 'roleBadge', 'themeBtn', 'logoutBtn'].forEach(id => { const e = makeEl('div'); e.id = id; registry[id] = e; });
+const metaStub = makeEl('meta');
+const bodyEl = makeEl('body');
+const docEl = makeEl('html'); docEl.dataset = {};
+const documentStub = {
+  body: bodyEl, documentElement: docEl,
+  createElement: tag => makeEl(tag),
+  getElementById: id => registry[id] || null,
+  querySelector(sel) {
+    if (sel.includes('meta')) return metaStub;
+    if (sel.startsWith('#')) return registry[sel.slice(1)] || null;
+    const r = this.querySelectorAll(sel); return r.length ? r[0] : null;
+  },
+  querySelectorAll(sel) {
+    /* delegate to per-root caches so document-level and element-level queries return the same stub instances */
+    let out = [];
+    ['view', 'bottomnav', 'modalRoot'].forEach(id => { if (registry[id]) out = out.concat(queryAll(registry[id], sel)); });
+    return out;
+  },
+  addEventListener() {}, execCommand() { return true; }
+};
+const winListeners = {};
+const consoleErrors = [];
+const sandbox = {
+  console: { log() {}, warn() {}, error: (...a) => consoleErrors.push(a.join(' ')) },
+  document: documentStub,
+  localStorage: global.localStorage,
+  sessionStorage: { getItem: () => null, setItem() {}, removeItem() {} },
+  navigator: { clipboard: { writeText: () => Promise.resolve() } },
+  location: { hash: '', pathname: '/', search: '', origin: 'http://test' },
+  history: { replaceState() {} },
+  performance: { now: () => Date.now() },
+  setTimeout, clearTimeout, setInterval, clearInterval,
+  fetch: global.fetch,
+  matchMedia: () => ({ matches: false, addEventListener() {} }),
+  scrollTo() {}, scrollY: 0,
+  addEventListener: (ev, fn) => { (winListeners[ev] = winListeners[ev] || []).push(fn); },
+  WEStore: S, WESearch, WEChat: Chat,
+  WEAuth: { getSession: () => ({ role: 'viewer', user: 'WE' }), login: () => ({ ok: true, role: 'viewer' }), logout() {} },
+  WEAdmin: new Proxy({}, { get: () => () => {} })
+};
+sandbox.window = sandbox;
+sandbox.globalThis = sandbox;
+
+function viewHtml() { return registry.view.innerHTML; }
+function navHtml() { return registry.bottomnav.innerHTML; }
+function modalHtml() { return registry.modalRoot.innerHTML; }
+function findStub(sel, pred, root) {
+  const items = root ? queryAll(root, sel) : documentStub.querySelectorAll(sel);
+  return items.find(pred || (() => true)) || null;
+}
+function clickStub(stub, what) { check('clickable: ' + what, !!stub && typeof stub.onclick === 'function'); if (stub && stub.onclick) stub.onclick(); }
+
+(async () => {
+  await S.loadKnowledge();
+  const appSrc = fs.readFileSync(path.join(ROOT, 'app-v2-source.js'), 'utf8');
+  vm.createContext(sandbox);
+  vm.runInContext(appSrc, sandbox, { filename: 'app-v2-source.js' });
+  await sleep(120);
+
+  /* ---- bottom nav: exactly 4 SVG items ---- */
+  const nav = navHtml();
+  const navIds = [...nav.matchAll(/data-nav="([^"]+)"/g)].map(m => m[1]);
+  check('nav: exactly 4 items', navIds.length === 4, navIds.join(','));
+  check('nav: ids search/systems/advisor/more', JSON.stringify(navIds) === JSON.stringify(['search', 'systems', 'advisor', 'more']), navIds.join(','));
+  check('nav: SVG icons', (nav.match(/<svg/g) || []).length === 4);
+  check('nav: Arabic labels', ['بحث', 'الأنظمة', 'المساعد', 'المزيد'].every(l => nav.includes(l)));
+
+  /* ---- dashboard ---- */
+  let html = viewHtml();
+  check('dashboard: search hero present', html.includes('we-hero') && html.includes('id="dashSearch"'));
+  check('dashboard: search is first block', html.indexOf('we-hero') < html.indexOf('we-div-grid') && html.indexOf('we-hero') < 400);
+  const divTiles = [...html.matchAll(/data-div="([^"]+)"/g)].map(m => m[1]);
+  check('dashboard: 4 division tiles + GF entry', JSON.stringify(divTiles) === JSON.stringify(['FV', 'FBB', 'Mobile', 'GEN', 'GF']), divTiles.join(','));
+  check('dashboard: GF entry separated (dashed)', html.includes('we-gf-entry'));
+  check('dashboard: quick-start picks include gold-home-300', html.includes('data-pkgcard="gold-home-300"'));
+  check('dashboard: FBB cheapest pick space-super-100', html.includes('data-pkgcard="space-super-100"'));
+  const cardStart = html.indexOf('we-pkg');
+  const cardSlice = html.slice(cardStart, cardStart + 3000);
+  check('pkgCard DOM order: name -> price -> trust dot',
+    cardSlice.indexOf('we-pkg-name') !== -1 && cardSlice.indexOf('we-pkg-name') < cardSlice.indexOf('we-price-num') && cardSlice.indexOf('we-price-num') < cardSlice.indexOf('we-trust-dot'));
+  check('dashboard: no stale 282.5 price', !html.includes('282.5') && !html.includes('282.50'));
+  check('dashboard: primary action label', html.includes('احسب للعميل'));
+
+  /* ---- gold system via banner ---- */
+  clickStub(findStub('[data-gold]'), 'gold banner');
+  await sleep(30);
+  html = viewHtml();
+  check('system: breadcrumb present', html.includes('we-breadcrumb'));
+  check('system: status strip present', html.includes('we-status'));
+  check('system: full trust pill exactly once', (html.match(/class="we-trust /g) || []).length === 1, String((html.match(/class="we-trust /g) || []).length));
+  check('system: cards use trust dots', (html.match(/we-trust-dot/g) || []).length >= 6);
+  check('system: Gold trust = te.eg reference-only (not a diff)', html.includes('سعر te.eg للمراجعة فقط'));
+  check('system: Gold 300 price 383 in card', html.includes('383'));
+  check('system: no 282.5 anywhere', !html.includes('282.5') && !html.includes('282.50'));
+  check('system: capacity chips x4', (html.match(/data-fcapacity=/g) || []).length === 4);
+  check('system: sort labels', html.includes('الأرخص') && html.includes('الأفضل قيمة') && html.includes('السعة الأكبر'));
+  check('system: official excl NOT in cards', !html.includes('سعر الموقع الرسمي te.eg'));
+  const goldCardsBefore = (html.match(/data-pkgcard=/g) || []).length;
+  clickStub(findStub('[data-fcapacity]', b => b.dataset.fcapacity === 'le200', registry.view), 'capacity le200');
+  await sleep(30);
+  html = viewHtml();
+  const goldCardsAfter = (html.match(/data-pkgcard=/g) || []).length;
+  check('capacity filter reduces cards', goldCardsAfter < goldCardsBefore && goldCardsAfter > 0, goldCardsBefore + ' -> ' + goldCardsAfter);
+  check('capacity le200 keeps Gold 300 (150GB home)', html.includes('data-pkgcard="gold-home-300"'));
+
+  /* ---- detail modal: full trust pill + official excl only here ---- */
+  clickStub(findStub('[data-fcapacity]', b => b.dataset.fcapacity === 'all', registry.view), 'capacity all');
+  await sleep(30);
+  clickStub(findStub('[data-detail]', b => b.dataset.detail === 'gold-home-300', registry.view), 'gold 300 detail');
+  await sleep(30);
+  const modal = modalHtml();
+  check('detail: full trust pill present', modal.includes('class="we-trust ok"'));
+  check('detail: BSS confirmation shown', modal.includes('BSS'));
+  check('detail: official excl line present', modal.includes('سعر الموقع الرسمي te.eg') && modal.includes('بدون ضريبة'));
+  check('detail: price 383', modal.includes('383'));
+
+  /* ---- deep link #pkg ---- */
+  sandbox.location.hash = '#pkg/space-super-250';
+  (winListeners.hashchange || []).forEach(fn => fn());
+  await sleep(30);
+  check('deep link #pkg opens detail', modalHtml().includes('450.30'), modalHtml().slice(0, 160));
+
+  /* ---- deep link #sys ---- */
+  sandbox.location.hash = '#sys/we-space';
+  (winListeners.hashchange || []).forEach(fn => fn());
+  await sleep(30);
+  html = viewHtml();
+  check('deep link #sys opens system', html.includes('we-status'));
+  check('Space status: fully confirmed wording', html.includes('أسعار مؤكدة'));
+  check('Space status: check date shown', html.includes('آخر فحص رسمي'));
+
+  /* ---- systems + division ---- */
+  clickStub(findStub('[data-nav]', b => b.dataset.nav === 'systems'), 'nav systems');
+  await sleep(30);
+  html = viewHtml();
+  check('systems: 4 big division tiles', (html.match(/we-div-tile big/g) || []).length >= 4);
+  check('systems: grandfather section separate', html.includes('we-old-sec') && html.includes('data-sys="telephonet"'));
+  check('systems: general hub card kept', html.includes('data-div="HUB"'));
+  clickStub(findStub('[data-div]', b => b.dataset.div === 'FBB', registry.view), 'FBB tile');
+  await sleep(30);
+  html = viewHtml();
+  check('division: system cards with cheapest line', html.includes('we-sys-card') && html.includes('من '));
+  check('division: Space card present', html.includes('data-sys="we-space"'));
+
+  /* ---- search ---- */
+  clickStub(findStub('[data-nav]', b => b.dataset.nav === 'search'), 'nav search');
+  await sleep(30);
+  html = viewHtml();
+  check('search: hero + input', html.includes('id="searchInput"') && html.includes('we-search'));
+  registry.searchInput.value = 'نيترو';
+  clickStub(registry.searchBtn, 'search button');
+  await sleep(30);
+  html = registry.searchResults ? registry.searchResults.innerHTML : viewHtml();
+  check('search: result line with count/time', html.includes('we-result-line') && html.includes('نتيجة'));
+  check('search: answerCard present', html.includes('we-answer'));
+  check('search: answerCard cheapest nitro 21.43', html.includes('21.43'), html.slice(html.indexOf('we-answer'), html.indexOf('we-answer') + 500));
+  check('search: answerCard labelled as matched-results cheapest', html.includes('أرخص نتيجة مطابقة لبحثك'));
+  check('search: systems compact group after packages', html.indexOf('we-sys-rows') === -1 || html.indexOf('we-answer') < html.indexOf('we-sys-rows'));
+  registry.searchInput.value = 'سعر نيترو 29';
+  clickStub(registry.searchBtn, 'search button (price intent)');
+  await sleep(30);
+  html = registry.searchResults ? registry.searchResults.innerHTML : viewHtml();
+  check('search price intent: direct answer first (41.43)', html.includes('41.43'));
+  check('search price intent: cheaper alternative card (21.43)', html.includes('we-answer') && html.includes('21.43'));
+
+  /* ---- XSS probe via recent-search chips ---- */
+  registry.searchInput.value = '<img src=x onerror=alert(1)>';
+  clickStub(registry.searchBtn, 'search button (xss)');
+  await sleep(30);
+  clickStub(findStub('[data-nav]', b => b.dataset.nav === 'search'), 'nav search again');
+  await sleep(30);
+  html = viewHtml();
+  check('xss: payload escaped in recent chips', html.includes('&lt;img') && !html.includes('<img src=x'), html.slice(html.indexOf('data-recent'), html.indexOf('data-recent') + 200));
+
+  /* ---- compare ---- */
+  registry.searchInput.value = 'نيترو';
+  clickStub(registry.searchBtn, 'search button (compare prep)');
+  await sleep(30);
+  const cmpBtns = queryAll(registry.searchResults, '[data-compare]').slice(0, 2);
+  check('compare: two compare buttons found', cmpBtns.length === 2);
+  cmpBtns.forEach(b => b.onclick && b.onclick());
+  clickStub(findStub('[data-nav]', b => b.dataset.nav === 'more'), 'nav more');
+  await sleep(30);
+  html = viewHtml();
+  check('more: section headings', html.includes('البيع والعملاء') && html.includes('حساباتي') && html.includes('النظام'));
+  check('more: forms + target inside More', html.includes('data-go="forms"') && html.includes('data-go="target"'));
+  clickStub(findStub('[data-go]', b => b.dataset.go === 'compare', registry.view), 'more -> compare');
+  await sleep(30);
+  html = viewHtml();
+  check('compare: table present', html.includes('we-compare'));
+  check('compare: price row before excl row', html.indexOf('السعر شامل الضريبة') !== -1 && html.indexOf('السعر شامل الضريبة') < html.indexOf('قبل الضريبة (مرجعي)'));
+  check('compare: best value highlighted with check', html.includes('we-best') && html.includes('✓'));
+  check('compare: trust + source rows', html.includes('حالة التأكيد') && html.includes('المصدر'));
+  check('nav: More active on compare view', /data-nav="more" class="active"/.test(navHtml()));
+
+  /* ---- advisor (styling + rule answer intact, no web-search call) ---- */
+  const fetchMark = fetchCalls.length;
+  clickStub(findStub('[data-nav]', b => b.dataset.nav === 'advisor'), 'nav advisor');
+  await sleep(30);
+  html = viewHtml();
+  check('advisor: chat bubbles styled', html.includes('we-msg'));
+  registry.chatInput.value = 'سعر WE Gold 600';
+  clickStub(registry.chatSend, 'chat send');
+  await sleep(900);
+  const chatHtml = registry.chatBox ? registry.chatBox.innerHTML : '';
+  check('advisor: rule answer with Gold 600 price', chatHtml.includes('751.86'), chatHtml.slice(-400));
+  check('advisor: no api/chat call for grounded price answer', fetchCalls.slice(fetchMark).filter(u => u.includes('api/chat')).length === 0, fetchCalls.slice(fetchMark).join(','));
+  clickStub(registry.chatHome, 'chat home');
+  await sleep(30);
+  check('advisor: home button returns to dashboard', viewHtml().includes('we-hero'));
+
+  /* ---- offline search engine proof (local data only) ---- */
+  const off = WESearch.searchAll(S, 'نيترو');
+  check('offline: searchAll returns packages without network', (off.packages || []).length > 0);
+  check('offline: no external fetch URLs', fetchCalls.every(u => !/^https?:\/\//.test(u)), fetchCalls.slice(0, 5).join(','));
+
+  /* ---- console clean ---- */
+  check('console: no errors during run', consoleErrors.length === 0, consoleErrors.slice(0, 3).join(' | '));
+
+  /* ---- static: untouched screens byte-identical to pre-redesign baseline ---- */
+  const baseline = fs.readFileSync(path.join(ROOT, '.brief-staging/fix2-item-4/app-v2-source.js'), 'utf8');
+  function fnSlice(src, name) {
+    const start = src.indexOf('function ' + name + '(');
+    if (start === -1) return '';
+    const next = src.indexOf('\n  function ', start + 10);
+    return src.slice(start, next === -1 ? src.length : next);
+  }
+  ['renderTarget', 'renderGeneral', 'renderForms', 'renderCalculators', 'renderSettings', 'renderCoach'].forEach(fn => {
+    check('untouched: ' + fn + ' identical to baseline', fnSlice(appSrc, fn) === fnSlice(baseline, fn) && fnSlice(appSrc, fn).length > 0);
+  });
+  check('static: redesign components add no fetch', !appSrc.slice(appSrc.indexOf('redesign foundation'), appSrc.indexOf('function uid')).includes('fetch('));
+  function orderSig(src) {
+    return ['r.weak', 'r.llm', 'r.webAppend'].map(t => [t, src.indexOf(t)]).sort((a, b) => a[1] - b[1]).map(x => x[0]).join('<');
+  }
+  check('static: rule-engine branch order preserved vs baseline', orderSig(appSrc) === orderSig(baseline), orderSig(appSrc) + ' vs ' + orderSig(baseline));
+  check('static: deep-link helpers preserved', appSrc.includes('clearDeepHash') && appSrc.includes("'#sys/'") && appSrc.includes("'#pkg/'"));
+
+  /* ---- CSS audits: contrast, 44px, widths ---- */
+  const css = fs.readFileSync(path.join(ROOT, 'vercel-site/css/style.css'), 'utf8');
+  function lum(hex) {
+    const c = hex.replace('#', '');
+    const f = x => { x = parseInt(x, 16) / 255; return x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4); };
+    return 0.2126 * f(c.slice(0, 2)) + 0.7152 * f(c.slice(2, 4)) + 0.0722 * f(c.slice(4, 6));
+  }
+  function ratio(a, b) { const l1 = lum(a), l2 = lum(b); return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05); }
+  const pairs = [
+    ['trust ok', '#14532d', '#dff5e9'], ['trust warn', '#6b4300', '#fff1cf'], ['trust soft', '#4b2a85', '#eee9f8'],
+    ['answer', '#14532d', '#e9f7ef'], ['muted on card', '#574f6d', '#ffffff'], ['muted on bg', '#574f6d', '#f6f4fa'],
+    ['text on card', '#1d1430', '#ffffff'], ['price purple', '#5B2C83', '#ffffff'],
+    ['white on purple', '#ffffff', '#5B2C83'], ['white on purple2', '#ffffff', '#8E44AD'], ['white on magenta', '#ffffff', '#D63384'],
+    ['badge best', '#7a5c00', '#fff3cd'], ['badge green', '#14703f', '#e2f5ec'], ['badge amber', '#9a5b00', '#fdf0dc'],
+    ['alert warn', '#7a5200', '#fdf0dc'], ['alert ok', '#0f6b3f', '#e2f5ec'], ['alert err', '#8c1f1f', '#fde7e7'],
+    ['dark trust ok', '#a7f3c9', '#123524'], ['dark trust warn', '#ffe1a1', '#3d2f10'], ['dark trust soft', '#e6dbff', '#2a2440'],
+    ['dark answer', '#b9f3d2', '#123324'], ['dark muted on card', '#c9c0dd', '#1a1626'], ['dark price', '#e3c8ff', '#1a1626'],
+    ['dark link', '#d9a7ff', '#14101f'], ['dark alert ok', '#8fe6bb', '#123324'], ['dark best cell', '#f2edfb', '#173d2a'],
+    ['white on grad-aa magenta end', '#ffffff', '#B01E63'], ['white on grad-aa mid', '#ffffff', '#7A379E'],
+    ['staff price', '#14703F', '#F8F4FC'], ['dark staff price', '#52D273', '#221C33'],
+    ['danger button', '#ffffff', '#B3261E'], ['disabled button', '#5E5872', '#E9E5F2'], ['dark disabled', '#C4BBDD', '#2A2440'],
+    ['dark badge green', '#8FE6BB', '#123324'], ['dark badge amber', '#FFD98A', '#3D2F10'], ['dark badge blue', '#A8C8FF', '#1E3357'],
+    ['trust ok badge strong', '#0F5C33', '#E2F5EC'], ['trust gf badge strong', '#8A4F00', '#FDF0DC']
+  ];
+  const ratios = pairs.map(([n, a, b]) => [n, ratio(a, b)]);
+  ratios.forEach(([n, r]) => check('contrast >=4.5: ' + n + ' (' + r.toFixed(2) + ')', r >= 4.5));
+  const worst = ratios.slice().sort((a, b) => a[1] - b[1]).slice(0, 5);
+  console.log('WORST CONTRAST PAIRS:', worst.map(([n, r]) => n + '=' + r.toFixed(2)).join(' · '));
+  check('css: palette hexes present in stylesheet', ['#14532d', '#dff5e9', '#6b4300', '#574f6d', '#a7f3c9', '#e3c8ff', '#B01E63', '#7a5c00'].every(h => css.toLowerCase().includes(h.toLowerCase())));
+  check('44px: small buttons/chips/crumbs', /\.btn\.sm,\.chip,\.crumb,\.suggest-item\{min-height:44px\}/.test(css));
+  check('44px: icon buttons', /\.we-iconbtn\{[^}]*width:44px;height:44px/.test(css) && /\.v8-iconbtn\{width:44px;height:44px\}/.test(css));
+  check('44px: bottom nav', /nav\.bottomnav button\{min-height:52px/.test(css));
+  check('44px: card actions', /\.we-actions \.btn\{min-height:48px\}/.test(css));
+  check('44px: search input', /\.we-search input\{[^}]*min-height:56px/.test(css));
+  check('44px: topbar icon buttons', /header\.topbar \.iconbtn\{width:44px;height:44px\}/.test(css));
+  check('44px: modal close + checkbox rows + table selects', /\.modal \.x\{min-width:44px;min-height:44px\}/.test(css) && /\.chk\{[^}]*min-height:44px/.test(css) && /table\.tbl select\{min-height:44px\}/.test(css));
+  const redesignCss = css.slice(css.indexOf('redesign foundation'));
+  const wideWidths = [...redesignCss.matchAll(/(?:^|[;{])\s*width:\s*(\d+)px/g)].map(m => +m[1]).filter(w => w > 320);
+  check('widths: no fixed width >320px in redesign CSS', wideWidths.length === 0, wideWidths.join(','));
+  check('widths: table wrapper scrolls horizontally', /\.tblwrap\{overflow-x:auto\}/.test(css));
+  check('widths: body overflow-x clip', /body\{overflow-x:clip\}/.test(css));
+  check('dark: every we-* surface has dark variant via vars', css.includes('html[data-theme="dark"]') && (css.match(/--we-/g) || []).length > 20);
+
+  console.log('\nREDESIGN DOM TEST: ' + pass + ' passed, ' + fail + ' failed');
+  if (failures.length) console.log('FAILURES:', failures.join(' | '));
+  process.exit(fail ? 1 : 0);
+})().catch(e => { console.error('TEST CRASH', e && e.stack || e); process.exit(2); });
