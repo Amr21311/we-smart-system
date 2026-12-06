@@ -1,18 +1,15 @@
 /* guard-test (brief 2.3): verifyReply / canonNum / numsIn behavior.
-   Extracts the guard functions from app-v2-source.js (single source of truth) and tests them. */
+   Loads the guard from vercel-site/js/chat.js WEChat exports (single source of truth,
+   fix2 item 4) and tests them. */
 'use strict';
-const fs = require('fs');
 const path = require('path');
-const vm = require('vm');
 
-const src = fs.readFileSync(path.join(__dirname, '..', 'app-v2-source.js'), 'utf8');
-const start = src.indexOf('function canonNum');
-const end = src.indexOf('function sendChat');
-if (start === -1 || end === -1) { console.error('guard functions not found'); process.exit(1); }
-const ctx = {};
-vm.createContext(ctx);
-vm.runInContext(src.slice(start, end) + '\nthis.canonNum = canonNum; this.numsIn = numsIn; this.verifyReply = verifyReply;', ctx);
-const { canonNum, numsIn, verifyReply } = ctx;
+global.localStorage = { getItem: () => null, setItem: () => {}, removeItem: () => {} };
+const WEChat = require(path.join(__dirname, '..', 'vercel-site/js/chat.js'));
+const verifyReply = WEChat.verifyReply;
+const canonNum = WEChat._canonNum;
+const numsIn = WEChat._numsIn;
+if (!verifyReply || !canonNum || !numsIn) { console.error('guard exports not found on WEChat'); process.exit(1); }
 
 let pass = 0, fail = 0;
 function t(name, cond) {

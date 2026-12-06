@@ -2767,7 +2767,73 @@
     }
     return r;
   };
-  var api = { answer: answer, suggest: suggest, didYouMean: didYouMean, factsFor: factsFor, _findPackages: findPackages };
+  /* ---- smart-reply number guard (brief 2.3) ---- */
+  function canonNum(s) {
+    var n = String(s).replace(/[٠-٩]/g, function (c) { return '٠١٢٣٤٥٦٧٨٩'.indexOf(c); }).replace(/,/g, '');
+    var v = parseFloat(n);
+    return isNaN(v) ? n : String(v); /* trailing zeros collapse: 1,200.00 -> 1200 */
+  }
+  function numsIn(text) {
+    var out = [];
+    var norm = String(text || '').replace(/[٠-٩]/g, function (c) { return '٠١٢٣٤٥٦٧٨٩'.indexOf(c); }).replace(/,/g, '');
+    var re = /\d+(?:\.\d+)?/g, m;
+    while ((m = re.exec(norm)) !== null) out.push({ raw: m[0], canon: canonNum(m[0]), index: m.index, after: norm.slice(m.index + m[0].length, m.index + m[0].length + 14) });
+    return out;
+  }
+  function verifyReply(text, groundText) {
+    var ground = {};
+    numsIn(groundText).forEach(function (g) { ground[g.canon] = 1; });
+    /* per-entity ground numbers: each fact line's entity (text after «باقة:» up to |, else leading name)
+       binds that line's numbers; a price-like number in a reply sentence must belong to the entity
+       most recently named before it in that sentence. */
+    var GENERIC = { 'باقة': 1, 'نظام': 1, 'السعر': 1, 'شامل': 1, 'الضريبة': 1, 'جنيه': 1, 'السعة': 1, 'السرعة': 1, 'أول': 1, 'فاتورة': 1, 'جيجا': 1, 'ميجا': 1, 'دقيقة': 1, 'سعرها': 1, 'we': 1, 'gb': 1 };
+    var entities = []; /* {tokens:[...], nums:{canon:1}} */
+    String(groundText || '').split('\n').forEach(function (line) {
+      var ln = numsIn(line); if (!ln.length) return;
+      var m = line.match(/باقة:\s*([^|]+)/) || line.match(/^\s*([^:=|]{3,40})[:=]/);
+      var name = m ? m[1].trim() : '';
+      var tokens = name.toLowerCase().split(/[^a-z\u0600-\u06FF]+/).filter(function (w) { return w.length >= 3 && !GENERIC[w]; }); /* alphabetic tokens only: tier tokens like 250gb are shared across families */
+      if (!tokens.length) return;
+      var nums = {}; ln.forEach(function (g) { nums[g.canon] = 1; });
+      entities.push({ tokens: tokens, nums: nums });
+    });
+    var sentences = String(text || '').split(/\n|(?<=[.!؟])\s+/); /* never split inside a decimal */
+    for (var si = 0; si < sentences.length; si++) {
+      var sent = sentences[si];
+      var sentNums = numsIn(sent);
+      if (!sentNums.length) continue;
+      var sentLow = sent.toLowerCase();
+      var mentions = [];
+      entities.forEach(function (e, ei) {
+        e.tokens.forEach(function (tok) {
+          var at = sentLow.indexOf(tok);
+          while (at !== -1) { mentions.push({ at: at, ei: ei }); at = sentLow.indexOf(tok, at + tok.length); }
+        });
+      });
+      mentions.sort(function (a, b) { return a.at - b.at; });
+      for (var ni = 0; ni < sentNums.length; ni++) {
+        var n = sentNums[ni];
+        var isDec = n.raw.indexOf('.') !== -1;
+        var hasUnit = /(ميجا|جيجا|جنيه|ج\/|شهر|دقيقة|دقيقه)/.test(n.after);
+        if (!isDec && +n.canon < 32 && !(+n.canon >= 10 && hasUnit)) continue; /* small counts/dates */
+        if (!ground[n.canon]) return false;
+        if (mentions.length && (isDec || +n.canon >= 32)) {
+          var maxAt = -1;
+          mentions.forEach(function (mm) { if (mm.at <= n.index && mm.at > maxAt) maxAt = mm.at; });
+          if (maxAt === -1) maxAt = mentions[0].at;
+          var boundEis = {};
+          mentions.forEach(function (mm) { if (mm.at === maxAt) boundEis[mm.ei] = 1; });
+          var okBound = Object.keys(boundEis).some(function (ei) { return entities[ei].nums[n.canon]; });
+          if (!okBound) {
+            var ownedElsewhere = entities.some(function (e) { return e.nums[n.canon]; });
+            if (ownedElsewhere) return false; /* number belongs to a different package than the one named before it */
+          }
+        }
+      }
+    }
+    return true;
+  }
+  var api = { answer: answer, suggest: suggest, didYouMean: didYouMean, factsFor: factsFor, _findPackages: findPackages, verifyReply: verifyReply, _canonNum: canonNum, _numsIn: numsIn };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.WEChat = api;
 })(typeof window !== 'undefined' ? window : globalThis);
