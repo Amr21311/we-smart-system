@@ -11,7 +11,7 @@
   var charts = {};
   var targetMonth = monthKey(new Date());
   var logFilter = { q: '', cat: 'all' };
-  var sysFilters = { period: 'all', billing: 'all', sort: 'price', q: '' };
+  var sysFilters = { period: 'all', billing: 'all', sort: 'price', q: '', capacity: 'all' };
   var formsFilter = { div: 'all', q: '' };
   var generalTab = 'codes', generalQ = '';
   var adv = null;
@@ -305,7 +305,7 @@
     openDetail(m[2]); return true;
   }
   window.addEventListener('hashchange', function () { if (session) applyHash(); });
-  function goSystem(id) { view = 'system'; viewParam = id; sysFilters = { period: 'all', billing: 'all', sort: 'price', q: '' }; try { history.replaceState(null, '', '#sys/' + id); } catch (e) {} renderNav(); render(); window.scrollTo(0, 0); }
+  function goSystem(id) { view = 'system'; viewParam = id; sysFilters = { period: 'all', billing: 'all', sort: 'price', q: '', capacity: 'all' }; try { history.replaceState(null, '', '#sys/' + id); } catch (e) {} renderNav(); render(); window.scrollTo(0, 0); }
   function destroyCharts() { Object.keys(charts).forEach(function (k) { try { charts[k].destroy(); } catch (e) {} }); charts = {}; }
   function keepScroll(fn) { var y = window.scrollY || 0; fn(); window.scrollTo(0, y); }
 
@@ -524,7 +524,7 @@
   /* ---------- systems taxonomy views ---------- */
   function breadcrumb(sys, pkg) {
     var d = S.divisionOf(sys);
-    var h = '<div class="crumbs"><button class="crumb" data-crumb-div="' + esc(d.id) + '">' + esc(d.icon) + ' ' + esc(d.name_ar) + '</button> ← ' +
+    var h = '<div class="crumbs we-breadcrumb"><button class="crumb" data-crumb-div="' + esc(d.id) + '">' + weIcon(divisionIcon(d.id)) + esc(d.name_ar) + '</button> ← ' +
       '<button class="crumb" data-crumb-sys="' + esc(sys.id) + '">' + esc(sys.name_ar) + '</button>';
     if (pkg) h += ' ← <span>' + esc(pkg.name) + '</span>';
     return h + '</div>';
@@ -821,6 +821,69 @@
     var lbl = sys.official_url_type === 'direct' ? '🔗 المصدر الرسمي على te.eg' : '🔗 ابحث عنه على te.eg';
     return '<p><a class="btn ghost sm" href="' + safeUrl(sys.official_url) + '" target="_blank" rel="noopener">' + esc(lbl) + '</a></p>';
   }
+  /* System-level trust summary shown ONCE at the top of the system screen (section 12.4):
+     headline = worst trust state among current (non-grandfather) packages, always shipped
+     with per-state counts so one weak package never silently taints the system; grandfather
+     packages are counted separately. Dates come from official.checked, else the confirmation
+     date inside price_confirmed. "أسعار مؤكدة" is claimed only when every priced current
+     package is confirmed/matched/resolved. */
+  var TRUST_RANK = { conflict_open: 1, price_unrecorded: 2, official_diff: 3, derived: 4, default: 5, official_reference: 6, official_match: 7, price_confirmed: 8, conflict_resolved: 9 };
+  var TRUST_SHORT = { conflict_open: 'يوجد تعارض يحتاج تأكيد', price_unrecorded: 'بعض الأسعار غير مسجلة', official_diff: 'يوجد فرق عن te.eg', derived: 'بعض الأسعار محسوبة من قبل الضريبة', default: 'بيانات الشركة الرسمية', official_reference: 'سعر te.eg للمراجعة فقط', official_match: 'مطابقة لأسعار te.eg', price_confirmed: 'أسعار مؤكدة', conflict_resolved: 'تعارضات محسومة' };
+  function systemTrust(sys) {
+    var pkgs = S.visiblePackages(sys);
+    var counts = {}, worst = null, pricedCur = 0, confirmed = 0, latestOfficial = '', latestAny = '';
+    var srcCount = {}, srcTotal = 0;
+    pkgs.forEach(function (p) {
+      var st = trustState(p);
+      counts[st.state] = (counts[st.state] || 0) + 1;
+      if (p.official && p.official.checked && p.official.checked > latestOfficial) latestOfficial = p.official.checked;
+      if (st.date && st.date > latestAny) latestAny = st.date;
+      if (st.state === 'gf') return;
+      if (!worst || (TRUST_RANK[st.state] || 5) < (TRUST_RANK[worst.state] || 5)) worst = st;
+      if (S.priceOf(p) != null) {
+        pricedCur++;
+        if (['price_confirmed', 'conflict_resolved', 'official_match'].indexOf(st.state) !== -1) confirmed++;
+        var pc = S.effectivePackage(p).price_confirmed;
+        if (pc) { srcCount[pc] = (srcCount[pc] || 0) + 1; srcTotal++; }
+      }
+    });
+    var srcMode = '', srcModeN = 0;
+    Object.keys(srcCount).forEach(function (k) { if (srcCount[k] > srcModeN) { srcMode = k; srcModeN = srcCount[k]; } });
+    var source = (srcMode && pricedCur && srcModeN / pricedCur >= 0.5) ? srcMode + ' (' + srcModeN + '/' + pricedCur + ')' : 'مصادر متعددة — التفاصيل على كل باقة';
+    return {
+      total: pkgs.length, gf: counts.gf || 0, counts: counts, worst: worst,
+      pricedCur: pricedCur, confirmed: confirmed,
+      fullyConfirmed: pricedCur > 0 && confirmed === pricedCur,
+      date: latestOfficial || latestAny, dateIsOfficial: !!latestOfficial, source: source
+    };
+  }
+  function trustSummaryHtml(sys) {
+    var t = systemTrust(sys);
+    var isGfSys = sys.availability === 'grandfather' || (t.total > 0 && t.gf === t.total);
+    var cls, label;
+    if (isGfSys) { cls = 'soft'; label = 'نظام موقوف — الأسعار مرجعية للعملاء الحاليين فقط'; }
+    else if (t.fullyConfirmed) { cls = 'ok'; label = 'أسعار مؤكدة (' + t.confirmed + '/' + t.pricedCur + ')'; }
+    else if (t.worst) { cls = t.worst.cls; label = (TRUST_SHORT[t.worst.state] || t.worst.label) + (t.pricedCur ? ' — مؤكدة جزئيًا (' + t.confirmed + ' من ' + t.pricedCur + ' باقة مسعّرة)' : ''); }
+    else { cls = 'soft'; label = 'بيانات الشركة الرسمية'; }
+    var parts = [];
+    if (t.counts.price_confirmed) parts.push('مؤكدة ' + t.counts.price_confirmed);
+    if (t.counts.conflict_resolved) parts.push('تعارض محسوم ' + t.counts.conflict_resolved);
+    if (t.counts.official_match) parts.push('مطابقة te.eg ' + t.counts.official_match);
+    if (t.counts.official_reference) parts.push('te.eg للمراجعة ' + t.counts.official_reference);
+    if (t.counts.official_diff) parts.push('فرق عن te.eg ' + t.counts.official_diff);
+    if (t.counts.conflict_open) parts.push('تعارض مفتوح ' + t.counts.conflict_open);
+    if (t.counts.derived) parts.push('محسوبة ' + t.counts.derived);
+    if (t.counts.price_unrecorded) parts.push('بدون سعر مسجل ' + t.counts.price_unrecorded);
+    if (t.counts.default) parts.push('بيانات الشركة ' + t.counts.default);
+    if (t.gf) parts.push('موقوفة ' + t.gf);
+    var cheap = systemCheapest(sys);
+    return '<div class="we-status"><span class="we-trust ' + esc(cls) + '"><span class="we-trust-dot ' + esc(cls === 'ok' ? 'ok' : cls === 'warn' ? 'warn' : 'soft') + '" aria-hidden="true"></span><span>' + esc(label) + '</span></span>' +
+      (parts.length ? '<div class="we-status-counts">' + esc(parts.join(' · ')) + '</div>' : '') +
+      '<div class="we-status-meta">' + esc(t.total) + ' باقة' +
+      (t.date ? ' · ' + (t.dateIsOfficial ? 'آخر فحص رسمي: ' : 'آخر تأكيد مسجل: ') + esc(S.fmtDate(t.date)) : ' · بدون فحص te.eg مسجل') +
+      ' · المصدر: ' + esc(t.source) +
+      (cheap ? ' · أرخص باقة: ' + esc(cheapestLine(cheap)) : '') + '</div></div>';
+  }
   function renderSystem(el) {
     var sys = S.getSystem(viewParam);
     if (!sys) { go('systems'); return; }
@@ -829,6 +892,13 @@
       var e = S.effectivePackage(p);
       if (sysFilters.period !== 'all' && e.period !== sysFilters.period) return false;
       if (sysFilters.billing !== 'all' && e.billing !== sysFilters.billing) return false;
+      if (sysFilters.capacity && sysFilters.capacity !== 'all') {
+        var qg = S.quotaGB(p);
+        if (qg == null) return false;
+        if (sysFilters.capacity === 'le200' && !(qg <= 200)) return false;
+        if (sysFilters.capacity === '200-500' && !(qg > 200 && qg <= 500)) return false;
+        if (sysFilters.capacity === 'gt500' && !(qg > 500)) return false;
+      }
       if (sysFilters.q) {
         var hay = e.name + ' ' + (e.family || '') + ' ' + (e.features || []).join(' ') + ' ' + (e.code || '') + ' ' +
           S.specRows(p).map(function (r) { return r.label + ' ' + r.value; }).join(' ');
@@ -844,12 +914,14 @@
       return s ? { sys: s, note: (typeof r === 'object' && r.note) || '' } : null;
     }).filter(Boolean);
 
-    var sysPriceRange = S.priceRange(sys);
+    var oneLine = String(sys.description || '').split(/\.\s/)[0];
+    if (oneLine.length > 170) oneLine = oneLine.slice(0, 170) + '…';
     el.innerHTML = breadcrumb(sys) +
-      '<div class="v8-cathead"><div class="v8-cathead-main"><h1>' + esc(sys.name_ar) + '</h1>' +
-      '<p>' + esc(sys.name_en || '') + '</p></div>' +
-      '<div class="v8-cathead-meta"><span class="v8-count">إجمالي العناصر: ' + filtered.length + (filtered.length !== pkgs.length ? ' من ' + pkgs.length : '') + '</span>' +
-      (sysPriceRange ? '<span class="v8-range">' + S.fmtMoney(sysPriceRange.min) + ' – ' + S.fmtMoney(sysPriceRange.max) + ' ج</span>' : '') + '</div></div>' +
+      '<div class="we-syshead"><h1>' + esc(sys.name_ar) + '</h1>' +
+      (sys.name_en ? '<div class="we-syshead-en">' + esc(sys.name_en) + '</div>' : '') +
+      (oneLine ? '<p class="we-syshead-desc">' + esc(oneLine) + '</p>' : '') +
+      '<div class="we-syshead-count">إجمالي العناصر: ' + filtered.length + (filtered.length !== pkgs.length ? ' من ' + pkgs.length : '') + '</div></div>' +
+      trustSummaryHtml(sys) +
       (sys._hidden ? '<div class="alert warn">النظام ده مخفي عن الزوار (يظهر لك كمدير فقط).</div>' : '') +
       (sys.availability === 'grandfather' ? '<div class="alert warn">🕰️ <b>نظام Grandfather قديم</b> — غير متاح للاشتراك الجديد، بيخدم العملاء الحاليين فقط.' + (sys.availability_note ? '<br>الدليل: ' + esc(sys.availability_note) : '') + (sys.successor && S.getSystem(sys.successor) ? '<br>البديل الحالي: <button class="btn sm" data-sys="' + esc(sys.successor) + '">' + esc(S.getSystem(sys.successor).name_ar) + '</button>' : '') + '</div>' : '') +
       (sys.availability === 'check' ? '<div class="alert warn">⏳ <b>توفر النظام قيد التأكيد</b> — اتأكد من BSS قبل البيع.' + (sys.availability_note ? '<br>' + esc(sys.availability_note) : '') + '</div>' : '') +
@@ -859,12 +931,13 @@
       (sys.source_notes || []).map(function (n) { return '<div class="alert ' + (/^✅/.test(String(n).trim()) ? 'ok' : 'warn') + '">📌 ' + esc(n) + '</div>'; }).join('') +
       (customSys.length ? '<h3>بيانات إضافية</h3>' + customSys.map(function (f) { return '<div class="kv"><span>' + esc(f.label) + '</span><b>' + esc(f.value) + '</b></div>'; }).join('') : '') + '</div>' +
       '<div class="card v8-filters"><h3>📦 الباقات (' + filtered.length + ')</h3>' +
+      '<div class="chips we-cap-row"><span class="we-filter-lbl">السعة:</span>' + [['all', 'الكل'], ['le200', 'حتى 200'], ['200-500', '200–500'], ['gt500', 'أكثر من 500']].map(function (x) { return '<button class="chip' + (sysFilters.capacity === x[0] ? ' active' : '') + '" data-fcapacity="' + esc(x[0]) + '">' + esc(x[1]) + '</button>'; }).join('') + '</div>' +
       '<div class="chips">' + [['all', 'كل الفترات'], ['monthly', 'شهري'], ['quarterly', 'ربع سنوي'], ['annual', 'سنوي'], ['once', 'مرة واحدة']].map(function (x) { return '<button class="chip' + (sysFilters.period === x[0] ? ' active' : '') + '" data-fperiod="' + esc(x[0]) + '">' + esc(x[1]) + '</button>'; }).join('') +
       [['all', 'كارت وفاتورة'], ['prepaid', 'كارت'], ['postpaid', 'فاتورة']].map(function (x) { return '<button class="chip' + (sysFilters.billing === x[0] ? ' active' : '') + '" data-fbilling="' + esc(x[0]) + '">' + esc(x[1]) + '</button>'; }).join('') + '</div>' +
       '<div style="display:flex;gap:8px;flex-wrap:wrap"><input id="sysQ" placeholder="ابحث داخل النظام… (اسم، سعة، كود، ميزة)" value="' + esc(sysFilters.q) + '" style="flex:2;min-width:150px">' +
-      '<select id="sysSort" style="flex:1;min-width:140px"><option value="price">الأرخص أولًا</option><option value="quota">أكبر سعة</option><option value="speed">الأسرع</option><option value="egpgb">أفضل سعر جيجا</option></select>' +
+      '<select id="sysSort" style="flex:1;min-width:140px"><option value="price">الأرخص</option><option value="egpgb">الأفضل قيمة</option><option value="quota">السعة الأكبر</option><option value="speed">الأسرع</option></select>' +
       '<button class="btn secondary sm" id="sysCompareGo">⚖️ المقارنة (' + compareSet.length + ')</button></div></div>' +
-      (groups.length ? groups.map(function (g) { return (g.label ? '<h3 class="grouphead">' + esc(g.label) + '</h3>' : '') + pkgCardsGrid(g.items, sys); }).join('') : '<div class="card"><p class="muted">لا توجد باقات مطابقة للفلاتر.</p></div>') +
+      (groups.length ? groups.map(function (g) { return (g.label ? '<h3 class="grouphead">' + esc(g.label) + '</h3>' : '') + pkgCardsGrid(g.items, sys); }).join('') : emptyState('لا توجد باقات مطابقة للفلاتر.', '<div class="actions" style="justify-content:center"><button class="btn secondary sm" data-freset="1">إعادة تعيين الفلاتر</button></div>')) +
       (sys.matrices ? '<div class="card">' + matrixTable(sys.matrices.gold_home_regular_price_incl, '💰 أسعار WE Gold Home حسب سعة Super') + matrixTable(sys.matrices.gold_home_staff50_price_incl, '🎓 أسعار الموظفين (خصم 50%)') + '</div>' : '') +
       (sys.devices && sys.devices.length ? '<h3 class="grouphead">🖥️ الأجهزة</h3><div class="pkggrid">' + sys.devices.map(function (p) { return fullPkgCard(p, sys, null); }).join('') + '</div>' +
         (sys.installments && sys.installments.length ? '<div class="card"><h3>💳 التقسيط (12 شهر)</h3><div class="tblwrap"><table class="tbl"><tr><th>الجهاز</th><th>كاش</th><th>مقدم 20%</th><th>قسط شهري</th><th>مقدم 50%</th><th>قسط شهري</th></tr>' +
@@ -894,6 +967,8 @@
       }
     }
     var shs = $('#shareSys'); if (shs) shs.onclick = function () { copyText(location.origin + location.pathname + '#sys/' + sys.id, 'اتنسخ رابط النظام ✅'); };
+    $all('[data-fcapacity]').forEach(function (b) { b.onclick = function () { sysFilters.capacity = b.dataset.fcapacity; keepScroll(function () { renderSystem(el); }); }; });
+    $all('[data-freset]').forEach(function (b) { b.onclick = function () { sysFilters = { period: 'all', billing: 'all', sort: 'price', q: '', capacity: 'all' }; keepScroll(function () { renderSystem(el); }); }; });
     $all('[data-fperiod]').forEach(function (b) { b.onclick = function () { sysFilters.period = b.dataset.fperiod; keepScroll(function () { renderSystem(el); }); }; });
     $all('[data-fbilling]').forEach(function (b) { b.onclick = function () { sysFilters.billing = b.dataset.fbilling; keepScroll(function () { renderSystem(el); }); }; });
     $('#sysSort').value = sysFilters.sort;
