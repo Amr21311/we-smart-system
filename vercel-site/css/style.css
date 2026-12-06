@@ -454,7 +454,7 @@ header.topbar{padding:9px 14px;gap:8px}
 header.topbar .logo{font-size:17px}
 .iconbtn{width:34px;height:34px;font-size:15px;flex:0 0 auto}
 nav.bottomnav{padding:4px 6px}
-nav.bottomnav button{font-size:10.5px;gap:1px;padding:5px 6px;min-width:50px;line-height:1.25}
+nav.bottomnav button{font-size:11px;gap:1px;padding:5px 6px;min-width:50px;line-height:1.25}
 nav.bottomnav button .ic,nav.bottomnav button span:first-child{font-size:18px;line-height:1.2}
 #aiFab{width:54px;height:54px;bottom:calc(92px + env(safe-area-inset-bottom));left:14px;padding:7px;background:linear-gradient(135deg,#4b2a85,#7b2d8b);box-shadow:0 6px 18px rgba(75,42,133,.35)}
 #aiFab::after{inset:-5px}
@@ -481,7 +481,7 @@ main{padding:14px 12px 20px}
 @media(max-width:380px){
   .svc{width:86px}
   .gb-txt span{max-width:180px}
-  nav.bottomnav button{min-width:44px;font-size:10px}
+  nav.bottomnav button{min-width:44px;font-size:11px}
   .hero3-hi{font-size:17px}
 }
 @media(min-width:900px){#aiFab{width:60px;height:60px;bottom:24px;left:24px}}
@@ -560,7 +560,7 @@ html[data-theme="dark"] .coach-say{background:#2a2440;border-inline-start-color:
 .login-card input{color:#1d1430}
 /* bottom nav on very narrow phones: shrink labels instead of overflowing */
 @media(max-width:380px){
-  nav.bottomnav button{flex:1 1 0;min-width:0;padding:5px 2px;font-size:9.5px}
+  nav.bottomnav button{flex:1 1 0;min-width:0;padding:5px 2px;font-size:11px}
   nav.bottomnav button .navlbl{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 }
 @media print{#modalRoot,#toastRoot{display:none!important}}
@@ -607,7 +607,7 @@ html[data-theme="dark"] .v8-box-v{color:#d9a7ff}
 html[data-theme="dark"] .v8-box.first .v8-box-v{color:#ff9ecf}
 .v8-box.staff .v8-box-v{color:var(--green)}
 .v8-box.muted .v8-box-v{color:var(--muted);font-size:14px}
-.v8-box-s{display:block;font-size:10.5px;color:var(--muted);margin-top:1px}
+.v8-box-s{display:block;font-size:11px;color:var(--muted);margin-top:1px}
 /* dotted detail lines */
 .v8-dsec{margin-bottom:10px}
 .v8-dsec-t{font-size:13px;font-weight:900;color:#5C2D91;margin:8px 0 6px;text-align:center}
@@ -1009,21 +1009,21 @@ header.topbar .logo{white-space:nowrap}
 @media(max-width:380px){
   header.topbar .logo{font-size:15px}
   header.topbar .logo-sub{font-size:14px}
-  .rolebadge{font-size:10.5px;padding:3px 6px}
+  .rolebadge{font-size:11px;padding:3px 6px}
 }
 /* compare at 360px: smaller type + tighter padding so row headers stay within 2 lines */
 @media(max-width:380px){
   .we-compare{font-size:11.5px}
   .we-compare th,.we-compare td{padding:5px 4px}
   .we-compare th:first-child,.we-compare td:first-child{font-size:11px}
-  .we-cmp-excl th{font-size:10px}
+  .we-cmp-excl th{font-size:11px}
   .we-cmp-price{font-size:15px}
   .we-cmp-name{font-size:12px}
   .we-compare.cmp-n2 col.cmp-label{width:29%}
   .we-compare.cmp-n3 col.cmp-label{width:24%}
   .we-compare.cmp-n3 .we-cmp-price{font-size:11.5px}
   .we-compare.cmp-n4 col.cmp-label{width:19%}
-  .we-compare.cmp-n4 .we-cmp-price{font-size:10px}
+  .we-compare.cmp-n4 .we-cmp-price{font-size:11px}
 }
 /* app shell (mobile): #view is the only scroll container; FAB + nav live in reserved space below it,
    so no content rect can ever intersect the FAB or its greeting bubble.
@@ -1066,12 +1066,15 @@ header.topbar .logo{white-space:nowrap}
   #aiFab{width:48px;height:48px;left:12px;bottom:calc(97px + env(safe-area-inset-bottom));padding:6px}
   #aiFab .fab-ring{inset:-5px}
   #aiFab .fab-label{display:none}
-  #aiFab .fab-greet{font-size:10.5px;line-height:1.4;padding:8px 10px;white-space:nowrap;max-height:none}
+  #aiFab .fab-greet{font-size:11px;line-height:1.4;padding:8px 10px;white-space:nowrap;max-height:none}
 }
 /* compare values: number never breaks; price+unit one line (nowrap), long money smaller tier */
 .we-best-mark{margin-inline-end:4px}
 .we-moneyline{white-space:nowrap;unicode-bidi:isolate}
-.we-valwrap{unicode-bidi:isolate}
+/* compare values: whole parts (number+unit) that wrap cleanly between parts in tight
+   3/4-way cells — never mid-number, never below 11px (Amr 2026-12-06) */
+.we-valwrap{display:inline-flex;flex-wrap:nowrap;gap:0 3px;unicode-bidi:isolate;vertical-align:top}
+.we-compare.cmp-n3 .we-valwrap,.we-compare.cmp-n4 .we-valwrap{flex-wrap:wrap;justify-content:center}
 .we-valp{white-space:nowrap}
 .chip{max-width:100%}
 /* stacked mobile forms for the Gold matrix + installments (desktop keeps the tables) */
@@ -1100,88 +1103,84 @@ header.topbar .logo{white-space:nowrap}
   .we-div-tile{padding:12px 11px}
   .we-div-cheap{font-size:11.5px}
 }
-/* compare at full content width */
+/* compare at full content width — font floor 11px everywhere (Amr 2026-12-06:
+   «متصغرش أي خط تحت 11 بكسل في أي مكان» — the 6.3px MB unit tier is gone).
+   Unit prices split cleanly into two whole parts in tight cells (flex-wrap parts,
+   never mid-number); price+«ج» stays ONE line at >=11px via wider columns
+   (card padding 3px + -6px inline margin, cell padding 2px, letter-spacing -.25px).
+   Measured @11px Alexandria: «93,324.00 ج» 60.3px, GB unit 57.1px, MB parts 44.6/52.2px,
+   row header «السعر شامل» 57.2px. Geometry @360: table ~332px; n4 label 20% (inner ~62),
+   data inner ~62px. @390: table ~362px; n4 data inner ~68px. */
 @media(max-width:899px){
-  .cmp-card{padding:12px}
-  .we-compare.tbl th,.we-compare.tbl td{padding:6px 3px}
-  .we-compare .we-valwrap{white-space:nowrap}
+  .cmp-card{padding:10px 3px;margin-inline:-6px}
+  .we-compare.tbl th,.we-compare.tbl td{padding:6px 2px}
   .we-compare.cmp-n2 col.cmp-label{width:27%}
-  .we-compare.cmp-n3 col.cmp-label{width:24%}
+  .we-compare.cmp-n3 col.cmp-label{width:23%}
   .we-compare.cmp-n4 col.cmp-label{width:20%}
   .we-cmp-price{font-size:18px}
   .we-cmp-price.ml-long{font-size:16px}
   .we-compare.cmp-n3 .we-cmp-price{font-size:14px}
   .we-compare.cmp-n3 .we-cmp-price.ml-long{font-size:12.5px}
-  .we-compare.cmp-n4 .we-cmp-price{font-size:11px}
-  .we-compare.cmp-n4 .we-cmp-price.ml-long{font-size:10px}
+  .we-compare.cmp-n4 .we-cmp-price{font-size:12px}
+  .we-compare.cmp-n4 .we-cmp-price.ml-long{font-size:11.5px}
   .we-compare .ml-long:not(.we-cmp-price){font-size:12px}
-  .we-compare.cmp-n3 .ml-long:not(.we-cmp-price){font-size:11px}
-  .we-compare.cmp-n4 .ml-long:not(.we-cmp-price){font-size:10px}
+  .we-compare.cmp-n3 .ml-long:not(.we-cmp-price){font-size:11.5px}
+  .we-compare.cmp-n4 .ml-long:not(.we-cmp-price){font-size:11px}
   .we-compare .we-valwrap{font-size:12.5px}
-  .we-compare.cmp-n3 .we-valwrap{font-size:11px}
-  .we-compare.cmp-n4 .we-valwrap{font-size:10.5px}
-  .we-compare .we-val-mb{font-size:11px}
-  .we-compare.cmp-n3 .we-val-mb{font-size:9px}
-  .we-compare.cmp-n4 .we-val-mb{font-size:7px}
-  .we-compare th:first-child,.we-compare td:first-child{font-size:11px}
-  .we-compare.cmp-n3 th:first-child,.we-compare.cmp-n3 td:first-child{font-size:10.5px}
-  .we-compare.cmp-n4 th:first-child,.we-compare.cmp-n4 td:first-child{font-size:9.5px}
+  .we-compare.cmp-n3 .we-valwrap{font-size:11.5px}
+  .we-compare.cmp-n4 .we-valwrap{font-size:11px}
+  .we-compare th:first-child,.we-compare td:first-child{font-size:11.5px}
+  .we-compare.cmp-n3 th:first-child,.we-compare.cmp-n3 td:first-child{font-size:11px}
+  .we-compare.cmp-n4 th:first-child,.we-compare.cmp-n4 td:first-child{font-size:11px}
   .we-cmp-trust .we-trust-label{font-size:11px;padding:2px 8px}
-  .we-compare.cmp-n3 .we-cmp-trust .we-trust-label,.we-compare.cmp-n4 .we-cmp-trust .we-trust-label{white-space:normal;font-size:10.5px;padding:2px 6px}
+  .we-compare.cmp-n3 .we-cmp-trust .we-trust-label,.we-compare.cmp-n4 .we-cmp-trust .we-trust-label{white-space:normal;font-size:11px;padding:2px 6px}
   .we-compare.cmp-n3 .we-cmp-trust .we-trust-dot,.we-compare.cmp-n4 .we-cmp-trust .we-trust-dot{display:none}
-  .we-compare.cmp-n4 .we-cmp-trust .we-trust-label{font-size:9.5px;padding:2px 5px}
+  .we-compare .muted.small{font-size:11px}
   /* the ✓ best marker gets its own line in 3/4-way compares so price+unit keeps a full line */
   .we-compare.cmp-n3 td.we-best .we-cmp-price,.we-compare.cmp-n4 td.we-best .we-cmp-price{display:block}
   .we-compare.cmp-n3 td.we-best .we-moneyline,.we-compare.cmp-n4 td.we-best .we-moneyline{display:block}
-  .we-compare.cmp-n3 td.we-best .we-valwrap,.we-compare.cmp-n4 td.we-best .we-valwrap{display:block}
+  .we-compare.cmp-n3 td.we-best .we-valwrap,.we-compare.cmp-n4 td.we-best .we-valwrap{display:flex}
 }
 @media(max-width:560px){
   .we-compare{font-size:12px}
   .we-cmp-price{font-size:15px}
   .we-cmp-price.ml-long{font-size:13px}
-  .we-compare.cmp-n3 .we-cmp-price{font-size:12px}
-  .we-compare.cmp-n3 .we-cmp-price.ml-long{font-size:11px}
-  .we-compare.cmp-n4 .we-cmp-price{font-size:10.5px}
-  .we-compare.cmp-n4 .we-cmp-price.ml-long{font-size:9.5px}
+  .we-compare.cmp-n3 .we-cmp-price{font-size:12.5px}
+  .we-compare.cmp-n3 .we-cmp-price.ml-long{font-size:11.5px}
+  .we-compare.cmp-n4 .we-cmp-price{font-size:11.5px}
+  .we-compare.cmp-n4 .we-cmp-price.ml-long{font-size:11.5px}
   .we-compare .ml-long:not(.we-cmp-price){font-size:11.5px}
-  .we-compare.cmp-n3 .ml-long:not(.we-cmp-price){font-size:10.5px}
-  .we-compare.cmp-n4 .ml-long:not(.we-cmp-price){font-size:9.5px}
+  .we-compare.cmp-n3 .ml-long:not(.we-cmp-price){font-size:11px}
+  .we-compare.cmp-n4 .ml-long:not(.we-cmp-price){font-size:11px}
   .we-compare .we-valwrap{font-size:12px}
-  .we-compare.cmp-n3 .we-valwrap{font-size:10.5px}
-  .we-compare.cmp-n4 .we-valwrap{font-size:10px}
-  .we-compare .we-val-mb{font-size:10px}
-  .we-compare.cmp-n3 .we-val-mb{font-size:8.5px}
-  .we-compare.cmp-n4 .we-val-mb{font-size:7px}
-  .we-compare.cmp-n3 .muted.small{font-size:9px}
-  .we-compare.cmp-n4 .muted.small{font-size:8.5px}
+  .we-compare.cmp-n3 .we-valwrap{font-size:11.5px}
+  .we-compare.cmp-n4 .we-valwrap{font-size:11px}
+  .we-compare .muted.small{font-size:11px}
 }
 @media(max-width:380px){
   .we-compare{font-size:11.5px}
-  .we-compare.tbl th,.we-compare.tbl td{padding:5px 3px}
-  .we-compare.cmp-n2 col.cmp-label{width:29%}
-  .we-compare.cmp-n3 col.cmp-label{width:24%}
-  .we-compare.cmp-n4 col.cmp-label{width:19%}
+  .we-compare.tbl th,.we-compare.tbl td{padding:5px 2px}
+  .we-compare.cmp-n2 col.cmp-label{width:27%}
+  .we-compare.cmp-n3 col.cmp-label{width:22%}
+  .we-compare.cmp-n4 col.cmp-label{width:20%}
+  .we-compare .we-moneyline{letter-spacing:-.25px}
   .we-cmp-price{font-size:13.5px}
   .we-cmp-price.ml-long{font-size:12px}
-  .we-compare.cmp-n3 .we-cmp-price{font-size:11px}
-  .we-compare.cmp-n3 .we-cmp-price.ml-long{font-size:10px}
-  .we-compare.cmp-n4 .we-cmp-price{font-size:10px}
-  .we-compare.cmp-n4 .we-cmp-price.ml-long{font-size:9px}
+  .we-compare.cmp-n3 .we-cmp-price{font-size:11.5px}
+  .we-compare.cmp-n3 .we-cmp-price.ml-long{font-size:11.5px}
+  .we-compare.cmp-n4 .we-cmp-price{font-size:11px}
+  .we-compare.cmp-n4 .we-cmp-price.ml-long{font-size:11px}
   .we-compare .ml-long:not(.we-cmp-price){font-size:11px}
-  .we-compare.cmp-n3 .ml-long:not(.we-cmp-price){font-size:10px}
-  .we-compare.cmp-n4 .ml-long:not(.we-cmp-price){font-size:9px}
+  .we-compare.cmp-n3 .ml-long:not(.we-cmp-price){font-size:11px}
+  .we-compare.cmp-n4 .ml-long:not(.we-cmp-price){font-size:11px}
   .we-compare .we-valwrap{font-size:11px}
-  .we-compare.cmp-n3 .we-valwrap{font-size:10px}
-  .we-compare.cmp-n4 .we-valwrap{font-size:9.5px}
-  .we-compare .we-val-mb{font-size:10px}
-  .we-compare.cmp-n3 .we-val-mb{font-size:8px}
-  .we-compare.cmp-n4 .we-val-mb{font-size:6.3px}
-  .we-compare.cmp-n3 .muted.small{font-size:8px}
-  .we-compare.cmp-n4 .muted.small{font-size:7.5px}
-  .we-compare th:first-child,.we-compare td:first-child{font-size:10px}
-  .we-compare.cmp-n3 th:first-child,.we-compare.cmp-n3 td:first-child{font-size:9.5px}
-  .we-compare.cmp-n4 th:first-child,.we-compare.cmp-n4 td:first-child{font-size:8px}
-  .we-cmp-trust .we-trust-label{font-size:10.5px;padding:2px 7px}
+  .we-compare.cmp-n3 .we-valwrap{font-size:11px}
+  .we-compare.cmp-n4 .we-valwrap{font-size:11px}
+  .we-compare .muted.small{font-size:11px}
+  .we-compare th:first-child,.we-compare td:first-child{font-size:11px}
+  .we-compare.cmp-n3 th:first-child,.we-compare.cmp-n3 td:first-child{font-size:11px}
+  .we-compare.cmp-n4 th:first-child,.we-compare.cmp-n4 td:first-child{font-size:11px}
+  .we-cmp-trust .we-trust-label{font-size:11px;padding:2px 7px}
   .we-cmp-name{font-size:12px}
   .we-compare.cmp-n4 .we-cmp-name{font-size:11px}
 }

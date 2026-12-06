@@ -152,23 +152,31 @@
   }
   /* money digits isolated LTR so RTL bidi never splits the number (round-2 P1) */
   function money(v) { return '<span class="we-money">' + S.fmtMoney(v) + '</span>'; }
-  /* round-4-fix: long money (8+ glyphs, e.g. 1,026.00 / 27,365.00) gets the smaller compare
-     tier so number+«ج» stays on ONE line inside the gutter-narrowed columns at every compare
-     size (measured worst cases: price 27,365.00, 12-month 93,324.00 — both 9 glyphs) */
+  /* long money (8+ glyphs, e.g. 1,026.00 / 27,365.00) gets the ml-long compare tier so
+     number+«ج» stays on ONE line at >=11px in every compare size (Amr 2026-12-06 font
+     floor: no font below 11px anywhere; measured worst «93,324.00 ج» = 60.3px @11px) */
   function moneyCls(v) { return S.fmtMoney(v).length >= 8 ? ' ml-long' : ''; }
-  function moneyLine(v) { return '<span class="we-moneyline' + moneyCls(v) + '">' + money(v) + '<wbr> ج</span>'; }
+  function moneyLine(v) { return '<span class="we-moneyline' + moneyCls(v) + '">' + money(v) + ' ج</span>'; }
   function valLine(t) { return '<span class="we-val">' + esc(t) + '</span>'; }
-  /* round-4-fix compare values: the whole value is ONE nowrap line (quota/speed/unit).
-     MB unit prices («102.14 ج/1000 ميجا») keep two whole part spans («102.14 ج» + «/1000 ميجا»)
-     with NO break opportunity between them; per-size font tiers keep the full value on one
-     line at every compare size (widest MB unit 8.69em measured) */
+  /* compare values (quota/speed/unit price) as whole parts: «102.14 ج» + «/1000 ميجا»,
+     «1.80 ج» + «/جيجا», «50,000» + «ميجا». CSS keeps them on one line where they fit
+     (2-way, wide cells) and wraps cleanly BETWEEN parts in tight 3/4-way cells —
+     never mid-number and never below 11px (Amr rejected the 6.3px tier 2026-12-06) */
   function cmpVal(t) {
     t = String(t);
+    var parts = null, cls = 'we-valwrap';
     var mi = t.indexOf(' ج/1000');
-    if (mi !== -1) {
-      return '<span class="we-valwrap we-val-mb"><span class="we-valp">' + esc(t.slice(0, mi + 2)) + '</span><span class="we-valp">' + esc(t.slice(mi + 2)) + '</span></span>';
+    if (mi !== -1) { parts = [t.slice(0, mi + 2), t.slice(mi + 2)]; cls += ' we-val-mb'; }
+    else {
+      var gi = t.indexOf(' ج/جيجا');
+      if (gi !== -1) parts = [t.slice(0, gi + 2), t.slice(gi + 2)];
+      else {
+        var sp = t.lastIndexOf(' ');
+        if (sp > 0) parts = [t.slice(0, sp), t.slice(sp + 1)];
+      }
     }
-    return '<span class="we-valwrap">' + esc(t) + '</span>';
+    if (!parts) return '<span class="' + cls + '"><span class="we-valp">' + esc(t) + '</span></span>';
+    return '<span class="' + cls + '">' + parts.map(function (x, i) { return '<span class="we-valp">' + esc(x) + (i < parts.length - 1 ? ' ' : '') + '</span>'; }).join('') + '</span>';
   }
   function priceBlock(p, opts) {
     opts = opts || {};
@@ -1400,7 +1408,7 @@
         var shown = displayPrice(ps[i]);
         if (shown.value == null) return '<span class="we-cmp-price">' + esc(shown.exclOnly ? 'الشامل غير مسجل' : 'السعر غير مسجل') + '</span>';
         if (shown.value === 0) return '<span class="we-cmp-price">بدون رسوم</span>';
-        return '<span class="we-cmp-price we-moneyline' + moneyCls(shown.value) + '">' + money(shown.value) + '<wbr> ج</span>' + (ps[i].period === 'annual' ? ' <span class="muted small">(≈ ' + money(Math.round(monthlyEq[i] * 100) / 100) + '/شهر)</span>' : ps[i].period === 'quarterly' ? ' <span class="muted small">(≈ ' + money(Math.round(monthlyEq[i] * 100) / 100) + '/شهر)</span>' : '') + (shown.derived ? ' <span class="muted small">(محسوب ×1.14)</span>' : '');
+        return '<span class="we-cmp-price we-moneyline' + moneyCls(shown.value) + '">' + money(shown.value) + ' ج</span>' + (ps[i].period === 'annual' ? ' <span class="muted small">(≈ ' + money(Math.round(monthlyEq[i] * 100) / 100) + '/شهر)</span>' : ps[i].period === 'quarterly' ? ' <span class="muted small">(≈ ' + money(Math.round(monthlyEq[i] * 100) / 100) + '/شهر)</span>' : '') + (shown.derived ? ' <span class="muted small">(محسوب ×1.14)</span>' : '');
       }), bestOf(monthlyEq, 'min')) +
       row('السعة', ps.map(function (p) { return S.quotaGB(p) != null ? cmpVal(S.quotaLabel(p)) : '—'; }), bestOf(quotas, 'max')) +
       row('السرعة', speeds.map(function (v) { return v ? cmpVal(v + ' ميجا') : '—'; }), bestOf(speeds, 'max')) +

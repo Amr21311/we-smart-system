@@ -156,6 +156,14 @@
       var pr = R(pill), tr = R(td);
       if (pr.left < tr.left - 1 || pr.right > tr.right + 1) trustOk = false;
     });
+    /* font floor (Amr 2026-12-06): no computed font below 11px in the compare table;
+       unit values may split cleanly into 2 whole parts (<=2 lines, parts never split) */
+    var minFont = 1e9;
+    tbl.querySelectorAll('*').forEach(function (el) {
+      if (el.children.length === 0 && el.textContent.trim()) minFont = Math.min(minFont, parseFloat(getComputedStyle(el).fontSize));
+    });
+    var valLines = Array.prototype.map.call(tbl.querySelectorAll('.we-valwrap'), lineCount);
+    var partLines = Array.prototype.map.call(tbl.querySelectorAll('.we-valp'), lineCount);
     return {
       tableLeft: Math.round(R(tbl).left),
       tableWidth: Math.round(R(tbl).width),
@@ -164,7 +172,10 @@
       horizontalScroll: wrap ? (wrap.scrollWidth > wrap.clientWidth + 1) : null,
       priceLinesMax: priceLines.length ? Math.max.apply(null, priceLines) : null,
       rowHeaderLinesMax: headLines.length ? Math.max.apply(null, headLines) : null,
-      trustContained: trustOk
+      trustContained: trustOk,
+      minFont: minFont === 1e9 ? null : minFont,
+      valueLinesMax: valLines.length ? Math.max.apply(null, valLines) : null,
+      partLinesMax: partLines.length ? Math.max.apply(null, partLines) : null
     };
   }
   async function clearCompare() {
@@ -269,9 +280,9 @@
       (!r.extra.header || (r.extra.header.logoLines <= 2 && r.extra.header.buttonsOneRow)) &&
       (!r.extra.chips || r.extra.chips.clippedChips === 0) &&
       (!r.extra.direct || ((r.extra.direct.valueLinesMax || 1) <= 1 && (r.extra.direct.priceLinesMax || 1) <= 1)) &&
-      (!r.extra.compare2 || (r.extra.compare2.priceLinesMax <= 1 && r.extra.compare2.rowHeaderLinesMax <= 2 && !r.extra.compare2.horizontalScroll && r.extra.compare2.trustContained)) &&
-      (!r.extra.compare3 || (r.extra.compare3.priceLinesMax <= 1 && r.extra.compare3.rowHeaderLinesMax <= 2 && !r.extra.compare3.horizontalScroll && r.extra.compare3.trustContained)) &&
-      (!r.extra.compare4 || (r.extra.compare4.priceLinesMax <= 1 && r.extra.compare4.rowHeaderLinesMax <= 2 && !r.extra.compare4.horizontalScroll && r.extra.compare4.trustContained)) &&
+      (!r.extra.compare2 || (r.extra.compare2.priceLinesMax <= 1 && r.extra.compare2.rowHeaderLinesMax <= 2 && !r.extra.compare2.horizontalScroll && r.extra.compare2.trustContained && r.extra.compare2.minFont >= 11 && r.extra.compare2.valueLinesMax <= 2 && r.extra.compare2.partLinesMax <= 1)) &&
+      (!r.extra.compare3 || (r.extra.compare3.priceLinesMax <= 1 && r.extra.compare3.rowHeaderLinesMax <= 2 && !r.extra.compare3.horizontalScroll && r.extra.compare3.trustContained && r.extra.compare3.minFont >= 11 && r.extra.compare3.valueLinesMax <= 2 && r.extra.compare3.partLinesMax <= 1)) &&
+      (!r.extra.compare4 || (r.extra.compare4.priceLinesMax <= 1 && r.extra.compare4.rowHeaderLinesMax <= 2 && !r.extra.compare4.horizontalScroll && r.extra.compare4.trustContained && r.extra.compare4.minFont >= 11 && r.extra.compare4.valueLinesMax <= 2 && r.extra.compare4.partLinesMax <= 1)) &&
       (r.extra.bubbleHiddenOnScroll !== false) &&
       (!r.extra.item2home || r.extra.item2home.fbbCheapLines == null || r.extra.item2home.fbbCheapLines <= 1) &&
       (!r.extra.item2sys || r.extra.item2sys.capChipLines == null || r.extra.item2sys.capChipLines <= 1);

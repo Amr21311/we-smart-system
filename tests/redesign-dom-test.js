@@ -573,7 +573,7 @@ function clickStub(stub, what) { check('clickable: ' + what, !!stub && typeof st
   check('r4-strip: #view clear of ring+bob (' + (viewBottom - ringTopMax).toFixed(2) + 'px)', viewBottom - ringTopMax > 10);
   var bubbleTop = fabTop + 8 + 36; /* one-line bubble ~36px */
   check('r4-strip: bubble clear of #view at greet reserve 254 (' + (254 - bubbleTop) + 'px)', 254 - bubbleTop >= 40);
-  check('r4-strip: bubble one line (nowrap 10.5px)', /#aiFab \.fab-greet\{font-size:10\.5px;line-height:1\.4;padding:8px 10px;white-space:nowrap/.test(r4));
+  check('r4-strip: bubble one line (nowrap 11px)', /#aiFab \.fab-greet\{font-size:11px;line-height:1\.4;padding:8px 10px;white-space:nowrap/.test(r4));
   check('r4-strip: round-3 shell reserve kept', /body\{height:100dvh;display:flex;flex-direction:column;overflow:hidden;padding-bottom:calc\(178px/.test(css) && /body\.fab-greet-open\{padding-bottom:calc\(254px/.test(css));
   check('r4-strip: #view is the scroll container (clips content above strip)', /#view\{flex:1 1 auto;min-height:0;width:100%;overflow-y:auto;overflow-x:hidden/.test(css));
   check('r4-escape: chips capped at container width', /\.chip\{max-width:100%\}/.test(r4));
@@ -585,43 +585,63 @@ function clickStub(stub, what) { check('clickable: ' + what, !!stub && typeof st
   check('r4-probe: 6 scroll stops + elementFromPoint', probe.includes('[0, 0.2, 0.4, 0.6, 0.8, 1]') && probe.includes('elementFromPoint'));
   check('r4-probe: compare empty+2+4, gold system, item-2 checks', probe.includes('compare-empty') && probe.includes('compare-4') && probe.includes('system-gold') && probe.includes('fbbCheapLines') && probe.includes('capChipLines'));
   check('r4-probe: no gutter min-left gate', !probe.includes('minContentLeft'));
-  /* compare at FULL width — DOM-measured tabular em widths + measured column inners
-     (390: table 340, inners n2 118 / n3 79 / n4 62 · 360: table 310, inners n2 104 / n3 72 / n4 57;
-      cell padding 6px 3px via .we-compare.tbl specificity over table.tbl td) */
-  var EMF = { p7: 4.30, p9: 5.35, unitGB: 5.55, quotaMB: 5.55, mbTotal: 8.69, hdr: 6.34 };
-  var IN390 = { 2: 118, 3: 79, 4: 62 }, IN360 = { 2: 104, 3: 72, 4: 57 };
+  /* compare at FULL width, font floor 11px (Amr 2026-12-06 rejected the 6.3px MB tier:
+     «متصغرش أي خط تحت 11 بكسل في أي مكان»). Headless-Chrome measured @11px Alexandria:
+     «93,324.00 ج» 60.3px (5.48em), GB unit 57.1px (5.19em), MB parts 44.6/52.2px
+     (4.05/4.75em), header «السعر شامل» 57.2px (5.2em). Tables 362@390 / 332@360
+     (card padding 3px + -6px inline margin, cell padding 2px, letter-spacing -.25px@380);
+     data inners 390: n2 128 / n3 89 / n4 68 · 360: n2 117 / n3 82 / n4 62;
+     label inners 390: 94/79/68 · 360: 86/69/62. Live-verified: every price 1 line,
+     MB unit clean 2-part split in n3/n4, headers <=2 lines, min computed font 11px. */
+  var EMF = { p9j: 5.48, unitGB: 5.19, quotaMB: 5.19, mbP1: 4.05, mbP2: 4.75, hdr: 5.2 };
+  var IN390 = { 2: 128, 3: 89, 4: 68 }, IN360 = { 2: 117, 3: 82, 4: 62 };
+  var LB390 = { 2: 94, 3: 79, 4: 68 }, LB360 = { 2: 86, 3: 69, 4: 62 };
   function fits(em, font, inner) { return em * font <= inner; }
-  /* structure: price+unit nowrap, long-money tier from 8 glyphs, MB two whole parts, ✓ block in 3/4-way best cells */
-  check('r4fix-cmp: moneyline nowrap', /\.we-moneyline\{white-space:nowrap;unicode-bidi:isolate\}/.test(r4));
-  check('r4fix-cmp: valwrap nowrap in compare', /\.we-compare \.we-valwrap\{white-space:nowrap\}/.test(r4));
-  check('r4fix-cmp: moneyCls long tier from 8 glyphs', src.includes("S.fmtMoney(v).length >= 8 ? ' ml-long'"));
-  check('r4fix-cmp: cmpVal MB two whole parts, no break opportunity', src.includes('we-valwrap we-val-mb') && src.includes("t.indexOf(' ج/1000')") && !src.includes("'</span><wbr><span class=\"we-valp\">'"));
-  check('r4fix-cmp: best value block in 3/4-way (✓ own line)', /\.we-compare\.cmp-n3 td\.we-best \.we-valwrap,\.we-compare\.cmp-n4 td\.we-best \.we-valwrap\{display:block\}/.test(r4));
-  check('r4fix-cmp: compare cell padding beats table.tbl td', /\.we-compare\.tbl th,\.we-compare\.tbl td\{padding:6px 3px\}/.test(r4));
-  /* 390 tier: price 15/13, n3 12/11, n4 10.5/9.5 · money-long 11.5/10.5/9.5 · val 12/10.5/10 · mb 10/8.5/7 */
-  check('r4fix-390: n2 price+long 1 line', fits(EMF.p7, 15, IN390[2]) && fits(EMF.p9, 13, IN390[2]));
-  check('r4fix-390: n3 price+long 1 line', fits(EMF.p7, 12, IN390[3]) && fits(EMF.p9, 11, IN390[3]));
-  check('r4fix-390: n4 price+long 1 line', fits(EMF.p7, 10.5, IN390[4]) && fits(EMF.p9, 9.5, IN390[4]));
-  check('r4fix-390: money-long 1 line n2/n3/n4', fits(EMF.p9, 11.5, IN390[2]) && fits(EMF.p9, 10.5, IN390[3]) && fits(EMF.p9, 9.5, IN390[4]));
-  check('r4fix-390: unit/quota 1 line n2/n3/n4', fits(EMF.unitGB, 12, IN390[2]) && fits(EMF.unitGB, 10.5, IN390[3]) && fits(EMF.unitGB, 10, IN390[4]) && fits(EMF.quotaMB, 10, IN390[4]));
-  check('r4fix-390: MB unit 1 line n2/n3/n4', fits(EMF.mbTotal, 10, IN390[2]) && fits(EMF.mbTotal, 8.5, IN390[3]) && fits(EMF.mbTotal, 7, IN390[4]));
-  /* 360 tier: price 13.5/12, n3 11/10, n4 10/9 · money-long 11/10/9 · val 11/10/9.5 · mb 10/8/6.3 */
-  check('r4fix-360: n2 price+long 1 line', fits(EMF.p7, 13.5, IN360[2]) && fits(EMF.p9, 12, IN360[2]));
-  check('r4fix-360: n3 price+long 1 line', fits(EMF.p7, 11, IN360[3]) && fits(EMF.p9, 10, IN360[3]));
-  check('r4fix-360: n4 price+long 1 line', fits(EMF.p7, 10, IN360[4]) && fits(EMF.p9, 9, IN360[4]));
-  check('r4fix-360: money-long 1 line n2/n3/n4', fits(EMF.p9, 11, IN360[2]) && fits(EMF.p9, 10, IN360[3]) && fits(EMF.p9, 9, IN360[4]));
-  check('r4fix-360: unit/quota 1 line n2/n3/n4', fits(EMF.unitGB, 11, IN360[2]) && fits(EMF.unitGB, 10, IN360[3]) && fits(EMF.unitGB, 9.5, IN360[4]) && fits(EMF.quotaMB, 9.5, IN360[4]));
-  check('r4fix-360: MB unit 1 line n2/n3/n4', fits(EMF.mbTotal, 10, IN360[2]) && fits(EMF.mbTotal, 8, IN360[3]) && fits(EMF.mbTotal, 6.3, IN360[4]));
-  /* row headers <=2 lines: label inners 390 (n2 86 / n3 76 / n4 62), 360 (n2 84 / n3 69 / n4 53); header fonts 11/10.5/9.5 @390, 10/9.5/8 @360 */
-  check('r4fix-hdr: 390 headers <=2 lines', 86 / 11 >= EMF.hdr && 76 / 10.5 >= EMF.hdr && 62 / 9.5 >= EMF.hdr);
-  check('r4fix-hdr: 360 headers <=2 lines', 84 / 10 >= EMF.hdr && 69 / 9.5 >= EMF.hdr && 53 / 8 >= EMF.hdr);
-  /* font tiers actually in CSS */
-  check('r4fix-css: 390 tiers', /\.we-compare\.cmp-n4 \.we-val-mb\{font-size:7px\}/.test(r4) && /\.we-compare\.cmp-n3 \.we-cmp-price\.ml-long\{font-size:11px\}/.test(r4));
-  check('r4fix-css: 360 tiers', /\.we-compare\.cmp-n4 \.we-val-mb\{font-size:6\.3px\}/.test(r4) && /\.we-compare\.cmp-n4 th:first-child,\.we-compare\.cmp-n4 td:first-child\{font-size:8px\}/.test(r4));
-  check('r4fix-css: annual suffix contained n3/n4', /\.we-compare\.cmp-n4 \.muted\.small\{font-size:8\.5px\}/.test(r4) && /\.we-compare\.cmp-n4 \.muted\.small\{font-size:7\.5px\}/.test(r4));
+  /* font floor: NO font-size below 11px anywhere in the stylesheet or inline styles */
+  var sub11 = [];
+  var fsRe = /font-size\s*:\s*([^;}]+)/g, fm;
+  while ((fm = fsRe.exec(css)) !== null) {
+    var v = fm[1].trim(), pxm = v.match(/([0-9.]+)px/), remm = v.match(/([0-9.]+)(rem|em)/), clm = v.match(/clamp\(\s*([0-9.]+)px/);
+    var px = clm ? parseFloat(clm[1]) : pxm ? parseFloat(pxm[1]) : remm ? parseFloat(remm[1]) * 16 : null;
+    if (px !== null && px < 11) sub11.push(v);
+  }
+  check('font11-css: no font-size below 11px in style.css', sub11.length === 0, sub11.join(' | '));
+  var srcSub = (src.match(/font-size\s*:\s*[0-9.]+px/g) || []).filter(function (s) { return parseFloat(s.replace(/[^0-9.]/g, '')) < 11; });
+  check('font11-src: no inline font-size below 11px in app source', srcSub.length === 0, srcSub.join(' | '));
+  check('font11-css: nav labels 11px at <=380', /nav\.bottomnav button\{flex:1 1 0;min-width:0;padding:5px 2px;font-size:11px\}/.test(css));
+  check('font11-css: rolebadge 11px at <=380', /\.rolebadge\{font-size:11px;padding:3px 6px\}/.test(css));
+  /* structure: price+«ج» nowrap with NO <wbr> break opportunity; values are whole parts
+     that wrap cleanly between parts in 3/4-way cells (flex-wrap), one line in 2-way */
+  check('font11-cmp: moneyline nowrap', /\.we-moneyline\{white-space:nowrap;unicode-bidi:isolate\}/.test(r4));
+  check('font11-cmp: moneyLine has no wbr (price+ج cannot split)', !src.includes('<wbr>'));
+  check('font11-cmp: valwrap flex parts, wrap only in 3/4-way', /\.we-valwrap\{display:inline-flex;flex-wrap:nowrap/.test(r4) && /\.we-compare\.cmp-n3 \.we-valwrap,\.we-compare\.cmp-n4 \.we-valwrap\{flex-wrap:wrap;justify-content:center\}/.test(r4));
+  check('font11-cmp: moneyCls long tier from 8 glyphs', src.includes("S.fmtMoney(v).length >= 8 ? ' ml-long'"));
+  check('font11-cmp: cmpVal splits MB + GB unit + space parts', src.includes("t.indexOf(' ج/1000')") && src.includes("t.indexOf(' ج/جيجا')") && src.includes("t.lastIndexOf(' ')") && src.includes('we-val-mb'));
+  check('font11-cmp: best value flex block in 3/4-way (✓ own line)', /\.we-compare\.cmp-n3 td\.we-best \.we-valwrap,\.we-compare\.cmp-n4 td\.we-best \.we-valwrap\{display:flex\}/.test(r4));
+  check('font11-cmp: compare cell padding 2px sides beats table.tbl td', /\.we-compare\.tbl th,\.we-compare\.tbl td\{padding:6px 2px\}/.test(r4));
+  check('font11-cmp: cmp-card tight padding + negative margin widens table', /\.cmp-card\{padding:10px 3px;margin-inline:-6px\}/.test(r4));
+  /* price+«ج» ONE line at >=11px in every compare size (worst 9-glyph money) */
+  check('font11-390: price 1 line n2/n3/n4', fits(EMF.p9j, 13, IN390[2]) && fits(EMF.p9j, 11.5, IN390[3]) && fits(EMF.p9j, 11.5, IN390[4]));
+  check('font11-360: price 1 line n2/n3/n4 (letter-spacing -.25 saves ~2.3px)', fits(EMF.p9j, 12, IN360[2]) && fits(EMF.p9j, 11.5, IN360[3]) && (EMF.p9j * 11 - 2.3) <= IN360[4]);
+  /* GB unit + quota one line at 11px even in n4@360; MB unit = clean two-part split */
+  check('font11-360: GB unit + quota 1 line n4', fits(EMF.unitGB, 11, IN360[4]) && fits(EMF.quotaMB, 11, IN360[4]));
+  check('font11-360: MB parts each fit n4 inner (clean 2-line split)', fits(EMF.mbP1, 11, IN360[4]) && fits(EMF.mbP2, 11, IN360[4]));
+  check('font11-390: MB parts fit n3/n4 inners', fits(EMF.mbP2, 11.5, IN390[3]) && fits(EMF.mbP2, 11, IN390[4]));
+  /* row headers <=2 lines at 11px: widest first line «السعر شامل» 5.2em */
+  check('font11-hdr: 390 headers <=2 lines', LB390[2] / 11.5 >= EMF.hdr && LB390[3] / 11 >= EMF.hdr && LB390[4] / 11 >= EMF.hdr);
+  check('font11-hdr: 360 headers <=2 lines', LB360[2] / 11 >= EMF.hdr && LB360[3] / 11 >= EMF.hdr && LB360[4] / 11 >= EMF.hdr);
+  /* font tiers actually in CSS (all >=11) */
+  check('font11-css: 390 tiers', /\.we-compare\.cmp-n4 \.we-cmp-price\.ml-long\{font-size:11\.5px\}/.test(r4) && /\.we-compare\.cmp-n4 \.we-valwrap\{font-size:11px\}/.test(r4));
+  check('font11-css: 360 tiers', /\.we-compare\.cmp-n4 \.we-cmp-price\.ml-long\{font-size:11px\}/.test(r4) && /\.we-compare\.cmp-n4 th:first-child,\.we-compare\.cmp-n4 td:first-child\{font-size:11px\}/.test(r4) && /\.we-compare \.we-moneyline\{letter-spacing:-\.25px\}/.test(r4));
+  check('font11-css: no 6.3px/7px/8px compare tiers remain', !/font-size:(6\.3|7|7\.5|8|8\.5|9|9\.5|10|10\.5)px/.test(r4));
+  /* raised non-compare sizes still fit their boxes (headless-Chrome measured) */
+  check('font11-fit: greet text 152px@11 fits 200px bubble one line', 152.1 + 20 <= 200 && /#aiFab \.fab-greet\{font-size:11px/.test(r4));
+  check('font11-fit: nav labels 11px fit 360 buttons (widest «الأنظمة» ~46px <= 82px)', 46 <= 82 && /nav\.bottomnav button \.navlbl\{display:block/.test(css));
+  check('font11-fit: v8-box-s raised to 11px', /\.v8-box-s\{display:block;font-size:11px/.test(css));
+  check('font11-fit: compare trust label 11px in n3/n4', /\.we-compare\.cmp-n3 \.we-cmp-trust \.we-trust-label,\.we-compare\.cmp-n4 \.we-cmp-trust \.we-trust-label\{white-space:normal;font-size:11px/.test(r4));
   check('r4-cmp: stacked matrix/installments on mobile', src.includes('matrix-cards') && src.includes('inst-cards') && /\.matrix-tbl,\.inst-tbl\{display:none\}/.test(r4));
   check('r4-cmp: generic tables fixed-fit at <=899', /\.tblwrap>table\.tbl:not\(\.we-compare\)\{table-layout:fixed/.test(r4));
-  check('r4-cmp: cmp-card padding 12 at <=899', /\.cmp-card\{padding:12px\}/.test(r4) && src.includes('class="card cmp-card"'));
+  check('r4-cmp: cmp-card present', src.includes('class="card cmp-card"'));
   /* item 2 */
   var cheapEm = 8.663; /* «من 171.00 ج/شهر» Alexandria 800 */
   var tileInner360 = (360 - 24 - 12) / 2 - 22; /* full-width content 336, gap 12, tile padding 11+11 */
