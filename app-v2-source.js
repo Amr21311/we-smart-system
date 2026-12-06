@@ -39,6 +39,93 @@
     if (/^[a-z][a-z0-9+.-]*:/i.test(s.replace(/\s+/g, ''))) return '#';
     return esc(s);
   }
+
+  /* ---------- redesign foundation: icons, trust state, price block ---------- */
+  var weIcons = {
+    search: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.8-3.8"></path></svg>',
+    layers: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 9 5-9 5-9-5 9-5Z"></path><path d="m3 13 9 5 9-5"></path></svg>',
+    chat: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15a4 4 0 0 1-4 4H8l-5 3V7a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4Z"></path><path d="M8 9h8M8 13h5"></path></svg>',
+    doc: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2h8l4 4v16H6Z"></path><path d="M14 2v5h5M9 12h6M9 16h6"></path></svg>',
+    doc2: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l4 4v14H7Z"></path><path d="M14 3v5h5M10 13h5M10 17h5"></path><path d="M4 7v14h13"></path></svg>',
+    more: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.6"></circle><circle cx="12" cy="12" r="1.6"></circle><circle cx="19" cy="12" r="1.6"></circle></svg>',
+    phone: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a12 12 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2Z"></path></svg>',
+    home: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 11 9-8 9 8"></path><path d="M5 10v10h14V10M9 20v-6h6v6"></path></svg>',
+    mobile: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="2" width="10" height="20" rx="2"></rect><path d="M11 18h2"></path></svg>',
+    pin: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s7-5.5 7-11a7 7 0 1 0-14 0c0 5.5 7 11 7 11Z"></path><circle cx="12" cy="10" r="2.5"></circle></svg>',
+    check: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 12 5 5L20 6"></path></svg>',
+    alert: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 21h20Z"></path><path d="M12 9v5M12 17.5v.5"></path></svg>',
+    clock: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg>',
+    gauge: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 14a8 8 0 1 1 16 0"></path><path d="m12 14 4-4"></path><path d="M4 18h16"></path></svg>',
+    calendar: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"></rect><path d="M8 3v4M16 3v4M3 10h18"></path></svg>',
+    compare: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3v18M16 3v18M3 8h5M3 16h5M16 8h5M16 16h5"></path></svg>',
+    calc: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="2"></rect><path d="M8 6h8M8 11h.01M12 11h.01M16 11h.01M8 15h.01M12 15h.01M16 15h.01"></path></svg>',
+    target: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><circle cx="12" cy="12" r="5"></circle><circle cx="12" cy="12" r="1.5"></circle></svg>',
+    settings: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M19 12a7 7 0 0 0-.1-1.2l2-1.5-2-3.4-2.3 1a7 7 0 0 0-2-1.2L14.2 3h-4l-.4 2.7a7 7 0 0 0-2 1.2l-2.3-1-2 3.4 2 1.5A7 7 0 0 0 5 12a7 7 0 0 0 .1 1.2l-2 1.5 2 3.4 2.3-1a7 7 0 0 0 2 1.2l.4 2.7h4l.4-2.7a7 7 0 0 0 2-1.2l2.3 1 2-3.4-2-1.5A7 7 0 0 0 19 12Z"></path></svg>',
+    star: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.7 5.5 6 .9-4.3 4.2 1 6-5.4-2.9-5.4 2.9 1-6L3.3 9.4l6-.9Z"></path></svg>',
+    share: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="3"></circle><circle cx="6" cy="12" r="3"></circle><circle cx="18" cy="19" r="3"></circle><path d="m8.6 10.6 6.8-4.2M8.6 13.4l6.8 4.2"></path></svg>',
+    edit: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"></path><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"></path></svg>'
+  };
+  function weIcon(name, cls) {
+    return '<span class="we-icon ' + esc(cls || '') + '" aria-hidden="true">' + (weIcons[name] || weIcons.doc) + '</span>';
+  }
+  function displayPrice(p) {
+    var pr = S.priceOf(p);
+    if (pr != null) return { value: pr, derived: false, unrecorded: false };
+    var ex = S.priceExclOf ? S.priceExclOf(p) : null;
+    if (ex == null) return { value: null, derived: false, unrecorded: true };
+    var sys = S.systemOfPackage(p.id);
+    if (sys && sys.division === 'Mobile') return { value: null, derived: false, unrecorded: true, exclOnly: true };
+    return { value: Math.round(ex * 1.14 * 100) / 100, derived: true, unrecorded: false };
+  }
+  function trustState(p) {
+    var e = S.effectivePackage(p);
+    var recorded = S.priceOf(p);
+    var shown = displayPrice(p);
+    var date = (p.official && p.official.checked) || e._updated_at || p._updated_at || '';
+    var base = { date: date, note: p.official_note || '', derived: !!shown.derived };
+    if (S.isGrandfather(p)) {
+      var checking = S.availabilityOf(p) === 'check';
+      return Object.assign(base, { cls: 'soft', dot: 'amber', label: checking ? '⏳ قيد التأكيد — تأكد من التوفر قبل البيع' : '🕰️ Grandfather — للعملاء الحاليين' });
+    }
+    if (e.conflict_note && /^✅/.test(String(e.conflict_note).trim())) return Object.assign(base, { cls: 'ok', dot: 'ok', label: String(e.conflict_note) });
+    if (e.conflict_note) return Object.assign(base, { cls: 'warn', dot: 'warn', label: '⚠️ تعارض — راجع BSS' });
+    if (e.price_confirmed) return Object.assign(base, { cls: 'ok', dot: 'ok', label: '✅ مؤكد — ' + e.price_confirmed });
+    if (shown.derived) return Object.assign(base, { cls: 'warn', dot: 'warn', label: 'سعر محسوب من قبل الضريبة ×1.14' });
+    if (p.official && recorded == null) return Object.assign(base, { cls: 'warn', dot: 'warn', label: '⚠️ سعرنا غير مسجل' });
+    if (p.official && recorded != null && Math.abs(recorded - p.official.incl) <= 1) return Object.assign(base, { cls: 'ok', dot: 'ok', label: '✅ مطابق لـ te.eg' });
+    if (p.official && recorded != null) return Object.assign(base, { cls: 'warn', dot: 'warn', label: '⚠️ فرق عن te.eg' });
+    if (shown.value == null) return Object.assign(base, { cls: 'warn', dot: 'warn', label: shown.exclOnly ? 'السعر الشامل غير مسجل' : 'السعر غير مسجل في البيانات' });
+    return Object.assign(base, { cls: 'soft', dot: 'soft', label: 'بيانات الشركة الرسمية' });
+  }
+  function trustDateText(st) { return st && st.date ? 'آخر فحص ' + S.fmtDate(st.date) : ''; }
+  function trustPill(p) {
+    var st = trustState(p);
+    var date = trustDateText(st);
+    return '<span class="we-trust ' + esc(st.cls) + '"><span class="we-trust-dot ' + esc(st.dot) + '" aria-hidden="true"></span><span>' + esc(st.label) + (date ? ' · ' + esc(date) : '') + '</span></span>' +
+      (st.note ? '<span class="we-trust-note">' + esc(st.note) + '</span>' : '');
+  }
+  function trustDot(p) {
+    var st = trustState(p);
+    var label = st.label + (trustDateText(st) ? ' · ' + trustDateText(st) : '') + (st.note ? ' · ' + st.note : '');
+    return '<span class="we-trust-dot ' + esc(st.dot) + '" role="img" aria-label="' + esc(label) + '" title="' + esc(label) + '"></span>';
+  }
+  function priceBlock(p, opts) {
+    opts = opts || {};
+    var e = S.effectivePackage(p);
+    var shown = displayPrice(p);
+    var trust = opts.fullTrust ? trustPill(p) : trustDot(p);
+    if (shown.value == null) {
+      return '<div class="we-price we-price-missing"><span class="we-price-num">' + esc(shown.exclOnly ? 'الشامل غير مسجل' : 'السعر غير مسجل') + '</span>' + trust + '</div>';
+    }
+    if (shown.value === 0) {
+      return '<div class="we-price"><span class="we-price-num">بدون رسوم</span><span class="we-price-per">' + esc(S.periodLabel(e) || '') + '</span>' + trust + '</div>';
+    }
+    var per = e.period === 'once' ? 'مرة واحدة' : S.periodLabel(e);
+    return '<div class="we-price"><span class="we-price-num">' + S.fmtMoney(shown.value) + '</span><span class="we-price-per">ج' + esc(per) + '</span>' + trust +
+      (shown.derived ? '<span class="we-price-derived">محسوب من قبل الضريبة ×1.14</span>' : '') +
+      (e.period === 'annual' ? '<span class="we-price-derived">≈ ' + S.fmtMoney(Math.round(shown.value / 12 * 100) / 100) + ' ج/شهر</span>' : '') + '</div>';
+  }
+
   function uid() { return 'e' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
   function $(sel, el) { return (el || document).querySelector(sel); }
   function $all(sel, el) { return Array.prototype.slice.call((el || document).querySelectorAll(sel)); }
@@ -510,8 +597,7 @@
   }
   function cardBadges(p, sys, bestEg) {
     var e = S.effectivePackage(p), out = '';
-    if (S.gfBadge(p)) out += '<span class="v8-badge gf">' + esc(S.gfBadge(p)) + '</span>';
-    if (e.price_confirmed) out += '<span class="v8-badge ok">✅ مؤكد</span>';
+    out += trustDot(p);
     if (e.family) out += '<span class="v8-badge">' + esc(e.family) + '</span>';
     else if (e.variant) out += '<span class="v8-badge">' + esc(e.variant) + '</span>';
     if (S.billingLabel(e)) out += '<span class="v8-badge soft">' + esc(S.billingLabel(e)) + '</span>';
@@ -775,7 +861,7 @@
       (sys ? breadcrumb(sys, e) : '') +
       '<div class="v8-head v8-modal-head"><div class="v8-head-main"><h2 class="v8-name">' + esc(e.name) + '</h2><div class="v8-badges">' +
       (sys ? '<span class="v8-badge sys">' + esc(sys.name_ar) + '</span>' : '') + cardBadges(p, sys, null) +
-      (e._edited ? '<span class="v8-badge soft">معدّل يدويًا — ' + esc(e._updated_at || '') + '</span>' : e.price_confirmed ? '<span class="v8-badge ok">✅ السعر مؤكد من ' + esc(e.price_confirmed) + '</span>' : '<span class="v8-badge soft">بيانات الشركة الرسمية</span>') +
+      trustPill(p) + (e._edited ? '<span class="v8-badge soft">معدّل يدويًا — ' + esc(e._updated_at || '') + '</span>' : '') +
       '</div></div></div>' +
       '<div class="v8-modal-body">' + priceStrip(p) +
       (price != null && e.period !== 'once' ? dottedLine('💰 العميل هيدفع أول مرة', S.fmtMoney(pkgFirstDue(p)) + ' ج' + (pkgDeposit(p) ? ' <span class="v8-fee-note">(تشمل التأمين ' + S.fmtMoney(pkgDeposit(p)) + ' ج)</span>' : '')) : '') +
