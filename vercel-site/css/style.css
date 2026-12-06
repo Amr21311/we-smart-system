@@ -987,3 +987,64 @@ html[data-theme="dark"] .we-compare th{color:#e6dbff}
 nav.bottomnav{padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
 nav.bottomnav button{min-height:58px;padding:8px 6px 9px;line-height:1.35;overflow:visible}
 nav.bottomnav button .navlbl{display:block;line-height:1.45;padding-bottom:1px}
+
+/* ===== round-3 fixes (Amr 2026-12-06): FAB zero-overlap shell, header title, table/chip breaks ===== */
+/* values that must never split (quota, speed, unit price) + price-with-unit lines */
+.we-val{white-space:nowrap;unicode-bidi:isolate;font-variant-numeric:tabular-nums}
+.we-moneyline{white-space:nowrap;unicode-bidi:isolate}
+.we-spec{white-space:nowrap}
+/* search hero chips wrap instead of clipping at the edge */
+.we-hero-chips{flex-wrap:wrap;overflow-x:visible}
+.we-hero-chips .chip{flex:0 1 auto;white-space:nowrap;max-width:100%}
+/* header: logo lockup never shrinks into 3 lines */
+.logobtn{flex:0 0 auto}
+header.topbar .logo{white-space:nowrap}
+@media(max-width:480px){
+  header.topbar{padding:6px 8px;gap:6px}
+  .logobtn{padding:2px 0}
+  header.topbar .logo{font-size:16px;line-height:1.2}
+  header.topbar .logo-sub{display:block;font-size:15px;line-height:1.15}
+  .rolebadge{font-size:11px;padding:4px 7px}
+}
+@media(max-width:380px){
+  header.topbar .logo{font-size:15px}
+  header.topbar .logo-sub{font-size:14px}
+  .rolebadge{font-size:10.5px;padding:3px 6px}
+}
+/* compare at 360px: smaller type + tighter padding so row headers stay within 2 lines */
+@media(max-width:380px){
+  .we-compare{font-size:11.5px}
+  .we-compare th,.we-compare td{padding:5px 4px}
+  .we-compare th:first-child,.we-compare td:first-child{font-size:11px}
+  .we-cmp-excl th{font-size:10px}
+  .we-cmp-price{font-size:15px}
+  .we-cmp-name{font-size:12px}
+  .we-compare.cmp-n2 col.cmp-label{width:29%}
+  .we-compare.cmp-n3 col.cmp-label{width:24%}
+  .we-compare.cmp-n3 .we-cmp-price{font-size:11.5px}
+  .we-compare.cmp-n4 col.cmp-label{width:19%}
+  .we-compare.cmp-n4 .we-cmp-price{font-size:10px}
+}
+/* app shell (mobile): #view is the only scroll container; FAB + nav live in reserved space below it,
+   so no content rect can ever intersect the FAB or its greeting bubble.
+   Geometry: nav occupies 80px from bottom (10 offset + 70 height); FAB 54px at bottom 86px (top edge 140px);
+   body reserve 178px puts the #view bottom edge 38px above the FAB top edge (19px clear of ring+bob).
+   Greeting open: reserve grows to 254px; bubble (max 76px) tops out at 224px — 30px clear of #view. */
+@media(max-width:899px){
+  html,body{height:100%}
+  body{height:100dvh;display:flex;flex-direction:column;overflow:hidden;padding-bottom:calc(178px + env(safe-area-inset-bottom))}
+  body.fab-greet-open{padding-bottom:calc(254px + env(safe-area-inset-bottom))}
+  header.topbar{position:relative;flex:0 0 auto}
+  #view{flex:1 1 auto;min-height:0;width:100%;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+  #aiFab{bottom:calc(86px + env(safe-area-inset-bottom))}
+  #aiFab .fab-greet{bottom:calc(100% + 8px);max-height:76px;overflow:hidden;font-size:12.5px;line-height:1.45}
+  .toast{bottom:calc(190px + env(safe-area-inset-bottom))}
+  body.chat-mode{height:var(--vvh,100dvh);padding-bottom:0}
+  body.chat-mode #view{overflow:hidden}
+  body.login-mode{padding-bottom:0}
+}
+@media print{
+  body{height:auto;display:block;overflow:visible;padding:0}
+  #view{overflow:visible}
+  #aiFab{display:none!important}
+}

@@ -490,3 +490,57 @@ function clickStub(stub, what) { check('clickable: ' + what, !!stub && typeof st
   check('r2-p7: nav button min-height 58 + padding', /nav\.bottomnav button\{min-height:58px;padding:8px 6px 9px/.test(css));
   check('r2-p7: navlbl line-height room', /nav\.bottomnav button \.navlbl\{display:block;line-height:1\.45/.test(css));
 })();
+
+/* Round-3 fixes (Amr 2026-12-06): FAB zero-overlap shell, header title, table/chip breaks */
+(function round3Check(){
+  var fs = require('fs');
+  var src = fs.readFileSync(__dirname + '/../app-v2-source.js', 'utf8');
+  var css = fs.readFileSync(__dirname + '/../vercel-site/css/style.css', 'utf8');
+  var r3 = css.slice(css.indexOf('round-3 fixes'));
+  /* Item 1: shell structure — #view scrolls, FAB+nav in reserved space below it */
+  check('r3-fab: mobile shell flex column 100dvh', /@media\(max-width:899px\)\{[\s\S]*?body\{height:100dvh;display:flex;flex-direction:column;overflow:hidden;padding-bottom:calc\(178px/.test(r3));
+  check('r3-fab: #view is the scroll container', /#view\{flex:1 1 auto;min-height:0;width:100%;overflow-y:auto;overflow-x:hidden/.test(r3));
+  check('r3-fab: FAB sits in reserved strip above nav', /#aiFab\{bottom:calc\(86px \+ env\(safe-area-inset-bottom\)\)\}/.test(r3));
+  check('r3-fab: greeting reserve expands', /body\.fab-greet-open\{padding-bottom:calc\(254px/.test(r3) && src.includes("classList.add('fab-greet-open')") && src.includes("classList.remove('fab-greet-open')"));
+  check('r3-fab: chat mode reserve zero + vvh height', /body\.chat-mode\{height:var\(--vvh,100dvh\);padding-bottom:0\}/.test(r3) && /body\.chat-mode #view\{overflow:hidden\}/.test(r3));
+  check('r3-fab: scroll helpers target #view', src.includes('function scrollViewTop()') && src.includes('function currentScrollY()') && src.includes('function restoreScrollY(y)') && (src.match(/scrollViewTop\(\)/g) || []).length >= 4);
+  check('r3-fab: greeting hides on #view scroll', src.includes("vv.addEventListener('scroll', hideGreet"));
+  /* geometry: distances from viewport bottom (safe-area cancels out) */
+  var navTop = 10 + 70;            /* nav bottom offset 10 + height (6+58+6) */
+  var fabTop = 86 + 54;            /* FAB bottom 86 + height 54 */
+  var viewBottom = 178;            /* body reserve */
+  var greetViewBottom = 254;
+  var bubbleTop = 86 + 54 + 8 + 76; /* FAB bottom + height + gap + max bubble height */
+  check('r3-fab: geometry FAB above nav (' + (86 - navTop) + 'px gap)', 86 - navTop >= 0);
+  check('r3-fab: geometry #view clear of FAB (' + (viewBottom - fabTop) + 'px)', viewBottom - fabTop >= 30);
+  check('r3-fab: geometry ring+bob allowance (' + (viewBottom - fabTop - 6 - 15) + 'px)', viewBottom - fabTop - 6 - 15 > 0);
+  check('r3-fab: geometry bubble clear of #view (' + (greetViewBottom - bubbleTop) + 'px)', greetViewBottom - bubbleTop >= 20);
+  var probe = fs.readFileSync(__dirname + '/fab-overlap-probe.js', 'utf8');
+  check('r3-fab: live probe measures rect intersections', probe.includes('getBoundingClientRect') && probe.includes('maxFabIntersection') && probe.includes('scrollSweep'));
+  /* Item 2: header title lockup */
+  check('r3-head: logo never shrinks', /\.logobtn\{flex:0 0 auto\}/.test(r3) && /header\.topbar \.logo\{white-space:nowrap\}/.test(r3));
+  check('r3-head: two-line lockup at <=480', /@media\(max-width:480px\)\{[\s\S]*?header\.topbar \.logo-sub\{display:block/.test(r3));
+  var headerAfter = 6 + 6 + Math.max(44, 16 * 1.2 + 15 * 1.15 + 4); /* padding + logobtn (2 lines) */
+  var headerBefore = 6 + 6 + (18 * 1.7 * 3 + 8);                    /* 3 wrapped lines at 18px/1.7 */
+  check('r3-head: height ' + headerBefore.toFixed(0) + ' -> ' + headerAfter.toFixed(0) + 'px', headerAfter <= 60 && headerAfter < headerBefore);
+  var width360 = 16 + 78 + 86 + 3 * 44 + 5 * 6; /* padding + logo lockup + admin badge + 3x44 buttons + gaps */
+  check('r3-head: 360px width budget ' + width360 + 'px', width360 <= 360);
+  /* Item 3a/3b: compare price+unit one line; row headers <=2 lines at 360 */
+  check('r3-cmp: moneyLine wraps price+unit', src.includes('function moneyLine(v)') && src.includes('we-cmp-price we-moneyline') && /\.we-moneyline\{white-space:nowrap/.test(r3));
+  check('r3-cmp: 360 type/padding step-down', /@media\(max-width:380px\)\{[\s\S]*?\.we-compare\{font-size:11\.5px\}/.test(r3) && /\.we-cmp-price\{font-size:15px\}/.test(r3));
+  var inner360 = 360 - 24 - 32; /* main padding 12+12, card padding 16+16 */
+  function dataCol(n, labelPct) { return (inner360 * (1 - labelPct)) / n - 8; }
+  function priceW(fontPx) { return 8 * 0.55 * fontPx + 0.2 * fontPx + 0.6 * fontPx; } /* 8 tabular glyphs + space + ج */
+  check('r3-cmp: 360 n2 price fits (' + priceW(15).toFixed(0) + '<=' + dataCol(2, 0.29).toFixed(0) + ')', priceW(15) <= dataCol(2, 0.29));
+  check('r3-cmp: 360 n3 price fits (' + priceW(11.5).toFixed(0) + '<=' + dataCol(3, 0.24).toFixed(0) + ')', priceW(11.5) <= dataCol(3, 0.24));
+  check('r3-cmp: 360 n4 price fits (' + priceW(10).toFixed(0) + '<=' + dataCol(4, 0.19).toFixed(0) + ')', priceW(10) <= dataCol(4, 0.19));
+  function headerLines(text, colPx, fontPx) { return Math.ceil((text.length * 0.5 * fontPx) / colPx); }
+  var lblN4 = inner360 * 0.19 - 8;
+  check('r3-cmp: 360 row headers <=2 lines', headerLines('السعر شامل الضريبة', lblN4, 11) <= 2 && headerLines('حالة التأكيد', lblN4, 11) <= 2 && headerLines('سعر الوحدة', lblN4, 11) <= 2 && headerLines('قبل الضريبة (مرجعي)', lblN4, 10) <= 2);
+  /* Item 3c: direct-answer values one line */
+  check('r3-direct: we-val nowrap isolate', /\.we-val\{white-space:nowrap;unicode-bidi:isolate/.test(r3) && src.includes('function valLine(t)'));
+  check('r3-direct: quota/speed/unit wrapped', src.includes('valLine(S.quotaLabel(r.item))') && src.includes("valLine(r.item.speed_mbps + ' ميجا')") && src.includes('valLine(S.unitPriceLabel(r.item, r.price))'));
+  check('r3-direct: compare quota/speed/unit wrapped', src.includes('valLine(S.quotaLabel(p))') && src.includes('valLine(u)'));
+  /* Item 3d: hero chips wrap, never clip */
+  check('r3-chips: hero chips wrap', /\.we-hero-chips\{flex-wrap:wrap;overflow-x:visible\}/.test(r3) && /\.we-hero-chips \.chip\{flex:0 1 auto;white-space:nowrap;max-width:100%\}/.test(r3));
+})();

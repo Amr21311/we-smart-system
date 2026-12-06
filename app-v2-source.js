@@ -152,6 +152,8 @@
   }
   /* money digits isolated LTR so RTL bidi never splits the number (round-2 P1) */
   function money(v) { return '<span class="we-money">' + S.fmtMoney(v) + '</span>'; }
+  function moneyLine(v) { return '<span class="we-moneyline">' + money(v) + ' ج</span>'; }
+  function valLine(t) { return '<span class="we-val">' + esc(t) + '</span>'; }
   function priceBlock(p, opts) {
     opts = opts || {};
     var e = S.effectivePackage(p);
@@ -301,7 +303,12 @@
     var lb = $('#logoutBtn'); if (lb) lb.style.display = '';
   }
   function clearDeepHash() { if (/^#(sys|pkg)\//.test(location.hash || '')) { try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} } }
-  function go(v) { view = v; viewParam = null; clearDeepHash(); renderNav(); render(); window.scrollTo(0, 0); }
+  function viewEl() { return document.getElementById('view'); }
+  function shellActive() { return !!(window.matchMedia && window.matchMedia('(max-width: 899px)').matches); }
+  function scrollViewTop() { var v = viewEl(); if (v) v.scrollTop = 0; window.scrollTo(0, 0); }
+  function currentScrollY() { var v = viewEl(); return (v && shellActive()) ? (v.scrollTop || 0) : (window.scrollY || 0); }
+  function restoreScrollY(y) { var v = viewEl(); if (v && shellActive()) v.scrollTop = y; else window.scrollTo(0, y); }
+  function go(v) { view = v; viewParam = null; clearDeepHash(); renderNav(); render(); scrollViewTop(); }
   var _fabGreeted = false;
   function ensureFab() {
     var fab = document.getElementById('aiFab');
@@ -321,28 +328,33 @@
       document.body.appendChild(fab);
     }
     fab.style.display = (!session || view === 'advisor') ? 'none' : 'flex';
+    if (!session || view === 'advisor') document.body.classList.remove('fab-greet-open');
     var greetSeen = false;
     try { greetSeen = localStorage.getItem('wesmart.fabGreetSeen') === '1'; } catch (e) {}
     if (!_fabGreeted && !greetSeen && session && view !== 'advisor') {
       _fabGreeted = true;
       var hideGreet = function () {
         var g = document.getElementById('fabGreet'); if (g) g.classList.remove('show');
+        document.body.classList.remove('fab-greet-open');
         try { localStorage.setItem('wesmart.fabGreetSeen', '1'); } catch (e) {}
         document.removeEventListener('pointerdown', hideGreet);
         document.removeEventListener('keydown', hideGreet);
         window.removeEventListener('scroll', hideGreet);
+        var vv = viewEl(); if (vv) vv.removeEventListener('scroll', hideGreet);
       };
       setTimeout(function () {
         var g = document.getElementById('fabGreet'); if (!g) return;
+        document.body.classList.add('fab-greet-open');
         g.classList.add('show');
         document.addEventListener('pointerdown', hideGreet);
         document.addEventListener('keydown', hideGreet);
         window.addEventListener('scroll', hideGreet, { passive: true });
+        var vv = viewEl(); if (vv) vv.addEventListener('scroll', hideGreet, { passive: true });
       }, 1200);
       setTimeout(hideGreet, 6200);
     }
   }
-  function goDivision(id) { view = 'division'; viewParam = id; clearDeepHash(); renderNav(); render(); window.scrollTo(0, 0); }
+  function goDivision(id) { view = 'division'; viewParam = id; clearDeepHash(); renderNav(); render(); scrollViewTop(); }
   function applyHash() {
     var m = /^#(sys|pkg)\/(.+)$/.exec(location.hash || '');
     if (!m || !session) return false;
@@ -350,9 +362,9 @@
     openDetail(m[2]); return true;
   }
   window.addEventListener('hashchange', function () { if (session) applyHash(); });
-  function goSystem(id) { view = 'system'; viewParam = id; sysFilters = { period: 'all', billing: 'all', sort: 'price', q: '', capacity: 'all' }; try { history.replaceState(null, '', '#sys/' + id); } catch (e) {} renderNav(); render(); window.scrollTo(0, 0); }
+  function goSystem(id) { view = 'system'; viewParam = id; sysFilters = { period: 'all', billing: 'all', sort: 'price', q: '', capacity: 'all' }; try { history.replaceState(null, '', '#sys/' + id); } catch (e) {} renderNav(); render(); scrollViewTop(); }
   function destroyCharts() { Object.keys(charts).forEach(function (k) { try { charts[k].destroy(); } catch (e) {} }); charts = {}; }
-  function keepScroll(fn) { var y = window.scrollY || 0; fn(); window.scrollTo(0, y); }
+  function keepScroll(fn) { var y = currentScrollY(); fn(); restoreScrollY(y); }
 
   function render() { ensureFab();
     document.body.classList.toggle('chat-mode', !!session && view === 'advisor' && advMode === 'chat');
@@ -1267,7 +1279,7 @@
         html += res.direct.items.slice(1).map(function (r) { return '<div class="kv"><span>' + esc(r.item.service) + (r.item.system ? ' <span class="badge">' + esc(r.item.system.name_ar) + '</span>' : '') + '</span><span>' + ussdCopy(r.item.code) + '</span></div>'; }).join('');
       } else if (res.direct.type === 'packages') {
         html += res.direct.items.map(function (r, i) {
-          return '<div class="kv"><span>' + (i === 0 ? '🏆 ' : '') + '<b>' + esc(r.item.name) + '</b> <span class="badge">' + esc(r.system.name_ar) + '</span>' + (S.quotaGB(r.item) ? ' — ' + S.quotaLabel(r.item) : '') + (S.gfBadge(r.item) ? ' <span class="badge amber">' + esc(S.gfBadge(r.item)) + '</span>' : '') + (r.item.speed_mbps ? ' — ' + esc(r.item.speed_mbps) + ' ميجا' : '') + (S.unitPriceLabel(r.item, r.price) ? ' — ' + S.unitPriceLabel(r.item, r.price) : '') + '</span><b class="we-price-cell">' + money(r.price) + ' ج</b></div>';
+          return '<div class="kv"><span>' + (i === 0 ? '🏆 ' : '') + '<b>' + esc(r.item.name) + '</b> <span class="badge">' + esc(r.system.name_ar) + '</span>' + (S.quotaGB(r.item) ? ' — ' + valLine(S.quotaLabel(r.item)) : '') + (S.gfBadge(r.item) ? ' <span class="badge amber">' + esc(S.gfBadge(r.item)) + '</span>' : '') + (r.item.speed_mbps ? ' — ' + valLine(r.item.speed_mbps + ' ميجا') : '') + (S.unitPriceLabel(r.item, r.price) ? ' — ' + valLine(S.unitPriceLabel(r.item, r.price)) : '') + '</span><b class="we-price-cell">' + money(r.price) + ' ج</b></div>';
         }).join('');
       } else if (res.direct.type === 'compare') {
         html += res.direct.items.map(function (r) { return '<div class="kv"><span><b>' + esc(r.item.name) + '</b> <span class="badge">' + esc(r.system.name_ar) + '</span></span><b class="we-price-cell">' + money(r.price) + ' ج</b></div>'; }).join('') +
@@ -1356,15 +1368,15 @@
         var shown = displayPrice(ps[i]);
         if (shown.value == null) return '<span class="we-cmp-price">' + esc(shown.exclOnly ? 'الشامل غير مسجل' : 'السعر غير مسجل') + '</span>';
         if (shown.value === 0) return '<span class="we-cmp-price">بدون رسوم</span>';
-        return '<span class="we-cmp-price">' + money(shown.value) + ' ج</span>' + (ps[i].period === 'annual' ? ' <span class="muted small">(≈ ' + money(Math.round(monthlyEq[i] * 100) / 100) + '/شهر)</span>' : ps[i].period === 'quarterly' ? ' <span class="muted small">(≈ ' + money(Math.round(monthlyEq[i] * 100) / 100) + '/شهر)</span>' : '') + (shown.derived ? ' <span class="muted small">(محسوب ×1.14)</span>' : '');
+        return '<span class="we-cmp-price we-moneyline">' + money(shown.value) + ' ج</span>' + (ps[i].period === 'annual' ? ' <span class="muted small">(≈ ' + money(Math.round(monthlyEq[i] * 100) / 100) + '/شهر)</span>' : ps[i].period === 'quarterly' ? ' <span class="muted small">(≈ ' + money(Math.round(monthlyEq[i] * 100) / 100) + '/شهر)</span>' : '') + (shown.derived ? ' <span class="muted small">(محسوب ×1.14)</span>' : '');
       }), bestOf(monthlyEq, 'min')) +
-      row('السعة', ps.map(function (p) { return S.quotaGB(p) != null ? esc(S.quotaLabel(p)) : '—'; }), bestOf(quotas, 'max')) +
-      row('السرعة', speeds.map(function (v) { return v ? esc(v) + ' ميجا' : '—'; }), bestOf(speeds, 'max')) +
-      row('سعر الوحدة', ps.map(function (p) { return esc(S.unitPriceLabel(p, S.priceOf(p)) || '—'); }), bestOf(egps, 'min')) +
+      row('السعة', ps.map(function (p) { return S.quotaGB(p) != null ? valLine(S.quotaLabel(p)) : '—'; }), bestOf(quotas, 'max')) +
+      row('السرعة', speeds.map(function (v) { return v ? valLine(v + ' ميجا') : '—'; }), bestOf(speeds, 'max')) +
+      row('سعر الوحدة', ps.map(function (p) { var u = S.unitPriceLabel(p, S.priceOf(p)); return u ? valLine(u) : '—'; }), bestOf(egps, 'min')) +
       row('الدقائق/الوحدات', ps.map(function (p) { return minutesText(p) || '—'; }), -1) +
-      row('تكلفة أول شهر', firsts.map(function (v) { return money(v) + ' ج'; }), bestOf(firsts, 'min')) +
-      row('تكلفة 12 شهر', years.map(function (v) { return money(v) + ' ج'; }), bestOf(years, 'min')) +
-      row('تكلفة التعاقد', ps.map(function (p) { return money(S.setupOf(p)) + ' ج'; }), bestOf(ps.map(function (p) { return S.setupOf(p); }), 'min')) +
+      row('تكلفة أول شهر', firsts.map(function (v) { return moneyLine(v); }), bestOf(firsts, 'min')) +
+      row('تكلفة 12 شهر', years.map(function (v) { return moneyLine(v); }), bestOf(years, 'min')) +
+      row('تكلفة التعاقد', ps.map(function (p) { return moneyLine(S.setupOf(p)); }), bestOf(ps.map(function (p) { return S.setupOf(p); }), 'min')) +
       row('حالة التأكيد', ps.map(function (p) { return compareTrustCell(p); }), -1) +
       row('المصدر', ps.map(function (p) {
         var e = S.effectivePackage(p), sys = S.systemOfPackage(p.id);
@@ -1374,7 +1386,7 @@
       }), -1) +
       row('الكود', ps.map(function (p) { return p.code ? ussd(p.code) : '—'; }), -1) +
       row('المزايا', ps.map(function (p) { return (p.features || []).slice(0, 4).map(esc).join('، ') || '—'; }), -1) +
-      row('قبل الضريبة (مرجعي)', ps.map(function (p) { var x = S.priceExclOf(p); return x == null ? '—' : money(x) + ' ج'; }), -1, 'we-cmp-excl') +
+      row('قبل الضريبة (مرجعي)', ps.map(function (p) { var x = S.priceExclOf(p); return x == null ? '—' : moneyLine(x); }), -1, 'we-cmp-excl') +
       '</table></div>';
   }
   function renderCompare(el) {
@@ -1847,7 +1859,7 @@
       '<div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px"><h3>' + (isTop ? '🏆 ' : '') + esc(p.name) + '</h3><span class="badge blue">تطابق ' + esc(rec.score) + '%</span></div>' +
       '<p><span class="badge">' + esc(rec.system.name_ar) + '</span>' + (rec.withinBudget ? ' <span class="badge green">جوه الميزانية</span>' : ' <span class="badge amber">فوق الميزانية</span>') + '</p>' +
       '<div class="pkg-price">' + S.fmtMoney(rec.price) + ' ج <span class="per">/شهر شامل الضريبة</span></div>' +
-      '<div class="specrow">' + (rec.quota != null ? '<span>📊 ' + S.quotaLabel(p) + '</span>' : '') + (p.speed_mbps ? '<span>⚡ ' + esc(p.speed_mbps) + ' ميجا</span>' : '') + (rec.egpGB ? '<span>💲 ' + S.unitPriceLabel(p, rec.price) + '</span>' : '') + '</div>' +
+      '<div class="specrow">' + (rec.quota != null ? '<span class="we-val">📊 ' + esc(S.quotaLabel(p)) + '</span>' : '') + (p.speed_mbps ? '<span class="we-val">⚡ ' + esc(p.speed_mbps) + ' ميجا</span>' : '') + (rec.egpGB ? '<span class="we-val">💲 ' + esc(S.unitPriceLabel(p, rec.price)) + '</span>' : '') + '</div>' +
       '<div class="kv"><span>أول دفعة</span><b>' + S.fmtMoney(rec.first) + ' ج</b></div>' +
       '<div class="kv"><span>تكلفة 12 شهر</span><b>' + S.fmtMoney(rec.year) + ' ج</b></div>' +
       (rec.savingVsSeparate != null ? '<div class="kv"><span>التوفير مقابل الشراء منفصل</span><b>' + (rec.savingVsSeparate > 0 ? S.fmtMoney(rec.savingVsSeparate) + ' ج/شهر' : 'لا يوجد') + '</b></div>' + (rec.separateNote ? '<p class="muted small">' + esc(rec.separateNote) + '</p>' : '') : '') +
