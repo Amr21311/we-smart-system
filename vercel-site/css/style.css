@@ -834,3 +834,15 @@ html[data-theme="dark"] .we-sys-row{background:var(--we-card);color:var(--we-tex
 .we-sys-row-ic{width:40px;height:40px;border-radius:12px;background:var(--we-soft-bg);color:var(--we-soft-text);display:flex;align-items:center;justify-content:center;flex-shrink:0}
 .we-sys-row-main{flex:1;min-width:0;display:flex;flex-direction:column}
 .we-sys-row-sub{font-size:12px;color:var(--we-muted)}
+
+/* ===== redesign step 7: compare ===== */
+.we-compare th:first-child,.we-compare td:first-child{position:sticky;inset-inline-start:0;background:var(--we-card);z-index:1}
+html[data-theme="dark"] .we-compare th:first-child,html[data-theme="dark"] .we-compare td:first-child{background:var(--we-card)}
+.we-compare td{min-width:150px}
+.we-compare th{min-width:120px}
+.we-cmp-name{font-family:'Alexandria','Cairo',system-ui,sans-serif;font-size:16px;font-weight:900}
+.we-cmp-price{font-family:'Alexandria','Cairo',system-ui,sans-serif;font-size:22px;font-weight:900;color:var(--purple)}
+html[data-theme="dark"] .we-cmp-price{color:#e3c8ff}
+.we-compare td.we-best{background:var(--we-answer-bg);color:var(--we-answer-text);font-weight:900}
+.we-cmp-excl td,.we-cmp-excl th{color:var(--we-muted);font-size:12.5px}
+.we-compare .we-trust{white-space:normal}
