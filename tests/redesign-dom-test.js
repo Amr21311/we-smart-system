@@ -439,3 +439,13 @@ function clickStub(stub, what) { check('clickable: ' + what, !!stub && typeof st
   check('label-copy', src.indexOf('>نسخ تفاصيل الباقة</button>') !== -1, 'copy card button reads نسخ تفاصيل الباقة');
   check('label-no-old', src.indexOf('احسب للعميل') === -1 && src.indexOf('>واتساب</button>') === -1, 'old labels احسب للعميل / واتساب gone');
 })();
+
+/* Amr 2026-12-06: home access — logo + home button go to dashboard */
+(function homeCheck(){
+  var fs = require('fs');
+  var html = fs.readFileSync(__dirname + '/../vercel-site/index.html', 'utf8');
+  var src = fs.readFileSync(__dirname + '/../app-v2-source.js', 'utf8');
+  check('home-btn', html.indexOf('id="homeBtn"') !== -1, 'home button in topbar');
+  check('home-logo', html.indexOf('id="logoBtn"') !== -1, 'logo is a home button');
+  check('home-wired', src.indexOf("$('#homeBtn')") !== -1 && src.indexOf("$('#logoBtn')") !== -1, 'home buttons wired to dashboard');
+})();

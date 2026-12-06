@@ -1464,6 +1464,8 @@
     $('#chatWizard').onclick = function () { advMode = 'wizard'; renderAdvisor(el); };
     var cc = $('#chatCoach'); if (cc) cc.onclick = function () { go('coach'); };
     var ch = $('#chatHome'); if (ch) ch.onclick = function () { go('dashboard'); };
+    var hb = $('#homeBtn'); if (hb) hb.onclick = function () { go('dashboard'); };
+    var lb = $('#logoBtn'); if (lb) lb.onclick = function () { go('dashboard'); };
     $('#chatClear').onclick = function () {
       confirmModal('بدء محادثة جديدة؟ المحادثة الحالية هتتمسح.', { title: 'محادثة جديدة', okLabel: 'ابدأ من جديد', danger: true }).then(function (ok) {
         if (!ok) return;
