@@ -63,7 +63,8 @@
     settings: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M19 12a7 7 0 0 0-.1-1.2l2-1.5-2-3.4-2.3 1a7 7 0 0 0-2-1.2L14.2 3h-4l-.4 2.7a7 7 0 0 0-2 1.2l-2.3-1-2 3.4 2 1.5A7 7 0 0 0 5 12a7 7 0 0 0 .1 1.2l-2 1.5 2 3.4 2.3-1a7 7 0 0 0 2 1.2l.4 2.7h4l.4-2.7a7 7 0 0 0 2-1.2l2.3 1 2-3.4-2-1.5A7 7 0 0 0 19 12Z"></path></svg>',
     star: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.7 5.5 6 .9-4.3 4.2 1 6-5.4-2.9-5.4 2.9 1-6L3.3 9.4l6-.9Z"></path></svg>',
     share: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="3"></circle><circle cx="6" cy="12" r="3"></circle><circle cx="18" cy="19" r="3"></circle><path d="m8.6 10.6 6.8-4.2M8.6 13.4l6.8 4.2"></path></svg>',
-    edit: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"></path><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"></path></svg>'
+    edit: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"></path><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"></path></svg>',
+    trash: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14M10 11v6M14 11v6"></path></svg>'
   };
   function weIcon(name, cls) {
     return '<span class="we-icon ' + esc(cls || '') + '" aria-hidden="true">' + (weIcons[name] || weIcons.doc) + '</span>';
@@ -1411,7 +1412,7 @@
   }
   function saveChat() { S.LS.set('chat', chatMsgs.slice(-60)); }
   function chatBubble(m) {
-    return '<div class="msg ' + esc(m.role) + '">' + (m.role === 'bot' ? '<div class="msg-av">🤖</div>' : '') + '<div class="msg-body">' + m.html + '</div></div>';
+    return '<div class="msg we-msg ' + esc(m.role) + '">' + (m.role === 'bot' ? '<div class="msg-av">' + weIcon('chat') + '</div>' : '') + '<div class="msg-body">' + m.html + '</div></div>';
   }
   function renderChat(el) {
     if (!chatMsgs.length) {
@@ -1419,7 +1420,7 @@
       saveChat();
     }
     el.innerHTML = '<h1 class="view-title">💬 المساعد الذكي</h1>' +
-      '<div class="card chat-card"><div class="chat-head"><span class="chat-head-t">🤖 المساعد الذكي</span><span class="chat-head-btns"><button class="btn ghost sm" id="chatHome" title="الرجوع للرئيسية">🏠</button><button class="btn ghost sm" id="chatCoach" title="مساعدة المبيعات">🎓</button><button class="btn ghost sm" id="chatWizard" title="ترشيح خطوة بخطوة">🧭</button><button class="btn ghost sm" id="chatClear" title="محادثة جديدة">🗑️</button></span></div>' +
+      '<div class="card chat-card"><div class="chat-head"><span class="chat-head-t">' + weIcon('chat') + ' المساعد الذكي</span><span class="chat-head-btns"><button class="btn ghost sm" id="chatHome" title="الرجوع للرئيسية" aria-label="الرجوع للرئيسية">' + weIcon('home') + '</button><button class="btn ghost sm" id="chatCoach" title="مساعدة المبيعات" aria-label="مساعدة المبيعات">' + weIcon('star') + '</button><button class="btn ghost sm" id="chatWizard" title="ترشيح خطوة بخطوة" aria-label="ترشيح خطوة بخطوة">' + weIcon('layers') + '</button><button class="btn ghost sm" id="chatClear" title="محادثة جديدة" aria-label="محادثة جديدة">' + weIcon('trash') + '</button></span></div>' +
       '<div id="chatBox" class="chat-box">' + chatMsgs.map(chatBubble).join('') + '</div>' +
       '<div id="chatChips" class="chips"></div>' +
       '<div class="chat-inputwrap"><div id="chatSuggest" class="suggest-box" style="display:none"></div>' +

@@ -846,3 +846,20 @@ html[data-theme="dark"] .we-cmp-price{color:#e3c8ff}
 .we-compare td.we-best{background:var(--we-answer-bg);color:var(--we-answer-text);font-weight:900}
 .we-cmp-excl td,.we-cmp-excl th{color:var(--we-muted);font-size:12.5px}
 .we-compare .we-trust{white-space:normal}
+
+/* ===== redesign step 8: advisor styling ===== */
+.chat-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.chat-head-t{display:inline-flex;align-items:center;gap:7px;font-weight:900}
+.chat-head-btns{display:inline-flex;gap:4px}
+.chat-head .btn{min-width:44px;min-height:44px;justify-content:center;padding:6px}
+.msg-av{display:flex;align-items:center;justify-content:center;color:var(--purple)}
+html[data-theme="dark"] .msg-av{color:#e3c8ff}
+.msg-av .we-icon svg{width:22px;height:22px}
+.we-msg{width:100%}
+.we-msg.bot .msg-body{max-width:94%}
+.we-msg.user .msg-body{max-width:88%}
+.we-msg.bot .msg-body::first-line{font-weight:800}
+.we-msg .msg-body .muted.small,.we-msg .msg-body .chat-meta{font-size:11.5px;line-height:1.6}
+.chat-meta{font-size:11.5px;color:var(--we-muted);margin-top:6px}
+html[data-theme="dark"] .coach-note{background:#3d2f10;border-color:#6b5316;color:#ffe1a1}
+@media(min-width:900px){.we-msg.bot .msg-body{max-width:760px}.we-msg.user .msg-body{max-width:640px}}
