@@ -250,11 +250,10 @@
 
   /* ---------- navigation ---------- */
   var NAV = [
-    { id: 'dashboard', label: 'الرئيسية', icon: '🏠' }, { id: 'systems', label: 'الأنظمة', icon: '🗂️' },
-    { id: 'search', label: 'البحث', icon: '🔍' }, { id: 'advisor', label: 'المساعد الذكي', icon: '💬' },
-    { id: 'target', label: 'التارجت', icon: '🎯' }, { id: 'more', label: 'المزيد', icon: '☰' }
+    { id: 'search', label: 'بحث', icon: 'search' }, { id: 'systems', label: 'الأنظمة', icon: 'layers' },
+    { id: 'advisor', label: 'المساعد', icon: 'chat' }, { id: 'more', label: 'المزيد', icon: 'more' }
   ];
-  var MORE_VIEWS = ['compare', 'general', 'forms', 'calculators', 'settings', 'admin', 'coach'];
+  var MORE_VIEWS = ['forms', 'compare', 'general', 'target', 'calculators', 'settings', 'admin', 'coach'];
   function renderNav() {
     if (!session) {
       $('#bottomnav').innerHTML = '';
@@ -264,7 +263,7 @@
     }
     $('#bottomnav').innerHTML = NAV.map(function (n) {
       var active = view === n.id || (n.id === 'systems' && ['division', 'system'].indexOf(view) !== -1) || (n.id === 'more' && MORE_VIEWS.indexOf(view) !== -1);
-      return '<button data-nav="' + esc(n.id) + '" class="' + (active ? 'active' : '') + '"><span class="ic">' + esc(n.icon) + '</span><span class="navlbl">' + esc(n.label) + '</span></button>';
+      return '<button data-nav="' + esc(n.id) + '" class="' + (active ? 'active' : '') + '" aria-label="' + esc(n.label) + '"><span class="ic">' + weIcon(n.icon) + '</span><span class="navlbl">' + esc(n.label) + '</span></button>';
     }).join('');
     $all('[data-nav]').forEach(function (b) { b.onclick = function () { go(b.dataset.nav); }; });
     var rb = $('#roleBadge');
@@ -2135,7 +2134,7 @@
   }
 
   /* ---------- forms library (built-in + cloud) ---------- */
-  var DIV_LABEL = { FV: '☎️ الخط الأرضي', FBB: '🌐 الإنترنت المنزلي', Mobile: '📱 الموبايل', GEN: '📄 خدمات عامة' };
+  var DIV_LABEL = { FV: 'الخط الأرضي', FBB: 'الإنترنت المنزلي', Mobile: 'الموبايل', GEN: 'خدمات عامة' };
   var cloudPw = ''; /* upload password — memory only, never persisted */
   var cloudFormsCache = [];
   var cloudFormsError = false;
@@ -2486,19 +2485,28 @@
 
   /* ---------- more ---------- */
   function renderMore(el) {
-    var items = [
-      ['coach', '🎓', 'مساعدة موظف المبيعات', 'مواقف بيع حقيقية: عميل عصبي، باقة بتخلص، اعتراضات سعر — خطوات وعبارات جاهزة وتدريب تمثيلي'],
-      ['compare', '⚖️', 'مقارنة الباقات', 'قارن لحد 4 باقات من أي أنظمة'],
-      ['general', '📟', 'خدمات عامة', 'أكواد عامة، إجراءات ورسوم'],
-      ['forms', '📄', 'مكتبة النماذج', 'نماذج الشركة جاهزة للتنزيل PDF'],
-      ['calculators', '🧮', 'الحاسبات', 'تكلفة التعاقد، مقدّر السعة، مقارنة السنوي والشهري، الضريبة']
+    var sections = [
+      ['البيع والعملاء', [
+        ['coach', 'star', 'مساعدة موظف المبيعات', 'مواقف بيع حقيقية: عميل عصبي، باقة بتخلص، اعتراضات سعر — خطوات وعبارات جاهزة وتدريب تمثيلي'],
+        ['compare', 'compare', 'مقارنة الباقات', 'قارن لحد 4 باقات من أي أنظمة'],
+        ['forms', 'doc', 'مكتبة النماذج', 'نماذج الشركة جاهزة للتنزيل PDF'],
+        ['general', 'doc2', 'خدمات عامة', 'أكواد عامة، إجراءات ورسوم']
+      ]],
+      ['حساباتي', [
+        ['target', 'target', 'مركز التارجت', 'متابعة أهداف الشهر واستيراد شيت BSS'],
+        ['calculators', 'calc', 'الحاسبات', 'تكلفة التعاقد، مقدّر السعة، مقارنة السنوي والشهري، الضريبة']
+      ]],
+      ['النظام', [
+        ['settings', 'settings', 'الإعدادات والنسخ الاحتياطي', 'الحساب، مصادر البيانات، حفظ نسخة من بياناتك']
+      ]]
     ];
-    if (isAdmin()) items.push(['admin', '🛠️', 'لوحة التحكم', 'تعديل وإضافة باقات وأنظمة وحقول مخصصة']);
-    items.push(['settings', '⚙️', 'الإعدادات والنسخ الاحتياطي', 'الحساب، مصادر البيانات، حفظ نسخة من بياناتك']);
-    el.innerHTML = '<h1 class="view-title">المزيد</h1>' + items.map(function (x) {
-      return '<div class="card" style="cursor:pointer" data-go="' + esc(x[0]) + '"><div style="font-size:26px">' + esc(x[1]) + '</div><h3>' + esc(x[2]) + '</h3><p class="muted">' + esc(x[3]) + '</p></div>';
+    if (isAdmin()) sections[2][1].unshift(['admin', 'edit', 'لوحة التحكم', 'تعديل وإضافة باقات وأنظمة وحقول مخصصة']);
+    el.innerHTML = '<h1 class="view-title">المزيد</h1>' + sections.map(function (sec) {
+      return '<h2 class="sec-title we-more-h">' + esc(sec[0]) + '</h2><div class="we-more-list">' + sec[1].map(function (x) {
+        return '<button class="we-more-item" data-go="' + esc(x[0]) + '"><span class="we-more-ic">' + weIcon(x[1]) + '</span><span class="we-more-main"><b>' + esc(x[2]) + '</b><span class="we-more-desc">' + esc(x[3]) + '</span></span></button>';
+      }).join('') + '</div>';
     }).join('') +
-      '<div class="card"><p class="muted small">' + esc(S.SOURCE_NOTE) + '</p><p class="muted small">بياناتك (التارجت والمبيعات وتعديلات المدير) محفوظة على موبايلك فقط داخل المتصفح. اعمل نسخة احتياطية دوريًا من الإعدادات.</p></div>';
+      '<div class="card" style="margin-top:16px"><p class="muted small">' + esc(S.SOURCE_NOTE) + '</p><p class="muted small">بياناتك (التارجت والمبيعات وتعديلات المدير) محفوظة على موبايلك فقط داخل المتصفح. اعمل نسخة احتياطية دوريًا من الإعدادات.</p></div>';
     $all('[data-go]').forEach(function (c) { c.onclick = function () { go(c.dataset.go); }; });
   }
 
