@@ -419,6 +419,22 @@
       (chips ? '<div class="we-hero-chips">' + chips + '</div>' : '') +
       (opts.extra || '') + '</section>';
   }
+  /* billing groups (Amr 2026-12-06): كارت / فاتورة / شركات — counts from S.divisionGroupCounts */
+  function groupSubLine(divId) {
+    if (divId === 'GF') return '';
+    var gc = S.divisionGroupCounts(divId);
+    var parts = S.GROUP_ORDER.filter(function (g) { return gc[g].packages > 0 || gc[g].systems > 0; })
+      .map(function (g) { return S.GROUP_SHORT[g] + ' ' + gc[g].packages; });
+    return parts.length ? '<span class="we-div-sub">' + esc(parts.join(' · ')) + '</span>' : '';
+  }
+  function groupBadgeHtml(sys) {
+    var gs = S.systemGroups(sys);
+    var c = S.systemGroupCounts(sys);
+    return gs.map(function (g) {
+      var n = c[g];
+      return '<span class="we-gbadge ' + esc(g) + '">' + esc(S.GROUP_SHORT[g]) + (gs.length > 1 && n ? ' ' + esc(n) : '') + '</span>';
+    }).join(' ');
+  }
   function divisionTile(d, opts) {
     opts = (opts && typeof opts === 'object' && !Array.isArray(opts)) ? opts : {};
     var list = S.getSystems(false).filter(function (x) { return x.division === d.id; });
@@ -427,21 +443,26 @@
     return '<button class="we-div-tile' + (opts.big ? ' big' : '') + '" data-div="' + esc(d.id) + '">' +
       '<span class="we-div-ic">' + weIcon(divisionIcon(d.id)) + '</span>' +
       '<b>' + esc(d.name_ar) + (opts.big && d.name_en ? ' <span class="we-div-en">' + esc(d.name_en) + '</span>' : '') + '</b>' +
-      '<span class="we-div-counts">' + esc(list.length) + ' نظام • ' + esc(pk) + ' باقة</span>' +
+      '<span class="we-div-counts">' + esc(list.length) + ' نظام • ' + esc(pk) + ' باقة</span>' + groupSubLine(d.id) +
       (opts.big ? '<span class="we-div-desc">' + esc(d.desc || '') + '</span>' : '') +
       (cheap ? '<span class="we-div-cheap">' + esc(cheapestLine(cheap)) + '</span><span class="we-div-cheapname">' + esc(S.effectivePackage(cheap).name) + '</span>' : (opts.big ? '' : '<span class="we-div-cheapname">' + esc(d.desc || '') + '</span>')) +
       '</button>';
   }
-  function systemCard(sys) {
+  function systemCard(sys, group) {
     var n = S.visiblePackages(sys).length;
+    var gc = group ? S.systemGroupCounts(sys) : null;
+    var pill = (group && gc && gc[group] !== n)
+      ? esc(gc[group]) + ' باقة ' + esc(S.GROUP_SHORT[group]) + ' من ' + esc(n)
+      : esc(n) + ' باقة';
     var cheap = systemCheapest(sys);
     var succ = (sys.availability === 'grandfather' && sys.successor) ? S.getSystem(sys.successor) : null;
     return '<div class="we-sys-card' + (sys._hidden ? ' dimmed' : '') + '" data-sys="' + esc(sys.id) + '" role="button" tabindex="0">' +
-      '<div class="we-sys-head"><h3>' + esc(sys.name_ar) + '</h3><span class="we-countpill">' + esc(n) + ' باقة</span></div>' +
+      '<div class="we-sys-head"><h3>' + esc(sys.name_ar) + '</h3><span class="we-countpill">' + pill + '</span></div>' +
       '<p class="we-sys-desc">' + esc((sys.description || '').slice(0, 130)) + '</p>' +
       '<div class="we-sys-meta">' +
       (cheap ? '<span class="we-sys-cheap">' + esc(cheapestLine(cheap)) + '</span><span class="we-sys-cheapname">' + esc(S.effectivePackage(cheap).name) + '</span>'
         : (sys.availability === 'grandfather' ? '<span class="we-sys-cheapname">أسعار مرجعية للعملاء الحاليين</span>' : '<span class="we-sys-cheapname">الأسعار غير مسجلة</span>')) +
+      (sys.division !== 'GF' ? groupBadgeHtml(sys) : '') +
       (sys.availability === 'grandfather' ? '<span class="badge amber">🕰️ Grandfather</span>' : '') +
       (succ ? '<span class="we-sys-succ">البديل الحالي: ' + esc(succ.name_ar) + '</span>' : '') +
       (sys._adminAdded ? '<span class="badge green">مضاف</span>' : '') + (sys._hidden ? '<span class="badge red">مخفي</span>' : '') + (sys._edited ? '<span class="badge amber">معدّل</span>' : '') +
@@ -551,12 +572,25 @@
     var list = S.getSystems(isAdmin()).filter(function (x) { return x.division === d.id; });
     var pkTotal = list.reduce(function (a, x) { return a + S.visiblePackages(x).length; }, 0);
     var cheap = (d.id === 'GEN' || d.id === 'GF') ? null : divisionCheapest(d.id);
+    var groupedHtml;
+    if (d.id === 'GF') {
+      groupedHtml = '<div class="we-sys-grid">' + list.map(function (s) { return systemCard(s); }).join('') + '</div>';
+    } else {
+      var gc = S.divisionGroupCounts(d.id);
+      groupedHtml = S.GROUP_ORDER.map(function (g) {
+        var inGroup = list.filter(function (s) { return S.systemGroups(s).indexOf(g) !== -1; });
+        if (!inGroup.length) return '';
+        return '<section class="we-group-sec"><h2 class="we-group-head"><span class="we-gbadge ' + esc(g) + '">' + esc(S.GROUP_LABELS[g]) + '</span>' +
+          '<span class="we-group-counts">' + esc(inGroup.length) + ' نظام • ' + esc(gc[g].packages) + ' باقة</span></h2>' +
+          '<div class="we-sys-grid">' + inGroup.map(function (s) { return systemCard(s, g); }).join('') + '</div></section>';
+      }).join('');
+    }
     el.innerHTML = '<h1 class="view-title">' + esc(d.name_ar) + '</h1>' +
       '<p class="muted">' + esc(d.desc) + ' — كل نظام له صفحته الكاملة.</p>' +
       '<p class="we-div-summary"><span class="badge">' + esc(list.length) + ' نظام</span> <span class="badge">' + esc(pkTotal) + ' باقة</span>' +
       (cheap ? ' <span class="we-div-cheap">' + esc(cheapestLine(cheap)) + '</span> <span class="muted small">' + esc(S.effectivePackage(cheap).name) + '</span>' : '') + '</p>' +
       (d.id === 'GEN' ? '<div class="we-div-grid big" style="margin-bottom:12px"><button class="we-div-tile big" data-div="HUB"><span class="we-div-ic">' + weIcon('doc2') + '</span><b>الأكواد والإجراءات والنماذج العامة</b><span class="we-div-desc">أكواد عامة، إجراءات ورسوم، ونماذج الشركة القابلة للتنزيل.</span></button></div>' : '') +
-      '<div class="we-sys-grid">' + list.map(systemCard).join('') + '</div>' +
+      groupedHtml +
       (isAdmin() ? '<div class="actions"><button class="btn secondary" id="addSysBtn">➕ نظام جديد في ' + esc(d.name_ar) + '</button></div>' : '');
     bindSysCards(el);
     $all('[data-div]', el).forEach(function (b) { b.onclick = function () { if (b.dataset.div === 'HUB') go('general'); else goDivision(b.dataset.div); }; });
@@ -879,7 +913,7 @@
     var cheap = systemCheapest(sys);
     return '<div class="we-status"><span class="we-trust ' + esc(cls) + '"><span class="we-trust-dot ' + esc(cls === 'ok' ? 'ok' : cls === 'warn' ? 'warn' : 'soft') + '" aria-hidden="true"></span><span>' + esc(label) + '</span></span>' +
       (parts.length ? '<div class="we-status-counts">' + esc(parts.join(' · ')) + '</div>' : '') +
-      '<div class="we-status-meta">' + esc(t.total) + ' باقة' +
+      '<div class="we-status-meta">' + (sys.division !== 'GF' ? groupBadgeHtml(sys) + ' · ' : '') + esc(t.total) + ' باقة' +
       (t.date ? ' · ' + (t.dateIsOfficial ? 'آخر فحص رسمي: ' : 'آخر تأكيد مسجل: ') + esc(S.fmtDate(t.date)) : ' · بدون فحص te.eg مسجل') +
       ' · المصدر: ' + esc(t.source) +
       (cheap ? ' · أرخص باقة: ' + esc(cheapestLine(cheap)) : '') + '</div></div>';
@@ -1141,7 +1175,7 @@
     var cheap = systemCheapest(sys);
     return '<div class="we-sys-row" data-sys="' + esc(sys.id) + '" role="button" tabindex="0">' +
       '<span class="we-sys-row-ic">' + weIcon(divisionIcon(d.id)) + '</span>' +
-      '<span class="we-sys-row-main"><b>' + esc(sys.name_ar) + '</b><span class="we-sys-row-sub">' + esc(d.name_ar) + ' — ' + esc(S.visiblePackages(sys).length) + ' باقة</span></span>' +
+      '<span class="we-sys-row-main"><b>' + esc(sys.name_ar) + '</b><span class="we-sys-row-sub">' + esc(d.name_ar) + ' — ' + esc(S.visiblePackages(sys).length) + ' باقة' + (sys.division !== 'GF' ? ' · ' + S.systemGroups(sys).map(function (g) { return esc(S.GROUP_SHORT[g]); }).join(' + ') : '') + '</span></span>' +
       (cheap ? '<span class="we-sys-cheap">' + esc(cheapestLine(cheap)) + '</span>' : '') + '</div>';
   }
   function renderSearch(el) {

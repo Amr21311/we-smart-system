@@ -181,7 +181,7 @@ function clickStub(stub, what) { check('clickable: ' + what, !!stub && typeof st
   check('pkgCard DOM order: name -> price -> trust dot',
     cardSlice.indexOf('we-pkg-name') !== -1 && cardSlice.indexOf('we-pkg-name') < cardSlice.indexOf('we-price-num') && cardSlice.indexOf('we-price-num') < cardSlice.indexOf('we-trust-dot'));
   check('dashboard: no stale 282.5 price', !html.includes('282.5') && !html.includes('282.50'));
-  check('dashboard: primary action label', html.includes('احسب للعميل'));
+  check('dashboard: primary action label', html.includes('تفاصيل الباقة') && !html.includes('احسب للعميل'));
 
   /* ---- gold system via banner ---- */
   clickStub(findStub('[data-gold]'), 'gold banner');
@@ -243,6 +243,51 @@ function clickStub(stub, what) { check('clickable: ' + what, !!stub && typeof st
   html = viewHtml();
   check('division: system cards with cheapest line', html.includes('we-sys-card') && html.includes('من '));
   check('division: Space card present', html.includes('data-sys="we-space"'));
+
+  /* ---- billing groups: كارت / فاتورة / شركات (Amr 2026-12-06) ---- */
+  check('groups: FBB division shows group sections', html.includes('we-group-sec') && html.includes('أنظمة الكارت') && html.includes('أنظمة الفاتورة') && html.includes('أنظمة الشركات'));
+  check('groups: WE Air spans card+bill sections', (html.match(/data-sys="we-air"/g) || []).length === 2);
+  check('groups: spanning card pill shows group count', html.includes('باقة كارت من 16') && html.includes('باقة فاتورة من 16'));
+  check('groups: system cards carry group badges', html.includes('we-gbadge card') && html.includes('we-gbadge bill') && html.includes('we-gbadge corp'));
+  ['FV', 'FBB', 'Mobile', 'GEN'].forEach(dv => {
+    const total = S.getSystems(true).filter(x => x.division === dv).reduce((a, x) => a + S.visiblePackages(x).length, 0);
+    const gc = S.divisionGroupCounts(dv);
+    check('groups reconcile ' + dv, gc.card.packages + gc.bill.packages + gc.corp.packages === total, JSON.stringify(gc) + ' vs ' + total);
+  });
+  const everyClassified = S.getSystems(true).every(sys => S.visiblePackages(sys).every(p => ['card', 'bill', 'corp'].includes(S.groupOfPackage(p, sys))));
+  check('groups: every package classified', everyClassified);
+  const anchor = (sid, pname) => { const sys = S.getSystem(sid); const p = pname ? sys.packages.find(x => x.name === pname) : sys.packages[0]; return S.groupOfPackage(p, sys); };
+  check('anchor: WE Air Prepaid = card', anchor('we-air', 'WE Air 290 Prepaid') === 'card');
+  check('anchor: WE Air Postpaid = bill', anchor('we-air', 'WE Air 290 Postpaid') === 'bill');
+  check('anchor: Super Kix = card', anchor('super-kix', 'Super Kix 29') === 'card');
+  check('anchor: WE Gold = bill', anchor('we-gold', 'WE Gold Home 300') === 'bill');
+  check('anchor: OneHome Enterprise = corp', anchor('onehome-enterprise') === 'corp');
+  check('anchor: Business SMS = corp', anchor('we-business-sms') === 'corp');
+  check('anchor: Ardy Business = corp', anchor('we-ardy-business') === 'corp');
+  check('anchor: WE Space = card (billing prepaid)', anchor('we-space', 'SUPER 250GB') === 'card');
+  check('anchor: WE Life = bill', anchor('we-life', 'WE Life 375') === 'bill');
+  check('anchor: Corporate FTTH ONT = corp', anchor('routers-cpe', 'Corporate FTTH ONT Mid End') === 'corp');
+  check('anchor: Email accounts = corp', anchor('email-accounts') === 'corp');
+  clickStub(findStub('[data-div]', b => b.dataset.div === 'Mobile', registry.view) || findStub('[data-nav]', b => b.dataset.nav === 'systems'), 'to systems for Mobile');
+  await sleep(30);
+  clickStub(findStub('[data-div]', b => b.dataset.div === 'Mobile', registry.view), 'Mobile tile');
+  await sleep(30);
+  html = viewHtml();
+  check('groups: Mobile division three groups', html.includes('أنظمة الكارت') && html.includes('أنظمة الفاتورة') && html.includes('أنظمة الشركات'));
+  check('groups: Mobile card section has Super Kix', html.includes('data-sys="super-kix"'));
+  check('groups: Mobile bill section has WE Gold', html.includes('data-sys="we-gold"'));
+  check('groups: Mobile corp section has Business SMS', html.includes('data-sys="we-business-sms"'));
+  check('groups: Mobile section heads carry counts', html.includes('we-group-counts') && html.includes('17 نظام • 49 باقة') && html.includes('6 نظام • 41 باقة'));
+  clickStub(findStub('[data-nav]', b => b.dataset.nav === 'systems'), 'nav systems again');
+  await sleep(30);
+  html = viewHtml();
+  check('groups: systems tiles show sub-counts', html.includes('we-div-sub') && html.includes('كارت'));
+  check('groups: GF section ungrouped', !html.slice(html.indexOf('we-old-sec')).includes('we-group-sec'));
+  clickStub(findStub('[data-sys]', b => b.dataset.sys === 'we-space', registry.view) || findStub('[data-div]', b => b.dataset.div === 'FBB', registry.view), 'open space path');
+  await sleep(30);
+  if (!viewHtml().includes('we-status')) { clickStub(findStub('[data-sys]', b => b.dataset.sys === 'we-space', registry.view), 'open we-space'); await sleep(30); }
+  html = viewHtml();
+  check('groups: system status strip carries group badge', html.includes('we-status') && html.includes('we-gbadge card'));
 
   /* ---- search ---- */
   clickStub(findStub('[data-nav]', b => b.dataset.nav === 'search'), 'nav search');
@@ -352,6 +397,8 @@ function clickStub(stub, what) { check('clickable: ' + what, !!stub && typeof st
     ['white on purple', '#ffffff', '#5B2C83'], ['white on purple2', '#ffffff', '#8E44AD'], ['white on magenta', '#ffffff', '#D63384'],
     ['badge best', '#7a5c00', '#fff3cd'], ['badge green', '#14703f', '#e2f5ec'], ['badge amber', '#9a5b00', '#fdf0dc'],
     ['alert warn', '#7a5200', '#fdf0dc'], ['alert ok', '#0f6b3f', '#e2f5ec'], ['alert err', '#8c1f1f', '#fde7e7'],
+    ['gbadge card', '#3D2070', '#EFE9FB'], ['gbadge bill', '#173F73', '#E1ECFB'], ['gbadge corp', '#6B3E00', '#FBF0DC'],
+    ['gbadge card dark', '#D9CFF5', '#2E2450'], ['gbadge bill dark', '#B9D4F7', '#1C2F52'], ['gbadge corp dark', '#FFD98A', '#4A3610'],
     ['dark trust ok', '#a7f3c9', '#123524'], ['dark trust warn', '#ffe1a1', '#3d2f10'], ['dark trust soft', '#e6dbff', '#2a2440'],
     ['dark answer', '#b9f3d2', '#123324'], ['dark muted on card', '#c9c0dd', '#1a1626'], ['dark price', '#e3c8ff', '#1a1626'],
     ['dark link', '#d9a7ff', '#14101f'], ['dark alert ok', '#8fe6bb', '#123324'], ['dark best cell', '#f2edfb', '#173d2a'],

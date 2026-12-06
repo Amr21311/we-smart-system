@@ -344,8 +344,106 @@
     return { min: Math.min.apply(null, ps), max: Math.max.apply(null, ps) };
   }
 
+  /* ===== billing-group classification (Amr 2026-12-06): كارت / فاتورة / شركات =====
+     Deterministic, derived ONLY from data fields (billing, category, family, names,
+     descriptions). Pure helpers — no existing behavior changes. groupBasis returns
+     the evidence string; 'uncertain' flags division-default assignments. */
+  var GROUP_LABELS = { card: 'أنظمة الكارت', bill: 'أنظمة الفاتورة', corp: 'أنظمة الشركات' };
+  var GROUP_SHORT = { card: 'كارت', bill: 'فاتورة', corp: 'شركات' };
+  var GROUP_ORDER = ['card', 'bill', 'corp'];
+  var CORP_NAME_RX = /business|enterprise|corporate|etit|شركات|تجاري/i;
+  var CORP_PHRASE_RX = /للشركات|للتجاري|موجهة أساساً للتجاري|العميل التجاري|الخط الأرضي التجاري|للمؤسسات|المكالمات التسويقية/;
+  function systemCorporate(sys) {
+    if (!sys) return false;
+    if (CORP_NAME_RX.test((sys.name_en || '') + ' ' + (sys.name_ar || ''))) return true;
+    return CORP_PHRASE_RX.test(sys.description || '');
+  }
+  function divisionDefaultGroup(div) { return (div === 'FV' || div === 'GEN') ? 'bill' : 'card'; }
+  function groupOfPackage(p, sys) { return groupBasis(p, sys).group; }
+  function groupBasis(p, sys) {
+    var e = effectivePackage(p);
+    sys = sys || systemOfPackage(p);
+    /* 1) corporate evidence wins over billing (شركات is its own group) */
+    if (e.category === 'business-mobile' || e.category === 'wireless-business' || e.category === 'bundle-business')
+      return { group: 'corp', basis: 'تصنيف البيانات: ' + e.category };
+    if (e.family && /business|enterprise/i.test(e.family))
+      return { group: 'corp', basis: 'عائلة الباقة: ' + e.family };
+    if (e.name && /corporate/i.test(e.name))
+      return { group: 'corp', basis: 'اسم الباقة Corporate' };
+    if (systemCorporate(sys))
+      return { group: 'corp', basis: 'نظام شركات في البيانات (الاسم/الوصف)' };
+    /* 2) explicit billing field */
+    if (e.billing === 'prepaid') return { group: 'card', basis: 'billing=prepaid في البيانات' };
+    if (e.billing === 'postpaid') return { group: 'bill', basis: 'billing=postpaid في البيانات' };
+    if (e.billing === 'prepaid/postpaid add-on')
+      return { group: 'bill', basis: 'إضافة للفئتين (كارت وفاتورة) — تُحسب فاتورة', uncertain: true };
+    if (e.billing === 'cash' || e.billing === 'cash/installment')
+      return { group: 'bill', basis: 'جهاز كاش/تقسيط على الفاتورة', uncertain: true };
+    /* 3) category signals */
+    if (e.category === 'mobile-prepaid' || e.category === 'recharge' || e.category === 'mobile-data')
+      return { group: 'card', basis: 'تصنيف البيانات: ' + e.category };
+    if (e.category === 'device')
+      return { group: 'bill', basis: 'جهاز يُباع/يُقسّط مع الاشتراك', uncertain: true };
+    if (e.category === 'addon' && sys) {
+      var pre = 0, post = 0;
+      (sys.packages || []).forEach(function (q) { var qe = effectivePackage(q); if (qe.billing === 'prepaid') pre++; else if (qe.billing === 'postpaid') post++; });
+      if (pre > post) return { group: 'card', basis: 'إضافة تتبع نظامها (أغلبية كارت)' };
+      if (post > pre) return { group: 'bill', basis: 'إضافة تتبع نظامها (أغلبية فاتورة)' };
+    }
+    /* 4) family signals */
+    if (e.family && /nitro/i.test(e.family)) return { group: 'card', basis: 'عائلة Nitro (كارت في البيانات)' };
+    if (e.family && /onehome/i.test(e.family)) return { group: 'card', basis: 'عائلة WE OneHome (كارت في البيانات)' };
+    if (e.family && /sonic/i.test(e.family)) return { group: 'card', basis: 'عائلة WE Sonic (كارت في البيانات)' };
+    /* 5) named evidence */
+    if (sys && sys.id === 'we-mix')
+      return { group: 'bill', basis: 'باقة مجموعة شاملة بسعة مشتركة واشتراك شهري واحد — لا إشارة كارت في البيانات', uncertain: true };
+    if (sys && /nitro|mifi|recharge/i.test(sys.id))
+      return { group: 'card', basis: 'نظام Nitro/MiFi/شحن (سياق كارت في البيانات)' };
+    if (sys && /شحن|لخطوط الكارت/.test((sys.name_ar || '') + ' ' + (sys.description || '')))
+      return { group: 'card', basis: 'خدمة شحن لخطوط الكارت (وصف النظام)' };
+    if (sys && /آجل الدفع/.test(sys.description || ''))
+      return { group: 'bill', basis: 'تعاقد آجل الدفع (وصف النظام)' };
+    if (sys && sys.id === 'we-vouchers')
+      return { group: 'card', basis: 'قسائم مدفوعة مقدمًا', uncertain: true };
+    /* 6) division default */
+    var div = sys ? sys.division : null;
+    return { group: divisionDefaultGroup(div), basis: 'افتراضي القسم (' + (div || '؟') + ') — لا إشارة مباشرة في البيانات', uncertain: true };
+  }
+  function systemGroupCounts(sys) {
+    var c = { card: 0, bill: 0, corp: 0 };
+    visiblePackages(sys).forEach(function (p) { c[groupOfPackage(p, sys)]++; });
+    return c;
+  }
+  function systemGroupOf(sys) {
+    /* group for a system with no visible packages: corporate evidence, else division default */
+    if (systemCorporate(sys)) return 'corp';
+    if (/nitro|mifi|recharge/i.test(sys.id)) return 'card';
+    if (/شحن|لخطوط الكارت/.test((sys.name_ar || '') + ' ' + (sys.description || ''))) return 'card';
+    if (/آجل الدفع/.test(sys.description || '')) return 'bill';
+    if (sys.id === 'we-vouchers') return 'card';
+    return divisionDefaultGroup(sys.division);
+  }
+  function systemGroups(sys) {
+    var c = systemGroupCounts(sys);
+    var gs = GROUP_ORDER.filter(function (g) { return c[g] > 0; });
+    return gs.length ? gs : [systemGroupOf(sys)];
+  }
+  function divisionGroupCounts(divId) {
+    var out = { card: { systems: 0, packages: 0 }, bill: { systems: 0, packages: 0 }, corp: { systems: 0, packages: 0 } };
+    getSystems(true).filter(function (x) { return x.division === divId; }).forEach(function (sys) {
+      var c = systemGroupCounts(sys);
+      GROUP_ORDER.forEach(function (g) { if (c[g] > 0) { out[g].systems++; out[g].packages += c[g]; } });
+      if (!visiblePackages(sys).length) out[systemGroupOf(sys)].systems++;
+    });
+    return out;
+  }
+
   var api = {
     LS: LS, state: state, saveAll: saveAll, saveAdmin: saveAdmin, loadKnowledge: loadKnowledge,
+    GROUP_LABELS: GROUP_LABELS, GROUP_SHORT: GROUP_SHORT, GROUP_ORDER: GROUP_ORDER,
+    groupOfPackage: groupOfPackage, groupBasis: groupBasis, systemCorporate: systemCorporate,
+    systemGroupCounts: systemGroupCounts, systemGroups: systemGroups, systemGroupOf: systemGroupOf,
+    divisionGroupCounts: divisionGroupCounts,
     coach: function () { return state.coach || null; },
     getSystems: getSystems, getSystem: getSystem, getPackage: getPackage, systemOfPackage: systemOfPackage,
     allPackages: allPackages, visiblePackages: visiblePackages, effectivePackage: effectivePackage,
