@@ -815,3 +815,22 @@ html[data-theme="dark"] .we-status{background:var(--we-card)}
 .we-cap-row{align-items:center}
 .we-filter-lbl{font-size:13px;font-weight:900;color:var(--we-text)}
 .we-empty .actions{margin-top:10px}
+
+/* ===== redesign step 6: search ===== */
+.we-result-line{font-size:12.5px;color:var(--we-muted);font-weight:700;margin:2px 0 12px}
+.we-answer{background:var(--we-answer-bg);border:1.5px solid var(--we-ok-dot);border-radius:var(--we-radius);padding:16px;margin-bottom:14px;color:var(--we-text)}
+html[data-theme="dark"] .we-answer{background:var(--we-answer-bg);color:var(--we-text)}
+.we-answer-t{display:flex;align-items:center;gap:7px;font-weight:900;color:var(--we-answer-text);font-size:14.5px;margin-bottom:8px}
+.we-answer-t .we-icon svg{width:20px;height:20px}
+.we-answer-name{font-family:'Alexandria','Cairo',system-ui,sans-serif;font-size:18px;font-weight:900;margin-bottom:6px}
+.we-answer .we-price-num{color:var(--we-answer-text)}
+html[data-theme="dark"] .we-answer .we-price-num{color:var(--we-answer-text)}
+.we-answer .we-specs{margin-top:6px}
+.we-sys-rows{display:flex;flex-direction:column;gap:8px;margin-bottom:12px}
+.we-sys-row{display:flex;align-items:center;gap:10px;background:var(--we-card);border:1px solid var(--we-border);border-radius:14px;padding:10px 14px;cursor:pointer;min-height:56px;color:var(--we-text)}
+html[data-theme="dark"] .we-sys-row{background:var(--we-card);color:var(--we-text)}
+.we-sys-row:hover{border-color:var(--purple2)}
+.we-sys-row:focus-visible{outline:3px solid var(--purple2);outline-offset:2px}
+.we-sys-row-ic{width:40px;height:40px;border-radius:12px;background:var(--we-soft-bg);color:var(--we-soft-text);display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.we-sys-row-main{flex:1;min-width:0;display:flex;flex-direction:column}
+.we-sys-row-sub{font-size:12px;color:var(--we-muted)}

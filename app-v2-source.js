@@ -1117,12 +1117,43 @@
   }
 
   /* ---------- search ---------- */
+  /* cheapest matching package from search results (relevance-gated pool; monthly-equivalent ranking) */
+  function cheapestSearchPick(res) {
+    var pool = (res.packages || []).filter(function (r) {
+      return r.price != null && r.price > 0 && !S.isGrandfather(r.item) && r.item.category !== 'device' && r.item.period !== 'once' && monthlyEqOf(r.item) != null;
+    });
+    pool.sort(function (a, b) { return (monthlyEqOf(a.item) - monthlyEqOf(b.item)) || ((b.score || 0) - (a.score || 0)); });
+    return pool[0] || null;
+  }
+  function answerCard(p, res) {
+    var sys = S.systemOfPackage(p.id);
+    var inCompare = compareSet.indexOf(p.id) !== -1;
+    var fromShown = !(res.intent && res.intent.type === 'cheapest');
+    return '<section class="we-answer"><div class="we-answer-t">' + weIcon('check') + 'الإجابة في 3 ثواني — أرخص نتيجة مطابقة لبحثك' + (fromShown ? ' (من النتائج المعروضة)' : '') + '</div>' +
+      '<div class="we-answer-name">' + esc(S.effectivePackage(p).name) + (sys ? ' <span class="v8-badge sys">' + esc(sys.name_ar) + '</span>' : '') + '</div>' +
+      priceBlock(p) + pkgSpecsLine(p) + sourceLine(p, sys) +
+      '<div class="we-actions"><button class="btn we-primary" data-detail="' + esc(p.id) + '">احسب للعميل</button>' +
+      '<button class="btn secondary" data-compare="' + esc(p.id) + '">' + (inCompare ? '✓ في المقارنة' : 'قارن') + '</button>' +
+      (sys ? '<button class="btn ghost" data-gocard="' + esc(p.id) + '">صفحة النظام</button>' : '') + '</div></section>';
+  }
+  function compactSystemRow(sys) {
+    var d = S.divisionOf(sys);
+    var cheap = systemCheapest(sys);
+    return '<div class="we-sys-row" data-sys="' + esc(sys.id) + '" role="button" tabindex="0">' +
+      '<span class="we-sys-row-ic">' + weIcon(divisionIcon(d.id)) + '</span>' +
+      '<span class="we-sys-row-main"><b>' + esc(sys.name_ar) + '</b><span class="we-sys-row-sub">' + esc(d.name_ar) + ' — ' + esc(S.visiblePackages(sys).length) + ' باقة</span></span>' +
+      (cheap ? '<span class="we-sys-cheap">' + esc(cheapestLine(cheap)) + '</span>' : '') + '</div>';
+  }
   function renderSearch(el) {
-    el.innerHTML = '<h1 class="view-title">🔍 البحث الذكي</h1>' +
-      '<div class="card"><div class="chat-inputwrap"><div id="searchSuggest" class="suggest-box down" style="display:none"></div><div class="searchbar"><input id="searchInput" placeholder="اكتب طلبك بعاميتك… مثال: أرخص انترنت للبيت" autocomplete="off"><button class="btn" id="searchBtn">ابحث</button></div></div>' +
-      (state.recentSearches.length ? '<div class="chips">' + state.recentSearches.map(function (q) { return '<button class="chip" data-recent="' + esc(q) + '">🕘 ' + esc(q) + '</button>'; }).join('') + '</div>' : '') +
-      '<div class="chips">' + ['أرخص انترنت للبيت', 'كود إلغاء الباقة', 'نقل ملكية', 'WE Gold', 'وان هوم', 'باقات جيمينج'].map(function (q) { return '<button class="chip" data-recent="' + esc(q) + '">' + esc(q) + '</button>'; }).join('') + '</div></div>' +
-      '<div id="searchResults"><div class="empty">اكتب أي سؤال عن باقة أو كود أو إجراء وهجاوبك على طول.</div></div>';
+    var recentChips = (state.recentSearches.length ? '<div class="chips">' + state.recentSearches.map(function (q) { return '<button class="chip" data-recent="' + esc(q) + '">🕘 ' + esc(q) + '</button>'; }).join('') + '</div>' : '') +
+      '<div class="chips">' + ['أرخص انترنت للبيت', 'كود إلغاء الباقة', 'نقل ملكية', 'WE Gold', 'وان هوم', 'باقات جيمينج'].map(function (q) { return '<button class="chip" data-recent="' + esc(q) + '">' + esc(q) + '</button>'; }).join('') + '</div>';
+    el.innerHTML = '<h1 class="view-title">البحث الذكي</h1>' +
+      searchHero({
+        inputId: 'searchInput', btnId: 'searchBtn', suggestId: 'searchSuggest',
+        placeholder: 'اكتب طلبك بعاميتك… مثال: أرخص انترنت للبيت',
+        extra: recentChips
+      }) +
+      '<div id="searchResults">' + emptyState('اكتب أي سؤال عن باقة أو كود أو إجراء وهجاوبك على طول من بيانات الشركة — البحث بيشتغل بدون إنترنت.') + '</div>';
     $('#searchBtn').onclick = function () { hideSuggest('#searchSuggest'); runSearch($('#searchInput').value); };
     $('#searchInput').addEventListener('keydown', function (e) { if (e.key === 'Enter') { hideSuggest('#searchSuggest'); runSearch(e.target.value); } if (e.key === 'Escape') hideSuggest('#searchSuggest'); });
     $('#searchInput').addEventListener('input', function (e) { showSuggest('#searchSuggest', e.target.value, function (s) { hideSuggest('#searchSuggest'); $('#searchInput').value = s.label; runSearch(s.send); }); });
@@ -1132,9 +1163,13 @@
   function runSearch(q) {
     q = (q || '').trim(); if (!q) return;
     state.recentSearches = [q].concat(state.recentSearches.filter(function (x) { return x !== q; })).slice(0, 6); S.saveAll();
+    var t0 = (window.performance && performance.now) ? performance.now() : Date.now();
     var res = window.WESearch.searchAll(S, q);
+    var elapsed = Math.max(1, Math.round(((window.performance && performance.now) ? performance.now() : Date.now()) - t0));
     var box = $('#searchResults'); if (!box) return;
     var html = '';
+    var totalResults = (res.packages || []).length + (res.systems || []).length + (res.codes || []).length + (res.procedures || []).length + (res.forms || []).length + (res.fees || []).length;
+    if (totalResults) html += '<div class="we-result-line">' + esc(totalResults) + ' نتيجة · بحث فوري من بيانات الشركة بدون إنترنت · الترتيب حسب الصلة · ' + esc(elapsed) + ' مللي ثانية</div>';
     var weakRes = !res.direct && (!res.packages.length || (res.packages[0].score || 0) < 6);
     if (weakRes) {
       var sug = window.WEChat.suggest(S, q, 3);
@@ -1166,24 +1201,24 @@
       }
       html += '</div>';
     }
-    if (res.systems.length) {
-      html += '<h3 style="margin:14px 0 8px">🗂️ أنظمة مطابقة</h3><div class="grid cols2">' + res.systems.map(function (r) {
-        var d = S.divisionOf(r.system);
-        return '<div class="card syscard v8-syscard" data-sys="' + esc(r.system.id) + '"><div class="syscard-head"><h3>' + esc(r.system.name_ar) + '</h3><span class="countpill">' + S.visiblePackages(r.system).length + '</span></div><p class="muted small">' + esc(d.icon) + ' ' + esc(d.name_ar) + ' — ' + S.visiblePackages(r.system).length + ' باقة</p><p class="muted small">' + esc((r.system.description || '').slice(0, 110)) + '</p></div>';
-      }).join('') + '</div>';
-    }
+    var pick = (!weakRes && (!res.direct || res.direct.type === 'packages')) ? cheapestSearchPick(res) : null;
+    if (pick && res.direct && res.direct.type === 'packages' && res.direct.items[0] && res.direct.items[0].item.id === pick.item.id) pick = null;
+    if (pick) html += answerCard(pick.item, res);
     res.groups.forEach(function (g) {
       var d = S.divisionOf(g.system);
-      html += '<h3 class="grouphead">📦 ' + esc(g.system.name_ar) + ' <span class="muted small">(' + esc(d.icon) + ' ' + esc(d.name_ar) + ')</span> <button class="btn ghost sm" data-sys="' + esc(g.system.id) + '">صفحة النظام</button></h3>' +
+      html += '<h3 class="grouphead">' + esc(g.system.name_ar) + ' <span class="muted small">(' + esc(d.name_ar) + ')</span> <button class="btn ghost sm" data-sys="' + esc(g.system.id) + '">صفحة النظام</button></h3>' +
         '<div class="grid cols2">' + g.items.map(function (r) { return pkgCard(r.item, r.system, { showSys: true }); }).join('') + '</div>';
     });
+    if (res.systems.length) {
+      html += '<h3 class="grouphead">أنظمة مطابقة</h3><div class="we-sys-rows">' + res.systems.map(function (r) { return compactSystemRow(r.system); }).join('') + '</div>';
+    }
     if (res.codes.length) html += '<div class="card"><h3>📟 أكواد</h3>' + res.codes.map(function (r) { return '<div class="kv"><span>' + esc(r.item.service) + (r.item.system ? ' <span class="badge">' + esc(r.item.system.name_ar) + '</span>' : (r.item.category ? ' <span class="badge">' + esc(r.item.category) + '</span>' : '')) + '</span><span>' + ussdCopy(r.item.code) + '</span></div>'; }).join('') + '</div>';
     if (res.procedures.length) html += '<div class="card"><h3>🧭 إجراءات</h3>' + res.procedures.map(function (r) { return '<div class="kv"><span>' + esc(r.item.proc.title) + (r.item.system ? ' <span class="badge">' + esc(r.item.system.name_ar) + '</span>' : '') + '</span><button class="btn ghost sm" data-proc="' + esc(r.item.proc.title) + '" data-procsys="' + (r.item.system ? esc(r.item.system.id) : '') + '">الخطوات والأوراق</button></div>'; }).join('') + '</div>';
     if (res.forms.length) html += '<div class="card"><h3>📄 نماذج</h3>' + res.forms.map(function (r) { return '<div class="kv"><span>' + esc(r.item.title) + '</span><button class="btn ghost sm" data-form="' + esc(r.item.id) + '">التفاصيل والتنزيل</button></div>'; }).join('') + '</div>';
     if (res.fees.length) html += '<div class="card"><h3>💰 رسوم</h3>' + res.fees.map(function (r) { return '<div class="kv"><span>' + esc(r.item.fee.name) + (r.item.system ? ' <span class="badge">' + esc(r.item.system.name_ar) + '</span>' : '') + '</span><b>' + (r.item.fee.amount_incl != null ? S.fmtMoney(r.item.fee.amount_incl) + ' ج' : (typeof r.item.fee.amount === 'number' ? S.fmtMoney(r.item.fee.amount) + ' ج' : ((r.item.fee.note || r.item.fee.notes) ? 'حسب الشروط' : '—'))) + '</b></div>'; }).join('') + '</div>';
     if (!html) {
       var dym = window.WEChat.didYouMean(S, q);
-      html = '<div class="empty">مفيش نتائج لـ «' + esc(q) + '».' + (dym ? ' هل تقصد <button class="btn secondary sm" id="dymBtn">' + esc(dym) + '</button>؟' : ' جرّب كلمات تانية أو اسأل المساعد الذكي.') + '</div>';
+      html = emptyState('مفيش نتائج لـ «' + q + '».', dym ? '<div class="actions" style="justify-content:center"><span>هل تقصد</span><button class="btn secondary sm" id="dymBtn">' + esc(dym) + '</button><span>؟</span></div>' : '<p>جرّب كلمات تانية أو اسأل المساعد الذكي.</p>');
     }
     box.innerHTML = html;
     bindPkgCards(box); bindCopyCodes(box);
