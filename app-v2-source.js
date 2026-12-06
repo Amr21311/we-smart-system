@@ -372,40 +372,111 @@
   }
 
   /* ---------- dashboard ---------- */
+  function divisionIcon(did) {
+    return { FV: 'phone', FBB: 'home', Mobile: 'mobile', GEN: 'doc2', GF: 'clock' }[did] || 'layers';
+  }
+  function monthlyEqOf(p) {
+    var v = displayPrice(p).value;
+    if (v == null || v <= 0) return null;
+    var per = S.effectivePackage(p).period;
+    return (per === 'annual' || per === 'yearly') ? v / 12 : per === 'quarterly' ? v / 3 : v;
+  }
+  /* cheapest sellable package from a pool: incl-VAT monthly equivalent, grandfather/devices/one-time/short-validity excluded */
+  function cheapestInPool(pkgs) {
+    var pool = (pkgs || []).filter(function (p) {
+      var e = S.effectivePackage(p);
+      return monthlyEqOf(p) != null && !S.isGrandfather(p) && e.category !== 'device' && e.period !== 'once' &&
+        !(e.validity_days != null && e.validity_days < 28) &&
+        S.targetCats(p).some(function (c) { return ['mobile', 'gold', 'fbb', 'fv', 'wallet'].indexOf(c) !== -1; });
+    });
+    pool.sort(function (a, b) {
+      return (monthlyEqOf(a) - monthlyEqOf(b)) || (S.firstPayment(a) - S.firstPayment(b)) || ((S.quotaGB(b) || 0) - (S.quotaGB(a) || 0));
+    });
+    return pool[0] || null;
+  }
+  function systemCheapest(sys) { return sys ? cheapestInPool(S.visiblePackages(sys)) : null; }
+  function divisionCheapest(divId) {
+    var pkgs = [];
+    S.getSystems(false).filter(function (x) { return x.division === divId; }).forEach(function (x) { pkgs = pkgs.concat(S.visiblePackages(x)); });
+    return cheapestInPool(pkgs);
+  }
+  function cheapestLine(p) {
+    if (!p) return '';
+    var e = S.effectivePackage(p), v = displayPrice(p).value;
+    if (e.period === 'annual' || e.period === 'yearly') return 'من ' + S.fmtMoney(v) + ' ج/سنة (≈ ' + S.fmtMoney(Math.round(monthlyEqOf(p) * 100) / 100) + ' ج/شهر)';
+    if (e.period === 'quarterly') return 'من ' + S.fmtMoney(v) + ' ج/ربع سنة (≈ ' + S.fmtMoney(Math.round(monthlyEqOf(p) * 100) / 100) + ' ج/شهر)';
+    return 'من ' + S.fmtMoney(v) + ' ج/شهر';
+  }
+  function searchHero(opts) {
+    opts = opts || {};
+    var chips = (opts.chips || []).map(function (c) { return '<button class="chip we-chip" data-q="' + esc(c.q) + '">' + esc(c.label) + '</button>'; }).join('');
+    return '<section class="we-hero">' +
+      (opts.greeting ? '<div class="we-hero-hi">' + esc(opts.greeting) + '</div>' : '') +
+      '<div class="we-search">' + (opts.suggestId ? '<div id="' + esc(opts.suggestId) + '" class="suggest-box down" style="display:none"></div>' : '') +
+      '<span class="we-search-ic">' + weIcon('search') + '</span>' +
+      '<input id="' + esc(opts.inputId) + '" placeholder="' + esc(opts.placeholder || 'دور على باقة، نظام، كود…') + '" autocomplete="off">' +
+      '<button class="btn" id="' + esc(opts.btnId) + '">ابحث</button></div>' +
+      (chips ? '<div class="we-hero-chips">' + chips + '</div>' : '') +
+      (opts.extra || '') + '</section>';
+  }
+  function divisionTile(d) {
+    var list = S.getSystems(false).filter(function (x) { return x.division === d.id; });
+    var pk = list.reduce(function (a, x) { return a + S.visiblePackages(x).length; }, 0);
+    var cheap = (d.id === 'GEN' || d.id === 'GF') ? null : divisionCheapest(d.id);
+    return '<button class="we-div-tile" data-div="' + esc(d.id) + '">' +
+      '<span class="we-div-ic">' + weIcon(divisionIcon(d.id)) + '</span>' +
+      '<b>' + esc(d.name_ar) + '</b>' +
+      '<span class="we-div-counts">' + esc(list.length) + ' نظام • ' + esc(pk) + ' باقة</span>' +
+      (cheap ? '<span class="we-div-cheap">' + esc(cheapestLine(cheap)) + '</span><span class="we-div-cheapname">' + esc(S.effectivePackage(cheap).name) + '</span>' : '<span class="we-div-cheapname">' + esc(d.desc || '') + '</span>') +
+      '</button>';
+  }
+  /* most-used selection from existing state only: favorites first; otherwise a labeled quick-start set of real packages */
+  function dashboardPicks() {
+    var favs = state.favorites.map(function (id) { return S.getPackage(id); }).filter(Boolean).slice(0, 4);
+    if (favs.length) return { title: '⭐ المفضلة', sub: 'باقاتك المفضلة — اضغط «احسب للعميل» للتفاصيل الكاملة', pkgs: favs };
+    var picks = [], seen = {};
+    [divisionCheapest('FBB'), S.getPackage('gold-home-300'), divisionCheapest('Mobile'), divisionCheapest('FV')].forEach(function (p) {
+      if (p && !seen[p.id]) { seen[p.id] = 1; picks.push(p); }
+    });
+    return { title: 'للبدء السريع', sub: 'أرخص باقة شهرية في كل قسم + WE Gold 300 المؤكدة من BSS', pkgs: picks.slice(0, 4) };
+  }
   function renderDashboard(el) {
     var mk = monthKey(new Date());
     var main5 = TARGET_CATS.slice(0, 5);
     var behind = main5.filter(function (c) { return pace(mk, c.id).status === 'behind'; });
     var recent = state.events.slice().sort(function (a, b) { return (b.date + (b.time || '')).localeCompare(a.date + (a.time || '')); }).slice(0, 5);
-    var divs = state.K.divisions || [];
+    var divs = (state.K.divisions || []).filter(function (d) { return d.id !== 'GF'; });
+    var picks = dashboardPicks();
     el.innerHTML =
-      '<section class="hero3"><div class="hero3-top"><div><div class="hero3-hi">أهلًا' + (isAdmin() ? ' يا عمرو' : ' بيك') + ' 👋</div><div class="hero3-sub">مبيعاتك. معرفتك. مكان واحد — سنترال أسوان الرئيسي</div></div><span class="hero3-logo">WE <span>Sales Hub</span></span></div>' +
-      '<div class="searchbar hero3-search"><input id="dashSearch" placeholder="🔍 دور على باقة، نظام، كود…"><button class="btn" id="dashSearchBtn">ابحث</button></div>' +
-      '<div class="hero3-chips"><button class="chip" data-q="أرخص باقة إنترنت للبيت">أرخص إنترنت بيت</button><button class="chip" data-q="سعر WE Gold 600">WE Gold 600</button><button class="chip" data-q="قولي باقات النيترو">باقات النيترو</button></div></section>' +
-      (behind.length ? '<div class="alert warn">⚠️ فئات متأخرة عن المعدل: ' + behind.map(function (c) { return esc(c.label); }).join('، ') + ' — راجع مركز التارجت لمعرفة المطلوب يوميًا.</div>' : '') +
-      '<h2 class="sec-title">خدمات سريعة</h2><div class="svc-row">' +
-      '<button class="svc s-lav" data-act="advisor"><span class="svc-ic">💬</span><b>المساعد الذكي</b></button>' +
-      '<button class="svc s-blue" data-act="compare"><span class="svc-ic">⚖️</span><b>مقارنة الباقات</b></button>' +
-      '<button class="svc s-pink" data-act="forms"><span class="svc-ic">📄</span><b>النماذج</b></button>' +
-      '<button class="svc s-mint" data-act="target"><span class="svc-ic">🎯</span><b>التارجت</b></button>' +
-      '<button class="svc s-amber" data-act="calculators"><span class="svc-ic">🧮</span><b>حاسبات</b></button>' +
-      '<button class="svc s-lav" data-act="coach"><span class="svc-ic">🎓</span><b>مساعدة المبيعات</b></button>' +
-      '</div>' +
-      '<button class="gold-banner" data-gold="1"><span class="gb-txt"><b>⭐ WE Gold</b><span>باقات شاملة تبدأ من 383 ج — وخصم 50% للموظفين من باقة 600</span></span><span class="gb-cta">اعرف أكتر ‹</span></button>' +
-      '<h2 class="sec-title">أقسام الأنظمة</h2><div class="grid cols3 divgrid">' +
-      divs.map(function (d, di) {
-        var count = S.getSystems(false).filter(function (s) { return s.division === d.id; }).length;
-        var pk = S.getSystems(false).filter(function (s) { return s.division === d.id; }).reduce(function (a, s) { return a + S.visiblePackages(s).length; }, 0);
-        return '<button class="divcard dc' + (di % 4) + '" data-div="' + esc(d.id) + '"><span class="ic">' + esc(d.icon) + '</span><b>' + esc(d.name_ar) + '</b><span class="muted small">' + esc(count) + ' نظام • ' + esc(pk) + ' باقة</span><span class="div-desc">' + esc(d.desc || '') + '</span></button>';
-      }).join('') +
-      '<button class="divcard dc4" data-div="GEN"><span class="ic">📄</span><b>خدمات عامة</b><span class="muted small">نماذج وأكواد وإجراءات</span><span class="div-desc">كل ما يخص نقل الملكية والأكواد والخدمات المشتركة</span></button>' +
-      '</div>' +
-      (S.coach() ? '<h2 class="sec-title">الدعم والمبيعات</h2><div class="card coach-hero"><h3>🎓 مساعدة موظف المبيعات — نصيحة اليوم</h3><p>' + esc(coachTip()) + '</p><div class="actions"><button class="btn sm" data-act="coach">افتح الدليل</button><button class="btn secondary sm" data-act="roleplay">🎭 تدريب تمثيلي</button></div></div>' : '') +
-      (state.favorites.length ? '<h2 class="sec-title">⭐ المفضلة</h2><div class="card"><div class="chips">' + state.favorites.map(function (id) { var p = S.getPackage(id); return p ? '<button class="chip" data-detail="' + esc(id) + '">' + esc(p.name) + '</button>' : ''; }).join('') + '</div></div>' : '') +
-      (recent.length ? '<h2 class="sec-title">🧾 آخر المبيعات</h2><div class="card">' + recent.map(eventRow).join('') + '</div>' : '<div class="card"><p class="muted">لسه مفيش مبيعات مسجلة. ' + (isAdmin() ? 'استورد شيت BSS من مركز التارجت أو ضيف بيع يدوي.' : '') + '</p></div>');
+      searchHero({
+        greeting: 'أهلًا' + (isAdmin() ? ' يا عمرو' : ' بيك') + ' 👋 — مبيعاتك. معرفتك. مكان واحد',
+        inputId: 'dashSearch', btnId: 'dashSearchBtn',
+        placeholder: 'دور على باقة، نظام، كود… مثال: سعر WE Gold 600',
+        chips: [
+          { q: 'أرخص باقة إنترنت للبيت', label: 'أرخص إنترنت بيت' },
+          { q: 'سعر WE Gold 600', label: 'WE Gold 600' },
+          { q: 'قولي باقات النيترو', label: 'باقات النيترو' }
+        ]
+      }) +
+      (behind.length ? '<div class="alert warn we-target-alert"><span>⚠️ فئات متأخرة عن المعدل: ' + behind.map(function (c) { return esc(c.label); }).join('، ') + '</span><button class="btn sm" data-act="target">مركز التارجت</button></div>' : '') +
+      '<section class="we-sec"><h2 class="sec-title">أقسام الأنظمة</h2><div class="we-div-grid">' +
+      divs.map(divisionTile).join('') + '</div>' +
+      '<button class="we-gf-entry" data-div="GF">' + weIcon('clock') + '<span><b>الأنظمة القديمة (Grandfather)</b><span class="we-gf-sub">للعملاء الحاليين فقط — كل نظام معروض مع بديله الحالي</span></span></button></section>' +
+      (picks.pkgs.length ? '<section class="we-sec"><h2 class="sec-title">' + esc(picks.title) + '</h2><p class="muted small we-sec-sub">' + esc(picks.sub) + '</p><div class="pkggrid">' + picks.pkgs.map(function (p) { return pkgCard(p, null, { showSys: true }); }).join('') + '</div></section>' : '') +
+      '<section class="we-sec"><button class="gold-banner" data-gold="1"><span class="gb-txt"><b>⭐ WE Gold</b><span>باقات شاملة تبدأ من 383 ج — وخصم 50% للموظفين من باقة 600</span></span><span class="gb-cta">اعرف أكتر ‹</span></button></section>' +
+      '<section class="we-sec"><h2 class="sec-title">خدمات سريعة</h2><div class="we-svc-grid">' +
+      '<button class="svc" data-act="advisor"><span class="svc-ic">' + weIcon('chat') + '</span><b>المساعد الذكي</b></button>' +
+      '<button class="svc" data-act="compare"><span class="svc-ic">' + weIcon('compare') + '</span><b>مقارنة الباقات</b></button>' +
+      '<button class="svc" data-act="forms"><span class="svc-ic">' + weIcon('doc') + '</span><b>النماذج</b></button>' +
+      '<button class="svc" data-act="target"><span class="svc-ic">' + weIcon('target') + '</span><b>التارجت</b></button>' +
+      '<button class="svc" data-act="calculators"><span class="svc-ic">' + weIcon('calc') + '</span><b>حاسبات</b></button>' +
+      '<button class="svc" data-act="coach"><span class="svc-ic">' + weIcon('star') + '</span><b>مساعدة المبيعات</b></button>' +
+      '</div></section>' +
+      (S.coach() ? '<section class="we-sec"><div class="card coach-hero"><h3>🎓 مساعدة موظف المبيعات — نصيحة اليوم</h3><p>' + esc(coachTip()) + '</p><div class="actions"><button class="btn sm" data-act="coach">افتح الدليل</button><button class="btn secondary sm" data-act="roleplay">🎭 تدريب تمثيلي</button></div></div></section>' : '') +
+      (recent.length ? '<section class="we-sec"><h2 class="sec-title">🧾 آخر المبيعات</h2><div class="card">' + recent.map(eventRow).join('') + '</div></section>' : '<section class="we-sec"><div class="card"><p class="muted">لسه مفيش مبيعات مسجلة. ' + (isAdmin() ? 'استورد شيت BSS من مركز التارجت أو ضيف بيع يدوي.' : '') + '</p></div></section>');
     $('#dashSearchBtn').onclick = function () { var q = $('#dashSearch').value; go('search'); setTimeout(function () { runSearch(q); }, 30); };
     $('#dashSearch').addEventListener('keydown', function (e) { if (e.key === 'Enter') $('#dashSearchBtn').click(); });
-    $all('[data-div]').forEach(function (b) { b.onclick = function () { if (b.dataset.div === 'GEN') go('general'); else goDivision(b.dataset.div); }; });
+    $all('[data-div]').forEach(function (b) { b.onclick = function () { goDivision(b.dataset.div); }; });
     $all('[data-act]').forEach(function (b) {
       if (b.dataset.act === 'coach') { b.onclick = function () { go('coach'); }; return; }
       if (b.dataset.act === 'roleplay') { b.onclick = function () { startRoleplay(null); }; return; }
@@ -418,10 +489,11 @@
         else { go('target'); setTimeout(function () { if (a === 'import') { var f = $('#importFile'); if (f) f.click(); } if (a === 'add') openManualAdd(); }, 60); }
       };
     });
-    $all('[data-detail]', el).forEach(function (b) { b.onclick = function () { openDetail(b.dataset.detail); }; });
+    bindPkgCards(el);
     $all('[data-q]', el).forEach(function (b) { b.onclick = function () { go('search'); setTimeout(function () { runSearch(b.dataset.q); }, 30); }; });
     $all('[data-gold]', el).forEach(function (b) { b.onclick = function () { goSystem('we-gold'); }; });
   }
+
   function eventRow(e) {
     return '<div class="kv"><span>' + esc((TARGET_CATS.find(function (c) { return c.id === effCat(e); }) || {}).icon || '') + ' ' + esc(e.subtype || CAT_LABEL[effCat(e)] || '') + ' — ' + esc(e.service_number || '') + (e.reversed ? ' <span class="badge amber">عكسية</span>' : '') + (e.gold_candidate && !e.gold_confirmed ? ' <span class="badge amber">مرشح Gold</span>' : '') + '</span><b>' + S.fmtMoney(e.amount) + ' ج<br><span class="muted small">' + esc(S.fmtDate(e.date)) + '</span></b></div>';
   }
