@@ -152,8 +152,27 @@
   }
   /* money digits isolated LTR so RTL bidi never splits the number (round-2 P1) */
   function money(v) { return '<span class="we-money">' + S.fmtMoney(v) + '</span>'; }
-  function moneyLine(v) { return '<span class="we-moneyline">' + money(v) + ' ج</span>'; }
+  /* round-4: long money (9+ glyphs, e.g. 26,790.00) gets a smaller compare size; the number
+     itself never breaks (.we-money nowrap) and a <wbr> lets «ج» drop cleanly below it only
+     when a narrow compare column cannot fit number+unit on one line */
+  function moneyCls(v) { return S.fmtMoney(v).length >= 9 ? ' ml-long' : ''; }
+  function moneyLine(v) { return '<span class="we-moneyline' + moneyCls(v) + '">' + money(v) + '<wbr> ج</span>'; }
   function valLine(t) { return '<span class="we-val">' + esc(t) + '</span>'; }
+  /* round-4 compare values: whole value stays one line when it fits; otherwise it splits only
+     between whole parts («102.14 ج» | «/1000» | «ميجا», «400,000» | «ميجا») — never mid-part */
+  function cmpVal(t) {
+    t = String(t);
+    var ji = t.indexOf(' ج/');
+    if (ji !== -1) {
+      var parts = [t.slice(0, ji + 2), t.slice(ji + 2)];
+      var sp = parts[1].indexOf(' ');
+      if (sp !== -1) parts = [parts[0], parts[1].slice(0, sp), parts[1].slice(sp + 1)];
+      return '<span class="we-valwrap">' + parts.map(function (p, i) { return (i ? '<wbr>' : '') + '<span class="we-valp">' + esc(p) + '</span>'; }).join('') + '</span>';
+    }
+    var sp2 = t.lastIndexOf(' ');
+    if (sp2 !== -1) return '<span class="we-valwrap"><span class="we-valp">' + esc(t.slice(0, sp2)) + '</span> <span class="we-valp">' + esc(t.slice(sp2 + 1)) + '</span></span>';
+    return valLine(t);
+  }
   function priceBlock(p, opts) {
     opts = opts || {};
     var e = S.effectivePackage(p);
@@ -397,6 +416,13 @@
     else if (view === 'admin') { if (isAdmin()) window.WEAdmin.renderAdminPanel(el); else go('dashboard'); }
     else if (view === 'more') renderMore(el);
     else if (view === 'coach') renderCoach(el);
+    fixTblScroll(el);
+  }
+  /* round-4: .tblwrap is an LTR scroller around an RTL table (so an overflowing table's rect
+     extends right, never into the FAB gutter); park each scroller at the table's RTL start */
+  function fixTblScroll(el) {
+    if (!el || !el.querySelectorAll) return;
+    $all('.tblwrap', el).forEach(function (w) { try { w.scrollLeft = w.scrollWidth; } catch (e) {} });
   }
 
   /* ---------- login ---------- */
@@ -502,7 +528,7 @@
       '<b>' + esc(d.name_ar) + (opts.big && d.name_en ? ' <span class="we-div-en">' + esc(d.name_en) + '</span>' : '') + '</b>' +
       '<span class="we-div-counts">' + esc(list.length) + ' نظام • ' + esc(pk) + ' باقة</span>' + groupSubLine(d.id) +
       (opts.big ? '<span class="we-div-desc">' + esc(d.desc || '') + '</span>' : '') +
-      (cheap ? '<span class="we-div-cheap">' + esc(cheapestLine(cheap)) + '</span><span class="we-div-cheapname">' + esc(S.effectivePackage(cheap).name) + '</span>' : (opts.big ? '' : '<span class="we-div-cheapname">' + esc(d.desc || '') + '</span>')) +
+      (cheap ? '<span class="we-div-cheap' + ((S.effectivePackage(cheap).period === 'annual' || S.effectivePackage(cheap).period === 'yearly' || S.effectivePackage(cheap).period === 'quarterly') ? ' long' : '') + '">' + esc(cheapestLine(cheap)) + '</span><span class="we-div-cheapname">' + esc(S.effectivePackage(cheap).name) + '</span>' : (opts.big ? '' : '<span class="we-div-cheapname">' + esc(d.desc || '') + '</span>')) +
       '</button>';
   }
   function systemCard(sys, group) {
@@ -900,11 +926,17 @@
     var tiers = {};
     Object.keys(m.rows_super_gb).forEach(function (gb) { Object.keys(m.rows_super_gb[gb]).forEach(function (t) { tiers[t] = true; }); });
     var tierList = Object.keys(tiers).sort(function (a, b) { return +a - +b; });
+    var gbList = Object.keys(m.rows_super_gb).sort(function (a, b) { return +a - +b; });
     return '<h3>' + esc(title) + '</h3>' + (m.note ? '<p class="muted small">' + esc(m.note) + '</p>' : '') +
-      '<div class="tblwrap"><table class="tbl"><tr><th>Super (جيجا)</th>' + tierList.map(function (t) { return '<th>Gold ' + esc(t) + '</th>'; }).join('') + '</tr>' +
-      Object.keys(m.rows_super_gb).sort(function (a, b) { return +a - +b; }).map(function (gb) {
+      '<div class="tblwrap"><table class="tbl matrix-tbl"><tr><th>Super (جيجا)</th>' + tierList.map(function (t) { return '<th>Gold ' + esc(t) + '</th>'; }).join('') + '</tr>' +
+      gbList.map(function (gb) {
         return '<tr><td><b>' + esc(gb) + '</b></td>' + tierList.map(function (t) { var v = m.rows_super_gb[gb][t]; return '<td>' + (v != null ? S.fmtMoney(v) + ' ج' : '—') + '</td>'; }).join('') + '</tr>';
-      }).join('') + '</table></div>';
+      }).join('') + '</table></div>' +
+      /* round-4: stacked mobile form — a 7-column matrix cannot fit the gutter width, and a
+         horizontally scrolled table's rects would escape into the FAB gutter */
+      '<div class="matrix-cards">' + gbList.map(function (gb) {
+        return '<div class="inst-card"><b>Super ' + esc(gb) + ' جيجا</b>' + tierList.map(function (t) { var v = m.rows_super_gb[gb][t]; return '<div class="kv"><span>Gold ' + esc(t) + '</span><b class="we-price-cell">' + (v != null ? money(v) + ' ج' : '—') + '</b></div>'; }).join('') + '</div>';
+      }).join('') + '</div>';
   }
 
   function officialLink(sys) {
@@ -1031,8 +1063,18 @@
       (groups.length ? groups.map(function (g) { return (g.label ? '<h3 class="grouphead">' + esc(g.label) + '</h3>' : '') + pkgCardsGrid(g.items, sys); }).join('') : emptyState('لا توجد باقات مطابقة للفلاتر.', '<div class="actions" style="justify-content:center"><button class="btn secondary sm" data-freset="1">إعادة تعيين الفلاتر</button></div>')) +
       (sys.matrices ? '<div class="card">' + matrixTable(sys.matrices.gold_home_regular_price_incl, '💰 أسعار WE Gold Home حسب سعة Super') + matrixTable(sys.matrices.gold_home_staff50_price_incl, '🎓 أسعار الموظفين (خصم 50%)') + '</div>' : '') +
       (sys.devices && sys.devices.length ? '<h3 class="grouphead">🖥️ الأجهزة</h3><div class="pkggrid">' + sys.devices.map(function (p) { return fullPkgCard(p, sys, null); }).join('') + '</div>' +
-        (sys.installments && sys.installments.length ? '<div class="card"><h3>💳 التقسيط (12 شهر)</h3><div class="tblwrap"><table class="tbl"><tr><th>الجهاز</th><th>كاش</th><th>مقدم 20%</th><th>قسط شهري</th><th>مقدم 50%</th><th>قسط شهري</th></tr>' +
-          sys.installments.map(function (x) { return '<tr><td>' + esc(x.device) + '</td><td>' + S.fmtMoney(x.cash_incl) + '</td><td>' + S.fmtMoney(x.down20) + '</td><td>' + S.fmtMoney(x.monthly12_down20) + '</td><td>' + S.fmtMoney(x.down50) + '</td><td>' + S.fmtMoney(x.monthly12_down50) + (x.note ? '<br><span class="muted small">' + esc(x.note) + '</span>' : '') + '</td></tr>'; }).join('') + '</table></div></div>' : '') : '') +
+        (sys.installments && sys.installments.length ? '<div class="card"><h3>💳 التقسيط (12 شهر)</h3><div class="tblwrap"><table class="tbl inst-tbl"><tr><th>الجهاز</th><th>كاش</th><th>مقدم 20%</th><th>قسط شهري</th><th>مقدم 50%</th><th>قسط شهري</th></tr>' +
+          sys.installments.map(function (x) { return '<tr><td>' + esc(x.device) + '</td><td>' + S.fmtMoney(x.cash_incl) + '</td><td>' + S.fmtMoney(x.down20) + '</td><td>' + S.fmtMoney(x.monthly12_down20) + '</td><td>' + S.fmtMoney(x.down50) + '</td><td>' + S.fmtMoney(x.monthly12_down50) + (x.note ? '<br><span class="muted small">' + esc(x.note) + '</span>' : '') + '</td></tr>'; }).join('') + '</table></div>' +
+          /* round-4: stacked mobile form (same gutter reason as the Gold matrix) */
+          '<div class="inst-cards">' + sys.installments.map(function (x) {
+            return '<div class="inst-card"><b>' + esc(x.device) + '</b>' +
+              '<div class="kv"><span>كاش</span><b class="we-price-cell">' + money(x.cash_incl) + ' ج</b></div>' +
+              '<div class="kv"><span>مقدم 20%</span><b class="we-price-cell">' + money(x.down20) + ' ج</b></div>' +
+              '<div class="kv"><span>قسط شهري (مقدم 20%)</span><b class="we-price-cell">' + money(x.monthly12_down20) + ' ج</b></div>' +
+              '<div class="kv"><span>مقدم 50%</span><b class="we-price-cell">' + money(x.down50) + ' ج</b></div>' +
+              '<div class="kv"><span>قسط شهري (مقدم 50%)</span><b class="we-price-cell">' + money(x.monthly12_down50) + ' ج</b></div>' +
+              (x.note ? '<p class="muted small">' + esc(x.note) + '</p>' : '') + '</div>';
+          }).join('') + '</div></div>' : '') : '') +
       ((sys.system_features || []).length ? '<div class="card"><h3>✨ مزايا النظام</h3>' + sys.system_features.map(function (f) { return dottedLine('', esc(f)); }).join('') + '</div>' : '') +
       ((sys.conditions || []).length ? '<div class="card"><h3>📜 الشروط والأحكام</h3>' + sys.conditions.map(function (f) { return dottedLine('', esc(f)); }).join('') + '</div>' : '') +
       ((sys.codes || []).length ? '<div class="card"><h3>📟 أكواد النظام</h3>' + codesTable(sys.codes) + '</div>' : '') +
@@ -1368,11 +1410,11 @@
         var shown = displayPrice(ps[i]);
         if (shown.value == null) return '<span class="we-cmp-price">' + esc(shown.exclOnly ? 'الشامل غير مسجل' : 'السعر غير مسجل') + '</span>';
         if (shown.value === 0) return '<span class="we-cmp-price">بدون رسوم</span>';
-        return '<span class="we-cmp-price we-moneyline">' + money(shown.value) + ' ج</span>' + (ps[i].period === 'annual' ? ' <span class="muted small">(≈ ' + money(Math.round(monthlyEq[i] * 100) / 100) + '/شهر)</span>' : ps[i].period === 'quarterly' ? ' <span class="muted small">(≈ ' + money(Math.round(monthlyEq[i] * 100) / 100) + '/شهر)</span>' : '') + (shown.derived ? ' <span class="muted small">(محسوب ×1.14)</span>' : '');
+        return '<span class="we-cmp-price we-moneyline' + moneyCls(shown.value) + '">' + money(shown.value) + '<wbr> ج</span>' + (ps[i].period === 'annual' ? ' <span class="muted small">(≈ ' + money(Math.round(monthlyEq[i] * 100) / 100) + '/شهر)</span>' : ps[i].period === 'quarterly' ? ' <span class="muted small">(≈ ' + money(Math.round(monthlyEq[i] * 100) / 100) + '/شهر)</span>' : '') + (shown.derived ? ' <span class="muted small">(محسوب ×1.14)</span>' : '');
       }), bestOf(monthlyEq, 'min')) +
-      row('السعة', ps.map(function (p) { return S.quotaGB(p) != null ? valLine(S.quotaLabel(p)) : '—'; }), bestOf(quotas, 'max')) +
-      row('السرعة', speeds.map(function (v) { return v ? valLine(v + ' ميجا') : '—'; }), bestOf(speeds, 'max')) +
-      row('سعر الوحدة', ps.map(function (p) { var u = S.unitPriceLabel(p, S.priceOf(p)); return u ? valLine(u) : '—'; }), bestOf(egps, 'min')) +
+      row('السعة', ps.map(function (p) { return S.quotaGB(p) != null ? cmpVal(S.quotaLabel(p)) : '—'; }), bestOf(quotas, 'max')) +
+      row('السرعة', speeds.map(function (v) { return v ? cmpVal(v + ' ميجا') : '—'; }), bestOf(speeds, 'max')) +
+      row('سعر الوحدة', ps.map(function (p) { var u = S.unitPriceLabel(p, S.priceOf(p)); return u ? cmpVal(u) : '—'; }), bestOf(egps, 'min')) +
       row('الدقائق/الوحدات', ps.map(function (p) { return minutesText(p) || '—'; }), -1) +
       row('تكلفة أول شهر', firsts.map(function (v) { return moneyLine(v); }), bestOf(firsts, 'min')) +
       row('تكلفة 12 شهر', years.map(function (v) { return moneyLine(v); }), bestOf(years, 'min')) +
@@ -1413,7 +1455,7 @@
     var firsts = ps.map(function (p) { return S.firstPayment(p); });
     var mixedPeriods = ps.some(function (p) { return p.period !== ps[0].period; });
     el.innerHTML = '<h1 class="view-title">مقارنة الباقات</h1>' + (mixedPeriods ? '<div class="alert warn">⚠️ المقارنة فيها فترات دفع مختلفة (شهري/سنوي) — تمييز «الأفضل» في صف السعر محسوب على المكافئ الشهري، وراجع صف «تكلفة 12 شهر» للحكم النهائي.</div>' : '') +
-      '<div class="card">' + compareTable(ps) + '<div class="actions"><button class="btn secondary sm" id="cmpCopy">📋 انسخ المقارنة</button><button class="btn ghost sm" id="cmpBack">تصفح الأنظمة</button></div></div>';
+      '<div class="card cmp-card">' + compareTable(ps) + '<div class="actions"><button class="btn secondary sm" id="cmpCopy">📋 انسخ المقارنة</button><button class="btn ghost sm" id="cmpBack">تصفح الأنظمة</button></div></div>';
     $all('[data-rm]').forEach(function (b) { b.onclick = function () { compareSet = compareSet.filter(function (x) { return x !== b.dataset.rm; }); renderCompare(el); }; });
     $all('[data-detail]').forEach(function (b) { b.onclick = function () { openDetail(b.dataset.detail); }; });
     $('#cmpBack').onclick = function () { go('systems'); };

@@ -1,12 +1,18 @@
-/* FAB zero-overlap + round-3 layout probe (Amr 2026-12-06).
+/* FAB zero-overlap probe — ROUND 4 (Amr 2026-12-06): RAW rect acceptance.
    Run in a real browser at 390px and 360px viewport widths, signed in (viewer is fine):
-   paste this file into DevTools console, or evaluate it via a browser task.
-   It navigates home / system / search results / compare / More / assistant in both themes,
-   scrolls #view through several offsets, and measures VISIBLE intersections
-   (content rects clipped to the #view scroll-container rect, exactly what the eye sees)
-   against the FAB rect (expanded 13px for ring+bob) and the greeting bubble rect.
-   Acceptance: every intersection area === 0; header logo <= 2 lines; compare price 1 line;
-   compare row headers <= 2 lines; direct-answer values 1 line; no clipped hero chip.
+   paste this file into DevTools console, or evaluate it via a browser task / puppeteer.
+   It navigates home / system (Space + Gold) / search results / compare (empty, 2 and 4 packages) /
+   More / assistant in both themes, scrolls #view through 6 positions (0 -> end), and at each
+   position measures RAW getBoundingClientRect intersections (NO clipping to #view — round-3's
+   visible-only measure is exactly what Amr rejected) between the FAB zone and EVERY element
+   inside #view (plus #view, header and nav). FAB zone = union of the FAB rect, the live
+   pulse-ring rect, and the theoretical max ring expansion ((half+5px)*1.25, bob +6px up),
+   so the result holds at every animation phase.
+   Acceptance: (a) every raw FAB intersection === 0; (b) FAB rect fully inside the viewport;
+   (c) elementFromPoint at the FAB center returns the FAB; gutter: min content left >= 84px;
+   bubble visible (clipped) intersection 0 + one line; header logo <= 2 lines, buttons one row;
+   compare price+unit 1 line, row headers <= 2 lines, no horizontal scroll, trust pill contained;
+   item-2: FBB tile cheapest line 1 line, «حتى 200» chip 1 line; direct-answer values 1 line.
    Output: window.__fabProbeResult + console line "FAB-PROBE-JSON:{...}". */
 (async function fabOverlapProbe() {
   'use strict';
@@ -16,7 +22,7 @@
   function inter(a, b) {
     var w = Math.min(a.right, b.right) - Math.max(a.left, b.left);
     var h = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
-    return (w > 0 && h > 0) ? Math.round(w * h) : 0;
+    return (w > 0 && h > 0) ? Math.round(w * h * 100) / 100 : 0;
   }
   function clip(r, b) {
     var left = Math.max(r.left, b.left), right = Math.min(r.right, b.right);
@@ -24,7 +30,10 @@
     if (right <= left || bottom <= top) return null;
     return { left: left, right: right, top: top, bottom: bottom, width: right - left, height: bottom - top };
   }
-  function expand(r, px) { return { left: r.left - px, right: r.right + px, top: r.top - px, bottom: r.bottom + px, width: r.width + 2 * px, height: r.height + 2 * px }; }
+  function union(a, b) {
+    if (!a) return b; if (!b) return a;
+    return { left: Math.min(a.left, b.left), right: Math.max(a.right, b.right), top: Math.min(a.top, b.top), bottom: Math.max(a.bottom, b.bottom) };
+  }
   function lineCount(el) {
     if (!el) return 0;
     var range = document.createRange(); range.selectNodeContents(el);
@@ -35,33 +44,66 @@
     });
     return tops.length;
   }
-  var CONTENT_SEL = '.card,.we-div-tile,.we-pkg,.we-sys-card,.we-sys-row,.we-more-item,.we-hero,.we-answer,.we-status,.we-compare tr,.kv,.we-gf-entry,.gold-banner,.svc,.we-empty';
-  function measure(label) {
+  function fabZone() {
     var fab = document.getElementById('aiFab');
+    if (!fab || fab.style.display === 'none') return null;
+    var fr = R(fab); if (!fr.width) return null;
+    var zone = { left: fr.left, right: fr.right, top: fr.top, bottom: fr.bottom };
+    var ring = fab.querySelector('.fab-ring');
+    if (ring) zone = union(zone, R(ring));
+    /* theoretical max: ring inset -5px scaled 1.25 about center, bob lifts 6px */
+    var cx = (fr.left + fr.right) / 2, cy = (fr.top + fr.bottom) / 2;
+    var half = (fr.width / 2 + 5) * 1.25;
+    zone = union(zone, { left: cx - half, right: cx + half, top: cy - half - 6, bottom: cy + half });
+    return { zone: zone, fab: fr };
+  }
+  function contentEls() {
+    var els = [view];
+    view.querySelectorAll('*').forEach(function (el) { els.push(el); });
+    var header = document.querySelector('header.topbar'); if (header) els.push(header);
+    var nav = document.getElementById('bottomnav'); if (nav) els.push(nav);
+    return els;
+  }
+  function measure(label) {
+    var fz = fabZone();
     var greet = document.getElementById('fabGreet');
-    var out = { screen: label, fabVisible: !!(fab && fab.style.display !== 'none' && R(fab).width > 0), maxFab: 0, maxBubble: 0, offenders: [] };
-    if (!out.fabVisible) return out;
+    var out = { screen: label, fabVisible: !!fz, maxFabRaw: 0, maxBubbleRaw: 0, maxBubbleVisible: 0, minContentLeft: null, fabInViewport: null, fabHit: null, offenders: [] };
     var viewR = R(view);
-    var fabR = expand(R(fab), 13); /* ring inset 6px + pulse scale + bob 6px */
     var bubR = (greet && greet.classList.contains('show')) ? R(greet) : null;
-    view.querySelectorAll(CONTENT_SEL).forEach(function (el) {
-      var vis = clip(R(el), viewR); if (!vis) return;
-      var a = inter(vis, fabR);
-      if (a > 0) { out.maxFab = Math.max(out.maxFab, a); out.offenders.push({ kind: 'fab', area: a, el: (el.className || el.tagName).toString().slice(0, 60) }); }
+    var minLeft = Infinity;
+    contentEls().forEach(function (el) {
+      var r = R(el);
+      if (!r.width || !r.height) return;
+      if (el !== view && el.tagName !== 'HEADER' && el.id !== 'bottomnav') minLeft = Math.min(minLeft, r.left);
+      if (fz) {
+        var a = inter(r, fz.zone);
+        if (a > 0) { out.maxFabRaw = Math.max(out.maxFabRaw, a); if (out.offenders.length < 8) out.offenders.push({ kind: 'fab-raw', area: a, el: (el.className && el.className.baseVal !== undefined ? '' : el.className || el.tagName).toString().slice(0, 60), left: Math.round(r.left), top: Math.round(r.top) }); }
+      }
       if (bubR) {
-        var b = inter(vis, bubR);
-        if (b > 0) { out.maxBubble = Math.max(out.maxBubble, b); out.offenders.push({ kind: 'bubble', area: b, el: (el.className || el.tagName).toString().slice(0, 60) }); }
+        var b = inter(r, bubR);
+        if (b > 0) out.maxBubbleRaw = Math.max(out.maxBubbleRaw, b);
+        var vis = clip(r, viewR);
+        if (vis) { var bv = inter(vis, bubR); if (bv > 0) out.maxBubbleVisible = Math.max(out.maxBubbleVisible, bv); }
       }
     });
-    out.fabRect = R(fab); out.viewRect = viewR; out.bubbleRect = bubR;
+    out.minContentLeft = isFinite(minLeft) ? Math.round(minLeft * 100) / 100 : null;
+    if (fz) {
+      out.fabRect = fz.fab; out.zoneRect = fz.zone;
+      out.fabInViewport = fz.fab.left >= 0 && fz.fab.top >= 0 && fz.fab.right <= window.innerWidth && fz.fab.bottom <= window.innerHeight;
+      var cx = (fz.fab.left + fz.fab.right) / 2, cy = (fz.fab.top + fz.fab.bottom) / 2;
+      var hit = document.elementFromPoint(cx, cy);
+      out.fabHit = !!(hit && hit.closest && hit.closest('#aiFab'));
+    }
+    out.bubbleRect = bubR;
+    out.bubbleLines = bubR ? lineCount(greet) : null;
     return out;
   }
   async function scrollSweep(label, acc) {
     var max = Math.max(0, view.scrollHeight - view.clientHeight);
-    var stops = [0, Math.round(max * 0.33), Math.round(max * 0.66), max];
+    var stops = [0, 0.2, 0.4, 0.6, 0.8, 1].map(function (f) { return Math.round(max * f); });
     for (var i = 0; i < stops.length; i++) {
       view.scrollTop = stops[i];
-      await sleep(160);
+      await sleep(150);
       acc.push(measure(label + ' @scroll ' + stops[i]));
     }
     view.scrollTop = 0; await sleep(80);
@@ -71,11 +113,11 @@
     var header = document.querySelector('header.topbar');
     var logo = document.querySelector('header.topbar .logo');
     var items = ['roleBadge', 'homeBtn', 'themeBtn', 'logoutBtn'].map(function (id) { return document.getElementById(id); }).filter(function (e) { return e && e.style.display !== 'none'; });
-    var tops = items.map(function (e) { return Math.round(R(e).top); });
+    var centers = items.map(function (e) { var r = R(e); return Math.round(r.top + r.height / 2); });
     return {
       headerHeight: header ? Math.round(R(header).height) : null,
       logoLines: logo ? lineCount(logo) : null,
-      buttonsOneRow: tops.length ? (Math.max.apply(null, tops) - Math.min.apply(null, tops) <= 4) : null
+      buttonsOneRow: centers.length ? (Math.max.apply(null, centers) - Math.min.apply(null, centers) <= 4) : null
     };
   }
   function chipsMeasure() {
@@ -83,6 +125,15 @@
     var hr = R(hero); var clipped = 0;
     hero.querySelectorAll('.we-hero-chips .chip').forEach(function (c) { var r = R(c); if (r.left < hr.left - 1 || r.right > hr.right + 1) clipped++; });
     return { clippedChips: clipped };
+  }
+  function item2Measure() {
+    var cheap = document.querySelector('.we-div-tile[data-div="FBB"] .we-div-cheap');
+    var chip = document.querySelector('[data-fcapacity="le200"]');
+    return {
+      fbbCheapLines: cheap ? lineCount(cheap) : null,
+      fbbCheapText: cheap ? cheap.textContent : null,
+      capChipLines: chip ? lineCount(chip) : null
+    };
   }
   function directMeasure() {
     var vals = Array.prototype.map.call(document.querySelectorAll('.card.direct .we-val'), lineCount);
@@ -94,57 +145,132 @@
     var wrap = tbl.closest('.tblwrap');
     var priceLines = Array.prototype.map.call(tbl.querySelectorAll('.we-cmp-price'), lineCount);
     var headLines = Array.prototype.map.call(tbl.querySelectorAll('tr > th:first-child'), lineCount);
+    var trustOk = true;
+    tbl.querySelectorAll('.we-cmp-trust .we-trust-label').forEach(function (pill) {
+      var td = pill.closest('td'); if (!td) return;
+      var pr = R(pill), tr = R(td);
+      if (pr.left < tr.left - 1 || pr.right > tr.right + 1) trustOk = false;
+    });
     return {
+      tableLeft: Math.round(R(tbl).left),
       tableWidth: Math.round(R(tbl).width),
       wrapClientWidth: wrap ? wrap.clientWidth : null,
       wrapScrollWidth: wrap ? wrap.scrollWidth : null,
       horizontalScroll: wrap ? (wrap.scrollWidth > wrap.clientWidth + 1) : null,
       priceLinesMax: priceLines.length ? Math.max.apply(null, priceLines) : null,
-      rowHeaderLinesMax: headLines.length ? Math.max.apply(null, headLines) : null
+      rowHeaderLinesMax: headLines.length ? Math.max.apply(null, headLines) : null,
+      trustContained: trustOk
     };
+  }
+  async function clearCompare() {
+    click('[data-nav="more"]'); await sleep(250);
+    click('[data-go="compare"]'); await sleep(350);
+    for (var i = 0; i < 6; i++) {
+      var rm = document.querySelector('[data-rm]');
+      if (!rm) break;
+      rm.click(); await sleep(200);
+    }
   }
   async function runTheme(themeName) {
     var acc = [];
     var extra = {};
+    await clearCompare();
     click('#logoBtn'); await sleep(350);
     extra.header = headerMeasure(); extra.chips = chipsMeasure();
+    extra.item2home = item2Measure();
     await scrollSweep(themeName + '/home', acc);
-    /* force the greeting bubble visible to measure its reserved zone */
+    /* greeting bubble: prefer the app's own armed show (verifies auto-hide on scroll);
+       if already seen this session, force-show for the geometry measure only */
     var greet = document.getElementById('fabGreet');
-    if (greet) { document.body.classList.add('fab-greet-open'); greet.classList.add('show'); await sleep(420); acc.push(measure(themeName + '/home-bubble')); greet.classList.remove('show'); document.body.classList.remove('fab-greet-open'); await sleep(350); }
+    if (greet) {
+      var armed = greet.classList.contains('show');
+      if (!armed) { for (var w = 0; w < 10 && !greet.classList.contains('show'); w++) await sleep(250); armed = greet.classList.contains('show'); }
+      extra.bubbleArmedNaturally = armed;
+      if (!armed) { document.body.classList.add('fab-greet-open'); greet.classList.add('show'); await sleep(420); }
+      acc.push(measure(themeName + '/home-bubble'));
+      view.scrollTop = 60; await sleep(250);
+      extra.bubbleHiddenOnScroll = armed ? !greet.classList.contains('show') : null;
+      greet.classList.remove('show'); document.body.classList.remove('fab-greet-open'); view.scrollTop = 0; await sleep(300);
+    }
+    click('[data-nav="more"]'); await sleep(300);
+    click('[data-go="compare"]'); await sleep(400);
+    await scrollSweep(themeName + '/compare-empty', acc);
     click('[data-nav="systems"]'); await sleep(300);
     click('.we-div-tile[data-div="FBB"]'); await sleep(350);
-    click('.we-sys-card[data-sys="we-space"], .we-sys-card[data-sys]'); await sleep(450);
-    await scrollSweep(themeName + '/system', acc);
+    click('.we-sys-card[data-sys="we-space"]'); await sleep(450);
+    extra.item2sys = item2Measure();
+    await scrollSweep(themeName + '/system-space', acc);
+    click('#logoBtn'); await sleep(300);
+    click('[data-gold]'); await sleep(450);
+    await scrollSweep(themeName + '/system-gold', acc);
     click('[data-nav="search"]'); await sleep(300);
     var inp = document.getElementById('searchInput');
     if (inp) { inp.value = 'سعر ميجا 250'; click('#searchBtn'); await sleep(500); }
     extra.direct = directMeasure();
     await scrollSweep(themeName + '/search', acc);
-    var cmpBtns = document.querySelectorAll('[data-compare]');
+    var cmpBtns = document.querySelectorAll('#searchResults [data-compare]');
     if (cmpBtns.length >= 2) { cmpBtns[0].click(); await sleep(120); cmpBtns[1].click(); await sleep(200); }
     click('[data-nav="more"]'); await sleep(300);
     click('[data-go="compare"]'); await sleep(450);
-    extra.compare = compareMeasure();
-    await scrollSweep(themeName + '/compare', acc);
+    extra.compare2 = compareMeasure();
+    await scrollSweep(themeName + '/compare-2', acc);
+    click('[data-nav="search"]'); await sleep(300);
+    inp = document.getElementById('searchInput');
+    if (inp) { inp.value = 'ميجا'; click('#searchBtn'); await sleep(500); }
+    var cmpBtns4 = document.querySelectorAll('#searchResults [data-compare]');
+    var added = 0;
+    for (var i = 0; i < cmpBtns4.length && added < 1; i++) {
+      if (!cmpBtns4[i].classList.contains('active') && cmpBtns4[i].textContent.indexOf('✓') === -1) { cmpBtns4[i].click(); added++; await sleep(150); }
+    }
+    click('[data-nav="more"]'); await sleep(300);
+    click('[data-go="compare"]'); await sleep(450);
+    extra.compare3 = compareMeasure();
+    await scrollSweep(themeName + '/compare-3', acc);
+    click('[data-nav="search"]'); await sleep(300);
+    inp = document.getElementById('searchInput');
+    if (inp) { inp.value = 'ميجا'; click('#searchBtn'); await sleep(500); }
+    cmpBtns4 = document.querySelectorAll('#searchResults [data-compare]');
+    added = 0;
+    for (var j = 0; j < cmpBtns4.length && added < 1; j++) {
+      if (!cmpBtns4[j].classList.contains('active') && cmpBtns4[j].textContent.indexOf('✓') === -1) { cmpBtns4[j].click(); added++; await sleep(150); }
+    }
+    click('[data-nav="more"]'); await sleep(300);
+    click('[data-go="compare"]'); await sleep(450);
+    extra.compare4 = compareMeasure();
+    await scrollSweep(themeName + '/compare-4', acc);
     click('[data-nav="more"]'); await sleep(350);
     await scrollSweep(themeName + '/more', acc);
     click('[data-nav="advisor"]'); await sleep(450);
     acc.push(measure(themeName + '/assistant'));
-    var maxFab = 0, maxBubble = 0, offenders = [];
-    acc.forEach(function (m) { maxFab = Math.max(maxFab, m.maxFab || 0); maxBubble = Math.max(maxBubble, m.maxBubble || 0); (m.offenders || []).forEach(function (o) { offenders.push(m.screen + ': ' + o.kind + ' ' + o.area + 'px2 ' + o.el); }); });
-    return { theme: themeName, maxFabIntersection: maxFab, maxBubbleIntersection: maxBubble, offenders: offenders, extra: extra, screens: acc };
+    var maxFab = 0, maxBubV = 0, maxBubR = 0, minLeft = Infinity, offenders = [], hitFail = [], vpFail = [];
+    acc.forEach(function (m) {
+      maxFab = Math.max(maxFab, m.maxFabRaw || 0);
+      maxBubV = Math.max(maxBubV, m.maxBubbleVisible || 0);
+      maxBubR = Math.max(maxBubR, m.maxBubbleRaw || 0);
+      if (m.fabVisible && m.minContentLeft != null) minLeft = Math.min(minLeft, m.minContentLeft);
+      if (m.fabVisible && m.fabHit === false) hitFail.push(m.screen);
+      if (m.fabVisible && m.fabInViewport === false) vpFail.push(m.screen);
+      (m.offenders || []).forEach(function (o) { offenders.push(m.screen + ': ' + o.kind + ' ' + o.area + 'px2 ' + o.el + ' @' + o.left + ',' + o.top); });
+    });
+    return { theme: themeName, maxFabRawIntersection: maxFab, maxBubbleVisibleIntersection: maxBubV, maxBubbleRawIntersection: maxBubR, minContentLeft: isFinite(minLeft) ? minLeft : null, fabHitFailures: hitFail, fabViewportFailures: vpFail, offenders: offenders, extra: extra, screens: acc };
   }
   var result = { width: window.innerWidth, height: window.innerHeight, runs: [] };
   result.runs.push(await runTheme(document.documentElement.dataset.theme || 'light'));
   click('#themeBtn'); await sleep(400);
   result.runs.push(await runTheme(document.documentElement.dataset.theme || 'dark'));
   result.pass = result.runs.every(function (r) {
-    return r.maxFabIntersection === 0 && r.maxBubbleIntersection === 0 &&
+    return r.maxFabRawIntersection === 0 && r.maxBubbleVisibleIntersection === 0 &&
+      r.fabHitFailures.length === 0 && r.fabViewportFailures.length === 0 &&
+      (r.minContentLeft == null || r.minContentLeft >= 83.5) &&
       (!r.extra.header || (r.extra.header.logoLines <= 2 && r.extra.header.buttonsOneRow)) &&
       (!r.extra.chips || r.extra.chips.clippedChips === 0) &&
       (!r.extra.direct || ((r.extra.direct.valueLinesMax || 1) <= 1 && (r.extra.direct.priceLinesMax || 1) <= 1)) &&
-      (!r.extra.compare || (r.extra.compare.priceLinesMax <= 1 && r.extra.compare.rowHeaderLinesMax <= 2 && !r.extra.compare.horizontalScroll));
+      (!r.extra.compare2 || (r.extra.compare2.priceLinesMax <= 1 && r.extra.compare2.rowHeaderLinesMax <= 2 && !r.extra.compare2.horizontalScroll && r.extra.compare2.trustContained)) &&
+      (!r.extra.compare3 || (r.extra.compare3.priceLinesMax <= 1 && r.extra.compare3.rowHeaderLinesMax <= 2 && !r.extra.compare3.horizontalScroll && r.extra.compare3.trustContained)) &&
+      (!r.extra.compare4 || (r.extra.compare4.priceLinesMax <= 1 && r.extra.compare4.rowHeaderLinesMax <= 2 && !r.extra.compare4.horizontalScroll && r.extra.compare4.trustContained)) &&
+      (r.extra.bubbleHiddenOnScroll !== false) &&
+      (!r.extra.item2home || r.extra.item2home.fbbCheapLines == null || r.extra.item2home.fbbCheapLines <= 1) &&
+      (!r.extra.item2sys || r.extra.item2sys.capChipLines == null || r.extra.item2sys.capChipLines <= 1);
   });
   window.__fabProbeResult = result;
   console.log('FAB-PROBE-JSON:' + JSON.stringify(result));
