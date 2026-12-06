@@ -772,3 +772,28 @@ html[data-theme="dark"] .we-div-cheap{color:#e3c8ff}
 html[data-theme="dark"] .svc-ic{color:#e3c8ff}
 .svc-ic .we-icon svg{width:28px;height:28px}
 @media(max-width:380px){.we-search .btn{padding:0 14px}.we-div-tile{padding:13px}}
+
+/* ===== redesign step 4: systems + division ===== */
+.we-div-grid.big{grid-template-columns:1fr}
+@media(min-width:900px){.we-div-grid.big{grid-template-columns:1fr 1fr}}
+.we-div-tile.big{padding:18px}
+.we-div-tile.big b{font-size:18px}
+.we-div-en{font-size:12.5px;color:var(--we-muted);font-weight:700}
+.we-div-desc{font-size:13px;color:var(--we-muted);line-height:1.6}
+.we-div-summary{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:6px 0 14px}
+.we-sys-grid{display:grid;grid-template-columns:1fr;gap:var(--we-gap)}
+@media(min-width:900px){.we-sys-grid{grid-template-columns:1fr 1fr}}
+.we-sys-card{background:var(--we-card);border:1px solid var(--we-border);border-radius:var(--we-radius);box-shadow:var(--we-shadow);padding:16px;cursor:pointer;color:var(--we-text)}
+html[data-theme="dark"] .we-sys-card{background:var(--we-card);color:var(--we-text)}
+.we-sys-card:hover{border-color:var(--purple2)}
+.we-sys-card:focus-visible{outline:3px solid var(--purple2);outline-offset:2px}
+.we-sys-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.we-sys-head h3{margin:0;font-size:17px}
+.we-countpill{background:var(--we-soft-bg);color:var(--we-soft-text);border:1px solid var(--we-soft-dot);font-weight:900;font-size:12px;border-radius:999px;padding:3px 12px;flex-shrink:0}
+.we-sys-desc{color:var(--we-muted);font-size:13px;line-height:1.65;margin:8px 0}
+.we-sys-meta{display:flex;align-items:center;gap:6px 10px;flex-wrap:wrap}
+.we-sys-cheap{font-weight:900;color:var(--purple);font-size:15px}
+html[data-theme="dark"] .we-sys-cheap{color:#e3c8ff}
+.we-sys-cheapname{font-size:12.5px;color:var(--we-muted)}
+.we-sys-succ{font-size:12.5px;font-weight:800;color:var(--we-warn-text)}
+.we-old-sec{border-top:1.5px dashed var(--we-border);padding-top:16px}

@@ -419,16 +419,39 @@
       (chips ? '<div class="we-hero-chips">' + chips + '</div>' : '') +
       (opts.extra || '') + '</section>';
   }
-  function divisionTile(d) {
+  function divisionTile(d, opts) {
+    opts = (opts && typeof opts === 'object' && !Array.isArray(opts)) ? opts : {};
     var list = S.getSystems(false).filter(function (x) { return x.division === d.id; });
     var pk = list.reduce(function (a, x) { return a + S.visiblePackages(x).length; }, 0);
     var cheap = (d.id === 'GEN' || d.id === 'GF') ? null : divisionCheapest(d.id);
-    return '<button class="we-div-tile" data-div="' + esc(d.id) + '">' +
+    return '<button class="we-div-tile' + (opts.big ? ' big' : '') + '" data-div="' + esc(d.id) + '">' +
       '<span class="we-div-ic">' + weIcon(divisionIcon(d.id)) + '</span>' +
-      '<b>' + esc(d.name_ar) + '</b>' +
+      '<b>' + esc(d.name_ar) + (opts.big && d.name_en ? ' <span class="we-div-en">' + esc(d.name_en) + '</span>' : '') + '</b>' +
       '<span class="we-div-counts">' + esc(list.length) + ' نظام • ' + esc(pk) + ' باقة</span>' +
-      (cheap ? '<span class="we-div-cheap">' + esc(cheapestLine(cheap)) + '</span><span class="we-div-cheapname">' + esc(S.effectivePackage(cheap).name) + '</span>' : '<span class="we-div-cheapname">' + esc(d.desc || '') + '</span>') +
+      (opts.big ? '<span class="we-div-desc">' + esc(d.desc || '') + '</span>' : '') +
+      (cheap ? '<span class="we-div-cheap">' + esc(cheapestLine(cheap)) + '</span><span class="we-div-cheapname">' + esc(S.effectivePackage(cheap).name) + '</span>' : (opts.big ? '' : '<span class="we-div-cheapname">' + esc(d.desc || '') + '</span>')) +
       '</button>';
+  }
+  function systemCard(sys) {
+    var n = S.visiblePackages(sys).length;
+    var cheap = systemCheapest(sys);
+    var succ = (sys.availability === 'grandfather' && sys.successor) ? S.getSystem(sys.successor) : null;
+    return '<div class="we-sys-card' + (sys._hidden ? ' dimmed' : '') + '" data-sys="' + esc(sys.id) + '" role="button" tabindex="0">' +
+      '<div class="we-sys-head"><h3>' + esc(sys.name_ar) + '</h3><span class="we-countpill">' + esc(n) + ' باقة</span></div>' +
+      '<p class="we-sys-desc">' + esc((sys.description || '').slice(0, 130)) + '</p>' +
+      '<div class="we-sys-meta">' +
+      (cheap ? '<span class="we-sys-cheap">' + esc(cheapestLine(cheap)) + '</span><span class="we-sys-cheapname">' + esc(S.effectivePackage(cheap).name) + '</span>'
+        : (sys.availability === 'grandfather' ? '<span class="we-sys-cheapname">أسعار مرجعية للعملاء الحاليين</span>' : '<span class="we-sys-cheapname">الأسعار غير مسجلة</span>')) +
+      (sys.availability === 'grandfather' ? '<span class="badge amber">🕰️ Grandfather</span>' : '') +
+      (succ ? '<span class="we-sys-succ">البديل الحالي: ' + esc(succ.name_ar) + '</span>' : '') +
+      (sys._adminAdded ? '<span class="badge green">مضاف</span>' : '') + (sys._hidden ? '<span class="badge red">مخفي</span>' : '') + (sys._edited ? '<span class="badge amber">معدّل</span>' : '') +
+      '</div></div>';
+  }
+  function bindSysCards(root) {
+    $all('[data-sys]', root).forEach(function (b) {
+      b.onclick = function () { goSystem(b.dataset.sys); };
+      b.onkeydown = function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); goSystem(b.dataset.sys); } };
+    });
   }
   /* most-used selection from existing state only: favorites first; otherwise a labeled quick-start set of real packages */
   function dashboardPicks() {
@@ -512,33 +535,31 @@
   }
 
   function renderDivisions(el) {
-    var divs = state.K.divisions || [];
-    el.innerHTML = '<h1 class="view-title">🗂️ الأنظمة</h1><p class="muted">كل نظام لوحده بكل تفاصيله — اختر القسم ثم النظام.</p>' +
-      divs.map(function (d) {
-        var list = S.getSystems(false).filter(function (s) { return s.division === d.id; });
-        var pkgs = list.reduce(function (a, s) { return a + S.visiblePackages(s).length; }, 0);
-        return '<div class="card divbig" data-div="' + esc(d.id) + '"><div style="font-size:34px">' + esc(d.icon) + '</div><h2>' + esc(d.name_ar) + ' <span class="muted small">' + esc(d.name_en) + '</span></h2><p class="muted">' + esc(d.desc) + '</p><p><span class="badge">' + list.length + ' نظام</span> <span class="badge">' + esc(pkgs) + ' باقة</span></p></div>';
-      }).join('') +
-      '<div class="card divbig" data-div="HUB"><div style="font-size:34px">📄</div><h2>النماذج والأكواد العامة</h2><p class="muted">نماذج الشركة القابلة للتنزيل، أكواد عامة، إجراءات ورسوم عامة.</p><p><span class="badge">' + (state.K.general.forms || []).length + ' نموذج</span></p></div>';
+    var divs = (state.K.divisions || []).filter(function (d) { return d.id !== 'GF'; });
+    var gfSystems = S.getSystems(isAdmin()).filter(function (x) { return x.division === 'GF'; });
+    el.innerHTML = '<h1 class="view-title">الأنظمة</h1><p class="muted">كل نظام لوحده بكل تفاصيله — اختر القسم ثم النظام.</p>' +
+      '<div class="we-div-grid big">' + divs.map(function (d) { return divisionTile(d, { big: true }); }).join('') + '</div>' +
+      '<div class="we-div-grid big" style="margin-top:12px"><button class="we-div-tile big" data-div="HUB"><span class="we-div-ic">' + weIcon('doc2') + '</span><b>النماذج والأكواد العامة</b><span class="we-div-counts">' + esc((state.K.general.forms || []).length) + ' نموذج</span><span class="we-div-desc">نماذج الشركة القابلة للتنزيل، أكواد عامة، إجراءات ورسوم عامة.</span></button></div>' +
+      (gfSystems.length ? '<section class="we-sec we-old-sec"><h2 class="sec-title">الأنظمة القديمة (Grandfather)</h2><p class="muted small we-sec-sub">غير متاحة للاشتراك الجديد — للعملاء الحاليين فقط، وكل نظام معروض مع بديله الحالي.</p><div class="we-sys-grid">' + gfSystems.map(systemCard).join('') + '</div></section>' : '');
     $all('[data-div]').forEach(function (b) { b.onclick = function () { if (b.dataset.div === 'HUB') go('general'); else goDivision(b.dataset.div); }; });
+    bindSysCards(el);
   }
 
   function renderDivision(el) {
     var d = (state.K.divisions || []).find(function (x) { return x.id === viewParam; });
     if (!d) { go('systems'); return; }
-    var list = S.getSystems(isAdmin()).filter(function (s) { return s.division === d.id; });
-    el.innerHTML = '<h1 class="view-title">' + esc(d.icon) + ' ' + esc(d.name_ar) + '</h1><p class="muted">' + esc(d.desc) + ' — كل نظام له صفحته الكاملة.</p>' +
-      '<div class="grid cols2">' + list.map(function (s) {
-        var pr = S.priceRange(s);
-        var n = S.visiblePackages(s).length;
-        return '<div class="card syscard v8-syscard' + (s._hidden ? ' dimmed' : '') + '" data-sys="' + esc(s.id) + '"><div class="syscard-head"><h3>' + esc(s.name_ar) + '</h3><span class="countpill">' + esc(n) + '</span></div>' +
-          '<p class="muted small">' + esc((s.description || '').slice(0, 130)) + '</p>' +
-          '<p><span class="badge">' + esc(n) + ' باقة</span>' + (pr ? ' <span class="badge">' + S.fmtMoney(pr.min) + ' – ' + S.fmtMoney(pr.max) + ' ج</span>' : '') +
-          (s.availability === 'grandfather' ? ' <span class="badge amber">🕰️ Grandfather</span>' : '') +
-          (s._adminAdded ? ' <span class="badge green">مضاف</span>' : '') + (s._hidden ? ' <span class="badge red">مخفي</span>' : '') + (s._edited ? ' <span class="badge amber">معدّل</span>' : '') + '</p></div>';
-      }).join('') + '</div>' +
+    var list = S.getSystems(isAdmin()).filter(function (x) { return x.division === d.id; });
+    var pkTotal = list.reduce(function (a, x) { return a + S.visiblePackages(x).length; }, 0);
+    var cheap = (d.id === 'GEN' || d.id === 'GF') ? null : divisionCheapest(d.id);
+    el.innerHTML = '<h1 class="view-title">' + esc(d.name_ar) + '</h1>' +
+      '<p class="muted">' + esc(d.desc) + ' — كل نظام له صفحته الكاملة.</p>' +
+      '<p class="we-div-summary"><span class="badge">' + esc(list.length) + ' نظام</span> <span class="badge">' + esc(pkTotal) + ' باقة</span>' +
+      (cheap ? ' <span class="we-div-cheap">' + esc(cheapestLine(cheap)) + '</span> <span class="muted small">' + esc(S.effectivePackage(cheap).name) + '</span>' : '') + '</p>' +
+      (d.id === 'GEN' ? '<div class="we-div-grid big" style="margin-bottom:12px"><button class="we-div-tile big" data-div="HUB"><span class="we-div-ic">' + weIcon('doc2') + '</span><b>الأكواد والإجراءات والنماذج العامة</b><span class="we-div-desc">أكواد عامة، إجراءات ورسوم، ونماذج الشركة القابلة للتنزيل.</span></button></div>' : '') +
+      '<div class="we-sys-grid">' + list.map(systemCard).join('') + '</div>' +
       (isAdmin() ? '<div class="actions"><button class="btn secondary" id="addSysBtn">➕ نظام جديد في ' + esc(d.name_ar) + '</button></div>' : '');
-    $all('[data-sys]').forEach(function (b) { b.onclick = function () { goSystem(b.dataset.sys); }; });
+    bindSysCards(el);
+    $all('[data-div]', el).forEach(function (b) { b.onclick = function () { if (b.dataset.div === 'HUB') go('general'); else goDivision(b.dataset.div); }; });
     var ab = $('#addSysBtn'); if (ab) ab.onclick = function () { window.WEAdmin.openAddSystem(d.id); };
   }
 
