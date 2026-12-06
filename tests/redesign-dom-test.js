@@ -449,3 +449,44 @@ function clickStub(stub, what) { check('clickable: ' + what, !!stub && typeof st
   check('home-logo', html.indexOf('id="logoBtn"') !== -1, 'logo is a home button');
   check('home-wired', src.indexOf("$('#homeBtn')") !== -1 && src.indexOf("$('#logoBtn')") !== -1, 'home buttons wired to dashboard');
 })();
+
+/* Round-2 fixes (Amr 2026-12-06): P1..P7 regression checks */
+(function round2Check(){
+  var fs = require('fs');
+  var src = fs.readFileSync(__dirname + '/../app-v2-source.js', 'utf8');
+  var css = fs.readFileSync(__dirname + '/../vercel-site/css/style.css', 'utf8');
+  function lum(hex){var c=hex.replace('#','');var f=function(x){x=parseInt(x,16)/255;return x<=0.03928?x/12.92:Math.pow((x+0.055)/1.055,2.4)};return 0.2126*f(c.slice(0,2))+0.7152*f(c.slice(2,4))+0.0722*f(c.slice(4,6))}
+  function ratio(a,b){var l1=lum(a),l2=lum(b);return (Math.max(l1,l2)+0.05)/(Math.min(l1,l2)+0.05)}
+  /* P1: money isolation */
+  check('r2-p1: we-money LTR isolate nowrap tabular', /\.we-money\{direction:ltr;unicode-bidi:isolate;white-space:nowrap;font-variant-numeric:tabular-nums\}/.test(css));
+  check('r2-p1: direct price cell nowrap', /\.kv b\.we-price-cell\{white-space:nowrap/.test(css) && src.includes('class="we-price-cell"'));
+  check('r2-p1: price number nowrap', /\.we-price-num\{white-space:nowrap/.test(css));
+  /* P2: FAB bubble + clearance + once-only greeting */
+  check('r2-p2: bubble width 200 max 220 min 150', /#aiFab \.fab-greet\{[^}]*width:200px;min-width:150px;max-width:min\(220px/.test(css));
+  check('r2-p2: bubble above FAB', /#aiFab \.fab-greet\{[^}]*bottom:calc\(100% \+ 12px\)/.test(css));
+  check('r2-p2: body bottom padding clears FAB+nav', /body\{padding-bottom:calc\(178px/.test(css));
+  check('r2-p2: greeting persisted once-only', src.includes("wesmart.fabGreetSeen") && src.includes("addEventListener('pointerdown', hideGreet)"));
+  /* P3: compare header contrast both themes */
+  check('r2-p3: cmp th light contrast ' + ratio('#3d2070','#efe7fb').toFixed(2), ratio('#3d2070','#efe7fb') >= 4.5 && /\.we-compare th\{color:#3d2070\}/.test(css));
+  check('r2-p3: cmp th dark contrast ' + ratio('#e6dbff','#382d57').toFixed(2), ratio('#e6dbff','#382d57') >= 4.5 && /html\[data-theme="dark"\] \.we-compare th\{color:#e6dbff\}/.test(css));
+  /* P4: compare fits 390 (fixed layout, no min-widths, geometry) */
+  check('r2-p4: table-layout fixed', /\.we-compare\{table-layout:fixed;width:100%/.test(css));
+  check('r2-p4: no 150px cell min-width', !/\.we-compare td\{min-width:150px\}/.test(css.slice(css.indexOf('round-2 fixes'))) && /\.we-compare th,\.we-compare td\{min-width:0/.test(css));
+  var inner = 390 - 24 - 36; /* main padding 12+12, card padding 18+18 */
+  var colN2 = inner * 0.73 / 2, colN4 = inner * 0.80 / 4;
+  check('r2-p4: geometry n2 col ' + colN2.toFixed(1) + 'px fits price', colN2 - 12 >= 8 * 0.6 * 18);
+  check('r2-p4: geometry n4 col ' + colN4.toFixed(1) + 'px fits price', colN4 - 6 >= 8 * 0.6 * 12);
+  check('r2-p4: colgroup emitted', src.includes('cmp-label') && src.includes('cmp-n'));
+  /* P5: compare trust cell short + contained */
+  check('r2-p5: compare uses compact trust cell', src.includes('compareTrustCell(p)') && !src.includes("row('حالة التأكيد', ps.map(function (p) { return trustPill(p); })"));
+  check('r2-p5: trust cell contained CSS', /\.we-cmp-trust\{display:block;max-width:100%;overflow:hidden\}/.test(css) && /\.we-cmp-trust-d\{[^}]*overflow-wrap:anywhere/.test(css));
+  /* P6: text label next to price */
+  check('r2-p6: priceBlock uses trustLabel', src.includes('opts.fullTrust ? trustPill(p) : trustLabel(p)'));
+  check('r2-p6: label words مؤكد/غير مؤكد', src.includes("st.cls === 'ok' ? 'مؤكد' : 'غير مؤكد'"));
+  check('r2-p6: label font >=12px', /\.we-trust-label\{[^}]*font-size:12\.5px/.test(css));
+  check('r2-p6: label contrast ok ' + ratio('#14532d','#dff5e9').toFixed(2), ratio('#14532d','#dff5e9') >= 4.5);
+  check('r2-p6: label contrast warn dark ' + ratio('#ffe1a1','#3d2f10').toFixed(2), ratio('#ffe1a1','#3d2f10') >= 4.5);
+  /* P7: nav label room */
+  check('r2-p7: nav button min-height 58 + padding', /nav\.bottomnav button\{min-height:58px;padding:8px 6px 9px/.test(css));
+  check('r2-p7: navlbl line-height room', /nav\.bottomnav button \.navlbl\{display:block;line-height:1\.45/.test(css));
+})();

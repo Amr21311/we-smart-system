@@ -944,3 +944,46 @@ html[data-theme="dark"] .we-gbadge.corp{background:#4A3610;color:#FFD98A;border-
 /* home access (Amr 2026-12-06) */
 .logobtn{background:none;border:0;padding:4px 2px;text-align:right;cursor:pointer;min-height:44px;font:inherit;color:inherit}
 #homeBtn{display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px}
+
+/* ===== round-2 fixes (Amr 2026-12-06): P1 price isolation, P2 FAB bubble, P3 compare header contrast,
+   P4 compare fits 390px, P5 compare trust cell, P6 trust text label, P7 nav label clipping ===== */
+/* P1: money digits never split under RTL bidi */
+.we-money{direction:ltr;unicode-bidi:isolate;white-space:nowrap;font-variant-numeric:tabular-nums}
+.kv b.we-price-cell{white-space:nowrap;overflow-wrap:normal;flex:0 0 auto;text-align:left;font-variant-numeric:tabular-nums}
+.we-price-num{white-space:nowrap;overflow-wrap:normal;font-variant-numeric:tabular-nums}
+.we-cmp-price{font-variant-numeric:tabular-nums}
+/* P2: greeting bubble above the FAB with a real width; page bottom space clears FAB + nav */
+#aiFab .fab-greet{left:0;bottom:calc(100% + 12px);width:200px;min-width:150px;max-width:min(220px,calc(100vw - 88px));white-space:normal;line-height:1.55;font-size:13px}
+#aiFab .fab-label{max-width:min(220px,calc(100vw - 88px))}
+body{padding-bottom:calc(178px + env(safe-area-inset-bottom))}
+@media(min-width:900px){body{padding-bottom:118px}}
+body.chat-mode{padding-bottom:0}
+/* P6: short text confirmation label next to the price */
+.we-trust-label{display:inline-flex;align-items:center;gap:6px;max-width:100%;border-radius:999px;padding:3px 10px;font-size:12.5px;font-weight:800;line-height:1.5;border:1px solid transparent;white-space:nowrap}
+.we-trust-label.ok{background:var(--we-ok-bg);color:var(--we-ok-text);border-color:var(--we-ok-dot)}
+.we-trust-label.warn{background:var(--we-warn-bg);color:var(--we-warn-text);border-color:var(--we-warn-dot)}
+.we-trust-label.soft{background:var(--we-soft-bg);color:var(--we-soft-text);border-color:var(--we-soft-dot)}
+.we-trust-label .we-trust-dot{width:9px;height:9px}
+/* P3+P4+P5: compare table fits the screen, readable headers, contained trust cell */
+.we-compare{table-layout:fixed;width:100%;font-size:12.5px}
+.we-compare col.cmp-label{width:27%}
+.we-compare th,.we-compare td{min-width:0;padding:7px 6px;overflow-wrap:anywhere;word-break:break-word}
+.we-compare th{color:#3d2070}
+html[data-theme="dark"] .we-compare th{color:#e6dbff}
+.we-compare th .btn{display:block;width:100%;margin-top:4px;padding:4px 2px;font-size:12px}
+.we-cmp-name{font-size:13.5px;overflow-wrap:anywhere}
+.we-cmp-trust{display:block;max-width:100%;overflow:hidden}
+.we-cmp-trust .we-trust-label{max-width:100%}
+.we-cmp-trust-d{display:block;font-size:11px;line-height:1.55;color:var(--we-muted);margin-top:4px;overflow-wrap:anywhere}
+.we-compare .we-trust{max-width:100%;white-space:normal;overflow-wrap:anywhere}
+@media(max-width:560px){.we-compare{font-size:12px}.we-cmp-price{font-size:18px}.we-compare th,.we-compare td{padding:6px 4px}}
+.we-compare.cmp-n3 col.cmp-label{width:24%}
+.we-compare.cmp-n3 .we-cmp-price{font-size:16px}
+.we-compare.cmp-n4 col.cmp-label{width:20%}
+.we-compare.cmp-n4 th,.we-compare.cmp-n4 td{font-size:11px;padding:5px 3px}
+.we-compare.cmp-n4 .we-cmp-price{font-size:12px}
+.we-compare.cmp-n4 .we-cmp-name{font-size:12px}
+/* P7: nav labels fully visible (taller items, roomier vertical padding) */
+nav.bottomnav{padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
+nav.bottomnav button{min-height:58px;padding:8px 6px 9px;line-height:1.35;overflow:visible}
+nav.bottomnav button .navlbl{display:block;line-height:1.45;padding-bottom:1px}
