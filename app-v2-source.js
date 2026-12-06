@@ -152,26 +152,23 @@
   }
   /* money digits isolated LTR so RTL bidi never splits the number (round-2 P1) */
   function money(v) { return '<span class="we-money">' + S.fmtMoney(v) + '</span>'; }
-  /* round-4: long money (9+ glyphs, e.g. 26,790.00) gets a smaller compare size; the number
-     itself never breaks (.we-money nowrap) and a <wbr> lets «ج» drop cleanly below it only
-     when a narrow compare column cannot fit number+unit on one line */
-  function moneyCls(v) { return S.fmtMoney(v).length >= 9 ? ' ml-long' : ''; }
+  /* round-4-fix: long money (8+ glyphs, e.g. 1,026.00 / 27,365.00) gets the smaller compare
+     tier so number+«ج» stays on ONE line inside the gutter-narrowed columns at every compare
+     size (measured worst cases: price 27,365.00, 12-month 93,324.00 — both 9 glyphs) */
+  function moneyCls(v) { return S.fmtMoney(v).length >= 8 ? ' ml-long' : ''; }
   function moneyLine(v) { return '<span class="we-moneyline' + moneyCls(v) + '">' + money(v) + '<wbr> ج</span>'; }
   function valLine(t) { return '<span class="we-val">' + esc(t) + '</span>'; }
-  /* round-4 compare values: whole value stays one line when it fits; otherwise it splits only
-     between whole parts («102.14 ج» | «/1000» | «ميجا», «400,000» | «ميجا») — never mid-part */
+  /* round-4-fix compare values: the whole value is ONE nowrap line (quota/speed/unit).
+     MB unit prices («102.14 ج/1000 ميجا») keep two whole part spans («102.14 ج» + «/1000 ميجا»)
+     with NO break opportunity between them; per-size font tiers keep the full value on one
+     line at every compare size (widest MB unit 8.69em measured) */
   function cmpVal(t) {
     t = String(t);
-    var ji = t.indexOf(' ج/');
-    if (ji !== -1) {
-      var parts = [t.slice(0, ji + 2), t.slice(ji + 2)];
-      var sp = parts[1].indexOf(' ');
-      if (sp !== -1) parts = [parts[0], parts[1].slice(0, sp), parts[1].slice(sp + 1)];
-      return '<span class="we-valwrap">' + parts.map(function (p, i) { return (i ? '<wbr>' : '') + '<span class="we-valp">' + esc(p) + '</span>'; }).join('') + '</span>';
+    var mi = t.indexOf(' ج/1000');
+    if (mi !== -1) {
+      return '<span class="we-valwrap we-val-mb"><span class="we-valp">' + esc(t.slice(0, mi + 2)) + '</span><span class="we-valp">' + esc(t.slice(mi + 2)) + '</span></span>';
     }
-    var sp2 = t.lastIndexOf(' ');
-    if (sp2 !== -1) return '<span class="we-valwrap"><span class="we-valp">' + esc(t.slice(0, sp2)) + '</span> <span class="we-valp">' + esc(t.slice(sp2 + 1)) + '</span></span>';
-    return valLine(t);
+    return '<span class="we-valwrap">' + esc(t) + '</span>';
   }
   function priceBlock(p, opts) {
     opts = opts || {};
@@ -416,13 +413,6 @@
     else if (view === 'admin') { if (isAdmin()) window.WEAdmin.renderAdminPanel(el); else go('dashboard'); }
     else if (view === 'more') renderMore(el);
     else if (view === 'coach') renderCoach(el);
-    fixTblScroll(el);
-  }
-  /* round-4: .tblwrap is an LTR scroller around an RTL table (so an overflowing table's rect
-     extends right, never into the FAB gutter); park each scroller at the table's RTL start */
-  function fixTblScroll(el) {
-    if (!el || !el.querySelectorAll) return;
-    $all('.tblwrap', el).forEach(function (w) { try { w.scrollLeft = w.scrollWidth; } catch (e) {} });
   }
 
   /* ---------- login ---------- */
@@ -1392,7 +1382,7 @@
     /* label is escaped here; vals are HTML by contract — callers pass esc()'d text, ussd() output, trustPill() output, or numeric-formatter output only */
     function row(label, vals, bestIdx, cls) {
       return '<tr' + (cls ? ' class="' + esc(cls) + '"' : '') + '><th>' + esc(label) + '</th>' + vals.map(function (v, i) {
-        return '<td class="' + (i === bestIdx ? 'we-best' : '') + '">' + (i === bestIdx ? '✓ ' : '') + v + '</td>';
+        return '<td class="' + (i === bestIdx ? 'we-best' : '') + '">' + (i === bestIdx ? '<span class="we-best-mark" aria-hidden="true">✓</span>' : '') + v + '</td>';
       }).join('') + '</tr>';
     }
     function bestOf(arr, dir) { var bi = 0; arr.forEach(function (v, i) { if (v == null) return; if (arr[bi] == null || (dir === 'min' ? v < arr[bi] : v > arr[bi])) bi = i; }); return arr[bi] == null ? -1 : bi; }

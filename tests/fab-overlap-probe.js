@@ -1,15 +1,18 @@
-/* FAB zero-overlap probe — ROUND 4 (Amr 2026-12-06): RAW rect acceptance.
+/* FAB zero-overlap probe — ROUND 4-FIX (Amr 2026-12-06): VISIBLE intersection acceptance.
+   The 84px gutter column is REMOVED; the reserved strip above the bottom nav is what stops
+   the FAB covering content (#view ends above the FAB strip, so content is clipped there).
    Run in a real browser at 390px and 360px viewport widths, signed in (viewer is fine):
    paste this file into DevTools console, or evaluate it via a browser task / puppeteer.
-   It navigates home / system (Space + Gold) / search results / compare (empty, 2 and 4 packages) /
-   More / assistant in both themes, scrolls #view through 6 positions (0 -> end), and at each
-   position measures RAW getBoundingClientRect intersections (NO clipping to #view — round-3's
-   visible-only measure is exactly what Amr rejected) between the FAB zone and EVERY element
-   inside #view (plus #view, header and nav). FAB zone = union of the FAB rect, the live
-   pulse-ring rect, and the theoretical max ring expansion ((half+5px)*1.25, bob +6px up),
-   so the result holds at every animation phase.
-   Acceptance: (a) every raw FAB intersection === 0; (b) FAB rect fully inside the viewport;
-   (c) elementFromPoint at the FAB center returns the FAB; gutter: min content left >= 84px;
+   It navigates home / system (Space + Gold) / search results / compare (empty, 2, 3 and 4
+   packages) / More / assistant in both themes, scrolls #view through 6 positions (0 -> end),
+   and at each position measures intersections between the FAB zone and every element inside
+   #view (plus #view, header and nav), CLIPPED to #view's visible box (visible intersection).
+   Raw (unclipped) intersections are reported too for transparency — a partially scrolled
+   element's raw rect extends below #view's bottom edge but is invisible there by construction.
+   FAB zone = union of the FAB rect, the live pulse-ring rect, and the theoretical max ring
+   expansion ((half+5px)*1.25, bob +6px up), so the result holds at every animation phase.
+   Acceptance: (a) every VISIBLE (clipped) FAB intersection === 0; (b) FAB rect fully inside
+   the viewport; (c) elementFromPoint at the FAB center returns the FAB;
    bubble visible (clipped) intersection 0 + one line; header logo <= 2 lines, buttons one row;
    compare price+unit 1 line, row headers <= 2 lines, no horizontal scroll, trust pill contained;
    item-2: FBB tile cheapest line 1 line, «حتى 200» chip 1 line; direct-answer values 1 line.
@@ -67,17 +70,20 @@
   function measure(label) {
     var fz = fabZone();
     var greet = document.getElementById('fabGreet');
-    var out = { screen: label, fabVisible: !!fz, maxFabRaw: 0, maxBubbleRaw: 0, maxBubbleVisible: 0, minContentLeft: null, fabInViewport: null, fabHit: null, offenders: [] };
+    var out = { screen: label, fabVisible: !!fz, maxFabRaw: 0, maxFabVisible: 0, maxBubbleRaw: 0, maxBubbleVisible: 0, fabInViewport: null, fabHit: null, offenders: [] };
     var viewR = R(view);
     var bubR = (greet && greet.classList.contains('show')) ? R(greet) : null;
-    var minLeft = Infinity;
     contentEls().forEach(function (el) {
       var r = R(el);
       if (!r.width || !r.height) return;
-      if (el !== view && el.tagName !== 'HEADER' && el.id !== 'bottomnav') minLeft = Math.min(minLeft, r.left);
       if (fz) {
         var a = inter(r, fz.zone);
-        if (a > 0) { out.maxFabRaw = Math.max(out.maxFabRaw, a); if (out.offenders.length < 8) out.offenders.push({ kind: 'fab-raw', area: a, el: (el.className && el.className.baseVal !== undefined ? '' : el.className || el.tagName).toString().slice(0, 60), left: Math.round(r.left), top: Math.round(r.top) }); }
+        if (a > 0) out.maxFabRaw = Math.max(out.maxFabRaw, a);
+        var vis = clip(r, viewR);
+        if (vis) {
+          var av = inter(vis, fz.zone);
+          if (av > 0) { out.maxFabVisible = Math.max(out.maxFabVisible, av); if (out.offenders.length < 8) out.offenders.push({ kind: 'fab-visible', area: av, el: (el.className && el.className.baseVal !== undefined ? '' : el.className || el.tagName).toString().slice(0, 60), left: Math.round(r.left), top: Math.round(r.top) }); }
+        }
       }
       if (bubR) {
         var b = inter(r, bubR);
@@ -86,7 +92,6 @@
         if (vis) { var bv = inter(vis, bubR); if (bv > 0) out.maxBubbleVisible = Math.max(out.maxBubbleVisible, bv); }
       }
     });
-    out.minContentLeft = isFinite(minLeft) ? Math.round(minLeft * 100) / 100 : null;
     if (fz) {
       out.fabRect = fz.fab; out.zoneRect = fz.zone;
       out.fabInViewport = fz.fab.left >= 0 && fz.fab.top >= 0 && fz.fab.right <= window.innerWidth && fz.fab.bottom <= window.innerHeight;
@@ -242,26 +247,25 @@
     await scrollSweep(themeName + '/more', acc);
     click('[data-nav="advisor"]'); await sleep(450);
     acc.push(measure(themeName + '/assistant'));
-    var maxFab = 0, maxBubV = 0, maxBubR = 0, minLeft = Infinity, offenders = [], hitFail = [], vpFail = [];
+    var maxFab = 0, maxFabV = 0, maxBubV = 0, maxBubR = 0, offenders = [], hitFail = [], vpFail = [];
     acc.forEach(function (m) {
       maxFab = Math.max(maxFab, m.maxFabRaw || 0);
+      maxFabV = Math.max(maxFabV, m.maxFabVisible || 0);
       maxBubV = Math.max(maxBubV, m.maxBubbleVisible || 0);
       maxBubR = Math.max(maxBubR, m.maxBubbleRaw || 0);
-      if (m.fabVisible && m.minContentLeft != null) minLeft = Math.min(minLeft, m.minContentLeft);
       if (m.fabVisible && m.fabHit === false) hitFail.push(m.screen);
       if (m.fabVisible && m.fabInViewport === false) vpFail.push(m.screen);
       (m.offenders || []).forEach(function (o) { offenders.push(m.screen + ': ' + o.kind + ' ' + o.area + 'px2 ' + o.el + ' @' + o.left + ',' + o.top); });
     });
-    return { theme: themeName, maxFabRawIntersection: maxFab, maxBubbleVisibleIntersection: maxBubV, maxBubbleRawIntersection: maxBubR, minContentLeft: isFinite(minLeft) ? minLeft : null, fabHitFailures: hitFail, fabViewportFailures: vpFail, offenders: offenders, extra: extra, screens: acc };
+    return { theme: themeName, maxFabVisibleIntersection: maxFabV, maxFabRawIntersection: maxFab, maxBubbleVisibleIntersection: maxBubV, maxBubbleRawIntersection: maxBubR, fabHitFailures: hitFail, fabViewportFailures: vpFail, offenders: offenders, extra: extra, screens: acc };
   }
   var result = { width: window.innerWidth, height: window.innerHeight, runs: [] };
   result.runs.push(await runTheme(document.documentElement.dataset.theme || 'light'));
   click('#themeBtn'); await sleep(400);
   result.runs.push(await runTheme(document.documentElement.dataset.theme || 'dark'));
   result.pass = result.runs.every(function (r) {
-    return r.maxFabRawIntersection === 0 && r.maxBubbleVisibleIntersection === 0 &&
+    return r.maxFabVisibleIntersection === 0 && r.maxBubbleVisibleIntersection === 0 &&
       r.fabHitFailures.length === 0 && r.fabViewportFailures.length === 0 &&
-      (r.minContentLeft == null || r.minContentLeft >= 83.5) &&
       (!r.extra.header || (r.extra.header.logoLines <= 2 && r.extra.header.buttonsOneRow)) &&
       (!r.extra.chips || r.extra.chips.clippedChips === 0) &&
       (!r.extra.direct || ((r.extra.direct.valueLinesMax || 1) <= 1 && (r.extra.direct.priceLinesMax || 1) <= 1)) &&

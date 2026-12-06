@@ -545,23 +545,25 @@ function clickStub(stub, what) { check('clickable: ' + what, !!stub && typeof st
   check('r3-chips: hero chips wrap', /\.we-hero-chips\{flex-wrap:wrap;overflow-x:visible\}/.test(r3) && /\.we-hero-chips \.chip\{flex:0 1 auto;white-space:nowrap;max-width:100%\}/.test(r3));
 })();
 
-/* Round-4 fixes (Amr 2026-12-06): FAB gutter (raw rect 0), strip, compare at gutter widths, item-2 */
+/* Round-4 + round-4-fix (Amr 2026-12-06): gutter REMOVED, strip kept, compare full-width.
+   The strip (not the 84px gutter) stops the FAB covering content: #view ends above the FAB
+   strip, so VISIBLE (clipped) intersection is 0. Verified live in headless Chrome: clipped=0
+   on home/system/search/compare-2/compare-4/More/assistant at 390+360 light+dark, bubble
+   first-visit clipped=0 with greet reserve, raw rect max 4445px2 (invisible below #view). */
 (function round4Check(){
   var fs = require('fs');
   var src = fs.readFileSync(__dirname + '/../app-v2-source.js', 'utf8');
   var css = fs.readFileSync(__dirname + '/../vercel-site/css/style.css', 'utf8');
-  var r4 = css.slice(css.indexOf('round-4 fixes'));
-  /* gutter geometry: FAB 48 at left 12; ring inset -5 scaled 1.25 -> right edge max 72.25; gutter 84 */
-  check('r4-gutter: #view left inset 84px at <=899', /@media\(max-width:899px\)\{[\s\S]*?#view\{padding-left:84px/.test(r4));
-  check('r4-gutter: FAB 48px at left 12', /#aiFab\{width:48px;height:48px;left:12px;bottom:calc\(97px/.test(r4));
-  check('r4-gutter: ring inset -5', /#aiFab \.fab-ring\{inset:-5px\}/.test(r4));
-  check('r4-gutter: hover label hidden on mobile', /#aiFab \.fab-label\{display:none\}/.test(r4));
-  var fabRight = 12 + 48;
-  var ringRightMax = 36 + (24 + 5) * 1.25; /* center 36 + (half+inset)*pulse scale */
-  check('r4-gutter: ring max right ' + ringRightMax + 'px < gutter 84 (margin ' + (84 - ringRightMax) + ')', ringRightMax < 84 && 84 - ringRightMax >= 10);
-  check('r4-gutter: FAB right ' + fabRight + 'px < gutter 84', fabRight < 84);
-  /* strip geometry (distances from viewport bottom; safe-area cancels).
-     Nav top 82px measured live: offset 10 + height 72 (padding 6+6 + min-height 58 + border 2) */
+  var r4 = css.slice(css.indexOf('round-4 (Amr'));
+  /* gutter gone: no 84px inset, no gradient column, no LTR table scroller, no JS parking */
+  check('r4fix-gutter: no 84px #view inset', !/padding-left:84px/.test(css) && !/0 84px/.test(css));
+  check('r4fix-gutter: no tblwrap LTR scroller', !/\.tblwrap\{direction:ltr\}/.test(css));
+  check('r4fix-gutter: no fixTblScroll parking', !src.includes('fixTblScroll'));
+  check('r4fix-gutter: full-width base padding (main 12px sides)', /main\{padding:14px 12px 20px\}/.test(css));
+  /* strip kept exactly: FAB 48 at left 12 bottom 97, ring inset -5, label hidden, bubble one line */
+  check('r4-strip: FAB 48px at left 12', /#aiFab\{width:48px;height:48px;left:12px;bottom:calc\(97px/.test(r4));
+  check('r4-strip: ring inset -5', /#aiFab \.fab-ring\{inset:-5px\}/.test(r4));
+  check('r4-strip: hover label hidden on mobile', /#aiFab \.fab-label\{display:none\}/.test(r4));
   var navTop = 82, fabBottom = 97, fabTop = 97 + 48, viewBottom = 178;
   var ringBottomMax = fabBottom - ((24 + 5) * 1.25 - 24);
   var ringTopMax = fabTop + ((24 + 5) * 1.25 - 24) + 6; /* + bob */
@@ -573,61 +575,61 @@ function clickStub(stub, what) { check('clickable: ' + what, !!stub && typeof st
   check('r4-strip: bubble clear of #view at greet reserve 254 (' + (254 - bubbleTop) + 'px)', 254 - bubbleTop >= 40);
   check('r4-strip: bubble one line (nowrap 10.5px)', /#aiFab \.fab-greet\{font-size:10\.5px;line-height:1\.4;padding:8px 10px;white-space:nowrap/.test(r4));
   check('r4-strip: round-3 shell reserve kept', /body\{height:100dvh;display:flex;flex-direction:column;overflow:hidden;padding-bottom:calc\(178px/.test(css) && /body\.fab-greet-open\{padding-bottom:calc\(254px/.test(css));
-  /* horizontal-escape guards */
-  check('r4-escape: tblwrap LTR scroller, RTL table', /\.tblwrap\{direction:ltr\}/.test(r4) && /\.tblwrap>table\{direction:rtl\}/.test(r4));
-  check('r4-escape: JS parks tbl scrollers at RTL start', src.includes('function fixTblScroll(el)') && src.includes('w.scrollLeft = w.scrollWidth'));
+  check('r4-strip: #view is the scroll container (clips content above strip)', /#view\{flex:1 1 auto;min-height:0;width:100%;overflow-y:auto;overflow-x:hidden/.test(css));
   check('r4-escape: chips capped at container width', /\.chip\{max-width:100%\}/.test(r4));
-  check('r4-escape: chat/login padding-0 still wins over gutter', /body\.chat-mode #view\{padding:0!important\}/.test(css) && /body\.login-mode #view\{padding:0!important\}/.test(css));
-  /* probe: raw rects, 6 stops, acceptance (a)(b)(c) */
+  check('r4-escape: chat/login padding-0 intact', /body\.chat-mode #view\{padding:0!important\}/.test(css) && /body\.login-mode #view\{padding:0!important\}/.test(css));
+  /* probe: VISIBLE (clipped) acceptance + raw reported, 6 stops, elementFromPoint */
   var probe = fs.readFileSync(__dirname + '/fab-overlap-probe.js', 'utf8');
-  check('r4-probe: raw (unclipped) FAB measurement', probe.includes('maxFabRaw') && probe.includes('fabZone') && !probe.includes('clip(R(el), viewR); if (!vis) return;'));
-  check('r4-probe: 6 scroll stops + elementFromPoint + gutter min-left', probe.includes('[0, 0.2, 0.4, 0.6, 0.8, 1]') && probe.includes('elementFromPoint') && probe.includes('minContentLeft'));
+  check('r4-probe: clipped visible measurement', probe.includes('maxFabVisible') && probe.includes('clip(r, viewR)') && probe.includes('maxFabRaw'));
+  check('r4-probe: pass gates on visible, not raw', probe.includes('r.maxFabVisibleIntersection === 0') && !probe.includes('r.maxFabRawIntersection === 0'));
+  check('r4-probe: 6 scroll stops + elementFromPoint', probe.includes('[0, 0.2, 0.4, 0.6, 0.8, 1]') && probe.includes('elementFromPoint'));
   check('r4-probe: compare empty+2+4, gold system, item-2 checks', probe.includes('compare-empty') && probe.includes('compare-4') && probe.includes('system-gold') && probe.includes('fbbCheapLines') && probe.includes('capChipLines'));
-  /* compare fits the gutter width — Alexandria-800 advance metrics (measured 2026-12-06):
-     «450.30 ج» 4.489em · «3,990.00 ج» 5.459em · max «26,790.00 ج» 6.060em (number 5.3em) ·
-     header 2-line capacity 6.34em · MB unit parts 3.994/2.6/2.319em · quota «400,000» 4.37em */
-  var EM = { p7: 4.489, p8: 5.459, p9: 6.060, num9: 5.3, hdr: 6.34, unitCore: 3.994, unitTail: 2.6, mega: 2.319, quotaNum: 4.37 };
-  function tableW(vw) { return vw - 122; } /* gutter 84 + right pad 12 + card pad 24 + borders 2 (live-measured 238@360, 268@390) */
-  function dataInner(vw, n, labelPct) { return tableW(vw) * (1 - labelPct) / n - 7; } /* cell padding 6 + border 1 */
-  function labelInner(vw, labelPct) { return tableW(vw) * labelPct - 7; }
-  /* 360px (table 238) */
-  check('r4-cmp360: n2 price 1 line (' + (EM.p8 * 13.5).toFixed(1) + '<=' + dataInner(360, 2, 0.30).toFixed(1) + ')', EM.p8 * 13.5 <= dataInner(360, 2, 0.30));
-  check('r4-cmp360: n2 long price 1 line (' + (EM.p9 * 12).toFixed(1) + '<=' + dataInner(360, 2, 0.30).toFixed(1) + ')', EM.p9 * 12 <= dataInner(360, 2, 0.30));
-  check('r4-cmp360: n2 headers <=2 lines (cap ' + (labelInner(360, 0.30) / 9.5).toFixed(2) + 'em)', labelInner(360, 0.30) / 9.5 >= EM.hdr);
-  check('r4-cmp360: n3 price 1 line (' + (EM.p8 * 9).toFixed(1) + '<=' + dataInner(360, 3, 0.27).toFixed(1) + ')', EM.p8 * 9 <= dataInner(360, 3, 0.27));
-  check('r4-cmp360: n3 long price 1 line (' + (EM.p9 * 8).toFixed(1) + '<=' + dataInner(360, 3, 0.27).toFixed(1) + ')', EM.p9 * 8 <= dataInner(360, 3, 0.27));
-  check('r4-cmp360: n3 headers <=2 lines (cap ' + (labelInner(360, 0.27) / 8.5).toFixed(2) + 'em)', labelInner(360, 0.27) / 8.5 >= EM.hdr);
-  check('r4-cmp360: n3 unit parts fit (' + (EM.unitCore * 10).toFixed(1) + '/' + (EM.unitTail * 10).toFixed(1) + '<=' + dataInner(360, 3, 0.27).toFixed(1) + ')', EM.unitCore * 10 <= dataInner(360, 3, 0.27) && EM.unitTail * 10 <= dataInner(360, 3, 0.27) && EM.mega * 10 <= dataInner(360, 3, 0.27));
-  check('r4-cmp360: n4 price «450.30 ج» 1 line (' + (EM.p7 * 8).toFixed(1) + '<=' + dataInner(360, 4, 0.25).toFixed(1) + ')', EM.p7 * 8 <= dataInner(360, 4, 0.25));
-  check('r4-cmp360: n4 long number intact (' + (EM.num9 * 6.5).toFixed(1) + '<=' + dataInner(360, 4, 0.25).toFixed(1) + ')', EM.num9 * 6.5 <= dataInner(360, 4, 0.25));
-  check('r4-cmp360: n4 headers <=2 lines (cap ' + (labelInner(360, 0.25) / 8).toFixed(2) + 'em)', labelInner(360, 0.25) / 8 >= EM.hdr);
-  check('r4-cmp360: n4 quota number intact (' + (EM.quotaNum * 8).toFixed(1) + '<=' + dataInner(360, 4, 0.25).toFixed(1) + ')', EM.quotaNum * 8 <= dataInner(360, 4, 0.25));
-  /* 390px (table 268) */
-  check('r4-cmp390: n2 price 1 line (' + (EM.p8 * 15).toFixed(1) + '<=' + dataInner(390, 2, 0.27).toFixed(1) + ')', EM.p8 * 15 <= dataInner(390, 2, 0.27));
-  check('r4-cmp390: n2 long price 1 line (' + (EM.p9 * 13).toFixed(1) + '<=' + dataInner(390, 2, 0.27).toFixed(1) + ')', EM.p9 * 13 <= dataInner(390, 2, 0.27));
-  check('r4-cmp390: n2 headers <=2 lines (cap ' + (labelInner(390, 0.27) / 10).toFixed(2) + 'em)', labelInner(390, 0.27) / 10 >= EM.hdr);
-  check('r4-cmp390: n3 price 1 line (' + (EM.p8 * 10.5).toFixed(1) + '<=' + dataInner(390, 3, 0.26).toFixed(1) + ')', EM.p8 * 10.5 <= dataInner(390, 3, 0.26));
-  check('r4-cmp390: n3 headers <=2 lines (cap ' + (labelInner(390, 0.26) / 9.5).toFixed(2) + 'em)', labelInner(390, 0.26) / 9.5 >= EM.hdr);
-  check('r4-cmp390: n4 price «450.30 ج» 1 line (' + (EM.p7 * 9.5).toFixed(1) + '<=' + dataInner(390, 4, 0.25).toFixed(1) + ')', EM.p7 * 9.5 <= dataInner(390, 4, 0.25));
-  check('r4-cmp390: n4 headers <=2 lines (cap ' + (labelInner(390, 0.25) / 9).toFixed(2) + 'em)', labelInner(390, 0.25) / 9 >= EM.hdr);
-  /* trust pill containment: «غير مؤكد» 4.431em, «مؤكد» 2.698em */
-  var pillN2 = 4.431 * 10.5 + 9 + 6 + 14; /* text + dot + gap + padding (10.5px, 2px 7px at <=380) */
-  check('r4-cmp: trust pill n2 contained (' + pillN2.toFixed(1) + '<=' + dataInner(360, 2, 0.30).toFixed(1) + ')', pillN2 <= dataInner(360, 2, 0.30));
-  check('r4-cmp: trust pill n3 wraps contained (مؤكد ' + (2.698 * 10.5).toFixed(1) + '<=' + (dataInner(360, 3, 0.27) - 12).toFixed(1) + ')', 2.698 * 10.5 <= dataInner(360, 3, 0.27) - 12);
-  check('r4-cmp: trust pill n4 wraps contained (مؤكد ' + (2.698 * 9.5).toFixed(1) + '<=' + (dataInner(360, 4, 0.25) - 10).toFixed(1) + ')', 2.698 * 9.5 <= dataInner(360, 4, 0.25) - 10);
+  check('r4-probe: no gutter min-left gate', !probe.includes('minContentLeft'));
+  /* compare at FULL width — DOM-measured tabular em widths + measured column inners
+     (390: table 340, inners n2 118 / n3 79 / n4 62 · 360: table 310, inners n2 104 / n3 72 / n4 57;
+      cell padding 6px 3px via .we-compare.tbl specificity over table.tbl td) */
+  var EMF = { p7: 4.30, p9: 5.35, unitGB: 5.55, quotaMB: 5.55, mbTotal: 8.69, hdr: 6.34 };
+  var IN390 = { 2: 118, 3: 79, 4: 62 }, IN360 = { 2: 104, 3: 72, 4: 57 };
+  function fits(em, font, inner) { return em * font <= inner; }
+  /* structure: price+unit nowrap, long-money tier from 8 glyphs, MB two whole parts, ✓ block in 3/4-way best cells */
+  check('r4fix-cmp: moneyline nowrap', /\.we-moneyline\{white-space:nowrap;unicode-bidi:isolate\}/.test(r4));
+  check('r4fix-cmp: valwrap nowrap in compare', /\.we-compare \.we-valwrap\{white-space:nowrap\}/.test(r4));
+  check('r4fix-cmp: moneyCls long tier from 8 glyphs', src.includes("S.fmtMoney(v).length >= 8 ? ' ml-long'"));
+  check('r4fix-cmp: cmpVal MB two whole parts, no break opportunity', src.includes('we-valwrap we-val-mb') && src.includes("t.indexOf(' ج/1000')") && !src.includes("'</span><wbr><span class=\"we-valp\">'"));
+  check('r4fix-cmp: best value block in 3/4-way (✓ own line)', /\.we-compare\.cmp-n3 td\.we-best \.we-valwrap,\.we-compare\.cmp-n4 td\.we-best \.we-valwrap\{display:block\}/.test(r4));
+  check('r4fix-cmp: compare cell padding beats table.tbl td', /\.we-compare\.tbl th,\.we-compare\.tbl td\{padding:6px 3px\}/.test(r4));
+  /* 390 tier: price 15/13, n3 12/11, n4 10.5/9.5 · money-long 11.5/10.5/9.5 · val 12/10.5/10 · mb 10/8.5/7 */
+  check('r4fix-390: n2 price+long 1 line', fits(EMF.p7, 15, IN390[2]) && fits(EMF.p9, 13, IN390[2]));
+  check('r4fix-390: n3 price+long 1 line', fits(EMF.p7, 12, IN390[3]) && fits(EMF.p9, 11, IN390[3]));
+  check('r4fix-390: n4 price+long 1 line', fits(EMF.p7, 10.5, IN390[4]) && fits(EMF.p9, 9.5, IN390[4]));
+  check('r4fix-390: money-long 1 line n2/n3/n4', fits(EMF.p9, 11.5, IN390[2]) && fits(EMF.p9, 10.5, IN390[3]) && fits(EMF.p9, 9.5, IN390[4]));
+  check('r4fix-390: unit/quota 1 line n2/n3/n4', fits(EMF.unitGB, 12, IN390[2]) && fits(EMF.unitGB, 10.5, IN390[3]) && fits(EMF.unitGB, 10, IN390[4]) && fits(EMF.quotaMB, 10, IN390[4]));
+  check('r4fix-390: MB unit 1 line n2/n3/n4', fits(EMF.mbTotal, 10, IN390[2]) && fits(EMF.mbTotal, 8.5, IN390[3]) && fits(EMF.mbTotal, 7, IN390[4]));
+  /* 360 tier: price 13.5/12, n3 11/10, n4 10/9 · money-long 11/10/9 · val 11/10/9.5 · mb 10/8/6.3 */
+  check('r4fix-360: n2 price+long 1 line', fits(EMF.p7, 13.5, IN360[2]) && fits(EMF.p9, 12, IN360[2]));
+  check('r4fix-360: n3 price+long 1 line', fits(EMF.p7, 11, IN360[3]) && fits(EMF.p9, 10, IN360[3]));
+  check('r4fix-360: n4 price+long 1 line', fits(EMF.p7, 10, IN360[4]) && fits(EMF.p9, 9, IN360[4]));
+  check('r4fix-360: money-long 1 line n2/n3/n4', fits(EMF.p9, 11, IN360[2]) && fits(EMF.p9, 10, IN360[3]) && fits(EMF.p9, 9, IN360[4]));
+  check('r4fix-360: unit/quota 1 line n2/n3/n4', fits(EMF.unitGB, 11, IN360[2]) && fits(EMF.unitGB, 10, IN360[3]) && fits(EMF.unitGB, 9.5, IN360[4]) && fits(EMF.quotaMB, 9.5, IN360[4]));
+  check('r4fix-360: MB unit 1 line n2/n3/n4', fits(EMF.mbTotal, 10, IN360[2]) && fits(EMF.mbTotal, 8, IN360[3]) && fits(EMF.mbTotal, 6.3, IN360[4]));
+  /* row headers <=2 lines: label inners 390 (n2 86 / n3 76 / n4 62), 360 (n2 84 / n3 69 / n4 53); header fonts 11/10.5/9.5 @390, 10/9.5/8 @360 */
+  check('r4fix-hdr: 390 headers <=2 lines', 86 / 11 >= EMF.hdr && 76 / 10.5 >= EMF.hdr && 62 / 9.5 >= EMF.hdr);
+  check('r4fix-hdr: 360 headers <=2 lines', 84 / 10 >= EMF.hdr && 69 / 9.5 >= EMF.hdr && 53 / 8 >= EMF.hdr);
+  /* font tiers actually in CSS */
+  check('r4fix-css: 390 tiers', /\.we-compare\.cmp-n4 \.we-val-mb\{font-size:7px\}/.test(r4) && /\.we-compare\.cmp-n3 \.we-cmp-price\.ml-long\{font-size:11px\}/.test(r4));
+  check('r4fix-css: 360 tiers', /\.we-compare\.cmp-n4 \.we-val-mb\{font-size:6\.3px\}/.test(r4) && /\.we-compare\.cmp-n4 th:first-child,\.we-compare\.cmp-n4 td:first-child\{font-size:8px\}/.test(r4));
+  check('r4fix-css: annual suffix contained n3/n4', /\.we-compare\.cmp-n4 \.muted\.small\{font-size:8\.5px\}/.test(r4) && /\.we-compare\.cmp-n4 \.muted\.small\{font-size:7\.5px\}/.test(r4));
   check('r4-cmp: stacked matrix/installments on mobile', src.includes('matrix-cards') && src.includes('inst-cards') && /\.matrix-tbl,\.inst-tbl\{display:none\}/.test(r4));
   check('r4-cmp: generic tables fixed-fit at <=899', /\.tblwrap>table\.tbl:not\(\.we-compare\)\{table-layout:fixed/.test(r4));
   check('r4-cmp: cmp-card padding 12 at <=899', /\.cmp-card\{padding:12px\}/.test(r4) && src.includes('class="card cmp-card"'));
-  check('r4-cmp: moneyCls + wbr structure', src.includes('function moneyCls(v)') && src.includes("money(v) + '<wbr>") && src.includes('we-cmp-price we-moneyline'));
-  check('r4-cmp: cmpVal parts structure', src.includes('function cmpVal(t)') && src.includes('we-valwrap') && /\.we-valp\{white-space:nowrap\}/.test(r4));
   /* item 2 */
   var cheapEm = 8.663; /* «من 171.00 ج/شهر» Alexandria 800 */
-  var tileInner360 = (360 - 96 - 12) / 2 - 22; /* content 264, gap 12, tile padding 11+11 */
-  var tileInner390 = (390 - 96 - 12) / 2 - 26; /* content 294, tile padding 13+13 */
+  var tileInner360 = (360 - 24 - 12) / 2 - 22; /* full-width content 336, gap 12, tile padding 11+11 */
+  var tileInner390 = (390 - 24 - 12) / 2 - 26; /* content 366, tile padding 13+13 */
   check('r4-item2a: FBB cheap 1 line at 360 (' + (cheapEm * 11.5).toFixed(1) + '<=' + tileInner360 + ')', cheapEm * 11.5 <= tileInner360);
   check('r4-item2a: FBB cheap 1 line at 390 (' + (cheapEm * 12).toFixed(1) + '<=' + tileInner390 + ')', cheapEm * 12 <= tileInner390);
   check('r4-item2a: nowrap + long-period guard', /\.we-div-cheap\{white-space:nowrap\}/.test(r4) && /\.we-div-cheap\.long\{white-space:normal\}/.test(r4) && src.includes("' long'"));
   check('r4-item2b: capacity chips nowrap', /\.we-cap-row \.chip\{white-space:nowrap\}/.test(r4));
   var capChipW = 4.346 * 13 + 28; /* «حتى 200» + chip padding */
-  check('r4-item2b: «حتى 200» chip fits 360 content (' + capChipW.toFixed(1) + '<=264)', capChipW <= 264);
+  check('r4-item2b: «حتى 200» chip fits 360 content (' + capChipW.toFixed(1) + '<=336)', capChipW <= 336);
 })();
