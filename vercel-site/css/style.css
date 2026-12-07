@@ -270,9 +270,10 @@ html[data-theme="dark"] h1.view-title{color:#d9c8ff}
 .chat-card{display:flex;flex-direction:column;height:calc(100dvh - 215px);min-height:430px;padding:0;overflow:hidden}
 .chat-head{padding:12px 14px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
 .chat-box{flex:1;max-height:none;min-height:0;padding:14px}
-#chatChips{display:flex;flex-wrap:nowrap;overflow-x:auto;gap:7px;padding:8px 12px 2px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
-#chatChips::-webkit-scrollbar{display:none}
-#chatChips .chip{flex:0 0 auto;padding:7px 12px;font-size:12.5px;white-space:nowrap}
+/* Amr 2026-12-07: assistant chips wrap onto multiple rows — every chip fully
+   visible, no horizontal drag, nothing clipped at the edge */
+#chatChips{display:flex;flex-wrap:wrap;overflow-x:visible;gap:7px;padding:8px 12px 2px}
+#chatChips .chip{flex:0 1 auto;max-width:100%;padding:7px 12px;font-size:12.5px;white-space:normal;text-align:center}
 .chat-card .chat-inputwrap{padding:10px 12px 12px;border-top:1px solid var(--border)}
 .msg.user .msg-body{background:linear-gradient(135deg,#5b2c83,#c2187a);color:#fff;border:none}
 .msg.bot .msg-body{background:var(--card);border:1px solid var(--border);box-shadow:0 2px 8px rgba(60,30,110,.06)}
@@ -972,7 +973,9 @@ body.chat-mode{padding-bottom:0}
 html[data-theme="dark"] .we-compare th{color:#e6dbff}
 .we-compare th .btn{display:block;width:100%;margin-top:4px;padding:4px 2px;font-size:12px}
 .we-cmp-name{font-size:13.5px;overflow-wrap:anywhere}
-.we-cmp-trust{display:block;max-width:100%;overflow:hidden}
+.we-cmp-trust{display:block;max-width:100%;overflow:visible}
+/* compare «المصدر» cell: full source text wrapped (Amr 2026-12-07) */
+.we-cmp-src{display:block;white-space:normal;overflow-wrap:anywhere;word-break:break-word;line-height:1.6}
 .we-cmp-trust .we-trust-label{max-width:100%}
 .we-cmp-trust-d{display:block;font-size:11px;line-height:1.55;color:var(--we-muted);margin-top:4px;overflow-wrap:anywhere}
 .we-compare .we-trust{max-width:100%;white-space:normal;overflow-wrap:anywhere}
@@ -1254,7 +1257,6 @@ html[data-theme="dark"] .we-group-sec.card .we-group-head{background:linear-grad
 html[data-theme="dark"] .we-group-sec.bill .we-group-head{background:linear-gradient(135deg,#24406E,#1C2F52);border-color:#5B8BD6;color:#EAF2FE}
 html[data-theme="dark"] .we-group-sec.corp .we-group-head{background:linear-gradient(135deg,#5C4313,#4A3610);border-color:#B98A2E;color:#FFF3D9}
 .we-group-titlewrap{display:flex;flex-direction:column;gap:1px;min-width:0}
-.we-group-kicker{font-size:11.5px;font-weight:900;letter-spacing:.02em;opacity:.82;line-height:1.35}
 .we-group-title{margin:0;font-size:21px;font-weight:900;line-height:1.3}
 /* the «card» group class also matches the generic .card h2 rule (margin-bottom:10px) — neutralize it */
 .we-group-sec .we-group-title{margin:0}

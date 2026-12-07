@@ -26,6 +26,7 @@
       if (poolIds.indexOf(s.id) === -1) return;
       S.visiblePackages(s).forEach(function (p) {
         if (p.period === 'once' || p.category === 'device') return;
+        if (p.category === 'addon' || /add-?on/i.test(p.name)) return; /* top-ups are never a standalone recommendation */
         if (a.billing === 'prepaid' && p.billing === 'postpaid') return;
         if (a.billing === 'postpaid' && p.billing === 'prepaid') return;
         var price = S.priceOf(p);
@@ -84,7 +85,7 @@
       }
       if (a.budget) {
         if (price <= a.budget) { score += 15; reasons.push('سعرها ' + S.fmtMoney(price) + ' جنيه جوه ميزانيتك (' + a.budget + ' جنيه)'); }
-        else { score += Math.max(0, Math.round(15 - (price / a.budget - 1) * 30)); reasons.push('سعرها ' + S.fmtMoney(price) + ' جنيه أعلى شوية من ميزانيتك (' + a.budget + ' جنيه)'); }
+        else { score += Math.max(0, Math.round(15 - (price / a.budget - 1) * 30)); reasons.push('⚠️ سعرها ' + S.fmtMoney(price) + ' جنيه — فوق ميزانيتك (' + a.budget + ' جنيه) بـ' + S.fmtMoney(Math.round((price - a.budget) * 100) / 100) + ' جنيه (' + Math.round((price / a.budget - 1) * 100) + '%)'); }
       } else score += 10;
       var feats = ((p.features || []).join(' ') + ' ' + (p.tags || []).join(' ') + ' ' + (p.family || '') + ' ' + p.name + ' ' + x.system.name_en).toLowerCase();
       if (a.gaming && (/sonic|gamerz|جيمينج|العاب/.test(feats))) { score += 18; reasons.push('مصممة للجيمينج بسرعة رفع عالية وزمن استجابة منخفض'); }
@@ -95,29 +96,67 @@
       if (a.hasLandline === 'no' && x.system.id === 'we-air') { score += 12; reasons.push('هوائية — مش محتاجة خط أرضي ولا تركيب'); }
       if (a.hasLandline === 'yes' && x.system.id === 'we-air') score -= 8;
       if (x.system.id === 'we-onehome' || x.system.id === 'onehome-enterprise') { score += 5; reasons.push('باقة شاملة: إنترنت + خط أرضي في فاتورة واحدة'); }
+      var _over = a.budget && price > a.budget ? Math.round((price - a.budget) * 100) / 100 : 0;
       return {
         p: p, system: x.system, price: price, score: Math.round(score), reasons: reasons,
         first: S.firstPayment(p), year: S.twelveMonth(p), egpGB: eg, quota: q,
-        targets: S.targetCats(p), withinBudget: a.budget ? price <= a.budget : true
+        targets: S.targetCats(p), withinBudget: a.budget ? price <= a.budget : true,
+        overAmount: _over, overPct: _over ? Math.round((price / a.budget - 1) * 100) : 0,
+        coversNeed: neededGB <= 0 || (q != null && q >= neededGB)
       };
     }
     var scored = cand.map(scoreItem).sort(function (x, y) { return y.score - x.score || x.price - y.price; });
 
-    /* within-budget guarantee: top 3 must include a within-budget option when one
-       exists anywhere in the pool (hardFilter may have excluded them all). */
-    var top3 = scored.slice(0, 3);
-    if (a.budget && top3.length && !top3.some(function (s) { return s.withinBudget; })) {
-      var inTop = {};
-      top3.forEach(function (s) { inTop[s.p.id] = true; });
-      var wbPool = pool.filter(function (x) { return x.price <= a.budget && !inTop[x.p.id]; }).map(scoreItem);
-      /* only promote a within-budget pick that actually covers the data need */
-      var wb = wbPool.filter(function (s) { return neededGB < 50 || (s.quota != null && s.quota >= neededGB * 0.7); })
-        .sort(function (x, y) { return y.score - x.score || x.price - y.price; })[0];
-      if (wb) {
-        wb.reasons.unshift('✅ اختيار جوه ميزانيتك (' + a.budget + ' جنيه)');
-        top3 = [top3[0], top3[1], wb].filter(Boolean);
-      }
+    /* BUDGET HONESTY (Amr 2026-12-07): an over-budget package must never headline
+       as the recommendation. In-budget options always rank first; the trophy/top
+       treatment belongs only to an in-budget pick that covers the need. When no
+       in-budget pick covers the need, the result leads with that fact and the
+       closest over-budget options follow, labeled with the overage — never as
+       a «ترشيح». States: ok (in-budget covers) | shortfall (in-budget exists,
+       none covers) | none (nothing within budget) | nobudget. */
+    function byScore(x, y) { return y.score - x.score || x.price - y.price; }
+    var inB = scored.filter(function (s) { return s.withinBudget; }).sort(byScore);
+    var overB = scored.filter(function (s) { return !s.withinBudget; }).sort(byScore);
+    /* the hardFilter may have excluded every in-budget option — recover them
+       from the full pool so the budget partition is never empty by accident */
+    if (a.budget && !inB.length) {
+      var _seenB = {};
+      scored.forEach(function (s) { _seenB[s.p.id] = true; });
+      inB = pool.filter(function (x) { return x.price <= a.budget && !_seenB[x.p.id]; }).map(scoreItem).sort(byScore);
     }
+    var budgetState = 'nobudget';
+    if (a.budget) {
+      if (!inB.length) budgetState = 'none';
+      else if (inB.some(function (s) { return s.coversNeed; })) budgetState = 'ok';
+      else budgetState = 'shortfall';
+    }
+    /* largest in-budget quota (the shortfall headline pick), pool-wide —
+       the candidate filter may exclude it, the headline must not */
+    var _wbAll = a.budget ? pool.map(scoreItem).filter(function (s) { return s.withinBudget && s.quota != null && s.quota > 0; }).sort(function (x, y) { return (y.quota - x.quota) || byScore(x, y); })[0] : null;
+    if (_wbAll && !inB.some(function (s) { return s.p.id === _wbAll.p.id; })) inB.push(_wbAll);
+    if (a.budget && budgetState === 'none' && inB.length) budgetState = inB.some(function (s) { return s.coversNeed; }) ? 'ok' : 'shortfall';
+    /* cheapest package that actually covers the need, pool-wide (the honest
+       «closest» reference even when the candidate filter excluded it) */
+    var _adqAll = pool.map(scoreItem).filter(function (s) { return s.coversNeed && s.quota != null; }).sort(function (x, y) { return x.price - y.price; })[0] || null;
+    if (_adqAll && _adqAll.withinBudget) budgetState = a.budget ? 'ok' : budgetState;
+    /* display order: in-budget first (covering picks first, then score; in
+       shortfall the largest in-budget quota leads), over-budget after */
+    var inOrdered;
+    if (budgetState === 'shortfall' && _wbAll) inOrdered = [_wbAll].concat(inB.filter(function (s) { return s.p.id !== _wbAll.p.id; }));
+    else inOrdered = inB.slice().sort(function (x, y) { return ((y.coversNeed ? 1 : 0) - (x.coversNeed ? 1 : 0)) || byScore(x, y); });
+    /* over-budget display: the cheapest covering option first (the honest
+       «closest that actually covers»), then the highest-scored near-misses —
+       so the pick an employee might have quoted (e.g. 706.80 at +41%) is
+       always visible WITH its overage label, never hidden or headlined */
+    var _covOver = overB.filter(function (s) { return s.coversNeed; }).sort(function (x, y) { return x.price - y.price; })[0] || null;
+    if (_adqAll && !_adqAll.withinBudget && (!_covOver || _adqAll.price < _covOver.price)) _covOver = _adqAll;
+    var _nearMiss = overB.filter(function (s) { return !s.coversNeed; }).sort(byScore)[0] || null;
+    var overOrdered = (_covOver ? [_covOver] : []).concat(_nearMiss ? [_nearMiss] : []).concat(overB.filter(function (s) { return (!_covOver || s.p.id !== _covOver.p.id) && (!_nearMiss || s.p.id !== _nearMiss.p.id); }));
+    var top3;
+    if (budgetState === 'nobudget') top3 = scored.slice(0, 3);
+    else if (budgetState === 'none') top3 = [];
+    else top3 = inOrdered.slice(0, 3);
+    var overTop = budgetState === 'nobudget' ? [] : overOrdered.slice(0, 3);
 
     /* bundle savings vs separate (OneHome) */
     var ardySys = S.getSystem('we-ardy-home');
@@ -140,19 +179,30 @@
     if (a.need === 'business') docs.push('سجل تجاري وبطاقة ضريبية', 'بطاقة المفوض بالتوقيع');
     if (a.billing === 'postpaid') docs.push('إثبات قدرة على الدفع (ATP) أو مبلغ تأمين حسب الباقة');
 
-    var _wb = a.budget ? pool.filter(function (x) { return x.price <= a.budget; }).map(scoreItem).filter(function (s) { return s.quota != null && s.quota > 0; }).sort(function (x, y) { return (y.quota - x.quota) || (y.score - x.score); })[0] : null;
-    var _adequate = scored.filter(function (s) { return s.quota != null && neededGB > 0 && s.quota >= neededGB; }).sort(function (x, y) { return x.price - y.price; })[0] || null;
+    var _wb = _wbAll || null;
+    var _adequate = _adqAll || null;
+    /* the one-line budget reality every surface leads with (null when fine) */
+    var budgetHeadline = null;
+    if (budgetState === 'none') budgetHeadline = 'مفيش باقة في الميزانية دي (' + a.budget + ' جنيه) — الأقرب فوق الميزانية ومعروض تحت للمقارنة بس، مش ترشيح.';
+    else if (budgetState === 'shortfall') budgetHeadline = 'مفيش باقة في الميزانية دي (' + a.budget + ' جنيه) بتغطي احتياج ' + S.fmtQuota(neededGB) + ' بالكامل — أكبر سعة جوه الميزانية ' + (_wb ? S.quotaLabel(_wb.p) : '') + '، والعميل يختار: يزوّد الميزانية أو يقبل سعة أقل مع باقة إضافية عند الحاجة.';
     return {
-      neededGB: neededGB, neededSpeed: neededSpeed, profile: profile, withinBest: _wb || null, cheapestAdequate: _adequate,
+      neededGB: neededGB, neededSpeed: neededSpeed, profile: profile, withinBest: _wb, cheapestAdequate: _adequate,
+      budgetState: budgetState, budgetHeadline: budgetHeadline, overBudget: overTop,
       math: (a.users || 1) + ' مستخدم × ' + profile.gb_per_user_month + ' جيجا (' + profile.label + ')' + (a.need === 'mobile' && (a.users || 1) * profile.gb_per_user_month > neededGB ? ' = ' + ((a.users || 1) * profile.gb_per_user_month) + '، وبحد تقديري 60 جيجا للخط الواحد = ' : ' = ') + neededGB + ' جيجا/شهر',
-      top: top3[0] || null, alternatives: top3.slice(1), all: scored.slice(0, 8), documents: docs
+      top: top3[0] || null, alternatives: top3.slice(1), all: (budgetState === 'nobudget' ? scored : inOrdered.concat(overOrdered)).slice(0, 8), documents: docs
     };
   }
 
   function pitchFor(S, rec, a) {
     if (!rec) return '';
     var p = rec.p, lines = [];
-    lines.push('بناءً على استخدامك، أنسب باقة ليك هي ' + p.name + ' من نظام ' + rec.system.name_ar + ' بسعر ' + S.fmtMoney(rec.price) + ' جنيه شهريًا شامل الضريبة.');
+    /* budget honesty in the sales script itself: an over-budget pick is never
+       pitched as «أنسب باقة» without the budget reality first (Amr 2026-12-07) */
+    if (a && a.budget && rec.price > a.budget) {
+      lines.push('بصراحة معاك: مفيش باقة في حدود ميزانيتك (' + a.budget + ' جنيه) بتغطي احتياجك بالكامل، وأقرب باقة بتغطيه هي ' + p.name + ' من نظام ' + rec.system.name_ar + ' بسعر ' + S.fmtMoney(rec.price) + ' جنيه شهريًا شامل الضريبة — فوق الميزانية بـ' + S.fmtMoney(Math.round((rec.price - a.budget) * 100) / 100) + ' جنيه (' + Math.round((rec.price / a.budget - 1) * 100) + '%). القرار ليك: تزود الميزانية أو تاخد سعة أقل وتكمل بباقة إضافية عند الحاجة.');
+    } else {
+      lines.push('بناءً على استخدامك، أنسب باقة ليك هي ' + p.name + ' من نظام ' + rec.system.name_ar + ' بسعر ' + S.fmtMoney(rec.price) + ' جنيه شهريًا شامل الضريبة.');
+    }
     if (rec.quota) {
       var _need = a && a._neededGB, _ratio = _need ? rec.quota / _need : 1;
       var _covTxt = !_need || _ratio >= 1 ? '، وده بيغطي احتياجك الشهري التقديري.' : _ratio >= 0.7 ? '، وهي قريبة من احتياجك التقديري بس أقل منه شوية، فخلي بالك من استهلاك آخر الشهر.' : '، وخلي بالك إن سعتها أقل من احتياجك التقديري فممكن تحتاج باقة إضافية آخر الشهر.';
@@ -181,6 +231,7 @@
     L.push('الباقة: ' + p.name);
     if (rec.quota) L.push('السعة: ' + S.quotaLabel(p) + (p.speed_mbps ? ' — سرعة ' + p.speed_mbps + ' ميجا' : ''));
     L.push('السعر الشهري شامل الضريبة: ' + S.fmtMoney(rec.price) + ' جنيه');
+    if (a && a.budget && rec.price > a.budget) L.push('⚠️ فوق الميزانية (' + a.budget + ' جنيه) بـ' + S.fmtMoney(Math.round((rec.price - a.budget) * 100) / 100) + ' جنيه (' + Math.round((rec.price / a.budget - 1) * 100) + '%) — أقرب اختيار بيغطي الاحتياج، مش ترشيح جوه الميزانية');
     L.push('أول دفعة عند التعاقد: ' + S.fmtMoney(rec.first) + ' جنيه');
     if (math) L.push('حساب الاحتياج: ' + math);
     rec.reasons.slice(0, 3).forEach(function (r) { L.push('• ' + r); });

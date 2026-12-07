@@ -79,7 +79,9 @@ function strip(h) { return String(h || '').replace(/<[^>]+>/g, ' '); }
   f = Chat.answer(S, '__users:4', f.ctx);
   check('flow asks budget', strip(f.html).includes('ميزانيت'), strip(f.html).slice(0, 120));
   f = Chat.answer(S, '__budget:500', f.ctx);
-  check('flow recommends', strip(f.html).includes('ترشيحي'), strip(f.html).slice(0, 200));
+  /* Amr 2026-12-07: 4 users × 120GB = 480GB need on a 500 budget is a shortfall —
+     the answer must lead with «مفيش باقة في الميزانية دي», never a trophy pick */
+  check('flow recommends (budget-honest shortfall)', strip(f.html).includes('مفيش باقة في الميزانية دي') && !f.html.includes('🏆') && strip(f.html).includes('أكبر سعة جوه ميزانيتك'), strip(f.html).slice(0, 300));
 
   // follow-up
   let c1 = ask('كلمني عن نظام WE Gold');
@@ -117,9 +119,12 @@ check('coach competitor', rc4.html.includes('المنافس') || rc4.html.includ
   const Adv = global.WEAdvisor;
   let adv1 = Adv.recommend(S, { need: 'home', customer: 'new', users: 6, profileId: 'video', hasLandline: 'yes', tech: 'vdsl', budget: 500, billing: 'any', calls: 'mid', familyLines: 1, gaming: false, tv: false, intl: false });
   check('advisor heavy home: FBB top', adv1.top && adv1.top.system.division === 'FBB', adv1.top && adv1.top.p.name);
-  check('advisor heavy home: quota covers need', adv1.top && adv1.top.quota >= adv1.neededGB * 0.7, adv1.top && (adv1.top.p.name + ' q=' + adv1.top.quota + ' need=' + adv1.neededGB));
+  /* budget honesty (Amr 2026-12-07): budget 500 cannot cover a 720GB need —
+     top is the largest in-budget quota with an explicit shortfall headline,
+     and the cheapest covering option is offered labeled over-budget */
+  check('advisor heavy home: budget-honest shortfall', adv1.top && adv1.top.price <= 500 && adv1.budgetState === 'shortfall' && (adv1.budgetHeadline || '').includes('مفيش باقة في الميزانية دي') && adv1.overBudget.some(o => o.coversNeed), adv1.top && (adv1.top.p.name + ' q=' + adv1.top.quota + ' need=' + adv1.neededGB + ' state=' + adv1.budgetState));
   let adv2 = Adv.recommend(S, { need: 'mobile', customer: 'new', users: 6, profileId: 'video', hasLandline: 'yes', tech: 'vdsl', budget: 500, billing: 'any', calls: 'mid', familyLines: 1, gaming: false, tv: false, intl: false });
-  check('advisor heavy mobile: top has real data quota', adv2.top && adv2.top.quota != null && adv2.top.quota >= adv2.neededGB * 0.5, adv2.top && (adv2.top.p.name + ' q=' + adv2.top.quota + ' need=' + adv2.neededGB));
+  check('advisor heavy mobile: top has real data quota, budget-honest', adv2.top && adv2.top.quota != null && adv2.top.price <= 500 && (adv2.top.quota >= adv2.neededGB * 0.5 || (adv2.budgetState !== 'ok' && (adv2.budgetHeadline || '').includes('مفيش باقة في الميزانية دي'))), adv2.top && (adv2.top.p.name + ' q=' + adv2.top.quota + ' need=' + adv2.neededGB + ' state=' + adv2.budgetState));
   check('advisor heavy mobile: not Super Kix 29', adv2.top && adv2.top.p.id !== 'superkix-29', adv2.top && adv2.top.p.name);
   check('advisor mobile need capped per line', adv2.neededGB <= 360, 'need=' + adv2.neededGB);
   // chat flow end-to-end (Amr screenshot scenario): home, 6 users, budget 500
@@ -138,8 +143,8 @@ check('coach competitor', rc4.html.includes('المنافس') || rc4.html.includ
   rb = ask('__users:4', ctxB); ctxB = rb.ctx;
   rb = ask('__budget:500', ctxB);
   let rbTxt = strip(rb.html);
-  check('budget honesty: warns budget cannot cover need', rbTxt.includes('مش هتغطي') || rbTxt.includes('مفيش باقة جوه ميزانية'), rbTxt.slice(0, 300));
-  check('budget honesty: Gold 2300 not headlined as main pick', !/ترشيحي:[^<]*Gold Standalone 2300/.test(rb.html) || rbTxt.includes('مش هتغطي'), rbTxt.slice(0, 300));
+  check('budget honesty: warns budget cannot cover need', rbTxt.includes('مفيش باقة في الميزانية دي') || rbTxt.includes('مش هتغطي') || rbTxt.includes('مفيش باقة جوه ميزانية'), rbTxt.slice(0, 300));
+  check('budget honesty: Gold 2300 not headlined as main pick', !/ترشيحي:[^<]*Gold Standalone 2300/.test(rb.html) && !rb.html.includes('🏆'), rbTxt.slice(0, 300));
   check('budget honesty: math shows per-line cap', rbTxt.includes('60 جيجا للخط') || rbTxt.includes('= 240'), rbTxt.slice(0, 200));
   let advB = Adv.recommend(S, { need: 'mobile', users: 4, profileId: 'video', budget: 500 });
   check('budget honesty: withinBest exists within 500', advB.withinBest && advB.withinBest.price <= 500, advB.withinBest && advB.withinBest.p.name);

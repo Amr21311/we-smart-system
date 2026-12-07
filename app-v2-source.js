@@ -150,6 +150,24 @@
     if (st.state === 'price_unrecorded' || st.state === 'official_only') return 'غير مسجل';
     return 'بيانات رسمية';
   }
+  /* full confirmation-source text for the compare «المصدر» cell (Amr 2026-12-07:
+     shown wrapped in full, never shortened to a dotted token) */
+  function fullSourceText(p) {
+    var st = trustState(p);
+    var e = S.effectivePackage(p);
+    var date = trustDateText(st);
+    if (e.price_confirmed) return 'مؤكد: ' + e.price_confirmed;
+    if (st.state === 'official_match') return 'مطابق لسعر te.eg الرسمي' + (date ? ' (' + date + ')' : '');
+    if (st.state === 'official_diff') return 'فرق عن سعر te.eg الرسمي' + (date ? ' (' + date + ')' : '');
+    if (st.state === 'official_reference') return 'سعر te.eg الأساسي للمراجعة فقط' + (date ? ' (' + date + ')' : '');
+    if (st.state === 'official_only') return 'سعرنا غير مسجل — المتاح سعر te.eg الرسمي' + (date ? ' (' + date + ')' : '');
+    if (st.state === 'derived') return 'سعر محسوب من قبل الضريبة ×1.14';
+    if (st.state === 'conflict_open') return 'تعارض — راجع BSS قبل البيع';
+    if (st.state === 'conflict_resolved') return st.label;
+    if (st.state === 'gf') return 'للعملاء الحاليين (Grandfather موقوفة)';
+    if (st.state === 'price_unrecorded') return 'السعر غير مسجل في البيانات';
+    return 'بيانات الشركة الرسمية';
+  }
   /* compare trust cell: short word + brief source on ONE line (round-7; full details in title) */
   function compareTrustCell(p) {
     var st = trustState(p);
@@ -452,8 +470,7 @@
       '<p class="muted small" style="margin-top:6px">تأكد إن الكيبورد إنجليزي — كلمة السر حساسة للحروف الكبيرة والصغيرة.</p>' +
       '<div id="liErr"></div>' +
       '<div class="actions" style="margin-top:14px"><button class="btn" id="liBtn" style="flex:1;justify-content:center">🔐 تسجيل الدخول</button></div>' +
-      '<div class="alert ok" style="margin-top:14px">👁️ <b>للموظفين (عرض فقط):</b> اسم المستخدم <b dir="ltr">WE</b> وكلمة السر <b dir="ltr">WE</b></div>' +
-      '<p class="muted small">مدير النظام يدخل بإيميله الرسمي وكلمة سره للتحكم الكامل في البيانات.</p></div></div>';
+      '<p class="muted small" style="margin-top:14px">👁️ الموظفون يدخلون ببيانات العرض الخاصة بهم، ومدير النظام يدخل بإيميله الرسمي وكلمة سره للتحكم الكامل في البيانات.</p></div></div>';
     function attempt() {
       var r = A.login($('#liUser').value, $('#liPass').value);
       if (r.ok) {
@@ -720,7 +737,7 @@
         var secId = 'group-' + d.id + '-' + g;
         var titleId = secId + '-title';
         return '<section class="we-group-sec ' + esc(g) + '" id="' + esc(secId) + '" data-group-sec="' + esc(g) + '" aria-labelledby="' + esc(titleId) + '">' +
-          '<header class="we-group-head"><div class="we-group-titlewrap"><span class="we-group-kicker">قسم مستقل</span>' +
+          '<header class="we-group-head"><div class="we-group-titlewrap">' +
           '<h2 class="we-group-title" id="' + esc(titleId) + '">' + esc(S.GROUP_LABELS[g]) + '</h2></div>' +
           '<span class="we-group-counts">' + esc(inGroup.length) + ' نظام • ' + esc(gc[g].packages) + ' باقة</span></header>' +
           '<div class="we-sys-grid">' + inGroup.map(function (s) { return systemCard(s, g); }).join('') + '</div></section>';
@@ -878,6 +895,22 @@
     if (e.cancel_code) out.push({ service: 'كود الإلغاء', code: e.cancel_code });
     return out;
   }
+  /* ONE te.eg statement per package (Amr 2026-12-07): the excl-VAT price, the
+     ×1.14 computation and the match/diff status in a single consistent line —
+     never two te.eg lines saying similar things differently. Wording only;
+     no price value changes. */
+  function officialLine(p) {
+    var price = S.priceOf(p), off = p.official;
+    var comp = off.excl != null
+      ? S.fmtMoney(off.excl) + ' ج بدون ضريبة × 1.14 ≈ ' + S.fmtMoney(off.incl) + ' ج شامل الضريبة'
+      : S.fmtMoney(off.incl) + ' ج شامل الضريبة';
+    var chk = off.checked ? ' (فحص ' + esc(off.checked) + ')' : '';
+    if (price == null) return '<div class="v8-note warn">⚠️ سعرنا غير مسجل في البيانات — سعر te.eg الرسمي: ' + comp + chk + '، أكّد من السيستم الحي قبل البيع.</div>';
+    if (p.price_confirmed) return '<div class="v8-note ok">🌐 سعر te.eg الرسمي: ' + comp + ' — للمراجعة، وسعر البيع المؤكد هو المعروض عندنا.</div>';
+    if (officialIsReferenceOnly(off)) return '<div class="v8-note ok">🌐 سعر te.eg الأساسي: ' + comp + ' — للمراجعة فقط ولا يُقارن مباشرة بسعرنا الشامل المعروض' + chk + '.</div>';
+    if (Math.abs(price - off.incl) > 1) return '<div class="v8-note warn">⚠️ فرق عن te.eg: السعر الرسمي ' + comp + chk + ' — أكّد من السيستم الحي قبل البيع.</div>';
+    return '<div class="v8-note ok">✅ مطابق لـ te.eg: السعر الرسمي ' + comp + chk + '.</div>';
+  }
   function noteBoxes(p, sys) {
     var e = S.effectivePackage(p), price = S.priceOf(p), html = '';
     if (S.isGrandfather(p)) {
@@ -889,13 +922,7 @@
       var resolved = /^✅/.test(e.conflict_note);
       html += '<div class="v8-note ' + (resolved ? 'ok' : 'warn') + '">' + (resolved ? '' : '⚠️ ') + esc(e.conflict_note) + '</div>';
     }
-    if (p.official) {
-      if (price == null) html += '<div class="v8-note warn">⚠️ سعرنا غير مسجل في البيانات — سعر te.eg الرسمي ' + S.fmtMoney(p.official.incl) + ' ج شامل الضريبة (فحص ' + esc(p.official.checked) + ')، أكّد من السيستم الحي قبل البيع.</div>';
-      else if (p.price_confirmed) html += '<div class="v8-note ok">🌐 سعر te.eg: ' + S.fmtMoney(p.official.incl) + ' ج شامل الضريبة — سعر باقة فقط على الموقع للمراجعة، وسعر البيع المؤكد هو المعروض عندنا.</div>';
-      else if (officialIsReferenceOnly(p.official)) html += '<div class="v8-note ok">🌐 سعر te.eg الأساسي ' + S.fmtMoney(p.official.incl) + ' ج شامل الضريبة — للمراجعة فقط ولا يُقارن مباشرة بسعرنا الشامل المعروض (فحص ' + esc(p.official.checked) + ').</div>';
-      else if (Math.abs(price - p.official.incl) > 1) html += '<div class="v8-note warn">⚠️ فرق عن سعر te.eg الرسمي (' + S.fmtMoney(p.official.incl) + ' ج شامل الضريبة، فحص ' + esc(p.official.checked) + ') — أكّد من السيستم الحي قبل البيع.</div>';
-      else html += '<div class="v8-note ok">✅ مطابق لسعر te.eg الرسمي (آخر فحص ' + esc(p.official.checked) + ')</div>';
-    }
+    if (p.official) html += officialLine(p);
     if (p.official_note) html += '<div class="v8-note ok">📌 ' + esc(p.official_note) + '</div>';
     if (e.throttling_note) html += '<div class="v8-note warn">📌 ' + esc(e.throttling_note) + '</div>';
     if (e.notes) html += '<p class="v8-notes">' + esc(e.notes) + '</p>';
@@ -1306,7 +1333,6 @@
       '</div></div></div>' +
       '<div class="v8-modal-body">' + priceBlock(p) + priceStrip(p) +
       (price != null && e.period !== 'once' ? dottedLine('💰 العميل هيدفع أول مرة', S.fmtMoney(pkgFirstDue(p)) + ' ج' + (pkgDeposit(p) ? ' <span class="v8-fee-note">(تشمل التأمين ' + S.fmtMoney(pkgDeposit(p)) + ' ج)</span>' : '')) : '') +
-      (p.official ? dottedLine('🌐 سعر الموقع الرسمي te.eg', S.fmtMoney(p.official.excl) + ' ج بدون ضريبة ≈ ' + S.fmtMoney(p.official.incl) + ' شامل الضريبة') : '') +
       noteBoxes(p, sys) +
       detailSections(p, sys, false) +
       (pkgCodes(p).length ? '<div class="v8-dsec"><div class="v8-dsec-t">📟 الأكواد</div>' + codesTable(pkgCodes(p)) + '</div>' : '') +
@@ -1524,11 +1550,12 @@
       row('تكلفة التعاقد', ps.map(function (p) { return moneyLine(S.setupOf(p)); }), bestOf(ps.map(function (p) { return S.setupOf(p); }), 'min')) +
       row('حالة التأكيد', ps.map(function (p) { return compareTrustCell(p); }), -1) +
       row('المصدر', ps.map(function (p) {
-        var e = S.effectivePackage(p), sys = S.systemOfPackage(p.id);
-        /* round-7: short confirmation word + brief source (full text in title), one line */
-        if (e.price_confirmed) return '<span title="' + esc('مؤكد: ' + e.price_confirmed) + '">' + esc(trustShortWord(trustState(p)) + ' · ' + briefSource(p)) + '</span>';
-        if (sys && sys.official_url) return '<a class="we-touch-link" href="' + safeUrl(sys.official_url) + '" target="_blank" rel="noopener">المصدر الرسمي te.eg</a>';
-        return 'بيانات الشركة الرسمية';
+        var sys = S.systemOfPackage(p.id);
+        /* Amr 2026-12-07: the FULL source text, wrapped in the cell — no
+           brief token, no dots, nothing hidden in a tooltip */
+        var full = fullSourceText(p);
+        var link = (sys && sys.official_url) ? '<br><a class="we-touch-link" href="' + safeUrl(sys.official_url) + '" target="_blank" rel="noopener">المصدر الرسمي te.eg</a>' : '';
+        return '<span class="we-cmp-src">' + esc(full) + '</span>' + link;
       }), -1) +
       row('الكود', ps.map(function (p) { return p.code ? ussd(p.code) : '—'; }), -1) +
       row('المزايا', ps.map(function (p) { return (p.features || []).slice(0, 4).map(esc).join('، ') || '—'; }), -1) +
@@ -1961,10 +1988,22 @@
       if (!adv.result) adv.result = window.WEAdvisor.recommend(S, adv);
       var r = adv.result;
       body = '<div class="alert ok">🧮 حساب الاحتياج: ' + esc(r.math) + ' — السرعة المستهدفة ' + esc(r.neededSpeed) + ' ميجا</div>';
-      if (r.top) {
-        body += recCard(r.top, true, r) + r.alternatives.map(function (x) { return recCard(x, false, r); }).join('');
-        body += '<div class="card"><h3>🎤 كلامك للعميل (30 ثانية)</h3><p>' + esc(window.WEAdvisor.pitchFor(S, r.top, adv)) + '</p><div class="actions"><button class="btn sm" id="pitchCopy">📋 انسخ الكلام</button><button class="btn secondary sm" id="waCopy">💬 ملخص واتساب</button></div></div>';
-        body += '<div class="card"><h3>🛡️ ردود على الاعتراضات</h3>' + window.WEAdvisor.objectionsFor(S, r.top).map(function (o) { return '<p><b>«' + esc(o.q) + '»</b><br>' + esc(o.a) + '</p>'; }).join('') + '</div>';
+      if (r.top || (r.overBudget && r.overBudget.length)) {
+        /* BUDGET HONESTY (Amr 2026-12-07): when nothing in-budget covers the
+           need, the budget reality is the FIRST thing on screen; over-budget
+           options follow in their own labeled section — no trophy, no match
+           framing — so a rushed employee never quotes them as the pick. */
+        var _pitchRec = r.top || r.overBudget[0];
+        if (r.budgetHeadline) body += '<div class="alert warn" style="font-size:15px;line-height:1.7">⚠️ <b>' + esc(r.budgetHeadline) + '</b></div>';
+        if (r.top) {
+          body += recCard(r.top, r.budgetState === 'ok' || r.budgetState === 'nobudget', r) + r.alternatives.map(function (x) { return recCard(x, false, r); }).join('');
+        }
+        if (r.overBudget && r.overBudget.length) {
+          body += '<div class="card" style="border:2px dashed var(--amber,#b7791f)"><h3>💸 فوق الميزانية — للمقارنة بس، مش ترشيح</h3><p class="muted small">الاختيارات دي أغلى من ميزانية العميل (' + esc(adv.budget) + ' جنيه). متعرضهاش على العميل كترشيح إلا لو وافق يزوّد الميزانية.</p></div>' +
+            r.overBudget.map(function (x) { return recCard(x, false, r); }).join('');
+        }
+        body += '<div class="card"><h3>🎤 كلامك للعميل (30 ثانية)</h3><p>' + esc(window.WEAdvisor.pitchFor(S, _pitchRec, adv)) + '</p><div class="actions"><button class="btn sm" id="pitchCopy">📋 انسخ الكلام</button><button class="btn secondary sm" id="waCopy">💬 ملخص واتساب</button></div></div>';
+        body += '<div class="card"><h3>🛡️ ردود على الاعتراضات</h3>' + window.WEAdvisor.objectionsFor(S, _pitchRec).map(function (o) { return '<p><b>«' + esc(o.q) + '»</b><br>' + esc(o.a) + '</p>'; }).join('') + '</div>';
         body += '<div class="card"><h3>📋 الأوراق المطلوبة</h3>' + r.documents.map(function (d) { return '<label class="chk"><input type="checkbox"> ' + esc(d) + '</label>'; }).join('') +
           '<div class="actions"><button class="btn secondary sm" id="advRestart">🔄 ترشيح جديد</button></div></div>';
       } else body += '<div class="empty">مفيش باقة مطابقة. جرّب تعديل الميزانية أو الاستخدام.</div><div class="actions"><button class="btn secondary sm" id="advRestart">🔄 ترشيح جديد</button></div>';
@@ -1996,8 +2035,8 @@
       renderAdvisor(el);
     };
     var bk = $('#advBack'); if (bk) bk.onclick = function () { adv.step = Math.max(0, adv.step - 1); renderAdvisor(el); };
-    var pc = $('#pitchCopy'); if (pc) pc.onclick = function () { copyText(window.WEAdvisor.pitchFor(S, adv.result.top, adv), 'اتنسخ كلام البيع ✅'); };
-    var wc = $('#waCopy'); if (wc) wc.onclick = function () { copyText(window.WEAdvisor.whatsappSummary(S, adv.result.top, adv, adv.result.math), 'اتنسخ ملخص الواتساب ✅'); };
+    var pc = $('#pitchCopy'); if (pc) pc.onclick = function () { copyText(window.WEAdvisor.pitchFor(S, adv.result.top || adv.result.overBudget[0], adv), 'اتنسخ كلام البيع ✅'); };
+    var wc = $('#waCopy'); if (wc) wc.onclick = function () { copyText(window.WEAdvisor.whatsappSummary(S, adv.result.top || adv.result.overBudget[0], adv, adv.result.math), 'اتنسخ ملخص الواتساب ✅'); };
     var rs = $('#advRestart'); if (rs) rs.onclick = function () { adv = null; renderAdvisor(el); };
     var wch = $('#wizChat'); if (wch) wch.onclick = function () { advMode = 'chat'; renderAdvisor(el); };
     bindPkgButtons(el);
@@ -2006,9 +2045,13 @@
 
   function recCard(rec, isTop, r) {
     var p = rec.p;
-    return '<div class="card" style="border:2px solid ' + (isTop ? 'var(--purple2)' : 'var(--border)') + '">' +
-      '<div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px"><h3>' + (isTop ? '🏆 ' : '') + esc(p.name) + '</h3><span class="badge blue">تطابق ' + esc(rec.score) + '%</span></div>' +
-      '<p><span class="badge">' + esc(rec.system.name_ar) + '</span>' + (rec.withinBudget ? ' <span class="badge green">جوه الميزانية</span>' : ' <span class="badge amber">فوق الميزانية</span>') + '</p>' +
+    /* trophy + match-% framing belong ONLY to an in-budget recommendation;
+       an over-budget card carries its overage in money and percent instead */
+    var _trophy = isTop && rec.withinBudget;
+    var _isWbHead = r && r.budgetState === 'shortfall' && r.withinBest && rec.p.id === r.withinBest.p.id;
+    return '<div class="card" style="border:2px solid ' + (_trophy ? 'var(--purple2)' : 'var(--border)') + '">' +
+      '<div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px"><h3>' + (_trophy ? '🏆 ' : '') + esc(p.name) + '</h3>' + (rec.withinBudget ? '<span class="badge blue">تطابق ' + esc(rec.score) + '%</span>' : '') + '</div>' +
+      '<p><span class="badge">' + esc(rec.system.name_ar) + '</span>' + (rec.withinBudget ? ' <span class="badge green">جوه الميزانية</span>' + (_isWbHead ? ' <span class="badge blue">أكبر سعة جوه الميزانية</span>' : '') : ' <span class="badge amber">⚠️ فوق الميزانية بـ' + S.fmtMoney(rec.overAmount) + ' ج (' + esc(rec.overPct) + '%)</span>') + '</p>' +
       '<div class="pkg-price">' + S.fmtMoney(rec.price) + ' ج <span class="per">/شهر شامل الضريبة</span></div>' +
       '<div class="specrow">' + (rec.quota != null ? '<span class="we-val">📊 ' + esc(S.quotaLabel(p)) + '</span>' : '') + (p.speed_mbps ? '<span class="we-val">⚡ ' + esc(p.speed_mbps) + ' ميجا</span>' : '') + (rec.egpGB ? '<span class="we-val">💲 ' + esc(S.unitPriceLabel(p, rec.price)) + '</span>' : '') + '</div>' +
       '<div class="kv"><span>أول دفعة</span><b>' + S.fmtMoney(rec.first) + ' ج</b></div>' +

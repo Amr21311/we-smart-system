@@ -720,7 +720,8 @@ function moneyStr(v) { return S.fmtMoney(v); }
   check('30 chain-spec', strip(ask('فيها كام ميجا', { lastPackages: ['nitro-150'], lastSystem: 'nitro' }, '30 chain-spec').html).indexOf('10,000 ميجا') !== -1);
   check('30 chain-variant', strip(ask('والستاندالون؟', { lastPackages: ['gold-home-600'], lastSystem: 'we-gold' }, '30 chain-variant').html).indexOf('752.40') !== -1);
   check('30 chain-fastest', hid30(ask('مين اسرع فيهم', { lastPackages: ['space-super-250', 'space-mega-250'], lastSystem: 'we-space' }, '30 chain-fastest')) === 'space-mega-250');
-  check('30 chain-budget', /مش هتغطي|171\.00/.test(strip(ask('طب لو 300؟', { lastPackages: ['space-super-250'], lastSystem: 'we-space', budgetQuota: 250, budgetN: 400 }, '30 chain-budget').html)));
+  const chainBudgetHtml = ask('طب لو 300؟', { lastPackages: ['space-super-250'], lastSystem: 'we-space', budgetQuota: 250, budgetN: 400 }, '30 chain-budget').html;
+  check('30 chain-budget', /مفيش باقة في الميزانية دي|مش هتغطي|171\.00/.test(strip(chainBudgetHtml)) && !strip(chainBudgetHtml).includes('🏆'), strip(chainBudgetHtml).slice(0, 200));
   for (var n30 = 1; n30 <= 8; n30++) {
     var rr = ask('احنا ' + n30 + ' اشخاص بنذاكر وبنتفرج يوتيوب نجيب ايه', {}, '30 household-' + n30);
     var hp2 = pkg30(hid30(rr));

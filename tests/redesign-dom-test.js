@@ -136,7 +136,7 @@ const sandbox = {
   matchMedia: () => ({ matches: false, addEventListener() {} }),
   scrollTo() {}, scrollY: 0,
   addEventListener: (ev, fn) => { (winListeners[ev] = winListeners[ev] || []).push(fn); },
-  WEStore: S, WESearch, WEChat: Chat,
+  WEStore: S, WESearch, WEChat: Chat, WEAdvisor: global.WEAdvisor,
   WEAuth: { getSession: () => ({ role: 'viewer', user: 'WE' }), login: () => ({ ok: true, role: 'viewer' }), logout() {} },
   WEAdmin: new Proxy({}, { get: () => () => {} })
 };
@@ -196,7 +196,9 @@ function clickStub(stub, what) { check('clickable: ' + what, !!stub && typeof st
   check('system: no 282.5 anywhere', !html.includes('282.5') && !html.includes('282.50'));
   check('system: capacity chips x4', (html.match(/data-fcapacity=/g) || []).length === 4);
   check('system: sort labels', html.includes('الأرخص') && html.includes('الأفضل قيمة') && html.includes('السعة الأكبر'));
-  check('system: official excl NOT in cards', !html.includes('سعر الموقع الرسمي te.eg'));
+  /* Amr 2026-12-07: ONE merged te.eg line (excl ×1.14 ≈ incl + status) replaces
+     the old dotted excl line + separate note; the old label is gone everywhere */
+  check('system: merged te.eg line with computation in cards', html.includes('× 1.14') && !html.includes('سعر الموقع الرسمي te.eg'));
   const goldCardsBefore = (html.match(/data-pkgcard=/g) || []).length;
   clickStub(findStub('[data-fcapacity]', b => b.dataset.fcapacity === 'le200', registry.view), 'capacity le200');
   await sleep(30);
@@ -213,7 +215,7 @@ function clickStub(stub, what) { check('clickable: ' + what, !!stub && typeof st
   const modal = modalHtml();
   check('detail: full trust pill present', modal.includes('class="we-trust ok"'));
   check('detail: BSS confirmation shown', modal.includes('BSS'));
-  check('detail: official excl line present', modal.includes('سعر الموقع الرسمي te.eg') && modal.includes('بدون ضريبة'));
+  check('detail: single merged te.eg line (computation + status)', modal.includes('سعر te.eg الرسمي') && modal.includes('بدون ضريبة') && modal.includes('× 1.14') && !modal.includes('سعر الموقع الرسمي te.eg') && (modal.match(/× 1\.14/g) || []).length === 1, modal.slice(modal.indexOf('te.eg') - 60, modal.indexOf('te.eg') + 200));
   check('detail: price 383', modal.includes('383'));
 
   /* ---- deep link #pkg ---- */
@@ -221,6 +223,19 @@ function clickStub(stub, what) { check('clickable: ' + what, !!stub && typeof st
   (winListeners.hashchange || []).forEach(fn => fn());
   await sleep(30);
   check('deep link #pkg opens detail', modalHtml().includes('450.30'), modalHtml().slice(0, 160));
+
+  /* Amr 2026-12-07 defect 4: the DIFF branch of the merged te.eg line —
+     no live package currently has a >1 EGP non-reference diff, so force one
+     in the sandbox copy of the data and verify the single-line wording */
+  const diffPkg = sandbox.WEStore.state.K.systems.flatMap(s => s.packages).find(p => p.id === 'extra-we-mobile-5');
+  const savedOfficial = JSON.stringify(diffPkg.official);
+  diffPkg.official = { excl: 10, incl: 11.4, checked: '2026-12-05', note: '' };
+  sandbox.location.hash = '#pkg/extra-we-mobile-5';
+  (winListeners.hashchange || []).forEach(fn => fn());
+  await sleep(30);
+  const diffModal = modalHtml();
+  check('detail diff: single merged te.eg line says فرق with computation', diffModal.includes('فرق عن te.eg') && diffModal.includes('10.00 ج بدون ضريبة × 1.14 ≈ 11.40 ج شامل الضريبة') && (diffModal.match(/× 1\.14/g) || []).length === 1 && !diffModal.includes('مطابق لـ te.eg'), diffModal.slice(diffModal.indexOf('te.eg') - 60, diffModal.indexOf('te.eg') + 220));
+  diffPkg.official = JSON.parse(savedOfficial);
 
   /* ---- deep link #sys ---- */
   sandbox.location.hash = '#sys/we-space';
@@ -280,7 +295,9 @@ function clickStub(stub, what) { check('clickable: ' + what, !!stub && typeof st
   check('groups: Mobile section heads carry counts', html.includes('we-group-counts') && html.includes('17 نظام • 49 باقة') && html.includes('6 نظام • 41 باقة'));
   /* groups-ui (Amr 2026-12-07): sections must read as separate sections, not one list */
   check('groups-ui: Mobile has 3 contained group sections', (html.match(/class="we-group-sec /g) || []).length === 3 && html.includes('we-group-sec card') && html.includes('we-group-sec bill') && html.includes('we-group-sec corp'));
-  check('groups-ui: section header bands with titles + kicker', (html.match(/class="we-group-head"/g) || []).length === 3 && (html.match(/class="we-group-title"/g) || []).length === 3 && html.includes('قسم مستقل'));
+  /* Amr 2026-12-07: the meaningless «قسم مستقل» kicker is removed; titles,
+     counts, colors and the jump bar stay exactly as verified */
+  check('groups-ui: section header bands with titles, no «قسم مستقل» kicker', (html.match(/class="we-group-head"/g) || []).length === 3 && (html.match(/class="we-group-title"/g) || []).length === 3 && !html.includes('قسم مستقل') && !html.includes('we-group-kicker'));
   check('groups-ui: sections carry ids for jump targets', html.includes('id="group-Mobile-card"') && html.includes('id="group-Mobile-bill"') && html.includes('id="group-Mobile-corp"') && html.includes('data-group-sec="card"'));
   check('groups-ui: sticky jump control with 3 labeled buttons', html.includes('we-group-jump') && (html.match(/data-group-jump=/g) || []).length === 3 && html.includes('17 نظام') && html.includes('2 نظام') && html.includes('6 نظام'));
   check('groups-ui: jump buttons bound to sections', (() => { const b = findStub('[data-group-jump]', x => x.dataset.groupJump === 'bill', registry.view); return !!b && typeof b.onclick === 'function'; })());
@@ -347,7 +364,11 @@ function clickStub(stub, what) { check('clickable: ' + what, !!stub && typeof st
   check('compare: trust + source rows', html.includes('حالة التأكيد') && html.includes('المصدر'));
   check('nav: More active on compare view', /data-nav="more" class="active"/.test(navHtml()));
   check('r7-cmp: best wrap keeps ✓ with value', html.includes('we-best-wrap'));
-  check('r7-cmp: short confirmation source visible', html.includes('we-cmp-trust-d') && !/>مؤكد: جدول الويكي الرسمي/.test(html));
+  /* Amr 2026-12-07 supersedes round-7 brevity for the «المصدر» cell: the FULL
+     source text is shown wrapped (we-cmp-src), while «حالة التأكيد» keeps its
+     short pill (we-cmp-trust-d brief token stays there only) */
+  check('amr-cmp: full source text visible in المصدر cell', html.includes('we-cmp-src') && /we-cmp-src">[^<]{4,}/.test(html) && !/title="مؤكد:/.test(html));
+  check('r7-cmp: trust cell keeps short pill', html.includes('we-cmp-trust-d'));
 
   /* ---- round-7: search zero results ---- */
   clickStub(findStub('[data-nav]', b => b.dataset.nav === 'search'), 'nav search r7');
@@ -409,6 +430,32 @@ function clickStub(stub, what) { check('clickable: ' + what, !!stub && typeof st
   clickStub(registry.chatHome, 'chat home');
   await sleep(30);
   check('advisor: home button returns to dashboard', viewHtml().includes('we-hero'));
+
+  /* ---- Amr phone review (2026-12-07): wizard budget honesty on screen ---- */
+  clickStub(findStub('[data-nav]', b => b.dataset.nav === 'advisor'), 'nav advisor (wizard)');
+  await sleep(30);
+  clickStub(registry.chatWizard, 'open wizard');
+  await sleep(30);
+  for (let i = 0; i < 5; i++) { clickStub(registry.advNext, 'wizard next ' + i); await sleep(30); }
+  html = viewHtml();
+  check('amr-wiz: result step reached', html.includes('الترشيح') && html.includes('حساب الاحتياج'), html.slice(0, 200));
+  check('amr-wiz: budget headline is first result block', (() => { const hi = html.indexOf('مفيش باقة في الميزانية دي'); const ci = html.indexOf('706.80'); const ti = html.indexOf('495.90'); return hi !== -1 && hi < ti && (ci === -1 || hi < ci); })(), html.slice(html.indexOf('حساب الاحتياج'), html.indexOf('حساب الاحتياج') + 300));
+  check('amr-wiz: no trophy anywhere in shortfall result', !html.includes('🏆'));
+  check('amr-wiz: 706.80 labeled over by 206.80 (41%)', html.includes('706.80') && html.includes('فوق الميزانية بـ206.80 ج (41%)'), html.slice(html.indexOf('706.80') - 200, html.indexOf('706.80') + 200));
+  check('amr-wiz: over-budget section labeled not-a-recommendation', html.includes('فوق الميزانية — للمقارنة بس، مش ترشيح'));
+  check('amr-wiz: largest in-budget badge on 250GB pick', html.includes('أكبر سعة جوه الميزانية'));
+  check('amr-wiz: no تطابق badge on the 706.80 card', (() => { const seg = html.slice(html.indexOf('WE OneHome SUPER 30 400GB'), html.indexOf('WE OneHome SUPER 30 400GB') + 600); return !seg.includes('تطابق'); })());
+  check('amr-wiz: pitch opens with budget reality for over-budget context', html.includes('أكبر سعة جوه الميزانية 250 جيجا') || html.includes('مفيش باقة في الميزانية دي (500 جنيه) بتغطي احتياج 480 جيجا'));
+
+  clickStub(registry.wizChat, 'wizard back to chat');
+  await sleep(30);
+  clickStub(registry.chatHome, 'chat home (post-wizard)');
+  await sleep(30);
+  check('amr-wiz: back on dashboard after wizard', viewHtml().includes('we-hero'));
+
+  /* ---- Amr phone review: login page never prints credentials ---- */
+  check('amr-login: no printed viewer credentials in source', !appSrc.includes('للموظفين (عرض فقط)') && !/dir="ltr">WE<\/b>/.test(appSrc));
+  check('amr-login: neutral employee hint instead', appSrc.includes('الموظفون يدخلون ببيانات العرض الخاصة بهم'));
 
   /* ---- offline search engine proof (local data only) ---- */
   const off = WESearch.searchAll(S, 'نيترو');
@@ -644,6 +691,10 @@ function clickStub(stub, what) { check('clickable: ' + what, !!stub && typeof st
   check('r3-direct: compare quota/speed/unit wrapped', src.includes('cmpVal(S.quotaLabel(p))') && src.includes('cmpVal(u)'));
   /* Item 3d: hero chips wrap, never clip */
   check('r3-chips: hero chips wrap', /\.we-hero-chips\{flex-wrap:wrap;overflow-x:visible\}/.test(r3) && /\.we-hero-chips \.chip\{flex:0 1 auto;white-space:nowrap;max-width:100%\}/.test(r3));
+  /* Amr 2026-12-07: assistant chips above the input wrap fully visible —
+     no nowrap row, no horizontal drag, no edge clipping */
+  check('amr-chips: chat chips wrap, no drag strip', /#chatChips\{display:flex;flex-wrap:wrap;overflow-x:visible/.test(css) && !/#chatChips\{display:flex;flex-wrap:nowrap;overflow-x:auto/.test(css) && /#chatChips \.chip\{flex:0 1 auto;max-width:100%/.test(css));
+  check('amr-cmp-css: source cell wraps full text, trust not clipped', /\.we-cmp-src\{display:block;white-space:normal;overflow-wrap:anywhere/.test(css) && /\.we-cmp-trust\{display:block;max-width:100%;overflow:visible\}/.test(css));
 })();
 
 /* Round-4 + round-4-fix (Amr 2026-12-06): gutter REMOVED, strip kept, compare full-width.
@@ -780,7 +831,9 @@ function clickStub(stub, what) { check('clickable: ' + what, !!stub && typeof st
   check('r7-cmp: no mid-word breaks', /\.we-compare th,\.we-compare td\{word-break:normal;overflow-wrap:normal\}/.test(r7) && !/overflow-wrap:anywhere/.test(r7) && !/break-all/.test(r7));
   check('r7-cmp: check same line wrap', /\.we-best-wrap\{display:inline-flex;flex-wrap:wrap;align-items:baseline/.test(r7) && src.includes('class="we-best-wrap"'));
   check('r7-cmp: values wrap between whole parts', /\.we-compare \.we-valwrap\{flex-wrap:wrap\}/.test(r7) && src.includes('function cmpMinutes(p)'));
-  check('r7-cmp: brief source helper', src.includes('function briefSource(p)') && src.includes("'ويكي رسمي'") && src.includes("trustShortWord(trustState(p)) + ' · ' + briefSource(p)"));
+  /* Amr 2026-12-07: briefSource now serves only the «حالة التأكيد» pill; the
+     «المصدر» cell uses fullSourceText (full wrapped text, no dotted token) */
+  check('amr-cmp: full source helper for المصدر cell', src.includes('function fullSourceText(p)') && src.includes('we-cmp-src') && src.includes("esc(full)"));
   check('r7-cmp: no font below 11 in round-7 CSS', !/font-size:(6|7|8|9|10)(\.\d+)?px/.test(r7));
   /* item 3: coach chip label fallback */
   check('r7-coach: chip label fallback name||label', src.includes('esc(c.name || c.label || c.id)'));

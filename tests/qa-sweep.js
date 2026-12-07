@@ -32,7 +32,8 @@ function moneyStr(v) { return S.fmtMoney(v); }
     const pkgs = S.visiblePackages(sys).filter(p => S.priceOf(p) != null);
     if (!pkgs.length) return;
     check('A list ' + sys.id, r.ctx && r.ctx.lastSystem === sys.id, txt.slice(0, 120));
-    check('A list-count ' + sys.id, txt.includes(pkgs.length + ' باقة'), txt.slice(0, 120));
+    /* zero-error sweep: lists are complete (excl-only/unpriced shown honestly), header count = visible rows */
+    check('A list-count ' + sys.id, txt.includes(S.visiblePackages(sys).length + ' باقة'), txt.slice(0, 120));
     // cheapest package name appears
     const cheap = pkgs.slice().sort((a, b) => S.priceOf(a) - S.priceOf(b))[0];
     check('A list-cheapest ' + sys.id, txt.includes(cheap.name), txt.slice(0, 160));
@@ -292,14 +293,21 @@ function moneyStr(v) { return S.fmtMoney(v); }
       [150, 400, 800, 2000].forEach(budget => {
         const rec = Adv.recommend(S, { need, users: 3, profileId, budget, hasLandline: 'yes', tech: 'vdsl', billing: 'any', calls: 'mid', familyLines: 1, gaming: profileId === 'gaming', tv: false, intl: false });
         const tag = 'P adv ' + need + '/' + profileId + '/' + budget;
-        check(tag + ' has top', !!rec.top, '');
-        if (rec.top) {
-          check(tag + ' price sane', rec.top.price > 0 && isFinite(rec.top.price), String(rec.top.price));
-          const pitch = Adv.pitchFor(S, rec.top, { _neededGB: rec.neededGB });
-          if (rec.top.quota != null && rec.neededGB && rec.top.quota < rec.neededGB) check(tag + ' pitch honest', !pitch.includes('بيغطي احتياجك الشهري التقديري.'), pitch.slice(0, 160));
-          check(tag + ' pitch price', pitch.includes(moneyStr(rec.top.price)), pitch.slice(0, 160));
-          if (need === 'home') check(tag + ' home division', rec.top.system.division === 'FBB', rec.top.system.id);
-          if (need === 'mobile') check(tag + ' mobile division', rec.top.system.division === 'Mobile', rec.top.system.id);
+        /* budget honesty (Amr 2026-12-07): top exists only when an in-budget
+           pick exists; the lead for pitch/division checks is top, else the
+           labeled closest over-budget option */
+        const lead = rec.top || (rec.overBudget && rec.overBudget[0]);
+        check(tag + ' has lead', !!lead, '');
+        check(tag + ' top within budget when present', !rec.top || rec.top.price <= budget, rec.top && String(rec.top.price));
+        check(tag + ' headline iff not ok', (rec.budgetState === 'ok') === !rec.budgetHeadline, rec.budgetState);
+        if (lead) {
+          check(tag + ' price sane', lead.price > 0 && isFinite(lead.price), String(lead.price));
+          const pitch = Adv.pitchFor(S, lead, { _neededGB: rec.neededGB, budget });
+          if (lead.quota != null && rec.neededGB && lead.quota < rec.neededGB) check(tag + ' pitch honest', !pitch.includes('بيغطي احتياجك الشهري التقديري.'), pitch.slice(0, 160));
+          if (lead.price > budget) check(tag + ' pitch budget-honest', pitch.includes('مفيش باقة في حدود ميزانيتك'), pitch.slice(0, 160));
+          check(tag + ' pitch price', pitch.includes(moneyStr(lead.price)), pitch.slice(0, 160));
+          if (need === 'home') check(tag + ' home division', lead.system.division === 'FBB', lead.system.id);
+          if (need === 'mobile') check(tag + ' mobile division', lead.system.division === 'Mobile', lead.system.id);
         }
         if (rec.withinBest) check(tag + ' withinBest<=budget', rec.withinBest.price <= budget, String(rec.withinBest.price));
       });
