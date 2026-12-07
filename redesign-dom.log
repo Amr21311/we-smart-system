@@ -1,0 +1,442 @@
+PASS label-detail
+PASS label-copy
+PASS label-no-old
+PASS home-btn
+PASS home-logo
+PASS home-wired
+PASS r2-p1: we-money LTR isolate nowrap tabular
+PASS r2-p1: direct price cell nowrap
+PASS r2-p1: price number nowrap
+PASS r2-p2: bubble width 200 max 220 min 150
+PASS r2-p2: bubble above FAB
+PASS r2-p2: body bottom padding clears FAB+nav
+PASS r2-p2: greeting persisted once-only
+PASS r2-p3: cmp th light contrast 10.67
+PASS r2-p3: cmp th dark contrast 9.48
+PASS r2-p4: table-layout fixed
+PASS r2-p4: no 150px cell min-width
+PASS r2-p4: geometry n2 col 120.5px fits price
+PASS r2-p4: geometry n4 col 66.0px fits price
+PASS r2-p4: colgroup emitted
+PASS r2-p5: compare uses compact trust cell
+PASS r7-p5: trust cell inline brief source (round-7 supersedes r2 block)
+PASS r2-p6: priceBlock uses trustLabel
+PASS r2-p6: label words مؤكد/غير مؤكد
+PASS r2-p6: label font >=12px
+PASS r2-p6: label contrast ok 7.97
+PASS r2-p6: label contrast warn dark 10.26
+PASS r2-p7: nav button min-height 58 + padding
+PASS r2-p7: navlbl line-height room
+PASS r3-fab: mobile shell flex column 100dvh
+PASS r3-fab: #view is the scroll container
+PASS r3-fab: FAB sits in reserved strip above nav
+PASS r3-fab: greeting reserve expands
+PASS r3-fab: chat mode reserve zero + vvh height
+PASS r3-fab: scroll helpers target #view
+PASS r3-fab: greeting hides on #view scroll
+PASS r3-fab: geometry FAB above nav (6px gap)
+PASS r3-fab: geometry #view clear of FAB (38px)
+PASS r3-fab: geometry ring+bob allowance (17px)
+PASS r3-fab: geometry bubble clear of #view (30px)
+PASS r3-fab: live probe measures rect intersections
+PASS r3-head: logo never shrinks
+PASS r3-head: two-line lockup at <=480
+PASS r3-head: height 112 -> 56px
+PASS r3-head: 360px width budget 342px
+PASS r3-cmp: moneyLine wraps price+unit
+PASS r3-cmp: 360 type/padding step-down
+PASS r3-cmp: 360 n2 price fits (78<=100)
+PASS r3-cmp: 360 n3 price fits (60<=69)
+PASS r3-cmp: 360 n4 price fits (52<=54)
+PASS r3-cmp: 360 row headers <=2 lines
+PASS r3-direct: we-val nowrap isolate
+PASS r3-direct: quota/speed/unit wrapped
+PASS r3-direct: compare quota/speed/unit wrapped
+PASS r3-chips: hero chips wrap
+PASS r4fix-gutter: no 84px #view inset
+PASS r4fix-gutter: no tblwrap LTR scroller
+PASS r4fix-gutter: no fixTblScroll parking
+PASS r4fix-gutter: full-width base padding (main 12px sides)
+PASS r4-strip: FAB 48px at left 12
+PASS r4-strip: ring inset -5
+PASS r4-strip: hover label hidden on mobile
+PASS r4-strip: FAB above nav (gap 15px)
+PASS r4-strip: ring clear of nav (2.75px)
+PASS r4-strip: #view clear of FAB top (33px)
+PASS r4-strip: #view clear of ring+bob (14.75px)
+PASS r4-strip: bubble clear of #view at greet reserve 254 (65px)
+PASS r4-strip: bubble one line (nowrap 11px)
+PASS r4-strip: round-3 shell reserve kept
+PASS r4-strip: #view is the scroll container (clips content above strip)
+PASS r4-escape: chips capped at container width
+PASS r4-escape: chat/login padding-0 intact
+PASS r4-probe: clipped visible measurement
+PASS r4-probe: pass gates on visible, not raw
+PASS r4-probe: 6 scroll stops + elementFromPoint
+PASS r4-probe: compare empty+2+4, gold system, item-2 checks
+PASS r4-probe: no gutter min-left gate
+PASS font11-css: no font-size below 11px in style.css
+PASS font11-src: no inline font-size below 11px in app source
+PASS font11-css: nav labels 11px at <=380
+PASS font11-css: rolebadge 11px at <=380
+PASS font11-cmp: moneyline nowrap
+PASS font11-cmp: moneyLine has no wbr (price+ج cannot split)
+PASS font11-cmp: valwrap flex parts, wrap only in 3/4-way
+PASS font11-cmp: moneyCls long tier from 8 glyphs
+PASS font11-cmp: cmpVal splits MB + GB unit + space parts
+PASS r7-cmp: best ✓ same line as value (round-7 supersedes own-line)
+PASS font11-cmp: compare cell padding 2px sides beats table.tbl td
+PASS font11-cmp: cmp-card tight padding + negative margin widens table
+PASS font11-390: price 1 line n2/n3/n4
+PASS font11-360: price 1 line n2/n3/n4 (letter-spacing -.25 saves ~2.3px)
+PASS font11-360: GB unit + quota 1 line n4
+PASS font11-360: MB parts each fit n4 inner (clean 2-line split)
+PASS font11-390: MB parts fit n3/n4 inners
+PASS font11-hdr: 390 headers <=2 lines
+PASS font11-hdr: 360 headers <=2 lines
+PASS font11-css: 390 tiers
+PASS font11-css: 360 tiers
+PASS font11-css: no 6.3px/7px/8px compare tiers remain
+PASS font11-fit: greet text 152px@11 fits 200px bubble one line
+PASS font11-fit: nav labels 11px fit 360 buttons (widest «الأنظمة» ~46px <= 82px)
+PASS font11-fit: v8-box-s raised to 11px
+PASS font11-fit: compare trust label 11px in n3/n4
+PASS r4-cmp: stacked matrix/installments on mobile
+PASS r4-cmp: generic tables fixed-fit at <=899
+PASS r4-cmp: cmp-card present
+PASS r4-item2a: FBB cheap 1 line at 360 (99.6<=140)
+PASS r4-item2a: FBB cheap 1 line at 390 (104.0<=151)
+PASS r4-item2a: nowrap + long-period guard
+PASS r4-item2b: capacity chips nowrap
+PASS r4-item2b: «حتى 200» chip fits 360 content (84.5<=336)
+PASS r7: round-7 CSS section present
+PASS r7-hero: light title/body dark
+PASS r7-hero: title contrast 17.57
+PASS r7-hero: body contrast 11.58
+PASS r7-hero: dark hero colors unchanged
+PASS r7-hero: hero buttons untouched by round-7
+PASS r7-cmp: column widths 92/118
+PASS r7-cmp: table min-widths 328/446/564
+PASS r7-cmp: label sticky inline-start opaque z
+PASS r7-cmp: no mid-word breaks
+PASS r7-cmp: check same line wrap
+PASS r7-cmp: values wrap between whole parts
+PASS r7-cmp: brief source helper
+PASS r7-cmp: no font below 11 in round-7 CSS
+PASS r7-coach: chip label fallback name||label
+PASS r7-search: zero guard + لا توجد نتائج
+PASS r7-search: zero suggestion chips bound
+PASS r7-div: rendered count header
+PASS r7-div: spanning title suffix
+PASS r7-touch: we-touch-link 44px
+PASS r7-touch: official links carry touch class
+PASS groups-ui: CSS section present
+PASS groups-ui: section panels contained + separated
+PASS groups-ui: header band prominent
+PASS groups-ui: distinct header tints per group
+PASS groups-ui: dark section panels + headers
+PASS groups-ui: sticky jump control 56px buttons
+PASS groups-ui: scroll margin clears sticky jump
+PASS groups-ui: jump render + click scroll + active state
+PASS groups-ui: section ids + aria labels
+PASS groups-ui: counts text preserved for reconciliation
+PASS groups-ui: no font below 11 in groups-ui CSS
+PASS groups-ui: GF branch renders plain grid (ungrouped)
+PASS p2: CSS section present
+PASS p2-token defined: --we-btn-h:48px
+PASS p2-token defined: --we-btn-h-sm:44px
+PASS p2-token defined: --we-btn-radius:12px
+PASS p2-token defined: --we-input-h:48px
+PASS p2-token defined: --we-input-radius:12px
+PASS p2-token defined: --we-radius-sm:14px
+PASS p2-token defined: --we-radius-lg:24px
+PASS p2-token defined: --we-pill-pad:4px 10px
+PASS p2-token defined: --we-focus:#7A379E
+PASS p2-token: dark focus variant
+PASS p2-token: btn consumes btn tokens
+PASS p2-token: inputs consume input tokens
+PASS p2-token: cards consume radius/shadow tokens
+PASS p2-token: small surfaces consume radius-sm
+PASS p2-token: pills unified padding
+PASS p2-token: grouphead unified with section titles
+PASS p2-token: empty states unified
+PASS p2-touch: range input 44px
+PASS p2-touch: checkbox/radio 24px glyph
+PASS p2-touch: small buttons min-width 44px
+PASS p2-touch: chat links 44px
+PASS p2-touch: clear button 44x44
+PASS p2-touch: quick buttons 48px
+PASS p2-touch: coach head + summary floors
+PASS p2-touch: search inputs reserve clear space
+PASS p2-touch: import checkbox wrapped in 44px label
+PASS p2-contrast: nav active white rule
+PASS p2-contrast >=4.5: nav active on grad-aa start (9.85)
+PASS p2-contrast >=4.5: nav active on grad-aa mid (7.32)
+PASS p2-contrast >=4.5: nav active on grad-aa end (6.54)
+PASS p2-contrast >=4.5: th light (6.37)
+PASS p2-contrast >=4.5: th dark (7.18)
+PASS p2-contrast >=4.5: dark crumb on card (9.20)
+PASS p2-contrast >=4.5: dark crumb on bg (10.02)
+PASS p2-contrast >=4.5: dark chat-head-t (11.77)
+PASS p2-contrast >=4.5: subtitle light (7.65)
+PASS p2-contrast >=4.5: subtitle dark (10.42)
+PASS p2-contrast >=4.5: placeholder light (7.65)
+PASS p2-contrast >=4.5: placeholder dark (10.17)
+PASS p2-contrast >=4.5: quick light (8.96)
+PASS p2-contrast >=4.5: quick dark (11.19)
+PASS p2-contrast: th + dark crumb/chat-head-t/subtitle rules
+PASS p2-contrast: placeholder token rule
+PASS p2-contrast: login glow inside viewport
+PASS p2-focus: focus-visible ring rule
+PASS p2-focus >=3: focus light on card (7.32)
+PASS p2-focus >=3: focus light on bg (6.71)
+PASS p2-focus >=3: focus dark on bg (10.02)
+PASS p2-focus >=3: focus dark on card (9.20)
+PASS p2-focus: input focus shadow strengthened
+PASS p2-aria: theme/logout labels in applyTheme
+PASS p2-aria: password toggle labeled + pressed state
+PASS p2-aria: wizard steppers labeled
+PASS p2-aria: coach copy + head semantics
+PASS p2-aria: sys cards keyboard-safe binding
+PASS p2-dash: quick row markup reuses data-act
+PASS p2-search: clear helper + hero clear button
+PASS p2-search: clear bound on dashboard/search/system/coach
+PASS p2-search: clear resets results to initial hint
+PASS p2-speed: containment on cards
+PASS p2-speed: content-visibility on package cards
+PASS p2-speed: faster view fade + reduced motion
+PASS p2-speed: lighter mobile shadow
+PASS p2: no font below 11 in phase-2 CSS
+PASS p2: no anywhere/break-all in phase-2 CSS
+PASS nav: exactly 4 items
+PASS nav: ids search/systems/advisor/more
+PASS nav: SVG icons
+PASS nav: Arabic labels
+PASS dashboard: search hero present
+PASS dashboard: search is first block
+PASS dashboard: 4 division tiles + GF entry
+PASS dashboard: GF entry separated (dashed)
+PASS dashboard: quick-start picks include gold-home-300
+PASS dashboard: FBB cheapest pick space-super-100
+PASS pkgCard DOM order: name -> price -> trust dot
+PASS dashboard: no stale 282.5 price
+PASS dashboard: primary action label
+PASS clickable: gold banner
+PASS system: breadcrumb present
+PASS system: status strip present
+PASS system: full trust pill exactly once
+PASS system: cards use trust dots
+PASS system: Gold trust = te.eg reference-only (not a diff)
+PASS system: Gold 300 price 383 in card
+PASS system: no 282.5 anywhere
+PASS system: capacity chips x4
+PASS system: sort labels
+PASS system: official excl NOT in cards
+PASS clickable: capacity le200
+PASS capacity filter reduces cards
+PASS capacity le200 keeps Gold 300 (150GB home)
+PASS clickable: capacity all
+PASS clickable: gold 300 detail
+PASS detail: full trust pill present
+PASS detail: BSS confirmation shown
+PASS detail: official excl line present
+PASS detail: price 383
+PASS deep link #pkg opens detail
+PASS deep link #sys opens system
+PASS Space status: fully confirmed wording
+PASS Space status: check date shown
+PASS clickable: nav systems
+PASS systems: 4 big division tiles
+PASS systems: grandfather section separate
+PASS systems: general hub card kept
+PASS clickable: FBB tile
+PASS division: system cards with cheapest line
+PASS division: Space card present
+PASS groups: FBB division shows group sections
+PASS groups: WE Air spans card+bill sections
+PASS groups: spanning card pill shows group count
+PASS groups: system cards carry group badges
+PASS groups reconcile FV
+PASS groups reconcile FBB
+PASS groups reconcile Mobile
+PASS groups reconcile GEN
+PASS groups: every package classified
+PASS anchor: WE Air Prepaid = card
+PASS anchor: WE Air Postpaid = bill
+PASS anchor: Super Kix = card
+PASS anchor: WE Gold = bill
+PASS anchor: OneHome Enterprise = corp
+PASS anchor: Business SMS = corp
+PASS anchor: Ardy Business = corp
+PASS anchor: WE Space = card (billing prepaid)
+PASS anchor: WE Life = bill
+PASS anchor: Corporate FTTH ONT = corp
+PASS anchor: Email accounts = corp
+PASS clickable: to systems for Mobile
+PASS clickable: Mobile tile
+PASS groups: Mobile division three groups
+PASS groups: Mobile card section has Super Kix
+PASS groups: Mobile bill section has WE Gold
+PASS groups: Mobile corp section has Business SMS
+PASS groups: Mobile section heads carry counts
+PASS groups-ui: Mobile has 3 contained group sections
+PASS groups-ui: section header bands with titles + kicker
+PASS groups-ui: sections carry ids for jump targets
+PASS groups-ui: sticky jump control with 3 labeled buttons
+PASS groups-ui: jump buttons bound to sections
+PASS groups-ui: section counts still reconcile with cards
+PASS clickable: nav systems again
+PASS groups: systems tiles show sub-counts
+PASS groups: GF section ungrouped
+PASS clickable: open space path
+PASS clickable: open we-space
+PASS groups: system status strip carries group badge
+PASS clickable: nav search
+PASS search: hero + input
+PASS clickable: search button
+PASS search: result line with count/time
+PASS search: answerCard present
+PASS search: answerCard cheapest nitro 21.43
+PASS search: answerCard labelled as matched-results cheapest
+PASS search: systems compact group after packages
+PASS clickable: search button (price intent)
+PASS search price intent: direct answer first (41.43)
+PASS search price intent: cheaper alternative card (21.43)
+PASS clickable: search button (xss)
+PASS clickable: nav search again
+PASS xss: payload escaped in recent chips
+PASS clickable: search button (compare prep)
+PASS compare: two compare buttons found
+PASS clickable: nav more
+PASS more: section headings
+PASS more: forms + target inside More
+PASS clickable: more -> compare
+PASS compare: table present
+PASS compare: price row before excl row
+PASS compare: best value highlighted with check
+PASS compare: trust + source rows
+PASS nav: More active on compare view
+PASS r7-cmp: best wrap keeps ✓ with value
+PASS r7-cmp: short confirmation source visible
+PASS clickable: nav search r7
+PASS clickable: search button (zero)
+PASS r7-search: zero shows لا توجد نتائج
+PASS r7-search: zero has no approximate note
+PASS r7-search: zero offers suggestion chips or did-you-mean
+PASS clickable: search button (nonzero)
+PASS r7-search: nonzero has no لا توجد نتائج
+PASS clickable: nav more r7
+PASS clickable: more -> coach
+PASS r7-coach: objections chip has visible label
+PASS r7-coach: coach hero present
+PASS clickable: nav systems r7
+PASS clickable: FV tile r7
+PASS r7-div: FV header 11 = cards 11
+PASS r7-div: FV titles unique with group suffixes
+PASS clickable: nav systems r7b
+PASS clickable: FBB tile r7
+PASS r7-div: FBB header 13 = cards 13
+PASS r7-div: FBB titles unique with group suffixes
+PASS clickable: nav advisor
+PASS advisor: chat bubbles styled
+PASS clickable: chat send
+PASS advisor: rule answer with Gold 600 price
+PASS advisor: no api/chat call for grounded price answer
+PASS clickable: chat home
+PASS advisor: home button returns to dashboard
+PASS offline: searchAll returns packages without network
+PASS offline: no external fetch URLs
+PASS phase2: quick row reuses existing actions
+PASS phase2: quick row labeled
+PASS phase2: header icon buttons have aria-labels
+PASS phase2: dashboard clear button present + hidden
+PASS clickable: dash clear
+PASS phase2: dashboard clear empties input
+PASS clickable: quick compare
+PASS phase2: quick compare opens compare view
+PASS clickable: nav search p2
+PASS phase2: search clear button present
+PASS clickable: search run p2
+PASS phase2: search results rendered
+PASS clickable: search clear
+PASS phase2: search clear resets to hint
+PASS clickable: nav systems p2
+PASS clickable: Mobile tile p2
+PASS clickable: gold sys p2
+PASS phase2: system filter clear present
+PASS clickable: sys clear
+PASS phase2: system clear empties filter
+PASS clickable: nav more p2
+PASS clickable: more coach p2
+PASS phase2: coach clear present
+PASS phase2: coach heads are keyboard buttons
+PASS phase2: coach head keydown bound
+PASS phase2: coach Enter opens scenario with labeled copy
+PASS console: no errors during run
+PASS untouched: renderTarget identical to baseline
+PASS untouched: renderGeneral identical to baseline
+PASS untouched: renderForms identical to baseline
+PASS untouched: renderCalculators identical to baseline
+PASS untouched: renderSettings identical to baseline
+PASS static: redesign components add no fetch
+PASS static: rule-engine branch order preserved vs baseline
+PASS static: deep-link helpers preserved
+PASS contrast >=4.5: trust ok (7.97)
+PASS contrast >=4.5: trust warn (7.72)
+PASS contrast >=4.5: trust soft (8.96)
+PASS contrast >=4.5: answer (8.25)
+PASS contrast >=4.5: muted on card (7.65)
+PASS contrast >=4.5: muted on bg (7.01)
+PASS contrast >=4.5: text on card (17.57)
+PASS contrast >=4.5: price purple (9.85)
+PASS contrast >=4.5: white on purple (9.85)
+PASS contrast >=4.5: white on purple2 (5.87)
+PASS contrast >=4.5: white on magenta (4.50)
+PASS contrast >=4.5: badge best (5.64)
+PASS contrast >=4.5: badge green (5.41)
+PASS contrast >=4.5: badge amber (4.82)
+PASS contrast >=4.5: alert warn (6.15)
+PASS contrast >=4.5: alert ok (5.79)
+PASS contrast >=4.5: alert err (7.62)
+PASS contrast >=4.5: gbadge card (10.81)
+PASS contrast >=4.5: gbadge bill (8.82)
+PASS contrast >=4.5: gbadge corp (8.04)
+PASS contrast >=4.5: gbadge card dark (9.56)
+PASS contrast >=4.5: gbadge bill dark (8.76)
+PASS contrast >=4.5: gbadge corp dark (8.51)
+PASS contrast >=4.5: dark trust ok (10.45)
+PASS contrast >=4.5: dark trust warn (10.26)
+PASS contrast >=4.5: dark trust soft (11.19)
+PASS contrast >=4.5: dark answer (11.03)
+PASS contrast >=4.5: dark muted on card (10.17)
+PASS contrast >=4.5: dark price (11.77)
+PASS contrast >=4.5: dark link (9.72)
+PASS contrast >=4.5: dark alert ok (9.32)
+PASS contrast >=4.5: dark best cell (10.52)
+PASS contrast >=4.5: white on grad-aa magenta end (6.54)
+PASS contrast >=4.5: white on grad-aa mid (7.32)
+PASS contrast >=4.5: staff price (5.66)
+PASS contrast >=4.5: dark staff price (8.44)
+PASS contrast >=4.5: danger button (6.54)
+PASS contrast >=4.5: disabled button (5.44)
+PASS contrast >=4.5: dark disabled (8.07)
+PASS contrast >=4.5: dark badge green (9.32)
+PASS contrast >=4.5: dark badge amber (9.64)
+PASS contrast >=4.5: dark badge blue (7.42)
+PASS contrast >=4.5: trust ok badge strong (7.12)
+PASS contrast >=4.5: trust gf badge strong (5.84)
+WORST CONTRAST PAIRS: white on magenta=4.50 · badge amber=4.82 · badge green=5.41 · disabled button=5.44 · badge best=5.64
+PASS css: palette hexes present in stylesheet
+PASS 44px: small buttons/chips/crumbs
+PASS 44px: icon buttons
+PASS 44px: bottom nav
+PASS 44px: card actions
+PASS 44px: search input
+PASS 44px: topbar icon buttons
+PASS 44px: modal close + checkbox rows + table selects
+PASS widths: no fixed width >320px in redesign CSS
+PASS widths: table wrapper scrolls horizontally
+PASS widths: body overflow-x clip
+PASS dark: every we-* surface has dark variant via vars
+
+REDESIGN DOM TEST: 439 passed, 0 failed

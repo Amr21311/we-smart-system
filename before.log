@@ -1,0 +1,262 @@
+bundles {"appParts":[{"file":"app.js.0","bytes":43341},{"file":"app.js.1","bytes":43558},{"file":"app.js.2","bytes":44488},{"file":"app.js.3","bytes":45050},{"file":"app.js.4","bytes":271}],"appTotal":176708,"appSourceBytes":243492,"styleBytes":89097,"indexBytes":3475}
+=== 390-light (viewer) ===
+  firstRender {"readyAt":1188,"dcl":533,"load":533,"paints":{"first-paint":540,"first-contentful-paint":540},"alexandria":true,"cairo":true}
+  [home] touchOff=0/53 widthOff=0 noName=2 contrastOff=0 (wcag 0) overflow=false/0 minFont=11 fab=0
+  navTiming {"home->division":"21/31ms","division->system":"122/149ms","system->search":"11/55ms","search->home":"17/25ms"}
+  [home-after-nav] touchOff=0/53 widthOff=0 noName=2 contrastOff=0 (wcag 0) overflow=false/0 minFont=11 fab=0
+  [systems] touchOff=0/26 widthOff=0 noName=2 contrastOff=1 (wcag 1) overflow=false/0 minFont=11 fab=0
+  [division-mobile] touchOff=0/37 widthOff=0 noName=2 contrastOff=1 (wcag 1) overflow=false/0 minFont=11 fab=0
+  jump {"jumpTopFromView":0,"jumpTopViewport":57,"jumpH":70,"position":"sticky","activeAfterScroll":"card","fab":{"visible":true,"fabW":48,"fabH":48,"inViewport":true,"hitIsFab":true,"maxVisibleIntersection":0,"worst":"","greet":null}} landed {"secBelowJump":true,"gap":12,"active":"bill"}
+  [division-mobile-scrolled] touchOff=0/37 widthOff=0 noName=2 contrastOff=1 (wcag 1) overflow=false/0 minFont=11 fab=0
+  [division-fbb] touchOff=0/25 widthOff=0 noName=2 contrastOff=1 (wcag 1) overflow=false/0 minFont=11 fab=0
+  [system-gold] touchOff=0/128 widthOff=0 noName=2 contrastOff=1 (wcag 1) overflow=false/0 minFont=11 fab=0
+  deepLink {"modalOpen":true,"modalHas383":true,"cardFlash":false}
+  [modal-detail] touchOff=0/138 widthOff=0 noName=2 contrastOff=1 (wcag 1) overflow=false/0 minFont=11 fab=0
+  [compare-n4] touchOff=0/22 widthOff=0 noName=2 contrastOff=1 (wcag 1) overflow=false/0 minFont=11 fab=0
+  [compare-n3] touchOff=0/20 widthOff=0 noName=2 contrastOff=1 (wcag 1) overflow=false/0 minFont=11 fab=0
+  [compare-n2] touchOff=0/17 widthOff=0 noName=2 contrastOff=1 (wcag 1) overflow=false/0 minFont=11 fab=0
+  [search-empty] touchOff=0/17 widthOff=0 noName=2 contrastOff=1 (wcag 1) overflow=false/0 minFont=11 fab=0
+  [search-results] touchOff=0/133 widthOff=0 noName=2 contrastOff=1 (wcag 1) overflow=false/0 minFont=11 fab=0
+  [search-zero] touchOff=0/22 widthOff=0 noName=2 contrastOff=1 (wcag 1) overflow=false/0 minFont=11 fab=0
+  [search-codes] touchOff=0/378 widthOff=0 noName=2 contrastOff=1 (wcag 1) overflow=false/0 minFont=11 fab=0
+  [more] touchOff=0/16 widthOff=0 noName=2 contrastOff=1 (wcag 1) overflow=false/0 minFont=11 fab=0
+  [coach] touchOff=0/48 widthOff=0 noName=2 contrastOff=1 (wcag 1) overflow=false/0 minFont=11 fab=0
+  [coach-open] touchOff=0/53 widthOff=4 noName=6 contrastOff=1 (wcag 1) overflow=false/0 minFont=11 fab=0
+  [assistant] touchOff=0/13 widthOff=0 noName=0 contrastOff=0 (wcag 0) overflow=false/0 minFont=12.5 fab=undefined
+  [assistant-answer] touchOff=0/15 widthOff=0 noName=0 contrastOff=0 (wcag 0) overflow=false/0 minFont=11 fab=undefined
+  [wizard-step0] touchOff=0/17 widthOff=0 noName=2 contrastOff=1 (wcag 1) overflow=false/0 minFont=11 fab=undefined
+  [wizard-step3-range] touchOff=1/15 widthOff=0 noName=2 contrastOff=1 (wcag 1) overflow=false/0 minFont=11 fab=undefined
+  [wizard-step4-checks] touchOff=0/19 widthOff=2 noName=2 contrastOff=1 (wcag 1) overflow=false/0 minFont=11 fab=undefined
+  [wizard-step5-result] touchOff=0/22 widthOff=0 noName=2 contrastOff=1 (wcag 1) overflow=false/0 minFont=11 fab=undefined
+  [target] touchOff=0/17 widthOff=0 noName=2 contrastOff=1 (wcag 1) overflow=false/0 minFont=11 fab=0
+  [forms] touchOff=0/163 widthOff=0 noName=2 contrastOff=1 (wcag 1) overflow=false/0 minFont=11 fab=0
+  [calculators] touchOff=0/20 widthOff=0 noName=2 contrastOff=1 (wcag 1) overflow=false/0 minFont=11 fab=0
+  [general-codes] touchOff=0/216 widthOff=0 noName=2 contrastOff=1 (wcag 1) overflow=false/0 minFont=11 fab=0
+  [general-procs-open] touchOff=0/64 widthOff=0 noName=2 contrastOff=1 (wcag 1) overflow=false/0 minFont=11 fab=0
+  [general-fees] touchOff=0/14 widthOff=0 noName=2 contrastOff=4 (wcag 4) overflow=false/0 minFont=11 fab=0
+  [settings] touchOff=0/11 widthOff=0 noName=2 contrastOff=1 (wcag 1) overflow=false/0 minFont=11 fab=0
+=== 390-dark (viewer) ===
+  firstRender {"readyAt":746,"dcl":351,"load":352,"paints":{"first-paint":348,"first-contentful-paint":348},"alexandria":true,"cairo":true}
+  [home] touchOff=0/53 widthOff=0 noName=1 contrastOff=0 (wcag 0) overflow=false/0 minFont=11 fab=0
+  navTiming {"home->division":"17/31ms","division->system":"75/96ms","system->search":"6/19ms","search->home":"19/28ms"}
+  [home-after-nav] touchOff=0/53 widthOff=0 noName=1 contrastOff=0 (wcag 0) overflow=false/0 minFont=11 fab=0
+  [systems] touchOff=0/26 widthOff=0 noName=1 contrastOff=0 (wcag 0) overflow=false/0 minFont=11 fab=0
+  [division-mobile] touchOff=0/37 widthOff=0 noName=1 contrastOff=0 (wcag 0) overflow=false/0 minFont=11 fab=0
+  jump {"jumpTopFromView":0,"jumpTopViewport":57,"jumpH":70,"position":"sticky","activeAfterScroll":"card","fab":{"visible":true,"fabW":48,"fabH":48,"inViewport":true,"hitIsFab":true,"maxVisibleIntersection":0,"worst":"","greet":null}} landed {"secBelowJump":true,"gap":12,"active":"bill"}
+  [division-mobile-scrolled] touchOff=0/37 widthOff=0 noName=1 contrastOff=0 (wcag 0) overflow=false/0 minFont=11 fab=0
+  [division-fbb] touchOff=0/25 widthOff=0 noName=1 contrastOff=0 (wcag 0) overflow=false/0 minFont=11 fab=0
+  [system-gold] touchOff=0/128 widthOff=0 noName=1 contrastOff=2 (wcag 2) overflow=false/0 minFont=11 fab=0
+  deepLink {"modalOpen":true,"modalHas383":true,"cardFlash":false}
+  [modal-detail] touchOff=0/138 widthOff=0 noName=1 contrastOff=4 (wcag 4) overflow=false/0 minFont=11 fab=0
+  [compare-n4] touchOff=0/22 widthOff=0 noName=1 contrastOff=0 (wcag 0) overflow=false/0 minFont=11 fab=0
+  [compare-n3] touchOff=0/20 widthOff=0 noName=1 contrastOff=0 (wcag 0) overflow=false/0 minFont=11 fab=0
+  [compare-n2] touchOff=0/17 widthOff=0 noName=1 contrastOff=0 (wcag 0) overflow=false/0 minFont=11 fab=0
+  [search-empty] touchOff=0/17 widthOff=0 noName=1 contrastOff=0 (wcag 0) overflow=false/0 minFont=11 fab=0
+  [search-results] touchOff=0/133 widthOff=0 noName=1 contrastOff=0 (wcag 0) overflow=false/0 minFont=11 fab=0
+  [search-zero] touchOff=0/22 widthOff=0 noName=1 contrastOff=0 (wcag 0) overflow=false/0 minFont=11 fab=0
+  [search-codes] touchOff=0/378 widthOff=0 noName=1 contrastOff=0 (wcag 0) overflow=false/0 minFont=11 fab=0
+  [more] touchOff=0/16 widthOff=0 noName=1 contrastOff=0 (wcag 0) overflow=false/0 minFont=11 fab=0
+  [coach] touchOff=0/48 widthOff=0 noName=1 contrastOff=0 (wcag 0) overflow=false/0 minFont=11 fab=0
+  [coach-open] touchOff=0/53 widthOff=4 noName=5 contrastOff=0 (wcag 0) overflow=false/0 minFont=11 fab=0
+  [assistant] touchOff=0/13 widthOff=0 noName=0 contrastOff=1 (wcag 1) overflow=false/0 minFont=12.5 fab=undefined
+  [assistant-answer] touchOff=0/15 widthOff=0 noName=0 contrastOff=1 (wcag 1) overflow=false/0 minFont=11 fab=undefined
+  [wizard-step0] touchOff=0/17 widthOff=0 noName=1 contrastOff=0 (wcag 0) overflow=false/0 minFont=11 fab=undefined
+  [wizard-step3-range] touchOff=1/15 widthOff=0 noName=1 contrastOff=0 (wcag 0) overflow=false/0 minFont=11 fab=undefined
+  [wizard-step4-checks] touchOff=0/19 widthOff=2 noName=1 contrastOff=0 (wcag 0) overflow=false/0 minFont=11 fab=undefined
+  [wizard-step5-result] touchOff=0/22 widthOff=0 noName=1 contrastOff=0 (wcag 0) overflow=false/0 minFont=11 fab=undefined
+  [target] touchOff=0/17 widthOff=0 noName=1 contrastOff=0 (wcag 0) overflow=false/0 minFont=11 fab=0
+  [forms] touchOff=0/163 widthOff=0 noName=1 contrastOff=0 (wcag 0) overflow=false/0 minFont=11 fab=0
+  [calculators] touchOff=0/20 widthOff=0 noName=1 contrastOff=0 (wcag 0) overflow=false/0 minFont=11 fab=0
+  [general-codes] touchOff=0/216 widthOff=0 noName=1 contrastOff=0 (wcag 0) overflow=false/0 minFont=11 fab=0
+  [general-procs-open] touchOff=0/64 widthOff=0 noName=1 contrastOff=0 (wcag 0) overflow=false/0 minFont=11 fab=0
+  [general-fees] touchOff=0/14 widthOff=0 noName=1 contrastOff=0 (wcag 0) overflow=false/0 minFont=11 fab=0
+  [settings] touchOff=0/11 widthOff=0 noName=1 contrastOff=0 (wcag 0) overflow=false/0 minFont=11 fab=0
+=== 360-light (viewer) ===
+  firstRender {"readyAt":743,"dcl":425,"load":426,"paints":{"first-paint":436,"first-contentful-paint":436},"alexandria":true,"cairo":true}
+  [home] touchOff=0/53 widthOff=0 noName=2 contrastOff=0 (wcag 0) overflow=false/0 minFont=11 fab=0
+  navTiming {"home->division":"17/31ms","division->system":"88/109ms","system->search":"6/19ms","search->home":"19/23ms"}
+  [home-after-nav] touchOff=0/53 widthOff=0 noName=2 contrastOff=0 (wcag 0) overflow=false/0 minFont=11 fab=0
+  [systems] touchOff=0/26 widthOff=0 noName=2 contrastOff=1 (wcag 1) overflow=false/0 minFont=11 fab=0
+  [division-mobile] touchOff=0/37 widthOff=0 noName=2 contrastOff=1 (wcag 1) overflow=false/0 minFont=11 fab=0
+  jump {"jumpTopFromView":0,"jumpTopViewport":57,"jumpH":70,"position":"sticky","activeAfterScroll":"card","fab":{"visible":true,"fabW":48,"fabH":48,"inViewport":true,"hitIsFab":true,"maxVisibleIntersection":0,"worst":"","greet":null}} landed {"secBelowJump":true,"gap":12.2,"active":"bill"}
+  [division-mobile-scrolled] touchOff=0/37 widthOff=0 noName=2 contrastOff=1 (wcag 1) overflow=false/0 minFont=11 fab=0
+  [division-fbb] touchOff=0/25 widthOff=0 noName=2 contrastOff=1 (wcag 1) overflow=false/0 minFont=11 fab=0
+  [system-gold] touchOff=0/128 widthOff=0 noName=2 contrastOff=1 (wcag 1) overflow=false/0 minFont=11 fab=0
+  deepLink {"modalOpen":true,"modalHas383":true,"cardFlash":false}
+  [modal-detail] touchOff=0/138 widthOff=0 noName=2 contrastOff=1 (wcag 1) overflow=false/0 minFont=11 fab=0
+  [compare-n4] touchOff=0/22 widthOff=0 noName=2 contrastOff=1 (wcag 1) overflow=false/0 minFont=11 fab=0
+  [compare-n3] touchOff=0/20 widthOff=0 noName=2 contrastOff=1 (wcag 1) overflow=false/0 minFont=11 fab=0
+  [compare-n2] touchOff=0/17 widthOff=0 noName=2 contrastOff=1 (wcag 1) overflow=false/0 minFont=11 fab=0
+  [search-empty] touchOff=0/17 widthOff=0 noName=2 contrastOff=1 (wcag 1) overflow=false/0 minFont=11 fab=0
+  [search-results] touchOff=0/133 widthOff=0 noName=2 contrastOff=1 (wcag 1) overflow=false/0 minFont=11 fab=0
+  [search-zero] touchOff=0/22 widthOff=0 noName=2 contrastOff=1 (wcag 1) overflow=false/0 minFont=11 fab=0
+  [search-codes] touchOff=0/378 widthOff=0 noName=2 contrastOff=1 (wcag 1) overflow=false/0 minFont=11 fab=0
+  [more] touchOff=0/16 widthOff=0 noName=2 contrastOff=1 (wcag 1) overflow=false/0 minFont=11 fab=0
+  [coach] touchOff=0/48 widthOff=0 noName=2 contrastOff=1 (wcag 1) overflow=false/0 minFont=11 fab=0
+  [coach-open] touchOff=0/53 widthOff=4 noName=6 contrastOff=1 (wcag 1) overflow=false/0 minFont=11 fab=0
+  [assistant] touchOff=0/13 widthOff=0 noName=0 contrastOff=0 (wcag 0) overflow=false/0 minFont=12.5 fab=undefined
+  [assistant-answer] touchOff=0/15 widthOff=0 noName=0 contrastOff=0 (wcag 0) overflow=false/0 minFont=11 fab=undefined
+  [wizard-step0] touchOff=0/17 widthOff=0 noName=2 contrastOff=1 (wcag 1) overflow=false/0 minFont=11 fab=undefined
+  [wizard-step3-range] touchOff=1/15 widthOff=0 noName=2 contrastOff=1 (wcag 1) overflow=false/0 minFont=11 fab=undefined
+  [wizard-step4-checks] touchOff=0/19 widthOff=2 noName=2 contrastOff=1 (wcag 1) overflow=false/0 minFont=11 fab=undefined
+  [wizard-step5-result] touchOff=0/22 widthOff=0 noName=2 contrastOff=1 (wcag 1) overflow=false/0 minFont=11 fab=undefined
+  [target] touchOff=0/17 widthOff=0 noName=2 contrastOff=1 (wcag 1) overflow=false/0 minFont=11 fab=0
+  [forms] touchOff=0/163 widthOff=0 noName=2 contrastOff=1 (wcag 1) overflow=false/0 minFont=11 fab=0
+  [calculators] touchOff=0/20 widthOff=0 noName=2 contrastOff=1 (wcag 1) overflow=false/0 minFont=11 fab=0
+  [general-codes] touchOff=0/216 widthOff=0 noName=2 contrastOff=1 (wcag 1) overflow=false/0 minFont=11 fab=0
+  [general-procs-open] touchOff=0/64 widthOff=0 noName=2 contrastOff=1 (wcag 1) overflow=false/0 minFont=11 fab=0
+  [general-fees] touchOff=0/14 widthOff=0 noName=2 contrastOff=4 (wcag 4) overflow=false/0 minFont=11 fab=0
+  [settings] touchOff=0/11 widthOff=0 noName=2 contrastOff=1 (wcag 1) overflow=false/0 minFont=11 fab=0
+=== 360-dark (viewer) ===
+  firstRender {"readyAt":706,"dcl":405,"load":406,"paints":{"first-paint":408,"first-contentful-paint":408},"alexandria":true,"cairo":true}
+  [home] touchOff=0/53 widthOff=0 noName=1 contrastOff=0 (wcag 0) overflow=false/0 minFont=11 fab=0
+  navTiming {"home->division":"19/31ms","division->system":"82/105ms","system->search":"7/14ms","search->home":"19/27ms"}
+  [home-after-nav] touchOff=0/53 widthOff=0 noName=1 contrastOff=0 (wcag 0) overflow=false/0 minFont=11 fab=0
+  [systems] touchOff=0/26 widthOff=0 noName=1 contrastOff=0 (wcag 0) overflow=false/0 minFont=11 fab=0
+  [division-mobile] touchOff=0/37 widthOff=0 noName=1 contrastOff=0 (wcag 0) overflow=false/0 minFont=11 fab=0
+  jump {"jumpTopFromView":0,"jumpTopViewport":57,"jumpH":70,"position":"sticky","activeAfterScroll":"card","fab":{"visible":true,"fabW":48,"fabH":48,"inViewport":true,"hitIsFab":true,"maxVisibleIntersection":0,"worst":"","greet":null}} landed {"secBelowJump":true,"gap":12.2,"active":"bill"}
+  [division-mobile-scrolled] touchOff=0/37 widthOff=0 noName=1 contrastOff=0 (wcag 0) overflow=false/0 minFont=11 fab=0
+  [division-fbb] touchOff=0/25 widthOff=0 noName=1 contrastOff=0 (wcag 0) overflow=false/0 minFont=11 fab=0
+  [system-gold] touchOff=0/128 widthOff=0 noName=1 contrastOff=2 (wcag 2) overflow=false/0 minFont=11 fab=0
+  deepLink {"modalOpen":true,"modalHas383":true,"cardFlash":false}
+  [modal-detail] touchOff=0/138 widthOff=0 noName=1 contrastOff=4 (wcag 4) overflow=false/0 minFont=11 fab=0
+  [compare-n4] touchOff=0/22 widthOff=0 noName=1 contrastOff=0 (wcag 0) overflow=false/0 minFont=11 fab=0
+  [compare-n3] touchOff=0/20 widthOff=0 noName=1 contrastOff=0 (wcag 0) overflow=false/0 minFont=11 fab=0
+  [compare-n2] touchOff=0/17 widthOff=0 noName=1 contrastOff=0 (wcag 0) overflow=false/0 minFont=11 fab=0
+  [search-empty] touchOff=0/17 widthOff=0 noName=1 contrastOff=0 (wcag 0) overflow=false/0 minFont=11 fab=0
+  [search-results] touchOff=0/133 widthOff=0 noName=1 contrastOff=0 (wcag 0) overflow=false/0 minFont=11 fab=0
+  [search-zero] touchOff=0/22 widthOff=0 noName=1 contrastOff=0 (wcag 0) overflow=false/0 minFont=11 fab=0
+  [search-codes] touchOff=0/378 widthOff=0 noName=1 contrastOff=0 (wcag 0) overflow=false/0 minFont=11 fab=0
+  [more] touchOff=0/16 widthOff=0 noName=1 contrastOff=0 (wcag 0) overflow=false/0 minFont=11 fab=0
+  [coach] touchOff=0/48 widthOff=0 noName=1 contrastOff=0 (wcag 0) overflow=false/0 minFont=11 fab=0
+  [coach-open] touchOff=0/53 widthOff=4 noName=5 contrastOff=0 (wcag 0) overflow=false/0 minFont=11 fab=0
+  [assistant] touchOff=0/13 widthOff=0 noName=0 contrastOff=1 (wcag 1) overflow=false/0 minFont=12.5 fab=undefined
+  [assistant-answer] touchOff=0/15 widthOff=0 noName=0 contrastOff=1 (wcag 1) overflow=false/0 minFont=11 fab=undefined
+  [wizard-step0] touchOff=0/17 widthOff=0 noName=1 contrastOff=0 (wcag 0) overflow=false/0 minFont=11 fab=undefined
+  [wizard-step3-range] touchOff=1/15 widthOff=0 noName=1 contrastOff=0 (wcag 0) overflow=false/0 minFont=11 fab=undefined
+  [wizard-step4-checks] touchOff=0/19 widthOff=2 noName=1 contrastOff=0 (wcag 0) overflow=false/0 minFont=11 fab=undefined
+  [wizard-step5-result] touchOff=0/22 widthOff=0 noName=1 contrastOff=0 (wcag 0) overflow=false/0 minFont=11 fab=undefined
+  [target] touchOff=0/17 widthOff=0 noName=1 contrastOff=0 (wcag 0) overflow=false/0 minFont=11 fab=0
+  [forms] touchOff=0/163 widthOff=0 noName=1 contrastOff=0 (wcag 0) overflow=false/0 minFont=11 fab=0
+  [calculators] touchOff=0/20 widthOff=0 noName=1 contrastOff=0 (wcag 0) overflow=false/0 minFont=11 fab=0
+  [general-codes] touchOff=0/216 widthOff=0 noName=1 contrastOff=0 (wcag 0) overflow=false/0 minFont=11 fab=0
+  [general-procs-open] touchOff=0/64 widthOff=0 noName=1 contrastOff=0 (wcag 0) overflow=false/0 minFont=11 fab=0
+  [general-fees] touchOff=0/14 widthOff=0 noName=1 contrastOff=0 (wcag 0) overflow=false/0 minFont=11 fab=0
+  [settings] touchOff=0/11 widthOff=0 noName=1 contrastOff=0 (wcag 0) overflow=false/0 minFont=11 fab=0
+=== 1280-light (viewer) ===
+  firstRender {"readyAt":1181,"dcl":761,"load":761,"paints":{"first-paint":780,"first-contentful-paint":780},"alexandria":true,"cairo":true}
+  [home] touchOff=0/53 widthOff=0 noName=2 contrastOff=1 (wcag 1) overflow=false/0 minFont=11 fab=3958
+  navTiming {"home->division":"16/32ms","division->system":"113/171ms","system->search":"7/22ms","search->home":"19/30ms"}
+  [home-after-nav] touchOff=0/53 widthOff=0 noName=2 contrastOff=1 (wcag 1) overflow=false/0 minFont=11 fab=5158
+  [systems] touchOff=0/26 widthOff=0 noName=2 contrastOff=2 (wcag 2) overflow=false/0 minFont=11 fab=4949
+  [division-mobile] touchOff=0/37 widthOff=0 noName=2 contrastOff=2 (wcag 2) overflow=false/0 minFont=11 fab=7830
+  jump {"jumpTopFromView":866,"jumpTopViewport":58,"jumpH":70,"position":"sticky","activeAfterScroll":"card","fab":{"visible":true,"fabW":60,"fabH":60,"inViewport":true,"hitIsFab":true,"maxVisibleIntersection":5321,"worst":"section#group-Mobile-card.we-group-sec.card قسم مستقلأنظمة الكارت17 نظام • 49 با","greet":null}} landed {"secBelowJump":true,"gap":11.8,"active":"card"}
+  [division-mobile-scrolled] touchOff=0/37 widthOff=0 noName=2 contrastOff=2 (wcag 2) overflow=false/0 minFont=11 fab=7555
+  [division-fbb] touchOff=0/25 widthOff=0 noName=2 contrastOff=2 (wcag 2) overflow=false/0 minFont=11 fab=5206
+  [system-gold] touchOff=0/128 widthOff=0 noName=2 contrastOff=15 (wcag 15) overflow=false/0 minFont=11 fab=3209
+  deepLink {"modalOpen":true,"modalHas383":true,"cardFlash":false}
+  [modal-detail] touchOff=0/138 widthOff=0 noName=2 contrastOff=15 (wcag 15) overflow=false/0 minFont=11 fab=7308
+  [compare-n4] touchOff=0/22 widthOff=0 noName=2 contrastOff=2 (wcag 2) overflow=false/0 minFont=11 fab=0
+  [compare-n3] touchOff=0/20 widthOff=0 noName=2 contrastOff=2 (wcag 2) overflow=false/0 minFont=11 fab=5583
+  [compare-n2] touchOff=0/17 widthOff=0 noName=2 contrastOff=2 (wcag 2) overflow=false/0 minFont=11 fab=6510
+  [search-empty] touchOff=0/17 widthOff=0 noName=2 contrastOff=2 (wcag 2) overflow=false/0 minFont=11 fab=0
+  [search-results] touchOff=0/133 widthOff=0 noName=2 contrastOff=2 (wcag 2) overflow=false/0 minFont=11 fab=4426
+  [search-zero] touchOff=0/22 widthOff=0 noName=2 contrastOff=2 (wcag 2) overflow=false/0 minFont=11 fab=0
+  [search-codes] touchOff=0/378 widthOff=0 noName=2 contrastOff=2 (wcag 2) overflow=false/0 minFont=11 fab=4426
+  [more] touchOff=0/16 widthOff=0 noName=2 contrastOff=2 (wcag 2) overflow=false/0 minFont=11 fab=4296
+  [coach] touchOff=0/48 widthOff=0 noName=2 contrastOff=2 (wcag 2) overflow=false/0 minFont=11 fab=3285
+  [coach-open] touchOff=0/53 widthOff=4 noName=6 contrastOff=2 (wcag 2) overflow=false/0 minFont=11 fab=7288
+  [assistant] touchOff=0/21 widthOff=0 noName=2 contrastOff=2 (wcag 2) overflow=false/0 minFont=11 fab=undefined
+  [assistant-answer] touchOff=0/23 widthOff=0 noName=2 contrastOff=2 (wcag 2) overflow=false/0 minFont=11 fab=undefined
+  [wizard-step0] touchOff=0/17 widthOff=0 noName=2 contrastOff=2 (wcag 2) overflow=false/0 minFont=11 fab=undefined
+  [wizard-step3-range] touchOff=1/15 widthOff=0 noName=2 contrastOff=2 (wcag 2) overflow=false/0 minFont=11 fab=undefined
+  [wizard-step4-checks] touchOff=0/19 widthOff=2 noName=2 contrastOff=2 (wcag 2) overflow=false/0 minFont=11 fab=undefined
+  [wizard-step5-result] touchOff=0/22 widthOff=0 noName=2 contrastOff=2 (wcag 2) overflow=false/0 minFont=11 fab=undefined
+  [target] touchOff=0/17 widthOff=0 noName=2 contrastOff=2 (wcag 2) overflow=false/0 minFont=11 fab=7328
+  [forms] touchOff=0/163 widthOff=0 noName=2 contrastOff=2 (wcag 2) overflow=false/0 minFont=11 fab=4705
+  [calculators] touchOff=0/20 widthOff=0 noName=2 contrastOff=2 (wcag 2) overflow=false/0 minFont=11 fab=2948
+  [general-codes] touchOff=0/216 widthOff=0 noName=2 contrastOff=2 (wcag 2) overflow=false/0 minFont=11 fab=7753
+  [general-procs-open] touchOff=0/64 widthOff=0 noName=2 contrastOff=2 (wcag 2) overflow=false/0 minFont=11 fab=6678
+  [general-fees] touchOff=0/14 widthOff=0 noName=2 contrastOff=5 (wcag 5) overflow=false/0 minFont=11 fab=7366
+  [settings] touchOff=0/11 widthOff=0 noName=2 contrastOff=2 (wcag 2) overflow=false/0 minFont=11 fab=4783
+=== 1280-dark (viewer) ===
+  firstRender {"readyAt":1294,"dcl":759,"load":759,"paints":{"first-paint":800,"first-contentful-paint":800},"alexandria":true,"cairo":true}
+  [home] touchOff=0/53 widthOff=0 noName=1 contrastOff=0 (wcag 0) overflow=false/0 minFont=11 fab=3940
+  navTiming {"home->division":"21/50ms","division->system":"133/156ms","system->search":"7/35ms","search->home":"17/26ms"}
+  [home-after-nav] touchOff=0/53 widthOff=0 noName=1 contrastOff=0 (wcag 0) overflow=false/0 minFont=11 fab=5233
+  [systems] touchOff=0/26 widthOff=0 noName=1 contrastOff=0 (wcag 0) overflow=false/0 minFont=11 fab=4929
+  [division-mobile] touchOff=0/37 widthOff=0 noName=1 contrastOff=0 (wcag 0) overflow=false/0 minFont=11 fab=4547
+  jump {"jumpTopFromView":866,"jumpTopViewport":58,"jumpH":70,"position":"sticky","activeAfterScroll":"card","fab":{"visible":true,"fabW":60,"fabH":60,"inViewport":true,"hitIsFab":true,"maxVisibleIntersection":5509,"worst":"section#group-Mobile-card.we-group-sec.card قسم مستقلأنظمة الكارت17 نظام • 49 با","greet":null}} landed {"secBelowJump":true,"gap":11.8,"active":"card"}
+  [division-mobile-scrolled] touchOff=0/37 widthOff=0 noName=1 contrastOff=0 (wcag 0) overflow=false/0 minFont=11 fab=7613
+  [division-fbb] touchOff=0/25 widthOff=0 noName=1 contrastOff=0 (wcag 0) overflow=false/0 minFont=11 fab=5434
+  [system-gold] touchOff=0/128 widthOff=0 noName=1 contrastOff=2 (wcag 2) overflow=false/0 minFont=11 fab=3269
+  deepLink {"modalOpen":true,"modalHas383":true,"cardFlash":false}
+  [modal-detail] touchOff=0/138 widthOff=0 noName=1 contrastOff=4 (wcag 4) overflow=false/0 minFont=11 fab=7346
+  [compare-n4] touchOff=0/22 widthOff=0 noName=1 contrastOff=0 (wcag 0) overflow=false/0 minFont=11 fab=0
+  [compare-n3] touchOff=0/20 widthOff=0 noName=1 contrastOff=0 (wcag 0) overflow=false/0 minFont=11 fab=5583
+  [compare-n2] touchOff=0/17 widthOff=0 noName=1 contrastOff=0 (wcag 0) overflow=false/0 minFont=11 fab=6544
+  [search-empty] touchOff=0/17 widthOff=0 noName=1 contrastOff=0 (wcag 0) overflow=false/0 minFont=11 fab=0
+  [search-results] touchOff=0/133 widthOff=0 noName=1 contrastOff=0 (wcag 0) overflow=false/0 minFont=11 fab=4467
+  [search-zero] touchOff=0/22 widthOff=0 noName=1 contrastOff=0 (wcag 0) overflow=false/0 minFont=11 fab=0
+  [search-codes] touchOff=0/378 widthOff=0 noName=1 contrastOff=0 (wcag 0) overflow=false/0 minFont=11 fab=4506
+  [more] touchOff=0/16 widthOff=0 noName=1 contrastOff=0 (wcag 0) overflow=false/0 minFont=11 fab=4424
+  [coach] touchOff=0/48 widthOff=0 noName=1 contrastOff=0 (wcag 0) overflow=false/0 minFont=11 fab=3406
+  [coach-open] touchOff=0/53 widthOff=4 noName=5 contrastOff=0 (wcag 0) overflow=false/0 minFont=11 fab=7384
+  [assistant] touchOff=0/21 widthOff=0 noName=1 contrastOff=1 (wcag 1) overflow=false/0 minFont=11 fab=undefined
+  [assistant-answer] touchOff=0/23 widthOff=0 noName=1 contrastOff=1 (wcag 1) overflow=false/0 minFont=11 fab=undefined
+  [wizard-step0] touchOff=0/17 widthOff=0 noName=1 contrastOff=0 (wcag 0) overflow=false/0 minFont=11 fab=undefined
+  [wizard-step3-range] touchOff=1/15 widthOff=0 noName=1 contrastOff=0 (wcag 0) overflow=false/0 minFont=11 fab=undefined
+  [wizard-step4-checks] touchOff=0/19 widthOff=2 noName=1 contrastOff=0 (wcag 0) overflow=false/0 minFont=11 fab=undefined
+  [wizard-step5-result] touchOff=0/22 widthOff=0 noName=1 contrastOff=0 (wcag 0) overflow=false/0 minFont=11 fab=undefined
+  [target] touchOff=0/17 widthOff=0 noName=1 contrastOff=0 (wcag 0) overflow=false/0 minFont=11 fab=7421
+  [forms] touchOff=0/163 widthOff=0 noName=1 contrastOff=0 (wcag 0) overflow=false/0 minFont=11 fab=4939
+  [calculators] touchOff=0/20 widthOff=0 noName=1 contrastOff=0 (wcag 0) overflow=false/0 minFont=11 fab=3154
+  [general-codes] touchOff=0/216 widthOff=0 noName=1 contrastOff=0 (wcag 0) overflow=false/0 minFont=11 fab=7814
+  [general-procs-open] touchOff=0/64 widthOff=0 noName=1 contrastOff=0 (wcag 0) overflow=false/0 minFont=11 fab=6964
+  [general-fees] touchOff=0/14 widthOff=0 noName=1 contrastOff=0 (wcag 0) overflow=false/0 minFont=11 fab=7555
+  [settings] touchOff=0/11 widthOff=0 noName=1 contrastOff=0 (wcag 0) overflow=false/0 minFont=11 fab=5169
+=== greet 390-light ===
+  greet {"visible":true,"fabW":48,"fabH":48,"inViewport":true,"hitIsFab":true,"maxVisibleIntersection":0,"worst":"","greet":{"lines":1,"visibleIntersection":0,"w":200,"h":31}}
+=== greet 390-dark ===
+  greet {"visible":true,"fabW":48,"fabH":48,"inViewport":true,"hitIsFab":true,"maxVisibleIntersection":0,"worst":"","greet":{"lines":1,"visibleIntersection":0,"w":200,"h":31}}
+=== admin 390-light ===
+  [admin-home] touchOff=0/57 widthOff=0 noName=2 contrastOff=0 (wcag 0) overflow=false/0 minFont=11 fab=0
+  [admin-division] touchOff=0/38 widthOff=0 noName=2 contrastOff=1 (wcag 1) overflow=false/0 minFont=11 fab=0
+  [admin-system] touchOff=0/144 widthOff=0 noName=2 contrastOff=1 (wcag 1) overflow=false/0 minFont=11 fab=0
+  [admin-modal] touchOff=0/157 widthOff=0 noName=2 contrastOff=1 (wcag 1) overflow=false/0 minFont=11 fab=0
+  [admin-target] touchOff=0/20 widthOff=0 noName=2 contrastOff=1 (wcag 1) overflow=false/0 minFont=11 fab=0
+  [admin-manual-add] touchOff=0/28 widthOff=0 noName=2 contrastOff=1 (wcag 1) overflow=false/0 minFont=11 fab=0
+  [admin-targets-editor] touchOff=0/38 widthOff=0 noName=2 contrastOff=1 (wcag 1) overflow=false/0 minFont=11 fab=0
+  [admin-forms] touchOff=0/169 widthOff=0 noName=2 contrastOff=1 (wcag 1) overflow=false/0 minFont=11 fab=0
+  [admin-settings] touchOff=0/49 widthOff=0 noName=2 contrastOff=1 (wcag 1) overflow=false/0 minFont=11 fab=0
+  [admin-panel] touchOff=0/204 widthOff=63 noName=2 contrastOff=1 (wcag 1) overflow=false/0 minFont=11 fab=0
+=== admin 390-dark ===
+  [admin-home] touchOff=0/57 widthOff=0 noName=1 contrastOff=0 (wcag 0) overflow=false/0 minFont=11 fab=0
+  [admin-division] touchOff=0/38 widthOff=0 noName=1 contrastOff=0 (wcag 0) overflow=false/0 minFont=11 fab=0
+  [admin-system] touchOff=0/144 widthOff=0 noName=1 contrastOff=2 (wcag 2) overflow=false/0 minFont=11 fab=0
+  [admin-modal] touchOff=0/157 widthOff=0 noName=1 contrastOff=4 (wcag 4) overflow=false/0 minFont=11 fab=0
+  [admin-target] touchOff=0/20 widthOff=0 noName=1 contrastOff=0 (wcag 0) overflow=false/0 minFont=11 fab=0
+  [admin-manual-add] touchOff=0/28 widthOff=0 noName=1 contrastOff=0 (wcag 0) overflow=false/0 minFont=11 fab=0
+  [admin-targets-editor] touchOff=0/38 widthOff=0 noName=1 contrastOff=0 (wcag 0) overflow=false/0 minFont=11 fab=0
+  [admin-forms] touchOff=0/169 widthOff=0 noName=1 contrastOff=0 (wcag 0) overflow=false/0 minFont=11 fab=0
+  [admin-settings] touchOff=0/49 widthOff=0 noName=1 contrastOff=0 (wcag 0) overflow=false/0 minFont=11 fab=0
+  [admin-panel] touchOff=0/204 widthOff=63 noName=1 contrastOff=0 (wcag 0) overflow=false/0 minFont=11 fab=0
+=== login 390-light ===
+  [login] touchOff=0/4 widthOff=0 noName=0 contrastOff=0 (wcag 0) overflow=false/2 minFont=12 fab=undefined
+=== login 390-dark ===
+  [login] touchOff=0/4 widthOff=0 noName=0 contrastOff=0 (wcag 0) overflow=false/2 minFont=12 fab=undefined
+=== login 1280-light ===
+  [login] touchOff=0/4 widthOff=0 noName=0 contrastOff=0 (wcag 0) overflow=false/1 minFont=12 fab=undefined
+TOTALS {"touchOffenders":6,"touchScreens":6,"contrastOffenders":188,"wcagOffenders":188,"overflowScreens":3,"screens":209}
+TOUCH SIGS {
+ "input#budRange[type=range] h=18": 6
+}
+CONTRAST SIGS {
+ "span.navlbl r=1": 92,
+ "th r=4.34": 35,
+ "button.crumb r=3.19": 16,
+ "button.crumb r=3.02": 8,
+ "span.chat-head-t r=1.8": 6,
+ "div.subtitle r=1": 31
+}
+WROTE /tmp/phase2/before.json

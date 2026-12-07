@@ -1,0 +1,106 @@
+
+> we-smart-system@2.0.0 test
+> node tests/ai-eval.js && node tests/fuzz-overnight.js && node tests/qa-sweep.js && node tests/qa-sweep2.js && node tests/chat-test.js && node tests/guard-test.js && node tests/api-test.js && node tests/xss-test.js
+
+AI-EVAL: 410 passed, 0 failed, total 410
+
+FUZZ OVERNIGHT: 1899 passed, 0 failed, phrasings 317
+
+QA SWEEP: 1908 passed, 0 failed (sampled 111 price cases)
+
+QA SWEEP 2: 24854 passed, 0 failed (packages 364, codes 232, procedures 98)
+total failures: 0
+PASS gold300 price 383
+PASS gold300 BSS confirmation (not warning)
+PASS gold matrix 890x400=1337
+PASS gold staff matrix 557.99
+PASS cheapest FBB has price
+PASS budget 300 answer
+PASS quota 250 answer
+PASS compare gold 600 vs 890
+PASS code answer has USSD
+PASS procedure docs answer
+PASS target answer
+PASS installment 500
+PASS system info Space
+PASS super 200 price
+PASS life 375 first payment + conflict
+PASS flow starts with chips
+PASS flow asks users
+PASS flow asks budget
+PASS flow recommends
+PASS follow-up cheapest in Gold
+PASS suggest جو has Gold
+PASS suggest سع has سعر
+PASS suggest كود has codes
+PASS dym returns something or null-safe
+PASS unknown falls back gracefully
+PASS coach angry
+PASS coach quota
+PASS coach menu
+PASS coach competitor
+PASS advisor heavy home: FBB top
+PASS advisor heavy home: quota covers need
+PASS advisor heavy mobile: top has real data quota
+PASS advisor heavy mobile: not Super Kix 29
+PASS advisor mobile need capped per line
+PASS chat flow heavy home: no Super Kix
+PASS chat flow heavy home: recommends FBB
+PASS budget honesty: warns budget cannot cover need
+PASS budget honesty: Gold 2300 not headlined as main pick
+PASS budget honesty: math shows per-line cap
+PASS budget honesty: withinBest exists within 500
+PASS pitch honesty: no false covers claim
+PASS explain mobile internet lists Nitro
+PASS explain mobile internet is structured (no llm prose)
+PASS follow-up list keeps Nitro context
+PASS list gold packages
+PASS list home internet = Space
+PASS specific price still priceAnswer
+PASS cheapest follow-up after list
+PASS explain OneHome lists packages
+PASS dialect list mobile
+PASS list Life prices
+PASS objection quota-theft
+PASS objection bill-jump
+PASS objection no-unlimited
+PASS objection app-broken
+
+55 passed, 0 failed
+guard-test: 21/21 passed
+api-test: 35/35 passed
+PASS esc: no raw <img
+PASS esc: payload neutralized to &lt;img
+PASS esc: escapes & < > " '
+PASS esc: null/undefined -> empty
+PASS safeUrl: javascript: -> #
+PASS safeUrl: data: -> #
+PASS safeUrl: tab-obfuscated scheme -> #
+PASS safeUrl: https kept + quote-escaped
+PASS safeUrl: relative kept
+PASS chat esc: no raw <img
+PASS chat safeUrl: javascript: -> #
+PASS fullPkgCard: name escaped
+PASS fullPkgCard: ids escaped
+PASS fullPkgCard: no raw e.name interpolation
+PASS pkgCard: id escaped
+PASS openDetail: template present
+PASS app: official urls go through safeUrl
+PASS chat: official urls go through safeUrl
+PASS fixture: we-space system found
+PASS fixture: space-super-250/400 found
+PASS render price: output produced
+PASS render price: contains &lt;img
+PASS render price: no raw <img src=x onerror
+PASS render price: no javascript: href
+PASS render list: output produced
+PASS render list: no javascript: href
+PASS render list: official link neutralized to #
+PASS render list: no raw <img src=x onerror
+PASS render compare: output produced
+PASS render compare: no raw <img src=x onerror
+PASS render compare: no raw <svg onload
+PASS render compare: names escaped (&lt;img/&lt;svg)
+PASS render compare: verdict names escaped
+
+33 passed, 0 failed
