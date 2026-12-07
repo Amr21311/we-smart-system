@@ -1187,3 +1187,40 @@ header.topbar .logo{white-space:nowrap}
 @media print{
   #view{padding-left:12px;background:none}
 }
+
+/* ===== round-7 fixes (Amr 2026-12-07): coach-hero light contrast, scrolling compare
+   with sticky label column, 44px touch links ===== */
+/* item 1: coach hero title/body readable in light mode (card bg is white there);
+   hero buttons and dark mode untouched */
+html:not([data-theme="dark"]) .coach-hero h3{color:#1d1430}
+html:not([data-theme="dark"]) .coach-hero p{color:#3d3358}
+/* item 2: compare table gets real column widths (~118px per package + 92px label)
+   and genuinely scrolls horizontally in 3/4-way compares; the label column sticks
+   to the inline-start edge (RTL right) with an opaque background above scrolling cells */
+.we-compare.cmp-n2 col.cmp-label,.we-compare.cmp-n3 col.cmp-label,.we-compare.cmp-n4 col.cmp-label{width:92px}
+.we-compare col.cmp-data{width:118px}
+.we-compare.cmp-n2{min-width:328px}
+.we-compare.cmp-n3{min-width:446px}
+.we-compare.cmp-n4{min-width:564px}
+.we-compare th,.we-compare td{word-break:normal;overflow-wrap:normal}
+.we-cmp-name,.we-cmp-trust-d,.we-compare .we-trust{overflow-wrap:normal}
+.we-compare th:first-child,.we-compare td:first-child{position:sticky;inset-inline-start:0;z-index:2;background:var(--we-card)}
+.we-compare th:first-child{background:#efe7fb;z-index:3}
+html[data-theme="dark"] .we-compare th:first-child{background:#382d57}
+.we-compare td:first-child{box-shadow:-1px 0 0 var(--we-border)}
+/* ✓ stays on the same line as its value (round-4 put it on its own line in 3/4-way) */
+.we-best-wrap{display:inline-flex;flex-wrap:wrap;align-items:baseline;gap:0 4px;max-width:100%}
+.we-best-wrap .we-valwrap{flex:1 1 0;min-width:0}
+.we-namew{white-space:nowrap}
+.we-compare.cmp-n3 td.we-best .we-cmp-price,.we-compare.cmp-n4 td.we-best .we-cmp-price,.we-compare.cmp-n3 td.we-best .we-moneyline,.we-compare.cmp-n4 td.we-best .we-moneyline{display:inline}
+.we-compare.cmp-n3 td.we-best .we-valwrap,.we-compare.cmp-n4 td.we-best .we-valwrap{display:inline-flex}
+/* values wrap only between whole parts, in every compare size */
+.we-compare .we-valwrap{flex-wrap:wrap}
+/* trust cell: pill + brief source inline on one line */
+.we-cmp-trust{display:inline}
+.we-cmp-trust-d{display:inline;margin-top:0;letter-spacing:-.35px}
+.we-compare .we-cmp-trust .we-trust-label{padding:2px 4px;font-size:11px}
+.we-compare .we-cmp-trust .we-trust-dot{display:none}
+/* item 6: plain text links get a 44px hit area; negative block margins keep the
+   visual layout exactly as before */
+.we-touch-link{display:inline-flex;align-items:center;min-height:44px;padding:2px 4px;margin-block:-9px;vertical-align:middle}

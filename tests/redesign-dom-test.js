@@ -339,6 +339,53 @@ function clickStub(stub, what) { check('clickable: ' + what, !!stub && typeof st
   check('compare: best value highlighted with check', html.includes('we-best') && html.includes('✓'));
   check('compare: trust + source rows', html.includes('حالة التأكيد') && html.includes('المصدر'));
   check('nav: More active on compare view', /data-nav="more" class="active"/.test(navHtml()));
+  check('r7-cmp: best wrap keeps ✓ with value', html.includes('we-best-wrap'));
+  check('r7-cmp: short confirmation source visible', html.includes('we-cmp-trust-d') && !/>مؤكد: جدول الويكي الرسمي/.test(html));
+
+  /* ---- round-7: search zero results ---- */
+  clickStub(findStub('[data-nav]', b => b.dataset.nav === 'search'), 'nav search r7');
+  await sleep(30);
+  registry.searchInput.value = 'ززززززز';
+  clickStub(registry.searchBtn, 'search button (zero)');
+  await sleep(30);
+  const zeroHtml = registry.searchResults ? registry.searchResults.innerHTML : '';
+  check('r7-search: zero shows لا توجد نتائج', zeroHtml.includes('لا توجد نتائج'));
+  check('r7-search: zero has no approximate note', !zeroHtml.includes('النتائج اللي تحت تقريبية'));
+  check('r7-search: zero offers suggestion chips or did-you-mean', zeroHtml.includes('data-zchip') || zeroHtml.includes('dymBtn'));
+  registry.searchInput.value = 'انترنت البيت';
+  clickStub(registry.searchBtn, 'search button (nonzero)');
+  await sleep(30);
+  const nzHtml = registry.searchResults ? registry.searchResults.innerHTML : '';
+  check('r7-search: nonzero has no لا توجد نتائج', !nzHtml.includes('لا توجد نتائج') && nzHtml.includes('نتيجة'));
+
+  /* ---- round-7: coach category chip label ---- */
+  clickStub(findStub('[data-nav]', b => b.dataset.nav === 'more'), 'nav more r7');
+  await sleep(30);
+  clickStub(findStub('[data-go]', b => b.dataset.go === 'coach', registry.view), 'more -> coach');
+  await sleep(30);
+  html = viewHtml();
+  check('r7-coach: objections chip has visible label', html.includes('data-ccat="objections"') && html.includes('اعتراضات عن الشركة'));
+  check('r7-coach: coach hero present', html.includes('coach-hero'));
+
+  /* ---- round-7: division header counts = rendered cards, unique titles ---- */
+  clickStub(findStub('[data-nav]', b => b.dataset.nav === 'systems'), 'nav systems r7');
+  await sleep(30);
+  clickStub(findStub('[data-div]', b => b.dataset.div === 'FV', registry.view), 'FV tile r7');
+  await sleep(30);
+  html = viewHtml();
+  const fvCards = (html.match(/class="we-sys-card/g) || []).length;
+  check('r7-div: FV header 11 = cards 11', html.includes('11 نظام') && fvCards === 11, 'cards=' + fvCards);
+  const fvTitles = [...html.matchAll(/<h3>([^<]+)<\/h3>/g)].map(m => m[1]);
+  check('r7-div: FV titles unique with group suffixes', new Set(fvTitles).size === fvTitles.length && html.includes('WE أرضي منزلي (كارت)') && html.includes('WE أرضي منزلي (فاتورة)'), fvTitles.join(' | '));
+  clickStub(findStub('[data-nav]', b => b.dataset.nav === 'systems'), 'nav systems r7b');
+  await sleep(30);
+  clickStub(findStub('[data-div]', b => b.dataset.div === 'FBB', registry.view), 'FBB tile r7');
+  await sleep(30);
+  html = viewHtml();
+  const fbbCards = (html.match(/class="we-sys-card/g) || []).length;
+  check('r7-div: FBB header 13 = cards 13', html.includes('13 نظام') && fbbCards === 13, 'cards=' + fbbCards);
+  const fbbTitles = [...html.matchAll(/<h3>([^<]+)<\/h3>/g)].map(m => m[1]);
+  check('r7-div: FBB titles unique with group suffixes', new Set(fbbTitles).size === fbbTitles.length && html.includes('WE Air — الإنترنت الهوائي (كارت)') && html.includes('الراوترات والأجهزة المنزلية (شركات)'), fbbTitles.join(' | '));
 
   /* ---- advisor (styling + rule answer intact, no web-search call) ---- */
   const fetchMark = fetchCalls.length;
@@ -372,7 +419,8 @@ function clickStub(stub, what) { check('clickable: ' + what, !!stub && typeof st
     const next = src.indexOf('\n  function ', start + 10);
     return src.slice(start, next === -1 ? src.length : next);
   }
-  ['renderTarget', 'renderGeneral', 'renderForms', 'renderCalculators', 'renderSettings', 'renderCoach'].forEach(fn => {
+  /* renderCoach intentionally changed in round-7 (category chip label fallback) */
+  ['renderTarget', 'renderGeneral', 'renderForms', 'renderCalculators', 'renderSettings'].forEach(fn => {
     check('untouched: ' + fn + ' identical to baseline', fnSlice(appSrc, fn) === fnSlice(baseline, fn) && fnSlice(appSrc, fn).length > 0);
   });
   check('static: redesign components add no fetch', !appSrc.slice(appSrc.indexOf('redesign foundation'), appSrc.indexOf('function uid')).includes('fetch('));
@@ -479,7 +527,7 @@ function clickStub(stub, what) { check('clickable: ' + what, !!stub && typeof st
   check('r2-p4: colgroup emitted', src.includes('cmp-label') && src.includes('cmp-n'));
   /* P5: compare trust cell short + contained */
   check('r2-p5: compare uses compact trust cell', src.includes('compareTrustCell(p)') && !src.includes("row('حالة التأكيد', ps.map(function (p) { return trustPill(p); })"));
-  check('r2-p5: trust cell contained CSS', /\.we-cmp-trust\{display:block;max-width:100%;overflow:hidden\}/.test(css) && /\.we-cmp-trust-d\{[^}]*overflow-wrap:anywhere/.test(css));
+  check('r7-p5: trust cell inline brief source (round-7 supersedes r2 block)', src.includes('briefSource(p)') && /\.we-cmp-trust\{display:inline\}/.test(css.slice(css.indexOf('round-7 fixes'))) && !/overflow-wrap:anywhere/.test(css.slice(css.indexOf('round-7 fixes'))));
   /* P6: text label next to price */
   check('r2-p6: priceBlock uses trustLabel', src.includes('opts.fullTrust ? trustPill(p) : trustLabel(p)'));
   check('r2-p6: label words مؤكد/غير مؤكد', src.includes("st.cls === 'ok' ? 'مؤكد' : 'غير مؤكد'"));
@@ -617,7 +665,7 @@ function clickStub(stub, what) { check('clickable: ' + what, !!stub && typeof st
   check('font11-cmp: valwrap flex parts, wrap only in 3/4-way', /\.we-valwrap\{display:inline-flex;flex-wrap:nowrap/.test(r4) && /\.we-compare\.cmp-n3 \.we-valwrap,\.we-compare\.cmp-n4 \.we-valwrap\{flex-wrap:wrap;justify-content:center\}/.test(r4));
   check('font11-cmp: moneyCls long tier from 8 glyphs', src.includes("S.fmtMoney(v).length >= 8 ? ' ml-long'"));
   check('font11-cmp: cmpVal splits MB + GB unit + space parts', src.includes("t.indexOf(' ج/1000')") && src.includes("t.indexOf(' ج/جيجا')") && src.includes("t.lastIndexOf(' ')") && src.includes('we-val-mb'));
-  check('font11-cmp: best value flex block in 3/4-way (✓ own line)', /\.we-compare\.cmp-n3 td\.we-best \.we-valwrap,\.we-compare\.cmp-n4 td\.we-best \.we-valwrap\{display:flex\}/.test(r4));
+  check('r7-cmp: best ✓ same line as value (round-7 supersedes own-line)', src.includes('we-best-wrap') && /\.we-best-wrap\{display:inline-flex/.test(css.slice(css.indexOf('round-7 fixes'))) && /\.we-compare\.cmp-n3 td\.we-best \.we-cmp-price[^{]*\{display:inline\}/.test(css.slice(css.indexOf('round-7 fixes'))));
   check('font11-cmp: compare cell padding 2px sides beats table.tbl td', /\.we-compare\.tbl th,\.we-compare\.tbl td\{padding:6px 2px\}/.test(r4));
   check('font11-cmp: cmp-card tight padding + negative margin widens table', /\.cmp-card\{padding:10px 3px;margin-inline:-6px\}/.test(r4));
   /* price+«ج» ONE line at >=11px in every compare size (worst 9-glyph money) */
@@ -652,4 +700,44 @@ function clickStub(stub, what) { check('clickable: ' + what, !!stub && typeof st
   check('r4-item2b: capacity chips nowrap', /\.we-cap-row \.chip\{white-space:nowrap\}/.test(r4));
   var capChipW = 4.346 * 13 + 28; /* «حتى 200» + chip padding */
   check('r4-item2b: «حتى 200» chip fits 360 content (' + capChipW.toFixed(1) + '<=336)', capChipW <= 336);
+})();
+
+/* Round-7 fixes (Amr 2026-12-07): coach-hero light contrast, scrolling compare with
+   sticky label column + same-line ✓ + short confirmation, coach chip label, search
+   zero state, division counts = rendered cards, 44px touch links. Browser-measured
+   numbers live in .brief-staging/round7/COMMIT.txt; these are the static guards. */
+(function round7Check(){
+  var fs = require('fs');
+  var src = fs.readFileSync(__dirname + '/../app-v2-source.js', 'utf8');
+  var css = fs.readFileSync(__dirname + '/../vercel-site/css/style.css', 'utf8');
+  var r7 = css.slice(css.indexOf('round-7 fixes'));
+  check('r7: round-7 CSS section present', r7.length > 200);
+  function lum(hex){ var c=hex.replace('#',''); var f=function(x){ x=parseInt(x,16)/255; return x<=0.03928? x/12.92 : Math.pow((x+0.055)/1.055,2.4); }; return 0.2126*f(c.slice(0,2))+0.7152*f(c.slice(2,4))+0.0722*f(c.slice(4,6)); }
+  function ratio(a,b){ var l1=lum(a), l2=lum(b); return (Math.max(l1,l2)+0.05)/(Math.min(l1,l2)+0.05); }
+  /* item 1: light-only coach hero text, buttons/dark untouched */
+  check('r7-hero: light title/body dark', /html:not\(\[data-theme="dark"\]\) \.coach-hero h3\{color:#1d1430\}/.test(r7) && /html:not\(\[data-theme="dark"\]\) \.coach-hero p\{color:#3d3358\}/.test(r7));
+  check('r7-hero: title contrast ' + ratio('#1d1430','#ffffff').toFixed(2), ratio('#1d1430','#ffffff') >= 4.5);
+  check('r7-hero: body contrast ' + ratio('#3d3358','#ffffff').toFixed(2), ratio('#3d3358','#ffffff') >= 4.5);
+  check('r7-hero: dark hero colors unchanged', /\.coach-hero h3\{color:#fff\}/.test(css) && /\.coach-hero p\{color:#f3eaff\}/.test(css) && !/data-theme="dark"\] \.coach-hero/.test(r7));
+  check('r7-hero: hero buttons untouched by round-7', !/\.coach-hero \.btn/.test(r7));
+  /* item 2: scrolling compare, sticky label, no mid-word breaks, same-line check */
+  check('r7-cmp: column widths 92/118', /\.we-compare\.cmp-n2 col\.cmp-label,\.we-compare\.cmp-n3 col\.cmp-label,\.we-compare\.cmp-n4 col\.cmp-label\{width:92px\}/.test(r7) && /\.we-compare col\.cmp-data\{width:118px\}/.test(r7));
+  check('r7-cmp: table min-widths 328/446/564', /\.we-compare\.cmp-n2\{min-width:328px\}/.test(r7) && /\.we-compare\.cmp-n3\{min-width:446px\}/.test(r7) && /\.we-compare\.cmp-n4\{min-width:564px\}/.test(r7));
+  check('r7-cmp: label sticky inline-start opaque z', /\.we-compare th:first-child,\.we-compare td:first-child\{position:sticky;inset-inline-start:0;z-index:2;background:var\(--we-card\)\}/.test(r7) && /\.we-compare th:first-child\{background:#efe7fb;z-index:3\}/.test(r7));
+  check('r7-cmp: no mid-word breaks', /\.we-compare th,\.we-compare td\{word-break:normal;overflow-wrap:normal\}/.test(r7) && !/overflow-wrap:anywhere/.test(r7) && !/break-all/.test(r7));
+  check('r7-cmp: check same line wrap', /\.we-best-wrap\{display:inline-flex;flex-wrap:wrap;align-items:baseline/.test(r7) && src.includes('class="we-best-wrap"'));
+  check('r7-cmp: values wrap between whole parts', /\.we-compare \.we-valwrap\{flex-wrap:wrap\}/.test(r7) && src.includes('function cmpMinutes(p)'));
+  check('r7-cmp: brief source helper', src.includes('function briefSource(p)') && src.includes("'ويكي رسمي'") && src.includes("trustShortWord(trustState(p)) + ' · ' + briefSource(p)"));
+  check('r7-cmp: no font below 11 in round-7 CSS', !/font-size:(6|7|8|9|10)(\.\d+)?px/.test(r7));
+  /* item 3: coach chip label fallback */
+  check('r7-coach: chip label fallback name||label', src.includes('esc(c.name || c.label || c.id)'));
+  /* item 4: search zero */
+  check('r7-search: zero guard + لا توجد نتائج', src.includes('totalResults === 0 && !res.direct') && src.includes('لا توجد نتائج لـ'));
+  check('r7-search: zero suggestion chips bound', src.includes('data-zchip') && src.includes("'[data-zchip]'"));
+  /* item 5: division counts + duplicate titles */
+  check('r7-div: rendered count header', src.includes('renderedCount') && src.includes("esc(renderedCount) + ' نظام</span>"));
+  check('r7-div: spanning title suffix', src.includes("S.systemGroups(sys).length > 1") && src.includes("S.GROUP_SHORT[group]"));
+  /* item 6: 44px touch links */
+  check('r7-touch: we-touch-link 44px', /\.we-touch-link\{display:inline-flex;align-items:center;min-height:44px/.test(r7));
+  check('r7-touch: official links carry touch class', (src.match(/we-touch-link/g) || []).length >= 3);
 })();
