@@ -52,5 +52,26 @@ t('competitor grounded number passes only if in facts', verifyReply('باقة WE
 /* count words with units that exist in ground pass */
 t('grounded quota passes', verifyReply('باقة SUPER 250GB سعتها 250 جيجا.', GROUND) === true);
 
+/* Phase 3b strengthening: unit-bearing numbers checked at ANY size */
+t('small unit number invented fails (5 جيجا)', verifyReply('هتاخد 5 جيجا هدية.', GROUND) === false);
+t('small unit number grounded passes (250 جيجا)', verifyReply('السعة 250 جيجا.', GROUND) === true);
+t('bare small count still passes', verifyReply('فيه 5 باقات في النظام.', GROUND) === true);
+t('word-number invented fails (خمسة جيجا)', verifyReply('هتاخد خمسة جيجا هدية.', GROUND) === false);
+t('word-number grounded passes (مية جيجا in ground 100)', verifyReply('السعة مية جيجا.', GROUND + '\nباقة: SUPER 100GB | السعة: 100 جيجا') === true);
+t('word-number without unit passes', verifyReply('عندك خمسة اختيارات.', GROUND) === true);
+
+/* server guard parity (api/_guard.js must agree with the browser guard) */
+const ServerGuard = require(path.join(__dirname, '..', 'vercel-site/api/_guard.js'));
+const PARITY_CASES = [
+  'باقة SUPER 250GB سعرها 450.30 جنيه.', 'باقة SUPER 250GB سعرها 499.99 جنيه.',
+  'باقة SUPER 250GB سعرها 672.60 جنيه.', 'هتاخد 5 جيجا هدية.', 'هتاخد خمسة جيجا هدية.',
+  'عندك 3 خيارات وكلها من البيانات.', 'السعة 999 جيجا.', 'عرض فودافون بـ299.99 جنيه بس.',
+  'باقة SUPER 250GB بـ450.30 وباقة MEGA 250GB بـ672.60 جنيه.', 'الباقة دي مناسبة للاستخدام المنزلي.'
+];
+PARITY_CASES.forEach((c, i) => t('guard parity #' + i, ServerGuard.verifyReply(c, GROUND) === verifyReply(c, GROUND)));
+t('server guard entityOnly: web number passes', ServerGuard.verifyReply('عرض المنافس بـ299.99 جنيه.', GROUND, { entityOnly: true }) === true);
+t('server guard entityOnly: wrong-package number fails', ServerGuard.verifyReply('باقة SUPER 250GB سعرها 672.60 جنيه.', GROUND, { entityOnly: true }) === false);
+t('server guard entityOnly: invented number on WE package fails', ServerGuard.verifyReply('باقة SUPER 250GB سعرها 499.99 جنيه.', GROUND, { entityOnly: true }) === false);
+
 console.log('guard-test: ' + pass + '/' + (pass + fail) + ' passed');
 process.exit(fail ? 1 : 0);

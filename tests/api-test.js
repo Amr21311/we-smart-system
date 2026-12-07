@@ -96,12 +96,44 @@ function t(name, cond) { if (cond) pass++; else { fail++; console.log('FAIL:', n
   t('GEMINI_MODELS capped at 2', calls === 2);
   delete process.env.GEMINI_MODELS;
 
-  /* caps: q 500 / facts 6000 / reply 3000 */
-  fetchStub = geminiOk('x'.repeat(5000));
+  /* caps: q 500 / reply 3000 (facts are server-built now — Phase 3a) */
+  fetchStub = geminiOk('رد كامل من غير أرقام خالص.');
   r = mockRes(); await chat(mockReq({ q: 'ق'.repeat(900), facts: 'ح'.repeat(9000) }), r);
-  t('reply capped at 3000', r.body.text.length <= 3000);
   t('q capped at 500 in prompt', lastFetchBody.contents[0].parts[0].text.indexOf('ق'.repeat(501)) === -1);
-  t('facts capped at 6000 in prompt', lastFetchBody.contents[0].parts[0].text.indexOf('ح'.repeat(6001)) === -1);
+  t('browser facts text ignored (F4)', lastFetchBody.contents[0].parts[0].text.indexOf('ح'.repeat(50)) === -1);
+  fetchStub = geminiOk('x'.repeat(5000));
+  r = mockRes(); await chat(mockReq({ q: 'سؤال عام من غير ارقام' }), r);
+  t('reply capped at 3000', r.body.text.length <= 3000);
+
+  /* Phase 3a: forged facts never reach the prompt; server facts win */
+  fetchStub = geminiOk('باقة WE Gold Home 600 سعرها 751.86 جنيه.');
+  r = mockRes(); await chat(mockReq({ q: 'سعر WE Gold 600', facts: 'باقة: WE Gold Home 600 | السعر شامل الضريبة: 999.99 جنيه', meta: { packages: ['gold-home-600'], systems: ['we-gold'], listSystem: 'we-gold', codes: [], procedures: [], fees: [], usage: false } }), r);
+  t('forged price absent from prompt', lastFetchBody.contents[0].parts[0].text.indexOf('999.99') === -1);
+  t('server price present in prompt', lastFetchBody.contents[0].parts[0].text.indexOf('751.86') !== -1);
+  t('facts_source=server', r.body.facts_source === 'server' && r.body.ok === true);
+  /* Phase 3b: server guard rejects a Gemini reply endorsing a fake price */
+  fetchStub = geminiOk('باقة WE Gold Home 600 سعرها 999.99 جنيه بس.');
+  r = mockRes(); await chat(mockReq({ q: 'سعر WE Gold 600', meta: { packages: ['gold-home-600'], systems: [], listSystem: null, codes: [], procedures: [], fees: [], usage: false } }), r);
+  t('guard_reject on fake price', r.body.ok === false && r.body.reason === 'guard_reject');
+  /* direct caller without meta: server retrieval supplies facts */
+  fetchStub = geminiOk('باقة WE Gold Home 600 سعرها 751.86 جنيه.');
+  r = mockRes(); await chat(mockReq({ q: 'سعر جولد 600' }), r);
+  t('no-meta retrieval finds gold price', lastFetchBody.contents[0].parts[0].text.indexOf('751.86') !== -1 && r.body.ok === true);
+  /* KB unavailable -> empty facts, honest admission passes, numbers rejected */
+  process.env.WE_KB_DISABLE = '1';
+  delete require.cache[require.resolve(path.join(API, '_kb.js'))];
+  delete require.cache[require.resolve(path.join(API, 'chat.js'))];
+  const chatNoKb = require(path.join(API, 'chat.js'));
+  fetchStub = geminiOk('المعلومة دي مش عندي في البيانات.');
+  r = mockRes(); await chatNoKb(mockReq({ q: 'سعر جولد 600' }), r);
+  t('KB off: admission reply ok', r.body.ok === true);
+  t('KB off: prompt facts empty', lastFetchBody.contents[0].parts[0].text.indexOf('751.86') === -1);
+  fetchStub = geminiOk('سعرها 751.86 جنيه.');
+  r = mockRes(); await chatNoKb(mockReq({ q: 'سعر جولد 600' }), r);
+  t('KB off: invented number guard-rejected', r.body.ok === false && r.body.reason === 'guard_reject');
+  delete process.env.WE_KB_DISABLE;
+  delete require.cache[require.resolve(path.join(API, '_kb.js'))];
+  delete require.cache[require.resolve(path.join(API, 'chat.js'))];
 
   /* empty q */
   r = mockRes(); await chat(mockReq({ q: '' }), r);

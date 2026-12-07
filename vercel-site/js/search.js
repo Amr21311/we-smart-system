@@ -81,10 +81,10 @@
     else if (/(اسرع|اعلي سرعه|سرعه عاليه)/.test(q)) intent.type = 'fastest';
     else if (/(اكبر سعه|اكبر جيجا|سعه اكبر|جيجا اكتر|اكبر باقه|اعلي سعه|اكبر نت|اكتر جيجا|اوسع سعه|اوسع باقه|اعلي جيجا)/.test(q)) intent.type = 'biggest';
     else if (/(الفرق بين|مقارنه|قارن)/.test(q)) intent.type = 'compare';
-    else if (/(كود|اكواد|ازاي اشترك|اشترك ازاي|الغاء الباقه|الغي الباقه|تفعيل)/.test(q)) intent.type = 'code';
+    else if (/(كود|اكواد|ازاي اشترك|اشترك ازاي|الغاء الباقه|الغي الباقه|تفعيل|تحويل المكالمات|كول تون|الاحتفاظ بالمكالمات)/.test(q)) intent.type = 'code';
     else if (/(اوراق|مستندات|خطوات|اجراءات|ازاي اعمل|نقل ملكيه|تنازل|نقل خط|الغاء خط|نموذج|استماره)/.test(q)) intent.type = 'procedure';
     else if (/(بكام|سعر|ثمن|تمن|تكلفه|تكلفت)/.test(q)) intent.type = 'price';
-    if (/(تحويل الرقم|نقل الرقم|بين الشبكات|لشبكه تانيه|شبكه اخري|mnp)/.test(q)) intent.systemHint = 'mnp';
+    if (/(تحويل الرقم|نقل الرقم|بين الشبكات|لشبكه تانيه|لشركه تانيه|شبكه اخري|شركه اخري|mnp)/.test(q) || ((/(رقمي|الرقم)/.test(q) && /(زي ما هو|زي ماهو|نفس الرقم|احتفظ)/.test(q)))) intent.systemHint = 'mnp';
     else if (/(هوائي|اير|air|بدون خط|ماي فاي)/.test(q)) intent.systemHint = 'we-air';
     else if (/(جولد|gold)/.test(q)) intent.systemHint = 'we-gold';
     else if (/(وان هوم|onehome|ون هوم)/.test(q)) intent.systemHint = 'we-onehome';

@@ -1872,7 +1872,8 @@
       b2.innerHTML = chatMsgs.map(chatBubble).join(''); b2.scrollTop = b2.scrollHeight;
       bindChatActions(b2); renderChatChips(r.chips);
       if (r.llm) {
-        var factsTxt = window.WEChat.factsFor(S, text);
+        var _fm = window.WEChat.factsMeta(S, text);
+        var factsTxt = _fm.text;
         var showSmart = function (j, web) {
           if (!j || !j.ok || !j.text) return false;
           /* quality guard: never replace a correct rule answer with a truncated/garbled smart reply */
@@ -1901,7 +1902,7 @@
           return true;
         };
         var llmCall = function (mode) {
-          return fetch('api/chat', { method: 'POST', headers: apiHeaders(), body: JSON.stringify({ q: text, facts: factsTxt, mode: mode || undefined }) })
+          return fetch('api/chat', { method: 'POST', headers: apiHeaders(), body: JSON.stringify({ q: text, meta: _fm.meta, mode: mode || undefined }) })
             .then(function (resp) { return resp.json(); });
         };
         /* quiet honest note when the smart layer is unavailable: the rule answer stays

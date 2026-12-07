@@ -1,0 +1,83 @@
+/* WE Sales Hub — server-side numeric grounding guard (Phase 3b).
+   Port of the browser guard (vercel-site/js/chat.js verifyReply/canonNum/numsIn)
+   so /api/chat rejects ungrounded Gemini numbers before they leave the server
+   (defense in depth — the browser guard still runs too). Kept in parity by
+   tests/guard-test.js. */
+'use strict';
+
+function canonNum(s) {
+  var n = String(s).replace(/[٠-٩]/g, function (c) { return '٠١٢٣٤٥٦٧٨٩'.indexOf(c); }).replace(/,/g, '');
+  var v = parseFloat(n);
+  return isNaN(v) ? n : String(v); /* trailing zeros collapse: 1,200.00 -> 1200 */
+}
+function numsIn(text) {
+  var out = [];
+  var norm = String(text || '').replace(/[٠-٩]/g, function (c) { return '٠١٢٣٤٥٦٧٨٩'.indexOf(c); }).replace(/,/g, '');
+  var re = /\d+(?:\.\d+)?/g, m;
+  while ((m = re.exec(norm)) !== null) out.push({ raw: m[0], canon: canonNum(m[0]), index: m.index, after: norm.slice(m.index + m[0].length, m.index + m[0].length + 14) });
+  return out;
+}
+/* opts.entityOnly: skip the global ground check (search mode — web-sourced
+   numbers are legitimate) but keep the sentence-bound entity check so a WE
+   package can never be given another package's number. */
+function verifyReply(text, groundText, opts) {
+  var entityOnly = !!(opts && opts.entityOnly);
+  var ground = {};
+  numsIn(groundText).forEach(function (g) { ground[g.canon] = 1; });
+  var GENERIC = { 'باقة': 1, 'نظام': 1, 'السعر': 1, 'شامل': 1, 'الضريبة': 1, 'جنيه': 1, 'السعة': 1, 'السرعة': 1, 'أول': 1, 'فاتورة': 1, 'جيجا': 1, 'ميجا': 1, 'دقيقة': 1, 'سعرها': 1, 'we': 1, 'gb': 1 };
+  var entities = [];
+  String(groundText || '').split('\n').forEach(function (line) {
+    var ln = numsIn(line); if (!ln.length) return;
+    var m = line.match(/باقة:\s*([^|]+)/) || line.match(/^\s*([^:=|]{3,40})[:=]/);
+    var name = m ? m[1].trim() : '';
+    var tokens = name.toLowerCase().split(/[^a-z\u0600-\u06FF]+/).filter(function (w) { return w.length >= 3 && !GENERIC[w]; });
+    if (!tokens.length) return;
+    var nums = {}; ln.forEach(function (g) { nums[g.canon] = 1; });
+    entities.push({ tokens: tokens, nums: nums });
+  });
+  var sentences = String(text || '').split(/\n|(?<=[.!؟])\s+/);
+  for (var si = 0; si < sentences.length; si++) {
+    var sent = sentences[si];
+    var sentNums = numsIn(sent);
+    if (!sentNums.length) continue;
+    var sentLow = sent.toLowerCase();
+    var mentions = [];
+    entities.forEach(function (e, ei) {
+      e.tokens.forEach(function (tok) {
+        var at = sentLow.indexOf(tok);
+        while (at !== -1) { mentions.push({ at: at, ei: ei }); at = sentLow.indexOf(tok, at + tok.length); }
+      });
+    });
+    mentions.sort(function (a, b) { return a.at - b.at; });
+    for (var ni = 0; ni < sentNums.length; ni++) {
+      var n = sentNums[ni];
+      var isDec = n.raw.indexOf('.') !== -1;
+      var hasUnit = /(ميجا|جيجا|جنيه|ج\/|شهر|دقيقة|دقيقه)/.test(n.after);
+      if (!isDec && +n.canon < 32 && !hasUnit) continue; /* bare small counts/dates only — unit-bearing numbers checked at any size */
+      if (!entityOnly && !ground[n.canon]) return false;
+      if (mentions.length && (isDec || +n.canon >= 32)) {
+        var maxAt = -1;
+        mentions.forEach(function (mm) { if (mm.at <= n.index && mm.at > maxAt) maxAt = mm.at; });
+        if (maxAt === -1) maxAt = mentions[0].at;
+        var boundEis = {};
+        mentions.forEach(function (mm) { if (mm.at === maxAt) boundEis[mm.ei] = 1; });
+        var okBound = Object.keys(boundEis).some(function (ei) { return entities[ei].nums[n.canon]; });
+        if (!okBound) {
+          var ownedElsewhere = entities.some(function (e) { return e.nums[n.canon]; });
+          if (ownedElsewhere) return false;
+          if (entityOnly && !ground[n.canon]) return false; /* a number bound to a named WE entity must still be grounded */
+        }
+      }
+    }
+  }
+  /* Arabic word-numbers with units («خمسة جيجا») must be grounded too */
+  if (!entityOnly) {
+    var WORD_NUMS = { 'واحد': 1, 'اتنين': 2, 'اثنين': 2, 'تلاته': 3, 'ثلاثه': 3, 'اربعه': 4, 'خمسه': 5, 'سته': 6, 'سبعه': 7, 'تمانيه': 8, 'ثمانيه': 8, 'تسعه': 9, 'عشره': 10, 'عشرين': 20, 'تلاتين': 30, 'ثلاثين': 30, 'اربعين': 40, 'خمسين': 50, 'ستين': 60, 'سبعين': 70, 'تمانين': 80, 'تسعين': 90, 'ميه': 100, 'مائه': 100, 'مئه': 100, 'ميتين': 200, 'مائتين': 200, 'الف': 1000 };
+    var _wn = String(text || '').replace(/[إأآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي');
+    var _wre = /(واحد|اتنين|اثنين|تلاته|ثلاثه|اربعه|خمسه|سته|سبعه|تمانيه|ثمانيه|تسعه|عشره|عشرين|تلاتين|ثلاثين|اربعين|خمسين|ستين|سبعين|تمانين|تسعين|ميه|مائه|مئه|ميتين|مائتين|الف)\s*(ميجا|جيجا|جنيه|دقيقه|دقيقة|شهر)/g, _wm;
+    while ((_wm = _wre.exec(_wn)) !== null) { if (!ground[String(WORD_NUMS[_wm[1]])]) return false; }
+  }
+  return true;
+}
+
+module.exports = { verifyReply: verifyReply, canonNum: canonNum, numsIn: numsIn };

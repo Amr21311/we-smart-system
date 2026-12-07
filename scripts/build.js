@@ -96,13 +96,32 @@ function verifyCspHashes() {
   return inline.length;
 }
 
+/* Phase 3a: server KB copy for api/_kb.js — generated from the same source
+   files the browser build uses, so server facts can never drift from the
+   shipped knowledge data. */
+function buildKbData() {
+  const K = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/merged-v4.json'), 'utf8'));
+  const coach = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/sales-coach.json'), 'utf8'));
+  const out = {
+    systems: K.systems,
+    general: { codes: (K.general || {}).codes || [], procedures: (K.general || {}).procedures || [], fees: (K.general || {}).fees || [] },
+    synonyms: K.synonyms || {},
+    coach: (coach.scenarios || []).map((s) => ({ id: s.id, title: s.title, goal: s.goal, steps: s.steps, say: s.say, avoid: s.avoid, source: s.source }))
+  };
+  const txt = JSON.stringify(out);
+  fs.writeFileSync(path.join(ROOT, 'vercel-site/api/_kb-data.json'), txt, 'utf8');
+  return { bytes: Buffer.byteLength(txt, 'utf8'), systems: out.systems.length, coach: out.coach.length };
+}
+
 (async () => {
   const cspScripts = verifyCspHashes();
   const app = await buildApp();
   const data = buildData();
+  const kb = buildKbData();
   const stamp = stampSw();
   console.log('csp: inline-script hashes verified (' + cspScripts + ' inline script(s))');
   console.log('app: ' + app.parts.length + ' parts, ' + app.totalBytes + ' bytes');
   console.log('data: ' + data.parts.length + ' chunks, ' + data.chars + ' chars');
+  console.log('kb: api/_kb-data.json ' + kb.bytes + ' bytes (' + kb.systems + ' systems, ' + kb.coach + ' coach scenarios)');
   console.log('sw: ' + stamp);
 })().catch((e) => { console.error(e); process.exit(1); });

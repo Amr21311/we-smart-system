@@ -10,7 +10,7 @@
  "private": true,
  "scripts": {
   "build": "node scripts/build.js",
-  "test": "node tests/ai-eval.js && node tests/fuzz-overnight.js && node tests/qa-sweep.js && node tests/qa-sweep2.js && node tests/chat-test.js && node tests/guard-test.js && node tests/api-test.js && node tests/xss-test.js && node tests/advisor-budget-test.js",
+  "test": "node tests/ai-eval.js && node tests/fuzz-overnight.js && node tests/qa-sweep.js && node tests/qa-sweep2.js && node tests/chat-test.js && node tests/guard-test.js && node tests/api-test.js && node tests/xss-test.js && node tests/advisor-budget-test.js && node tests/dialect-eval.js && node tests/server-facts-test.js",
   "test:ai": "node tests/ai-eval.js",
   "test:api": "node tests/api-test.js",
   "test:chat": "node tests/chat-test.js",
