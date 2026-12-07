@@ -1841,6 +1841,19 @@ input[type=file]{min-height:var(--control-h);padding:8px}
 .modal h3{margin:var(--sp-4) 0 var(--sp-2);line-height:1.4}
 .modal ul,.modal ol{margin:var(--sp-2) 0;padding-inline-start:22px}
 
+/* ============================================================
+   Phase 7 — Admin Dashboard (2026-12-08)
+   Tokens only; no new hex literals. Touch >=44px, font >=11px.
+   ============================================================ */
+.adm-group{border:1px solid var(--border);border-radius:var(--radius-md);background:var(--surface-muted);padding:var(--sp-3) var(--sp-4) var(--sp-4);margin:var(--sp-3) 0}
+.adm-group legend{font-size:var(--fs-body-sm);font-weight:800;color:var(--primary-text);padding:0 var(--sp-2)}
+.adm-group .lbl{margin-top:var(--sp-3)}
+.adm-group .lbl:first-of-type{margin-top:var(--sp-1)}
+[data-admpanel]>.card:first-child,[data-admpanel]>.we-kpi-grid:first-child{margin-top:var(--sp-3)}
+[data-admpanel] h4{margin:var(--sp-4) 0 var(--sp-2);font-size:var(--fs-body);line-height:1.4}
+#admFormErr .alert{margin:var(--sp-2) 0}
+.modal .adm-group input,.modal .adm-group select,.modal .adm-group textarea{background:var(--surface)}
+
 }
 
 @layer utilities {

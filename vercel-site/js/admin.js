@@ -1,4 +1,7 @@
-/* WE Smart V2 — admin panel & editors (admin role only). Uses WEUI helpers from app.js. */
+/* WE Smart V2 — admin dashboard & editors (admin role only). Uses WEUI helpers from app.js.
+   Redesign Phase 7 (2026-12-08): presentation/UX only — same admin semantics,
+   same storage (state.admin overrides), same server checks. The dashboard
+   organizes the existing functions; it invents none. */
 (function (root) {
   'use strict';
   var S = root.WEStore;
@@ -16,6 +19,44 @@
   }
   function isAdminAddedSys(id) { return (S.state.admin.addedSystems || []).some(function (s) { return s.id === id; }); }
 
+  /* ---------- real-data helpers (same rules the app already uses) ---------- */
+  function reviewDiffs() {
+    var diffs = [];
+    S.getSystems(true).forEach(function (s) {
+      (s.packages || []).forEach(function (p) {
+        if (p.official && !p.price_confirmed && S.priceOf(p) != null && Math.abs(S.priceOf(p) - p.official.incl) > 1) diffs.push({ p: p, sys: s });
+      });
+    });
+    return diffs;
+  }
+  function lastOfficialCheck() {
+    var last = '';
+    (S.state.K.systems || []).forEach(function (s) {
+      (s.packages || []).forEach(function (p) {
+        if (p.official && p.official.checked && p.official.checked > last) last = p.official.checked;
+      });
+    });
+    return last;
+  }
+  function dataCounts() {
+    var pkgs = 0;
+    (S.state.K.systems || []).forEach(function (s) { pkgs += (s.packages || []).length; });
+    return {
+      systems: (S.state.K.systems || []).length,
+      packages: pkgs,
+      codes: ((S.state.K.general || {}).codes || []).length,
+      forms: ((S.state.K.general || {}).forms || []).length
+    };
+  }
+  function priceOverrideRows() {
+    return Object.keys(S.state.admin.pkgOverrides).map(function (id) {
+      var ov = S.state.admin.pkgOverrides[id] || {};
+      var p = S.getPackage(id);
+      var sys = S.systemOfPackage(id);
+      return { id: id, ov: ov, p: p, sys: sys };
+    }).filter(function (r) { return r.p; });
+  }
+
   var EDITABLE_MAIN = [
     ['name', 'اسم الباقة', 'text'], ['price_incl', 'السعر شامل الضريبة (جنيه)', 'number'],
     ['price_excl', 'السعر قبل الضريبة', 'number'], ['setup_incl', 'تكلفة التعاقد', 'number'],
@@ -26,6 +67,52 @@
     ['minutes_we_mobile', 'دقائق WE موبايل', 'number'], ['units', 'الوحدات', 'number'],
     ['code', 'الكود', 'text'], ['cancel_code', 'كود الإلغاء', 'text']
   ];
+  /* Phase 7: the same fields, grouped for scanning. Keys/types unchanged. */
+  var FIELD_GROUPS = [
+    ['البيانات الأساسية', ['name', 'code', 'cancel_code']],
+    ['الأسعار والتكاليف', ['price_incl', 'price_excl', 'setup_incl', 'line_price_incl', 'deposit']],
+    ['السعة والسرعة', ['quota_gb', 'quota_mb', 'speed_mbps', 'upload_mbps']],
+    ['الدقائق والوحدات', ['minutes_local_gov', 'minutes_local', 'minutes_we_mobile', 'units']]
+  ];
+  var MAIN_BY_KEY = {};
+  EDITABLE_MAIN.forEach(function (x) { MAIN_BY_KEY[x[0]] = x; });
+
+  function groupedMainFields(fieldRow) {
+    return FIELD_GROUPS.map(function (g) {
+      return '<fieldset class="adm-group"><legend>' + esc(g[0]) + '</legend>' +
+        g[1].map(function (k) { var x = MAIN_BY_KEY[k]; return fieldRow(x[0], x[1], x[2]); }).join('') + '</fieldset>';
+    }).join('');
+  }
+  function availSelects(e) {
+    e = e || {};
+    return '<fieldset class="adm-group"><legend>التوفر والفترة</legend>' +
+      '<label class="lbl">نظام الدفع</label><select data-f="billing"><option value="">—</option><option value="prepaid"' + (e.billing === 'prepaid' ? ' selected' : '') + '>كارت</option><option value="postpaid"' + (e.billing === 'postpaid' ? ' selected' : '') + '>فاتورة</option><option value="cash"' + (e.billing === 'cash' ? ' selected' : '') + '>كاش</option></select>' +
+      '<label class="lbl">التوفر (Grandfather)</label><select data-f="availability"><option value="">حسب النظام</option><option value="current"' + (e.availability === 'current' ? ' selected' : '') + '>متاح للبيع الجديد</option><option value="grandfather"' + (e.availability === 'grandfather' ? ' selected' : '') + '>Grandfather — عملاء حاليين فقط</option><option value="check"' + (e.availability === 'check' ? ' selected' : '') + '>قيد التأكيد</option></select>' +
+      '<label class="lbl">الفترة</label><select data-f="period"><option value="">—</option><option value="monthly"' + (e.period === 'monthly' ? ' selected' : '') + '>شهري</option><option value="quarterly"' + (e.period === 'quarterly' ? ' selected' : '') + '>ربع سنوي</option><option value="annual"' + (e.period === 'annual' ? ' selected' : '') + '>سنوي</option><option value="once"' + (e.period === 'once' ? ' selected' : '') + '>مرة واحدة</option></select></fieldset>';
+  }
+  /* Phase 7 validation: a non-empty numeric field must be a real number.
+     Returns the offending label or '' — save is blocked, nothing is written. */
+  function invalidNumberField(rootEl) {
+    var bad = '';
+    $all('[data-f]', rootEl).forEach(function (inp) {
+      if (bad || inp.type !== 'number') return;
+      /* badInput: the browser flags text it could not parse as a number
+         (value reads '' then, so parseFloat alone would miss it) */
+      if (inp.validity && inp.validity.badInput) { bad = inp.dataset.f; return; }
+      var v = String(inp.value).trim();
+      if (v !== '' && !isFinite(parseFloat(v))) bad = inp.dataset.f;
+    });
+    return bad;
+  }
+  function fieldLabel(key) {
+    if (MAIN_BY_KEY[key]) return MAIN_BY_KEY[key][1];
+    return (S.FIELD_LABELS && S.FIELD_LABELS[key]) || key;
+  }
+  function showFormError(msg) {
+    var box = $('#admFormErr');
+    if (box) { box.innerHTML = '<div class="alert err" role="alert">' + esc(msg) + '</div>'; box.scrollIntoView({ block: 'nearest' }); }
+    else U().toast(msg);
+  }
 
   function openPackageEditor(pkgId) {
     var base = null;
@@ -47,18 +134,20 @@
           ? '<input type="number" step="any" data-f="' + esc(key) + '" value="' + esc(v) + '">'
           : '<input type="text" data-f="' + esc(key) + '" value="' + esc(v) + '">');
     }
-    U().openModal('<h2>✏️ تعديل باقة — ' + esc(e.name) + '</h2><p class="muted">' + esc(sys ? sys.name_ar : '') + '</p>' +
-      EDITABLE_MAIN.map(function (x) { return fieldRow(x[0], x[1], x[2]); }).join('') +
-      '<label class="lbl">نظام الدفع</label><select data-f="billing"><option value="">—</option><option value="prepaid"' + (e.billing === 'prepaid' ? ' selected' : '') + '>كارت</option><option value="postpaid"' + (e.billing === 'postpaid' ? ' selected' : '') + '>فاتورة</option><option value="cash"' + (e.billing === 'cash' ? ' selected' : '') + '>كاش</option></select>' +
-      '<label class="lbl">التوفر (Grandfather)</label><select data-f="availability"><option value="">حسب النظام</option><option value="current"' + (e.availability === 'current' ? ' selected' : '') + '>متاح للبيع الجديد</option><option value="grandfather"' + (e.availability === 'grandfather' ? ' selected' : '') + '>Grandfather — عملاء حاليين فقط</option><option value="check"' + (e.availability === 'check' ? ' selected' : '') + '>قيد التأكيد</option></select>' +
-      '<label class="lbl">الفترة</label><select data-f="period"><option value="">—</option><option value="monthly"' + (e.period === 'monthly' ? ' selected' : '') + '>شهري</option><option value="quarterly"' + (e.period === 'quarterly' ? ' selected' : '') + '>ربع سنوي</option><option value="annual"' + (e.period === 'annual' ? ' selected' : '') + '>سنوي</option><option value="once"' + (e.period === 'once' ? ' selected' : '') + '>مرة واحدة</option></select>' +
-      (extraKeys.length ? '<h3>حقول إضافية موجودة</h3>' + extraKeys.map(function (k) { return fieldRow(k, S.FIELD_LABELS[k] || k, typeof e[k] === 'number' ? 'number' : 'text'); }).join('') : '') +
+    U().openModal('<h2>✏️ تعديل باقة — ' + esc(e.name) + '</h2><p class="muted">' + esc(sys ? sys.name_ar : '') + ' — التعديلات بتتحفظ كتعديلات مدير على الجهاز ده ومش بتغيّر البيانات الأصلية.</p><div id="admFormErr"></div>' +
+      groupedMainFields(fieldRow) + availSelects(e) +
+      (extraKeys.length ? '<fieldset class="adm-group"><legend>حقول إضافية موجودة</legend>' + extraKeys.map(function (k) { return fieldRow(k, S.FIELD_LABELS[k] || k, typeof e[k] === 'number' ? 'number' : 'text'); }).join('') + '</fieldset>' : '') +
+      '<fieldset class="adm-group"><legend>المزايا والملاحظات</legend>' +
       '<label class="lbl">المزايا (سطر لكل ميزة)</label><textarea data-f="features" rows="4">' + esc((e.features || []).join('\n')) + '</textarea>' +
-      '<label class="lbl">ملاحظات</label><textarea data-f="notes" rows="2">' + esc(e.notes || '') + '</textarea>' +
+      '<label class="lbl">ملاحظات</label><textarea data-f="notes" rows="2">' + esc(e.notes || '') + '</textarea></fieldset>' +
       '<div class="actions"><button class="btn" id="peSave">💾 حفظ التعديلات</button>' +
       (Object.keys(ov).length ? '<button class="btn danger sm" id="peReset">استعادة الأصلي</button>' : '') +
-      '<button class="btn ghost sm" id="peCustom">➕ حقول مخصصة</button></div>');
+      '<button class="btn ghost sm" id="peCustom">➕ حقول مخصصة</button>' +
+      '<button class="btn ghost sm" id="peCancel">إلغاء</button></div>');
+    $('#peCancel').onclick = function () { U().closeModal(); };
     $('#peSave').onclick = function () {
+      var badKey = invalidNumberField($('#modalRoot'));
+      if (badKey) { showFormError('قيمة «' + fieldLabel(badKey) + '» لازم تكون رقمًا صحيحًا — راجعها وحاول تاني.'); return; }
       var out = {};
       $all('[data-f]', $('#modalRoot')).forEach(function (inp) {
         var k = inp.dataset.f, v = inp.value;
@@ -73,7 +162,12 @@
       else delete S.state.admin.pkgOverrides[pkgId];
       S.saveAdmin(); S.refreshIndex(); U().closeModal(); U().toast('اتحفظت تعديلات الباقة ✅'); U().rerender();
     };
-    var pr = $('#peReset'); if (pr) pr.onclick = function () { delete S.state.admin.pkgOverrides[pkgId]; S.saveAdmin(); S.refreshIndex(); U().toast('رجعت الباقة للأصلي'); openPackageEditor(pkgId); };
+    var pr = $('#peReset'); if (pr) pr.onclick = function () {
+      U().confirmModal('استعادة «' + e.name + '» للأصلي هتمسح كل تعديلاتك عليها. متأكد؟', { title: 'استعادة الأصلي', okLabel: 'استعيد الأصلي', danger: true }).then(function (ok) {
+        if (!ok) return;
+        delete S.state.admin.pkgOverrides[pkgId]; S.saveAdmin(); S.refreshIndex(); U().toast('رجعت الباقة للأصلي'); openPackageEditor(pkgId);
+      });
+    };
     $('#peCustom').onclick = function () { openCustomFields('pkg', pkgId); };
   }
 
@@ -88,9 +182,10 @@
           '<div class="actions"><button class="btn danger sm" data-cf-del="' + esc(i) + '">حذف الحقل</button></div></div>';
       }).join('');
     }
-    U().openModal('<h2>➕ حقول مخصصة — ' + esc(title || '') + '</h2><p class="muted">الحقول دي هتظهر في صفحة ' + (kind === 'pkg' ? 'الباقة' : 'النظام') + ' تحت «بيانات إضافية».</p><div id="cfList">' + renderList() + '</div>' +
+    U().openModal('<h2>➕ حقول مخصصة — ' + esc(title || '') + '</h2><p class="muted">الحقول دي هتظهر في صفحة ' + (kind === 'pkg' ? 'الباقة' : 'النظام') + ' تحت «بيانات إضافية». الحذف والإضافة هنا مش بيتحفظوا غير لما تدوس «حفظ الكل».</p><div id="cfList">' + renderList() + '</div>' +
       '<div class="card"><label class="lbl">حقل جديد — الاسم</label><input id="cfNewLabel" placeholder="مثال: كود العرض الداخلي"><label class="lbl">القيمة</label><input id="cfNewValue" placeholder="القيمة"><div class="actions"><button class="btn secondary sm" id="cfAdd">➕ إضافة</button></div></div>' +
-      '<div class="actions"><button class="btn" id="cfSave">💾 حفظ الكل</button></div>');
+      '<div class="actions"><button class="btn" id="cfSave">💾 حفظ الكل</button><button class="btn ghost sm" id="cfCancel">إلغاء</button></div>');
+    $('#cfCancel').onclick = function () { U().closeModal(); };
     function collect() {
       var out = [];
       list.forEach(function (_, i) {
@@ -121,15 +216,19 @@
 
   function openAddPackage(sysId) {
     var sys = S.getSystem(sysId); if (!sys) return;
-    U().openModal('<h2>➕ إضافة باقة — ' + esc(sys.name_ar) + '</h2>' +
-      EDITABLE_MAIN.map(function (x) { return '<label class="lbl">' + esc(x[1]) + '</label>' + (x[2] === 'number' ? '<input type="number" step="any" data-f="' + esc(x[0]) + '">' : '<input type="text" data-f="' + esc(x[0]) + '">'); }).join('') +
-      '<label class="lbl">نظام الدفع</label><select data-f="billing"><option value="prepaid">كارت</option><option value="postpaid">فاتورة</option><option value="cash">كاش</option></select>' +
-      '<label class="lbl">التوفر (Grandfather)</label><select data-f="availability"><option value="">حسب النظام</option><option value="current"' + (e.availability === 'current' ? ' selected' : '') + '>متاح للبيع الجديد</option><option value="grandfather"' + (e.availability === 'grandfather' ? ' selected' : '') + '>Grandfather — عملاء حاليين فقط</option><option value="check"' + (e.availability === 'check' ? ' selected' : '') + '>قيد التأكيد</option></select>' +
-      '<label class="lbl">الفترة</label><select data-f="period"><option value="monthly">شهري</option><option value="quarterly">ربع سنوي</option><option value="annual">سنوي</option><option value="once">مرة واحدة</option></select>' +
+    function fieldRow(key, label, type) {
+      return '<label class="lbl">' + esc(label) + '</label>' + (type === 'number' ? '<input type="number" step="any" data-f="' + esc(key) + '">' : '<input type="text" data-f="' + esc(key) + '">');
+    }
+    U().openModal('<h2>➕ إضافة باقة — ' + esc(sys.name_ar) + '</h2><div id="admFormErr"></div>' +
+      groupedMainFields(fieldRow) + availSelects({ billing: 'prepaid', period: 'monthly' }) +
+      '<fieldset class="adm-group"><legend>المزايا والملاحظات</legend>' +
       '<label class="lbl">المزايا (سطر لكل ميزة)</label><textarea data-f="features" rows="3"></textarea>' +
-      '<label class="lbl">ملاحظات</label><textarea data-f="notes" rows="2"></textarea>' +
-      '<div class="actions"><button class="btn" id="apSave">💾 إضافة الباقة</button></div>');
+      '<label class="lbl">ملاحظات</label><textarea data-f="notes" rows="2"></textarea></fieldset>' +
+      '<div class="actions"><button class="btn" id="apSave">💾 إضافة الباقة</button><button class="btn ghost sm" id="apCancel">إلغاء</button></div>');
+    $('#apCancel').onclick = function () { U().closeModal(); };
     $('#apSave').onclick = function () {
+      var badKey = invalidNumberField($('#modalRoot'));
+      if (badKey) { showFormError('قيمة «' + fieldLabel(badKey) + '» لازم تكون رقمًا صحيحًا — راجعها وحاول تاني.'); return; }
       var p = { id: uid('adm-pkg-'), _adminAdded: true, source_page: null, tags: [] };
       $all('[data-f]', $('#modalRoot')).forEach(function (inp) {
         var k = inp.dataset.f, v = inp.value.trim();
@@ -137,7 +236,7 @@
         if (k === 'features') { p.features = v.split('\n').map(function (x) { return x.trim(); }).filter(Boolean); return; }
         p[k] = inp.type === 'number' ? parseFloat(v) : v;
       });
-      if (!p.name) { U().toast('اسم الباقة مطلوب'); return; }
+      if (!p.name) { showFormError('اسم الباقة مطلوب — اكتبه في «البيانات الأساسية».'); return; }
       (S.state.admin.addedPackages[sysId] = S.state.admin.addedPackages[sysId] || []).push(p);
       S.saveAdmin(); S.refreshIndex(); U().closeModal(); U().toast('اتضافت الباقة ✅'); U().rerender();
     };
@@ -146,17 +245,22 @@
   function openSystemEditor(sysId) {
     var sys = S.getSystem(sysId); if (!sys) return;
     var ov = S.state.admin.sysOverrides[sysId] || {};
-    U().openModal('<h2>✏️ تعديل نظام — ' + esc(sys.name_ar) + '</h2>' +
+    U().openModal('<h2>✏️ تعديل نظام — ' + esc(sys.name_ar) + '</h2><p class="muted">التعديلات بتتحفظ كتعديلات مدير على الجهاز ده ومش بتغيّر البيانات الأصلية.</p>' +
+      '<fieldset class="adm-group"><legend>البيانات الأساسية</legend>' +
       '<label class="lbl">الاسم بالعربي</label><input id="seNameAr" value="' + esc(sys.name_ar) + '">' +
-      '<label class="lbl">الاسم بالإنجليزي</label><input id="seNameEn" value="' + esc(sys.name_en || '') + '">' +
+      '<label class="lbl">الاسم بالإنجليزي</label><input id="seNameEn" value="' + esc(sys.name_en || '') + '"></fieldset>' +
+      '<fieldset class="adm-group"><legend>محتوى النظام</legend>' +
       '<label class="lbl">نبذة النظام</label><textarea id="seDesc" rows="4">' + esc(sys.description || '') + '</textarea>' +
       '<label class="lbl">المزايا (سطر لكل ميزة)</label><textarea id="seFeats" rows="5">' + esc((sys.system_features || []).join('\n')) + '</textarea>' +
-      '<label class="lbl">الشروط (سطر لكل شرط)</label><textarea id="seConds" rows="5">' + esc((sys.conditions || []).join('\n')) + '</textarea>' +
+      '<label class="lbl">الشروط (سطر لكل شرط)</label><textarea id="seConds" rows="5">' + esc((sys.conditions || []).join('\n')) + '</textarea></fieldset>' +
+      '<fieldset class="adm-group"><legend>التوفر والقسم</legend>' +
       '<label class="lbl">التوفر (Grandfather)</label><select id="seAvail"><option value="current"' + ((sys.availability || 'current') === 'current' ? ' selected' : '') + '>متاح للبيع الجديد</option><option value="grandfather"' + (sys.availability === 'grandfather' ? ' selected' : '') + '>Grandfather — عملاء حاليين فقط</option><option value="check"' + (sys.availability === 'check' ? ' selected' : '') + '>قيد التأكيد</option></select>' +
-      '<label class="lbl">القسم</label><select id="seDiv">' + (S.state.K.divisions || []).map(function (d) { return '<option value="' + esc(d.id) + '"' + (sys.division === d.id ? ' selected' : '') + '>' + esc(d.name_ar) + '</option>'; }).join('') + '</select>' +
+      '<label class="lbl">القسم</label><select id="seDiv">' + (S.state.K.divisions || []).map(function (d) { return '<option value="' + esc(d.id) + '"' + (sys.division === d.id ? ' selected' : '') + '>' + esc(d.name_ar) + '</option>'; }).join('') + '</select></fieldset>' +
       '<div class="actions"><button class="btn" id="seSave">💾 حفظ</button>' +
       (Object.keys(ov).length ? '<button class="btn danger sm" id="seReset">استعادة الأصلي</button>' : '') +
-      '<button class="btn ghost sm" id="seCustom">➕ حقول مخصصة</button></div>');
+      '<button class="btn ghost sm" id="seCustom">➕ حقول مخصصة</button>' +
+      '<button class="btn ghost sm" id="seCancel">إلغاء</button></div>');
+    $('#seCancel').onclick = function () { U().closeModal(); };
     $('#seSave').onclick = function () {
       S.state.admin.sysOverrides[sysId] = {
         name_ar: $('#seNameAr').value.trim() || sys.name_ar,
@@ -170,20 +274,27 @@
       };
       S.saveAdmin(); S.refreshIndex(); U().closeModal(); U().toast('اتحفظ تعديل النظام ✅'); U().rerender();
     };
-    var sr = $('#seReset'); if (sr) sr.onclick = function () { delete S.state.admin.sysOverrides[sysId]; S.saveAdmin(); S.refreshIndex(); U().toast('رجع النظام للأصلي'); openSystemEditor(sysId); };
+    var sr = $('#seReset'); if (sr) sr.onclick = function () {
+      U().confirmModal('استعادة «' + sys.name_ar + '» للأصلي هتمسح كل تعديلاتك عليه. متأكد؟', { title: 'استعادة الأصلي', okLabel: 'استعيد الأصلي', danger: true }).then(function (ok) {
+        if (!ok) return;
+        delete S.state.admin.sysOverrides[sysId]; S.saveAdmin(); S.refreshIndex(); U().toast('رجع النظام للأصلي'); openSystemEditor(sysId);
+      });
+    };
     $('#seCustom').onclick = function () { openCustomFields('sys', sysId); };
   }
 
   function openAddSystem(divisionId) {
     var div = (S.state.K.divisions || []).find(function (d) { return d.id === divisionId; });
-    U().openModal('<h2>➕ نظام جديد — ' + esc(div ? div.name_ar : divisionId) + '</h2>' +
+    U().openModal('<h2>➕ نظام جديد — ' + esc(div ? div.name_ar : divisionId) + '</h2><div id="admFormErr"></div>' +
+      '<fieldset class="adm-group"><legend>البيانات الأساسية</legend>' +
       '<label class="lbl">اسم النظام بالعربي</label><input id="nsNameAr" placeholder="مثال: WE عرض جديد">' +
       '<label class="lbl">الاسم بالإنجليزي</label><input id="nsNameEn" placeholder="WE New Offer">' +
-      '<label class="lbl">نبذة النظام</label><textarea id="nsDesc" rows="3"></textarea>' +
-      '<div class="actions"><button class="btn" id="nsSave">💾 إنشاء النظام</button></div>');
+      '<label class="lbl">نبذة النظام</label><textarea id="nsDesc" rows="3"></textarea></fieldset>' +
+      '<div class="actions"><button class="btn" id="nsSave">💾 إنشاء النظام</button><button class="btn ghost sm" id="nsCancel">إلغاء</button></div>');
+    $('#nsCancel').onclick = function () { U().closeModal(); };
     $('#nsSave').onclick = function () {
       var nameAr = $('#nsNameAr').value.trim();
-      if (!nameAr) { U().toast('اسم النظام مطلوب'); return; }
+      if (!nameAr) { showFormError('اسم النظام مطلوب — اكتبه في «البيانات الأساسية».'); return; }
       var s = {
         id: uid('adm-sys-'), name_ar: nameAr, name_en: $('#nsNameEn').value.trim(), division: divisionId,
         description: $('#nsDesc').value.trim(), packages: [], system_features: [], conditions: [],
@@ -206,31 +317,49 @@
     S.saveAdmin(); S.refreshIndex(); U().rerender();
   }
   function deletePackage(id) {
-    U().confirmModal('حذف الباقة دي نهائيًا؟', { title: 'حذف باقة', okLabel: 'احذف نهائيًا', danger: true }).then(function (ok) {
-      if (!ok) return;
+    var p = S.getPackage(id);
+    var name = p ? S.effectivePackage(p).name : id;
+    return U().confirmModal('حذف باقة «' + name + '» نهائيًا؟ الحذف ده للباقات المضافة يدويًا بس ومش بيترجع.', { title: 'حذف باقة', okLabel: 'احذف نهائيًا', danger: true }).then(function (ok) {
+      if (!ok) return false;
       Object.keys(S.state.admin.addedPackages).forEach(function (sid) {
-        S.state.admin.addedPackages[sid] = S.state.admin.addedPackages[sid].filter(function (p) { return p.id !== id; });
+        S.state.admin.addedPackages[sid] = S.state.admin.addedPackages[sid].filter(function (x) { return x.id !== id; });
       });
       delete S.state.admin.pkgOverrides[id]; delete S.state.admin.pkgCustomFields[id]; delete S.state.admin.hiddenPackages[id];
       S.saveAdmin(); S.refreshIndex(); U().toast('اتحذفت الباقة'); U().rerender();
+      return true;
     });
   }
   function deleteSystem(id) {
-    U().confirmModal('حذف النظام ده وباقاته نهائيًا؟', { title: 'حذف نظام', okLabel: 'احذف نهائيًا', danger: true }).then(function (ok) {
-      if (!ok) return;
+    var sys = S.getSystem(id);
+    var name = sys ? sys.name_ar : id;
+    return U().confirmModal('حذف نظام «' + name + '» وباقاته نهائيًا؟ الحذف ده للأنظمة المضافة يدويًا بس ومش بيترجع.', { title: 'حذف نظام', okLabel: 'احذف نهائيًا', danger: true }).then(function (ok) {
+      if (!ok) return false;
       S.state.admin.addedSystems = S.state.admin.addedSystems.filter(function (s) { return s.id !== id; });
       delete S.state.admin.addedPackages[id]; delete S.state.admin.sysOverrides[id];
       delete S.state.admin.sysCustomFields[id]; delete S.state.admin.hiddenSystems[id];
       S.saveAdmin(); S.refreshIndex(); U().toast('اتحذف النظام'); U().go('systems');
+      return true;
     });
   }
   function resetPackage(id) {
-    delete S.state.admin.pkgOverrides[id]; delete S.state.admin.pkgCustomFields[id]; delete S.state.admin.hiddenPackages[id];
-    S.saveAdmin(); S.refreshIndex(); U().toast('رجعت الباقة للأصلي'); U().rerender();
+    var p = S.getPackage(id);
+    var name = p ? S.effectivePackage(p).name : id;
+    return U().confirmModal('استعادة «' + name + '» للأصلي هتمسح تعديلاتك وحقولها المخصصة وإخفاءها. متأكد؟', { title: 'استعادة الأصلي', okLabel: 'استعيد الأصلي', danger: true }).then(function (ok) {
+      if (!ok) return false;
+      delete S.state.admin.pkgOverrides[id]; delete S.state.admin.pkgCustomFields[id]; delete S.state.admin.hiddenPackages[id];
+      S.saveAdmin(); S.refreshIndex(); U().toast('رجعت الباقة للأصلي'); U().rerender();
+      return true;
+    });
   }
   function resetSystem(id) {
-    delete S.state.admin.sysOverrides[id]; delete S.state.admin.sysCustomFields[id]; delete S.state.admin.hiddenSystems[id];
-    S.saveAdmin(); S.refreshIndex(); U().toast('رجع النظام للأصلي'); U().rerender();
+    var sys = S.getSystem(id);
+    var name = sys ? sys.name_ar : id;
+    return U().confirmModal('استعادة «' + name + '» للأصلي هتمسح تعديلاتك وحقوله المخصصة وإخفاءه. متأكد؟', { title: 'استعادة الأصلي', okLabel: 'استعيد الأصلي', danger: true }).then(function (ok) {
+      if (!ok) return false;
+      delete S.state.admin.sysOverrides[id]; delete S.state.admin.sysCustomFields[id]; delete S.state.admin.hiddenSystems[id];
+      S.saveAdmin(); S.refreshIndex(); U().toast('رجع النظام للأصلي'); U().rerender();
+      return true;
+    });
   }
   function resetAllAdmin() {
     U().confirmModal('استعادة البيانات الأصلية هتمسح كل تعديلاتك وإضافاتك (الباقات والأنظمة المضافة والتعديلات). التارجت والمبيعات مش هيتأثروا. متأكد؟', { title: 'استعادة البيانات الأصلية', okLabel: 'استعيد الأصلي', danger: true }).then(function (ok) {
@@ -254,37 +383,214 @@
     };
   }
 
-  function renderAdminPanel(el) {
+  /* ---------- Phase 7: Admin Dashboard ---------- */
+  var ADMIN_SECTIONS = [
+    ['overview', 'نظرة عامة'],
+    ['content', 'المحتوى'],
+    ['prices', 'الأسعار'],
+    ['sources', 'المصادر والتعارضات'],
+    ['forms', 'النماذج'],
+    ['settings', 'الإعدادات']
+  ];
+
+  function kpi(label, value, sub) {
+    return '<div class="card we-kpi"><div class="muted small">' + esc(label) + '</div><div class="statnum we-kpi-num">' + esc(value) + '</div>' +
+      (sub ? '<div class="muted small">' + esc(sub) + '</div>' : '') + '</div>';
+  }
+
+  function overviewHtml() {
+    var dc = dataCounts();
+    var diffs = reviewDiffs();
+    var cf = S.state.K.conflicts || [];
+    var openCf = cf.filter(function (c) { return c.status !== 'resolved'; }).length;
+    var last = lastOfficialCheck();
+    var st = adminStats();
+    var imports = (S.state.importsLog || []).slice().reverse();
+    var h = '<div class="we-kpi-grid">' +
+      kpi('الأنظمة', dc.systems, dc.packages + ' باقة') +
+      kpi('الأكواد العامة', dc.codes, '') +
+      kpi('النماذج الرسمية', dc.forms, 'نموذج أساسي + سحابي') +
+      kpi('فروقات te.eg بانتظار المراجعة', diffs.length, last ? 'آخر فحص ' + S.fmtDate(last) : 'لا يوجد تاريخ فحص مسجل') +
+      kpi('تعارضات قيد التأكيد', openCf, 'من ' + cf.length + ' ملاحظة مسجلة') +
+      kpi('عمليات البيع المسجلة', (S.state.events || []).length, (S.state.payments || []).length + ' مدفوعة · ' + imports.length + ' استيراد') +
+      kpi('تعديلاتك على المحتوى', st.editedPkgs + st.editedSystems, st.addedPkgs + ' باقة مضافة · ' + st.addedSystems + ' نظام مضاف') +
+      kpi('مخفي حاليًا', st.hiddenPkgs + st.hiddenSystems, st.hiddenPkgs + ' باقة · ' + st.hiddenSystems + ' نظام') +
+      '</div>';
+    h += '<div class="card"><h3>سجل الاستيراد (BSS)</h3>' +
+      (imports.length ? imports.slice(0, 5).map(function (im) {
+        return '<div class="kv"><span><b>' + esc(im.filename || 'شيت BSS') + '</b> <span class="muted small">' + esc(S.fmtDate(String(im.imported_at || '').slice(0, 10))) + '</span></span>' +
+          '<span class="muted small">' + esc(im.rows_total != null ? im.rows_total + ' صف' : '') + (im.events_created != null ? ' · ' + im.events_created + ' عملية' : '') + (im.duplicates_skipped ? ' · اتخطى ' + im.duplicates_skipped + ' مكرر' : '') + '</span></div>';
+      }).join('') : '<p class="muted">لسه مفيش استيراد مسجل على الجهاز ده.</p>') +
+      '<p class="muted small">سجل إجراءات الأدمن (مين عدّل إيه وإمتى) مش متاح في النسخة الحالية — التعديلات بتتسجل كحالة حالية بس، وسجل التدقيق الكامل ضمن مرحلة الأمان القادمة.</p>' +
+      '<p class="muted small" id="admBuildStamp">ختم إصدار الموقع: جارٍ القراءة…</p></div>';
+    h += '<div class="card"><h3>روابط سريعة</h3><div class="actions">' +
+      '<button class="btn secondary sm" data-admgo="prices">🌐 مراجعة أسعار te.eg (' + esc(diffs.length) + ')</button>' +
+      '<button class="btn secondary sm" data-admgo="content">🛠️ تعديل المحتوى</button>' +
+      '<button class="btn secondary sm" data-admgo="sources">📌 التعارضات (' + esc(openCf) + ' مفتوح)</button>' +
+      '<button class="btn ghost sm" data-admview="forms">📄 النماذج والمستندات</button>' +
+      '<button class="btn ghost sm" data-admview="settings">⚙️ الإعدادات والنسخ الاحتياطي</button>' +
+      '</div><p class="muted small">كل تعديلاتك محفوظة على موبايلك وبتدخل في النسخة الاحتياطية.</p></div>';
+    return h;
+  }
+
+  function contentHtml() {
     var st = adminStats();
     var systems = S.getSystems(true);
-    el.innerHTML = '<h1 class="view-title">🛠️ لوحة التحكم</h1>' +
-      '<div class="card"><h3>ملخص تعديلاتك</h3><div class="grid cols3">' +
+    var h = '<div class="card"><h3>ملخص تعديلاتك</h3><div class="grid cols3">' +
       '<div><div class="muted small">باقات معدّلة</div><div class="statnum">' + esc(st.editedPkgs) + '</div></div>' +
       '<div><div class="muted small">باقات مضافة</div><div class="statnum">' + esc(st.addedPkgs) + '</div></div>' +
       '<div><div class="muted small">أنظمة مضافة</div><div class="statnum">' + esc(st.addedSystems) + '</div></div>' +
       '<div><div class="muted small">أنظمة معدّلة</div><div class="statnum">' + esc(st.editedSystems) + '</div></div>' +
       '<div><div class="muted small">مخفي (باقات/أنظمة)</div><div class="statnum">' + esc(st.hiddenPkgs) + '/' + esc(st.hiddenSystems) + '</div></div>' +
       '<div><div class="muted small">حقول مخصصة</div><div class="statnum">' + esc(st.customPkgFields + st.customSysFields) + '</div></div></div>' +
-      '<div class="actions"><button class="btn danger sm" id="admResetAll">↩️ استعادة البيانات الأصلية</button></div>' +
-      '<p class="muted small">كل تعديلاتك محفوظة على موبايلك وبتدخل في النسخة الاحتياطية.</p></div>' +
-      (S.state.K.divisions || []).map(function (d) {
-        var list = systems.filter(function (s) { return s.division === d.id; });
-        return '<div class="card"><h3>' + esc(d.icon) + ' ' + esc(d.name_ar) + ' (' + esc(list.length) + ' نظام)</h3>' +
-          list.map(function (s) {
-            return '<div class="kv"><span>' + esc(s.name_ar) + ' <span class="muted small">(' + esc((s.packages || []).length) + ' باقة)</span>' +
-              (s._adminAdded ? ' <span class="badge green">مضاف</span>' : '') + (s._hidden ? ' <span class="badge red">مخفي</span>' : '') + (s._edited ? ' <span class="badge amber">معدّل</span>' : '') + '</span>' +
-              '<span><button class="btn ghost sm" data-sysopen="' + esc(s.id) + '">فتح</button> <button class="btn ghost sm" data-sysedit="' + esc(s.id) + '">تعديل</button> ' +
-              '<button class="btn ghost sm" data-syshide="' + esc(s.id) + '">' + (s._hidden ? 'إظهار' : 'إخفاء') + '</button>' +
-              (s._adminAdded ? ' <button class="btn danger sm" data-sysdel="' + esc(s.id) + '">حذف</button>' : '') + '</span></div>';
-          }).join('') +
-          '<div class="actions"><button class="btn secondary sm" data-addsys="' + esc(d.id) + '">➕ نظام جديد في ' + esc(d.name_ar) + '</button></div></div>';
+      '<p class="muted small">تعديل الباقات والأسعار بيتم من صفحة كل باقة (زر «تعديل الباقة»)، وتعديل الأنظمة من هنا أو من صفحة النظام.</p>' +
+      '<div class="actions"><button class="btn danger sm" id="admResetAll">↩️ استعادة البيانات الأصلية</button></div></div>';
+    h += (S.state.K.divisions || []).map(function (d) {
+      var list = systems.filter(function (s) { return s.division === d.id; });
+      return '<div class="card"><h3>' + esc(d.icon) + ' ' + esc(d.name_ar) + ' (' + esc(list.length) + ' نظام)</h3>' +
+        list.map(function (s) {
+          return '<div class="kv"><span>' + esc(s.name_ar) + ' <span class="muted small">(' + esc((s.packages || []).length) + ' باقة)</span>' +
+            (s._adminAdded ? ' <span class="badge green">مضاف</span>' : '') + (s._hidden ? ' <span class="badge red">مخفي</span>' : '') + (s._edited ? ' <span class="badge amber">معدّل</span>' : '') + '</span>' +
+            '<span><button class="btn ghost sm" data-sysopen="' + esc(s.id) + '">فتح</button> <button class="btn ghost sm" data-sysedit="' + esc(s.id) + '">تعديل</button> ' +
+            '<button class="btn ghost sm" data-syshide="' + esc(s.id) + '">' + (s._hidden ? 'إظهار' : 'إخفاء') + '</button>' +
+            (s._adminAdded ? ' <button class="btn danger sm" data-sysdel="' + esc(s.id) + '">حذف</button>' : '') + '</span></div>';
+        }).join('') +
+        '<div class="actions"><button class="btn secondary sm" data-addsys="' + esc(d.id) + '">➕ نظام جديد في ' + esc(d.name_ar) + '</button></div></div>';
+    }).join('');
+    return h;
+  }
+
+  function pricesHtml() {
+    var diffs = reviewDiffs();
+    var last = lastOfficialCheck();
+    var rows = priceOverrideRows();
+    var h = '<div class="card"><h3>🌐 مراجعة الأسعار الرسمية te.eg</h3>' +
+      '<p class="muted">أسعار الموقع الرسمي بدون ضريبة، محولة ×1.14 للمقارنة. ' + (last ? 'آخر فحص: ' + esc(S.fmtDate(last)) + '. ' : '') + 'الاعتماد يغير السعر المعروض عندك فقط (تعديل مدير) ولا يغير البيانات الأصلية — والسعر المعتمد بيظهر في «الأسعار المعدّلة» تحت وتقدر ترجعه في أي وقت. الباقات اللي سعرها مؤكد من جداولك الرسمية مش بتدخل القائمة دي.</p>';
+    if (!diffs.length) h += '<p class="muted">لا توجد فروقات أكبر من جنيه واحد.</p>';
+    else h += diffs.map(function (x) {
+      return '<div class="kv"><span><b>' + esc(x.p.name) + '</b> <span class="muted small">' + esc(x.sys.name_ar) + '</span><br><span class="muted small">عندنا ' + S.fmtMoney(S.priceOf(x.p)) + ' ج — الرسمي ' + S.fmtMoney(x.p.official.incl) + ' ج شامل الضريبة (' + S.fmtMoney(x.p.official.excl) + ' بدون)</span></span>' +
+        '<button class="btn sm" data-offaccept="' + esc(x.p.id) + '">اعتماد الرسمي</button></div>';
+    }).join('');
+    h += '</div>';
+    h += '<div class="card"><h3>✏️ الأسعار والتعديلات المعدّلة عندك (' + esc(rows.length) + ')</h3>' +
+      (rows.length ? rows.map(function (r) {
+        var src = r.ov._source === 'te.eg' ? 'معتمد من te.eg' : 'تعديل يدوي';
+        var priceBits = [];
+        if (r.ov.price_incl != null) priceBits.push('شامل الضريبة ' + S.fmtMoney(r.ov.price_incl) + ' ج');
+        if (r.ov.price_excl != null) priceBits.push('قبل الضريبة ' + S.fmtMoney(r.ov.price_excl) + ' ج');
+        return '<div class="kv"><span><b>' + esc(S.effectivePackage(r.p).name) + '</b> <span class="muted small">' + esc(r.sys ? r.sys.name_ar : '') + '</span><br>' +
+          '<span class="muted small">' + esc(src) + (r.ov._updated_at ? ' · ' + esc(S.fmtDate(r.ov._updated_at)) : '') + (priceBits.length ? ' · ' + esc(priceBits.join(' · ')) : ' · تعديلات غير سعرية') + '</span></span>' +
+          '<span><button class="btn ghost sm" data-pkgedit="' + esc(r.id) + '">تعديل</button> <button class="btn danger sm" data-pkgreset="' + esc(r.id) + '">استعادة الأصلي</button></span></div>';
+      }).join('') : '<p class="muted">لسه مفيش تعديلات أسعار أو بيانات محفوظة — أي تعديل من صفحة باقة هيظهر هنا بمصدره.</p>') +
+      '</div>';
+    h += '<div class="card"><h3>💡 ملاحظات أسعار من شيت BSS</h3><p class="muted">الأسعار المرصودة من شيت BSS بتظهر كملاحظات في معاينة الاستيراد قبل الحفظ، وتقدر تعدّل سعر أي باقة من صفحتها. مفيش سعر بيتغير تلقائيًا أبدًا.</p>' +
+      '<div class="actions"><button class="btn secondary sm" data-admview="target">فتح متابعة التارجت والاستيراد</button></div></div>';
+    return h;
+  }
+
+  function sourcesHtml() {
+    var cf = S.state.K.conflicts || [];
+    var open = cf.filter(function (c) { return c.status !== 'resolved'; });
+    var resolved = cf.filter(function (c) { return c.status === 'resolved'; });
+    function row(c) {
+      return '<div class="kv"><span><b>' + esc(c.topic) + '</b><br><span class="muted small">' + esc(c.detail) + '</span>' +
+        (c.adopted ? '<br><span class="muted small">المعتمد: ' + esc(c.adopted) + '</span>' : '') +
+        (c.resolution ? '<br><span class="muted small">' + esc(c.resolution) + '</span>' : '') + '</span>' +
+        '<b>' + (c.status === 'resolved' ? '✅ محسوم' : '⏳ قيد التأكيد') + '</b></div>';
+    }
+    return '<div class="card"><h3>📌 مصادر البيانات وملاحظات الأسعار</h3>' +
+      '<p class="muted">' + esc(S.SOURCE_NOTE) + '</p>' +
+      '<p class="muted small">المصدر: ' + esc(S.state.K.meta.source || '') + '</p>' +
+      (cf.length
+        ? '<h4>⏳ قيد التأكيد (' + esc(open.length) + ')</h4>' + (open.length ? open.map(row).join('') : '<p class="muted">لا توجد ملاحظات مفتوحة.</p>') +
+          '<h4>✅ محسوم (' + esc(resolved.length) + ')</h4>' + (resolved.length ? resolved.map(row).join('') : '<p class="muted">لا توجد ملاحظات محسومة بعد.</p>')
+        : '<p class="muted">لا توجد ملاحظات مسجلة.</p>') + '</div>';
+  }
+
+  function formsAdminHtml() {
+    var dc = dataCounts();
+    return '<div class="card"><h3>📄 النماذج والمستندات</h3>' +
+      '<p class="muted">المكتبة فيها ' + esc(dc.forms) + ' نموذجًا رسميًا أساسيًا، والنماذج السحابية اللي بترفعها بتظهر لكل الموظفين فورًا. الرفع والحذف السحابي من صفحة النماذج نفسها (أدمن فقط، والسيرفر بيتحقق من كلمة سر الرفع).</p>' +
+      '<p class="muted small" id="admCloudCount">النماذج السحابية: جارٍ العدّ…</p>' +
+      '<div class="actions"><button class="btn secondary sm" data-admview="forms">فتح مكتبة النماذج</button></div></div>';
+  }
+
+  function settingsAdminHtml() {
+    var s = S.state.settings || {};
+    var mapCount = Object.keys(S.state.mappings || {}).length;
+    return '<div class="card"><h3>⚙️ إعدادات التارجت الحالية</h3>' +
+      '<div class="kv"><span>عتبة ترشيح WE Gold</span><b>' + esc(s.goldThreshold != null ? s.goldThreshold : 80) + ' ج</b></div>' +
+      '<div class="kv"><span>استبعاد أيام الجمعة</span><b>' + (s.excludeFridays ? 'مفعّل' : 'غير مفعّل') + '</b></div>' +
+      '<div class="kv"><span>حساب إيجار CPE كوحدة جهاز</span><b>' + (s.cpeCountsDevice ? 'مفعّل' : 'غير مفعّل') + '</b></div>' +
+      '<div class="kv"><span>قواعد تصنيف العمليات المحفوظة</span><b>' + esc(mapCount) + '</b></div>' +
+      '<div class="actions"><button class="btn secondary sm" data-admview="settings">فتح الإعدادات للتعديل</button></div></div>' +
+      '<div class="card"><h3>💾 النسخ الاحتياطي</h3><p class="muted">المسجل حاليًا: ' + esc((S.state.events || []).length) + ' عملية بيع، ' + esc((S.state.payments || []).length) + ' مدفوعة، ' + esc((S.state.importsLog || []).length) + ' استيراد. التنزيل والاستعادة من صفحة الإعدادات.</p>' +
+      '<div class="actions"><button class="btn ghost sm" data-admview="settings">فتح النسخ الاحتياطي</button></div></div>' +
+      '<div class="card"><h3>🎨 المظهر</h3><p class="muted">الوضع الليلي والنهاري بيتبدل من زر الثيم في الهيدر أو قائمة الحساب، وبيتحفظ على الجهاز ده.</p>' +
+      '<div class="actions"><button class="btn ghost sm" id="admThemeBtn">تبديل الوضع الليلي/النهاري</button></div></div>';
+  }
+
+  function renderAdminPanel(el) {
+    var sections = {
+      overview: overviewHtml(), content: contentHtml(), prices: pricesHtml(),
+      sources: sourcesHtml(), forms: formsAdminHtml(), settings: settingsAdminHtml()
+    };
+    el.innerHTML = '<header class="ws-head"><p class="ws-eyebrow">إدارة النظام</p><h1 class="view-title ws-title">🛠️ لوحة الإدارة</h1>' +
+      '<p class="ws-sub">كل وظائف المدير الحالية في مكان واحد: حالة البيانات، تعديل المحتوى والأسعار، مراجعة المصادر، النماذج، والإعدادات. الصلاحيات زي ما هي — المشاهد مش بيشوف اللوحة دي.</p>' +
+      '<nav class="ws-subnav" aria-label="أقسام لوحة الإدارة">' + ADMIN_SECTIONS.map(function (t, i) {
+        return '<button type="button" class="ws-tab' + (i === 0 ? ' active' : '') + '" data-admsec="' + esc(t[0]) + '" aria-pressed="' + (i === 0 ? 'true' : 'false') + '">' + esc(t[1]) + '</button>';
+      }).join('') + '</nav></header>' +
+      ADMIN_SECTIONS.map(function (t, i) {
+        return '<section data-admpanel="' + esc(t[0]) + '"' + (i === 0 ? '' : ' hidden') + ' aria-label="' + esc(t[1]) + '">' + sections[t[0]] + '</section>';
       }).join('');
-    $all('[data-sysopen]').forEach(function (b) { b.onclick = function () { U().goSystem(b.dataset.sysopen); }; });
-    $all('[data-sysedit]').forEach(function (b) { b.onclick = function () { openSystemEditor(b.dataset.sysedit); }; });
-    $all('[data-syshide]').forEach(function (b) { b.onclick = function () { toggleHideSystem(b.dataset.syshide); }; });
-    $all('[data-sysdel]').forEach(function (b) { b.onclick = function () { deleteSystem(b.dataset.sysdel); }; });
-    $all('[data-addsys]').forEach(function (b) { b.onclick = function () { openAddSystem(b.dataset.addsys); }; });
-    $('#admResetAll').onclick = resetAllAdmin;
+    function showSection(key) {
+      $all('[data-admpanel]', el).forEach(function (p) { p.hidden = p.dataset.admpanel !== key; });
+      $all('[data-admsec]', el).forEach(function (b) {
+        var on = b.dataset.admsec === key;
+        b.classList.toggle('active', on);
+        b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      });
+    }
+    $all('[data-admsec]', el).forEach(function (b) { b.onclick = function () { showSection(b.dataset.admsec); }; });
+    $all('[data-admgo]', el).forEach(function (b) { b.onclick = function () { showSection(b.dataset.admgo); }; });
+    $all('[data-admview]', el).forEach(function (b) { b.onclick = function () { U().go(b.dataset.admview); }; });
+    $all('[data-sysopen]', el).forEach(function (b) { b.onclick = function () { U().goSystem(b.dataset.sysopen); }; });
+    $all('[data-sysedit]', el).forEach(function (b) { b.onclick = function () { openSystemEditor(b.dataset.sysedit); }; });
+    $all('[data-syshide]', el).forEach(function (b) { b.onclick = function () { toggleHideSystem(b.dataset.syshide); }; });
+    $all('[data-sysdel]', el).forEach(function (b) { b.onclick = function () { deleteSystem(b.dataset.sysdel); }; });
+    $all('[data-addsys]', el).forEach(function (b) { b.onclick = function () { openAddSystem(b.dataset.addsys); }; });
+    $all('[data-pkgedit]', el).forEach(function (b) { b.onclick = function () { openPackageEditor(b.dataset.pkgedit); }; });
+    $all('[data-pkgreset]', el).forEach(function (b) { b.onclick = function () { resetPackage(b.dataset.pkgreset); }; });
+    $all('[data-offaccept]', el).forEach(function (b) {
+      b.onclick = function () {
+        var p = S.getPackage(b.dataset.offaccept); if (!p || !p.official) return;
+        var o = S.state.admin.pkgOverrides[p.id] || {};
+        o.price_incl = p.official.incl; o._updated_at = today(); o._source = 'te.eg';
+        S.state.admin.pkgOverrides[p.id] = o; S.saveAdmin();
+        U().toast('اتعمد السعر الرسمي لـ' + p.name + ' ✅'); U().rerender();
+      };
+    });
+    var ra = $('#admResetAll', el); if (ra) ra.onclick = resetAllAdmin;
+    var tb = $('#admThemeBtn', el); if (tb) tb.onclick = function () { var t = document.getElementById('themeBtn'); if (t) t.click(); };
+    /* build stamp + cloud forms count: real values, filled when readable */
+    if (typeof fetch === 'function') {
+      fetch('sw.js').then(function (r) { return r.text(); }).then(function (t) {
+        var m = /wesmart-\d+/.exec(t || '');
+        var box = $('#admBuildStamp', el);
+        if (box) box.textContent = 'ختم إصدار الموقع: ' + (m ? m[0] : 'غير مقروء من هذا الجهاز');
+      }).catch(function () {
+        var box = $('#admBuildStamp', el);
+        if (box) box.textContent = 'ختم إصدار الموقع: غير مقروء من هذا الجهاز';
+      });
+      fetch('api/forms-list').then(function (r) { return r.json(); }).then(function (j) {
+        var forms = (j && (j.forms || j.items)) || [];
+        var box = $('#admCloudCount', el);
+        if (box) box.textContent = 'النماذج السحابية: ' + (Array.isArray(forms) ? forms.length : 0) + ' نموذج مرفوع';
+      }).catch(function () {
+        var box = $('#admCloudCount', el);
+        if (box) box.textContent = 'النماذج السحابية: تعذّر العدّ من هذا الجهاز — افتح مكتبة النماذج للتأكد';
+      });
+    }
   }
 
   var api = {

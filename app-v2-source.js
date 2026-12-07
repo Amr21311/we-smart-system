@@ -1856,7 +1856,7 @@
       $('#dEdit').onclick = function () { window.WEAdmin.openPackageEditor(id); };
       $('#dCustom').onclick = function () { window.WEAdmin.openCustomFields('pkg', id); };
       $('#dHide').onclick = function () { window.WEAdmin.toggleHidePackage(id); openDetail(id); };
-      var dr = $('#dReset'); if (dr) dr.onclick = function () { window.WEAdmin.resetPackage(id); openDetail(id); };
+      var dr = $('#dReset'); if (dr) dr.onclick = function () { window.WEAdmin.resetPackage(id).then(function () { openDetail(id); }); };
       var dd = $('#dDel'); if (dd) dd.onclick = function () { closeModal(); window.WEAdmin.deletePackage(id); };
     }
   }
@@ -3377,8 +3377,10 @@
         if (p.official && !p.price_confirmed && S.priceOf(p) != null && Math.abs(S.priceOf(p) - p.official.incl) > 1) diffs.push({ p: p, sys: s });
       });
     });
+    var lastChk = '';
+    S.getSystems(true).forEach(function (s) { (s.packages || []).forEach(function (p) { if (p.official && p.official.checked && p.official.checked > lastChk) lastChk = p.official.checked; }); });
     var h = '<div class="card"><h3>🌐 مراجعة الأسعار الرسمية te.eg</h3>' +
-      '<p class="muted">أسعار الموقع الرسمي بدون ضريبة، محولة ×1.14 للمقارنة. آخر فحص: 2026-12-04. الاعتماد يغير السعر المعروض عندك فقط (تعديل مدير) ولا يغير البيانات الأصلية.</p>';
+      '<p class="muted">أسعار الموقع الرسمي بدون ضريبة، محولة ×1.14 للمقارنة.' + (lastChk ? ' آخر فحص: ' + esc(S.fmtDate(lastChk)) + '.' : '') + ' الاعتماد يغير السعر المعروض عندك فقط (تعديل مدير) ولا يغير البيانات الأصلية.</p>';
     if (!diffs.length) h += '<p class="muted">لا توجد فروقات أكبر من جنيه واحد.</p>';
     else h += diffs.map(function (x) {
       return '<div class="kv"><span><b>' + esc(x.p.name) + '</b> <span class="muted small">' + esc(x.sys.name_ar) + '</span><br><span class="muted small">عندنا ' + S.fmtMoney(S.priceOf(x.p)) + ' ج — الرسمي ' + S.fmtMoney(x.p.official.incl) + ' ج شامل الضريبة (' + S.fmtMoney(x.p.official.excl) + ' بدون)</span></span>' +
@@ -3400,7 +3402,9 @@
   function renderSettings(el) {
     var st = window.WEAdmin.adminStats();
     var mapKeys = Object.keys(state.mappings);
-    el.innerHTML = '<h1 class="view-title">⚙️ الإعدادات</h1>' +
+    el.innerHTML = '<header class="ws-head"><p class="ws-eyebrow">إدارة النظام</p><h1 class="view-title ws-title">⚙️ الإعدادات</h1>' +
+      '<p class="ws-sub">حسابك وإعدادات التارجت والنسخ الاحتياطي وقواعد التصنيف ومصادر البيانات — ولوحة الإدارة فيها نظرة شاملة على كل وظائف المدير.</p></header>' +
+      '<h2 class="sec-title">الحساب والأمان</h2>' +
       '<div class="card"><h3>الحساب</h3><div class="kv"><span>الدور الحالي</span><b>' + (isAdmin() ? '🛠️ مدير النظام' : '👁️ عرض فقط') + '</b></div>' +
       '<div class="actions"><button class="btn ghost sm" id="setLogout">🚪 تسجيل الخروج</button></div>' +
       (isAdmin() ? '<h3 style="margin-top:14px">🔑 تغيير كلمة سر دخول الموقع</h3><p class="muted small">دي كلمة سر دخولك للموقع على الجهاز ده. باسورد الرفع السحابي للنماذج محفوظ على السيرفر — لتغيير باسورد الرفع السحابي اطلب من Spark.</p>' +
@@ -3408,7 +3412,7 @@
         '<label class="lbl">كلمة السر الجديدة</label><input type="password" id="pwNew">' +
         '<label class="lbl">تأكيد الجديدة</label><input type="password" id="pwNew2">' +
         '<div id="pwMsg"></div><div class="actions"><button class="btn sm" id="pwSave">تغيير كلمة السر</button></div>' : '') + '</div>' +
-      (isAdmin() ? '<div class="card"><h3>إعدادات التارجت</h3>' +
+      (isAdmin() ? '<h2 class="sec-title">التارجت والبيانات</h2><div class="card"><h3>إعدادات التارجت</h3>' +
         '<label class="lbl">عتبة ترشيح WE Gold (مكون سعر الخط بالجنيه)</label><input type="number" id="setGold" value="' + esc(state.settings.goldThreshold) + '">' +
         '<label class="chk"><input type="checkbox" id="setFri" ' + (state.settings.excludeFridays ? 'checked' : '') + '> استبعاد أيام الجمعة من أيام العمل</label>' +
         '<label class="chk"><input type="checkbox" id="setCpe" ' + (state.settings.cpeCountsDevice ? 'checked' : '') + '> حساب إيجار CPE (57 ج) كوحدة جهاز</label>' +
@@ -3417,12 +3421,12 @@
       '<div class="actions"><button class="btn" id="bkExport">⬇️ تنزيل نسخة احتياطية</button>' +
       (isAdmin() ? '<label class="btn secondary" style="cursor:pointer">⬆️ استعادة نسخة<input type="file" id="bkImport" accept=".json" style="display:none"></label>' : '') + '</div>' +
       '<p class="muted small">المسجل حاليًا: ' + state.events.length + ' عملية بيع، ' + state.payments.length + ' مدفوعة، ' + state.importsLog.length + ' استيراد.</p></div>' +
-      (isAdmin() ? '<div class="card"><h3>🛠️ تعديلات المدير</h3><p class="muted">باقات معدّلة: ' + esc(st.editedPkgs) + ' — باقات مضافة: ' + esc(st.addedPkgs) + ' — أنظمة مضافة: ' + esc(st.addedSystems) + ' — مخفي: ' + esc(st.hiddenPkgs + st.hiddenSystems) + '</p>' +
+      (isAdmin() ? '<h2 class="sec-title">إدارة المحتوى والأسعار</h2><div class="card"><h3>🛠️ تعديلات المدير</h3><p class="muted">باقات معدّلة: ' + esc(st.editedPkgs) + ' — باقات مضافة: ' + esc(st.addedPkgs) + ' — أنظمة مضافة: ' + esc(st.addedSystems) + ' — مخفي: ' + esc(st.hiddenPkgs + st.hiddenSystems) + '</p>' +
         '<div class="actions"><button class="btn secondary sm" id="goAdmin">فتح لوحة التحكم</button><button class="btn danger sm" id="admResetAll2">↩️ استعادة البيانات الأصلية</button></div></div>' +
         '<div class="card"><h3>🧭 قواعد تصنيف العمليات (' + mapKeys.length + ')</h3>' +
         (mapKeys.length ? mapKeys.map(function (k) { return '<div class="kv"><span>' + esc(k) + ' ← ' + esc(CAT_LABEL[state.mappings[k].category] || state.mappings[k].category) + '</span><button class="btn ghost sm" data-mapdel="' + esc(k) + '">حذف</button></div>'; }).join('') : '<p class="muted">لا توجد قواعد محفوظة بعد.</p>') + '</div>' : '') +
-      conflictsCard() + officialCard() +
-      (isAdmin() ? '<div class="card"><h3>⚠️ منطقة الخطر</h3><button class="btn danger" id="wipeAll">مسح كل البيانات</button><p class="muted small">يمسح التارجت والمبيعات والإعدادات من الموبايل نهائيًا. اعمل نسخة احتياطية الأول.</p></div>' : '');
+      '<h2 class="sec-title">المصادر والأسعار الرسمية</h2>' + conflictsCard() + officialCard() +
+      (isAdmin() ? '<h2 class="sec-title">منطقة الخطر</h2><div class="card"><h3>⚠️ منطقة الخطر</h3><button class="btn danger" id="wipeAll">مسح كل البيانات</button><p class="muted small">يمسح التارجت والمبيعات والإعدادات من الموبايل نهائيًا. اعمل نسخة احتياطية الأول.</p></div>' : '');
     bindOfficial(el);
     $('#setLogout').onclick = function () { A.logout(); session = null; renderNav(); render(); };
     if (isAdmin()) {

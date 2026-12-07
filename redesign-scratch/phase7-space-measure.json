@@ -1,0 +1,12 @@
+{
+  "agg": {
+    "overflow": 0,
+    "clip": 0,
+    "minContrast": 4.52,
+    "minTouch": 44,
+    "minFont": 11
+  },
+  "pass": 448,
+  "fail": 0,
+  "failures": []
+}

@@ -658,10 +658,15 @@ function clickStub(stub, what) { check('clickable: ' + what, !!stub && typeof st
   }
   /* renderCoach intentionally changed in round-7 (category chip label fallback);
      renderTarget/renderForms/renderCalculators intentionally restyled in Phase 6
-     (Sales Workspace presentation) — their logic anchors are pinned below instead */
-  ['renderGeneral', 'renderSettings'].forEach(fn => {
+     (Sales Workspace presentation) — their logic anchors are pinned below instead;
+     renderSettings intentionally restyled in Phase 7 (Admin Dashboard grouping +
+     real last-checked date) — its logic anchors are pinned below instead */
+  ['renderGeneral'].forEach(fn => {
     check('untouched: ' + fn + ' identical to baseline', fnSlice(appSrc, fn) === fnSlice(baseline, fn) && fnSlice(appSrc, fn).length > 0);
   });
+  check('p7-logic: settings anchors intact (password/targets/backup/mappings/wipe)', appSrc.includes("$('#pwSave').onclick") && appSrc.includes('A.changeAdminPassword') && appSrc.includes("$('#setSave').onclick") && appSrc.includes("$('#bkExport').onclick") && appSrc.includes("$('#wipeAll').onclick") && appSrc.includes('data-mapdel') && appSrc.includes('bindOfficial(el)') && appSrc.includes('conflictsCard() + officialCard()'));
+  check('p7-logic: official accept semantics intact', appSrc.includes("o._source = 'te.eg'") && appSrc.includes('data-offaccept') && appSrc.includes('S.saveAdmin()'));
+  check('p7-settings: grouped sections + real last-checked date', appSrc.includes('الحساب والأمان') && appSrc.includes('المصادر والأسعار الرسمية') && appSrc.includes("S.fmtDate(lastChk)") && !appSrc.includes('آخر فحص: 2026-12-04'));
   check('p6-logic: target import/manual/targets anchors intact', appSrc.includes('handleImport(e.target.files[0])') && appSrc.includes('<input type="month" id="mPick"') && appSrc.includes("$('#manualAdd').onclick = openManualAdd") && appSrc.includes("$('#editTargets').onclick = openTargetsEditor") && appSrc.includes('exportCSV(mk)'));
   check('p6-logic: forms upload limit + api call anchors intact', appSrc.includes('f.size > 3.2 * 1024 * 1024') && appSrc.includes('uploadCloudForm({ password: cloudPw') && appSrc.includes('deleteCloudUI(b.dataset.clouddel)'));
   check('p6-logic: calculator math anchors intact', appSrc.includes('S.setupOf(p) + S.priceOf(p)') && appSrc.includes('Math.round(amt * 1.14 * 100)') && appSrc.includes('calcSetup(); calcCap(); calcAnn(); calcVat();'));
@@ -844,6 +849,27 @@ function clickStub(stub, what) { check('clickable: ' + what, !!stub && typeof st
   check('p6-hash: old #calculators preserved', viewHtml().includes('الحاسبات'));
   fireHash('#support'); await sleep(30);
   check('p6-hash: old #support opens wizard', viewHtml().includes('الترشيح خطوة بخطوة'));
+
+  /* ---- Phase 7: Admin Dashboard (viewer gating + static admin checks) ---- */
+  fireHash('#admin'); await sleep(40); html = viewHtml();
+  check('p7-gate: viewer direct #admin lands on dashboard, no admin panel', sandbox.location.hash === '#dashboard' && !html.includes('لوحة الإدارة') && !html.includes('data-admpanel'), sandbox.location.hash);
+  check('p7-gate: viewer sidebar still has no admin entry', !registry.sidebar.innerHTML.includes('data-ia="admin"'));
+  fireHash('#settings'); await sleep(40); html = viewHtml();
+  check('p7-settings: grouped settings render for viewer without admin controls', html.includes('الحساب والأمان') && html.includes('المصادر والأسعار الرسمية') && !html.includes('id="pwSave"') && !html.includes('id="wipeAll"') && !html.includes('data-offaccept'));
+  check('p7-settings: real last-checked date shown (05/12/2026)', html.includes('05/12/2026'), html.slice(html.indexOf('مراجعة الأسعار'), html.indexOf('مراجعة الأسعار') + 200));
+  const adminSrc = fs.readFileSync(path.join(ROOT, 'vercel-site/js/admin.js'), 'utf8');
+  check('p7-dash: six sections with subnav + panels', ['overview', 'content', 'prices', 'sources', 'forms', 'settings'].every(k => adminSrc.includes("data-admpanel") && adminSrc.includes("'" + k + "'")) && adminSrc.includes('data-admsec') && adminSrc.includes('ws-subnav'));
+  check('p7-dash: overview real counts (systems/packages/codes/forms/queue/conflicts/sales)', adminSrc.includes('dataCounts()') && adminSrc.includes('reviewDiffs()') && adminSrc.includes('lastOfficialCheck()') && adminSrc.includes('S.state.events') && adminSrc.includes('importsLog'));
+  check('p7-dash: review queue rule matches app rule (official, unconfirmed, >1 EGP)', adminSrc.includes('!p.price_confirmed') && adminSrc.includes('Math.abs(S.priceOf(p) - p.official.incl) > 1'));
+  check('p7-dash: accept-as-override semantics preserved', adminSrc.includes("o._source = 'te.eg'") && adminSrc.includes('o.price_incl = p.official.incl') && adminSrc.includes('S.saveAdmin()'));
+  check('p7-dash: overrides list with source tag + reset', adminSrc.includes('priceOverrideRows()') && adminSrc.includes('معتمد من te.eg') && adminSrc.includes('data-pkgreset'));
+  check('p7-dash: conflicts open/resolved, never pages', adminSrc.includes('قيد التأكيد (') && adminSrc.includes('محسوم (') && !/c\.pages|source_page/.test(adminSrc.slice(adminSrc.indexOf('function sourcesHtml'), adminSrc.indexOf('function formsAdminHtml'))));
+  check('p7-dash: audit gap stated honestly, imports log real', adminSrc.includes('سجل إجراءات الأدمن') && adminSrc.includes('مش متاح في النسخة الحالية') && adminSrc.includes('سجل الاستيراد (BSS)'));
+  check('p7-edit: grouped fields + cancel + numeric validation', adminSrc.includes('FIELD_GROUPS') && adminSrc.includes('adm-group') && adminSrc.includes('peCancel') && adminSrc.includes('invalidNumberField') && adminSrc.includes('admFormErr'));
+  check('p7-edit: destructive confirmations name the item', adminSrc.includes("حذف باقة «' + name") && adminSrc.includes("حذف نظام «' + name") && adminSrc.includes("استعادة «' + name") && adminSrc.includes('confirmModal'));
+  check('p7-edit: add-package availability bug fixed (no undefined e)', !/openAddPackage[\s\S]{0,2000}e\.availability/.test(adminSrc) && adminSrc.includes('availSelects({ billing:'));
+  check('p7-css: phase 7 block in pages layer, tokens only', (() => { const css7 = fs.readFileSync(path.join(ROOT, 'vercel-site/css/style.css'), 'utf8'); const p7 = css7.slice(css7.indexOf('Phase 7 — Admin Dashboard')); return p7.length > 400 && css7.indexOf('Phase 7 — Admin Dashboard') > css7.indexOf('@layer pages') && css7.indexOf('Phase 7 — Admin Dashboard') < css7.indexOf('@layer utilities') && !/#[0-9a-fA-F]{6}/.test(p7.slice(0, p7.indexOf('\n}'))); })());
+  check('p7-logic: admin storage semantics untouched (saveAdmin/overrides)', adminSrc.includes('S.state.admin.pkgOverrides[pkgId] = out') && adminSrc.includes('S.state.admin.sysOverrides[sysId] = {') && adminSrc.includes('addedPackages[sysId]') && adminSrc.includes('S.refreshIndex()'));
 
   console.log('\nREDESIGN DOM TEST: ' + pass + ' passed, ' + fail + ' failed');
   if (failures.length) console.log('FAILURES:', failures.join(' | '));
