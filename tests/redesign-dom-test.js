@@ -415,6 +415,52 @@ function clickStub(stub, what) { check('clickable: ' + what, !!stub && typeof st
   check('offline: searchAll returns packages without network', (off.packages || []).length > 0);
   check('offline: no external fetch URLs', fetchCalls.every(u => !/^https?:\/\//.test(u)), fetchCalls.slice(0, 5).join(','));
 
+  /* ---- phase 2: quick shortcuts, clear-search, aria (presentation only) ---- */
+  html = viewHtml();
+  const quickActs = [...html.matchAll(/we-quick-btn" data-act="([^"]+)"/g)].map(m => m[1]);
+  check('phase2: quick row reuses existing actions', JSON.stringify(quickActs) === JSON.stringify(['advisor', 'compare', 'forms', 'target', 'coach']), quickActs.join(','));
+  check('phase2: quick row labeled', html.includes('aria-label="اختصارات سريعة"'));
+  check('phase2: header icon buttons have aria-labels', !!(registry.themeBtn && registry.themeBtn.getAttribute('aria-label')) && !!registry.logoutBtn && registry.logoutBtn.getAttribute('aria-label') === 'تسجيل الخروج');
+  check('phase2: dashboard clear button present + hidden', !!registry.dashSearchClear && registry.dashSearchClear.style.display === 'none');
+  registry.dashSearch.value = 'نيترو';
+  clickStub(registry.dashSearchClear, 'dash clear');
+  check('phase2: dashboard clear empties input', registry.dashSearch.value === '' && registry.dashSearchClear.style.display === 'none');
+  clickStub(findStub('[data-act]', b => b.dataset.act === 'compare' && (b.className || '').includes('we-quick-btn'), registry.view), 'quick compare');
+  await sleep(30);
+  check('phase2: quick compare opens compare view', viewHtml().includes('مقارنة الباقات'));
+  clickStub(findStub('[data-nav]', b => b.dataset.nav === 'search'), 'nav search p2');
+  await sleep(30);
+  check('phase2: search clear button present', !!registry.searchInputClear);
+  registry.searchInput.value = 'WE Gold';
+  clickStub(registry.searchBtn, 'search run p2');
+  await sleep(30);
+  check('phase2: search results rendered', registry.searchResults.innerHTML.includes('نتيجة'));
+  clickStub(registry.searchInputClear, 'search clear');
+  check('phase2: search clear resets to hint', registry.searchInput.value === '' && registry.searchResults.innerHTML.includes('بدون إنترنت'));
+  clickStub(findStub('[data-nav]', b => b.dataset.nav === 'systems'), 'nav systems p2');
+  await sleep(30);
+  clickStub(findStub('[data-div]', b => b.dataset.div === 'Mobile', registry.view), 'Mobile tile p2');
+  await sleep(30);
+  clickStub(findStub('[data-sys]', b => b.dataset.sys === 'we-gold', registry.view), 'gold sys p2');
+  await sleep(30);
+  check('phase2: system filter clear present', !!registry.sysQClear);
+  registry.sysQ.value = '600';
+  clickStub(registry.sysQClear, 'sys clear');
+  await sleep(30);
+  check('phase2: system clear empties filter', registry.sysQ.value === '');
+  clickStub(findStub('[data-nav]', b => b.dataset.nav === 'more'), 'nav more p2');
+  await sleep(30);
+  clickStub(findStub('[data-go]', b => b.dataset.go === 'coach', registry.view), 'more coach p2');
+  await sleep(30);
+  html = viewHtml();
+  check('phase2: coach clear present', !!registry.coachClear);
+  check('phase2: coach heads are keyboard buttons', html.includes('role="button" tabindex="0" aria-expanded='));
+  const head0 = findStub('[data-coachopen]', null, registry.view);
+  check('phase2: coach head keydown bound', !!head0 && typeof head0.onkeydown === 'function');
+  if (head0 && head0.onkeydown) { head0.onkeydown({ key: 'Enter', preventDefault() {} }); await sleep(30); }
+  html = viewHtml();
+  check('phase2: coach Enter opens scenario with labeled copy', html.includes('aria-label="نسخ العبارة"') && html.includes('aria-expanded="true"'));
+
   /* ---- console clean ---- */
   check('console: no errors during run', consoleErrors.length === 0, consoleErrors.slice(0, 3).join(' | '));
 
@@ -769,4 +815,71 @@ function clickStub(stub, what) { check('clickable: ' + what, !!stub && typeof st
   check('groups-ui: counts text preserved for reconciliation', src.includes("esc(inGroup.length) + ' نظام • ' + esc(gc[g].packages) + ' باقة</span></header>'"));
   check('groups-ui: no font below 11 in groups-ui CSS', !/font-size:(6|7|8|9|10)(\.\d+)?px/.test(gu));
   check('groups-ui: GF branch renders plain grid (ungrouped)', /if \(d\.id === 'GF'\) \{\s*groupedHtml = '<div class="we-sys-grid">'/.test(src));
+})();
+
+/* phase 2 (2026-12-07): UX/design polish — tokens, 44px touch, contrast fixes,
+   focus rings, dashboard shortcuts, clear-search, navigation-speed hints.
+   Browser-measured before/after numbers live in .brief-staging/phase2/COMMIT.txt. */
+(function phase2Check(){
+  var fs = require('fs');
+  var src = fs.readFileSync(__dirname + '/../app-v2-source.js', 'utf8');
+  var css = fs.readFileSync(__dirname + '/../vercel-site/css/style.css', 'utf8');
+  var p2 = css.slice(css.indexOf('phase 2 (2026-12-07)'));
+  function lum(hex){ var c=hex.replace('#',''); var f=function(x){ x=parseInt(x,16)/255; return x<=0.03928?x/12.92:Math.pow((x+0.055)/1.055,2.4); }; return 0.2126*f(c.slice(0,2))+0.7152*f(c.slice(2,4))+0.0722*f(c.slice(4,6)); }
+  function ratio(a,b){ var l1=lum(a),l2=lum(b); return (Math.max(l1,l2)+0.05)/(Math.min(l1,l2)+0.05); }
+  check('p2: CSS section present', p2.length > 2000);
+  /* component tokens: defined once, consumed by shared rules */
+  ['--we-btn-h:48px','--we-btn-h-sm:44px','--we-btn-radius:12px','--we-input-h:48px','--we-input-radius:12px','--we-radius-sm:14px','--we-radius-lg:24px','--we-pill-pad:4px 10px','--we-focus:#7A379E'].forEach(function(t){ check('p2-token defined: ' + t, p2.includes(t)); });
+  check('p2-token: dark focus variant', /html\[data-theme="dark"\]\{--we-focus:#D9A7FF\}/.test(p2));
+  check('p2-token: btn consumes btn tokens', /\.btn\{min-height:var\(--we-btn-h\);min-width:44px;border-radius:var\(--we-btn-radius\)\}/.test(p2));
+  check('p2-token: inputs consume input tokens', /min-height:var\(--we-input-h\);border-radius:var\(--we-input-radius\)/.test(p2));
+  check('p2-token: cards consume radius/shadow tokens', /\.card:not\(\.we-group-sec\):not\(\.login-card\)\{border-radius:var\(--we-radius\);box-shadow:var\(--we-shadow\)\}/.test(p2) && /\.card\.login-card\{border-radius:var\(--we-radius-lg\)\}/.test(p2));
+  check('p2-token: small surfaces consume radius-sm', /\.we-sys-row,\.wizopt,\.inst-card,\.alert,\.v8-box,\.v8-note,\.bigcode,\.suggest-box,\.toast\{border-radius:var\(--we-radius-sm\)\}/.test(p2));
+  check('p2-token: pills unified padding', /\.badge\{padding:3px 10px\}/.test(p2) && /\.we-countpill,\.countpill\{padding:4px 12px\}/.test(p2) && /\.we-gbadge\{padding:4px 10px\}/.test(p2) && /\.we-trust-label\{padding:4px 10px\}/.test(p2));
+  check('p2-token: grouphead unified with section titles', /\.grouphead\{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:17px;font-weight:800;color:var\(--we-text\)\}/.test(p2) && /\.grouphead::before\{content:"";width:4px;height:20px/.test(p2));
+  check('p2-token: empty states unified', /\.empty\{background:var\(--we-card\);border:1\.5px dashed var\(--we-border\);border-radius:var\(--we-radius\)/.test(p2) && /#logBox>p\.muted\{background:var\(--we-card\);border:1\.5px dashed/.test(p2));
+  /* touch >=44 audit assertions */
+  check('p2-touch: range input 44px', /input\[type="range"\]\{min-height:44px\}/.test(p2));
+  check('p2-touch: checkbox/radio 24px glyph', /input\[type="checkbox"\],input\[type="radio"\]\{width:24px;height:24px/.test(p2));
+  check('p2-touch: small buttons min-width 44px', /\.btn\.sm\{min-width:44px\}/.test(p2));
+  check('p2-touch: chat links 44px', /\.msg-body a\{display:inline-flex;align-items:center;min-height:44px/.test(p2));
+  check('p2-touch: clear button 44x44', /\.we-clear\{position:absolute;inset-inline-end:4px;top:50%;transform:translateY\(-50%\);width:44px;height:44px/.test(p2));
+  check('p2-touch: quick buttons 48px', /\.we-quick-btn\{flex:1 1 30%;min-height:48px/.test(p2));
+  check('p2-touch: coach head + summary floors', /\.coach-head\{min-height:56px\}/.test(p2) && /details\.acc summary\{min-height:44px\}/.test(p2));
+  check('p2-touch: search inputs reserve clear space', /\.we-search input,\.we-clearwrap input\{padding-inline-end:52px\}/.test(p2));
+  check('p2-touch: import checkbox wrapped in 44px label', src.includes('<label class="chk"><input type="checkbox" data-inc="'));
+  /* contrast token assertions (measured offenders fixed) */
+  check('p2-contrast: nav active white rule', /nav\.bottomnav button\.active\{color:#fff\}/.test(p2));
+  [['nav active on grad-aa start','#ffffff','#5B2C83'],['nav active on grad-aa mid','#ffffff','#7A379E'],['nav active on grad-aa end','#ffffff','#B01E63'],
+   ['th light','#574f6d','#efe7fb'],['th dark','#c9c0dd','#382d57'],
+   ['dark crumb on card','#D9A7FF','#1a1626'],['dark crumb on bg','#D9A7FF','#0f0d17'],
+   ['dark chat-head-t','#E3C8FF','#1a1626'],['subtitle light','#574f6d','#ffffff'],['subtitle dark','#c9c0dd','#171326'],
+   ['placeholder light','#574f6d','#ffffff'],['placeholder dark','#c9c0dd','#1a1626'],
+   ['quick light','#4b2a85','#eee9f8'],['quick dark','#e6dbff','#2a2440']
+  ].forEach(function(pr){ check('p2-contrast >=4.5: ' + pr[0] + ' (' + ratio(pr[1],pr[2]).toFixed(2) + ')', ratio(pr[1],pr[2]) >= 4.5); });
+  check('p2-contrast: th + dark crumb/chat-head-t/subtitle rules', /th\{color:var\(--we-muted\)\}/.test(p2) && /html\[data-theme="dark"\] \.crumb\{color:#D9A7FF\}/.test(p2) && /html\[data-theme="dark"\] \.chat-head-t\{color:#E3C8FF\}/.test(p2) && /header\.topbar \.subtitle\{color:var\(--we-muted\);opacity:1\}/.test(p2));
+  check('p2-contrast: placeholder token rule', /input::placeholder,textarea::placeholder\{color:var\(--we-muted\)\}/.test(p2));
+  check('p2-contrast: login glow inside viewport', /\.login-glow\.g1\{left:0\}/.test(p2) && /\.login-glow\.g2\{right:0;width:min\(420px,94vw\)\}/.test(p2));
+  /* focus rings >=3:1 */
+  check('p2-focus: focus-visible ring rule', /button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible,\[tabindex\]:focus-visible,\[role="button"\]:focus-visible\{outline:3px solid var\(--we-focus\);outline-offset:2px\}/.test(p2));
+  [['focus light on card','#7A379E','#ffffff'],['focus light on bg','#7A379E','#f6f4fa'],['focus dark on bg','#D9A7FF','#0f0d17'],['focus dark on card','#D9A7FF','#1a1626']].forEach(function(pr){ check('p2-focus >=3: ' + pr[0] + ' (' + ratio(pr[1],pr[2]).toFixed(2) + ')', ratio(pr[1],pr[2]) >= 3); });
+  check('p2-focus: input focus shadow strengthened', /input:focus,select:focus,textarea:focus\{outline:none;border-color:var\(--purple2\);box-shadow:0 0 0 3px rgba\(122,55,158,\.28\)\}/.test(p2));
+  /* aria labels on icon-only buttons */
+  check('p2-aria: theme/logout labels in applyTheme', src.includes("setAttribute('aria-label', t === 'dark' ? 'الوضع النهاري' : 'الوضع الليلي')") && src.includes("setAttribute('aria-label', 'تسجيل الخروج')"));
+  check('p2-aria: password toggle labeled + pressed state', src.includes('id="liShow" title="إظهار كلمة السر" aria-label="إظهار كلمة السر" aria-pressed="false"') && src.includes("shown ? 'إخفاء كلمة السر' : 'إظهار كلمة السر'"));
+  check('p2-aria: wizard steppers labeled', ['تقليل عدد المستخدمين','زيادة عدد المستخدمين','تقليل عدد خطوط العيلة','زيادة عدد خطوط العيلة'].every(function(s){ return src.includes('aria-label="' + s + '"'); }));
+  check('p2-aria: coach copy + head semantics', src.includes('aria-label="نسخ العبارة"') && src.includes('role="button" tabindex="0" aria-expanded="'));
+  check('p2-aria: sys cards keyboard-safe binding', src.includes("if (b.tagName !== 'BUTTON') b.onkeydown") && src.includes('bindSysCards(box)') && src.includes('bindSysCards(el)'));
+  /* dashboard + search presentation wiring */
+  check('p2-dash: quick row markup reuses data-act', src.includes('class="we-quick" aria-label="اختصارات سريعة"') && ['advisor','compare','forms','target','coach'].every(function(a){ return src.includes('class="we-quick-btn" data-act="' + a + '"'); }));
+  check('p2-search: clear helper + hero clear button', src.includes('function bindClear(inputId, onClear)') && src.includes('class="we-clear" id="\' + esc(opts.inputId) + \'Clear" aria-label="مسح البحث"'));
+  check('p2-search: clear bound on dashboard/search/system/coach', src.includes("bindClear('dashSearch')") && src.includes("bindClear('searchInput'") && src.includes('id="sysQClear"') && src.includes('id="coachClear"'));
+  check('p2-search: clear resets results to initial hint', src.includes("rb.innerHTML = emptyState('اكتب أي سؤال عن باقة أو كود أو إجراء"));
+  /* navigation speed */
+  check('p2-speed: containment on cards', /\.we-pkg,\.we-sys-card,\.we-div-tile,\.we-more-item,\.svc,\.we-sys-row\{contain:layout paint\}/.test(p2) && /\.card\{contain:layout\}/.test(p2));
+  check('p2-speed: content-visibility on package cards', /\.we-pkg\{content-visibility:auto;contain-intrinsic-size:auto 460px\}/.test(p2));
+  check('p2-speed: faster view fade + reduced motion', /#view>\*\{animation-duration:\.18s\}/.test(p2) && /@media \(prefers-reduced-motion:reduce\)/.test(p2));
+  check('p2-speed: lighter mobile shadow', /@media\(max-width:899px\)\{\s*:root\{--we-shadow:0 2px 8px rgba\(60,30,110,\.08\)\}/.test(p2));
+  check('p2: no font below 11 in phase-2 CSS', !/font-size:(6|7|8|9|10)(\.\d+)?px/.test(p2));
+  check('p2: no anywhere/break-all in phase-2 CSS', !/overflow-wrap:anywhere/.test(p2) && !/break-all/.test(p2));
 })();

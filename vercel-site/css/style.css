@@ -1273,3 +1273,97 @@ html[data-theme="dark"] .we-group-sec.corp .we-group-head{background:linear-grad
   .we-group-counts{font-size:12px;padding:6px 11px}
   .we-group-jump-btn .we-group-jump-name{font-size:14px}
 }
+
+/* ===== phase 2 (2026-12-07): UX/design polish — presentation only =====
+   Shared component tokens, 44px touch targets, contrast fixes, visible
+   keyboard focus, dashboard/search presentation, navigation-speed hints.
+   No layout geometry of preserved components (FAB strip, compare columns,
+   groups jump bar, header) is changed by this block. */
+:root{
+  --we-btn-h:48px; --we-btn-h-sm:44px; --we-btn-radius:12px;
+  --we-input-h:48px; --we-input-radius:12px;
+  --we-radius-sm:14px; --we-radius-lg:24px;
+  --we-pill-pad:4px 10px;
+  --we-focus:#7A379E;
+}
+html[data-theme="dark"]{--we-focus:#D9A7FF}
+
+/* --- touch targets: every interactive element reaches 44px --- */
+.btn{min-height:var(--we-btn-h);min-width:44px;border-radius:var(--we-btn-radius)}
+.btn.sm{min-width:44px}
+input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),select,textarea{min-height:var(--we-input-h);border-radius:var(--we-input-radius)}
+input[type="range"]{min-height:44px}
+input[type="checkbox"],input[type="radio"]{width:24px;height:24px;flex:0 0 auto}
+details.acc summary{min-height:44px}
+.coach-head{min-height:56px}
+.msg-body a{display:inline-flex;align-items:center;min-height:44px;padding:2px 4px;margin-block:-9px;border-radius:6px}
+
+/* --- clear-search affordance (44px) --- */
+.we-search-field{position:relative;flex:1;display:flex}
+.we-search-field input{flex:1;width:100%}
+.we-clearwrap{position:relative;display:flex}
+.we-clearwrap input{flex:1;width:100%}
+.we-search input,.we-clearwrap input{padding-inline-end:52px}
+.we-clear{position:absolute;inset-inline-end:4px;top:50%;transform:translateY(-50%);width:44px;height:44px;border:none;background:transparent;color:var(--we-muted);font-size:22px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center;border-radius:50%;font-family:inherit}
+.we-clear:hover{color:var(--we-text)}
+
+/* --- contrast fixes (measured offenders) --- */
+nav.bottomnav button.active{color:#fff}
+th{color:var(--we-muted)}
+html[data-theme="dark"] .crumb{color:#D9A7FF}
+html[data-theme="dark"] .chat-head-t{color:#E3C8FF}
+header.topbar .subtitle{color:var(--we-muted);opacity:1}
+.v8-lbl,.v8-fee-note,.specrow{color:var(--we-muted)}
+input::placeholder,textarea::placeholder{color:var(--we-muted)}
+
+/* --- visible keyboard focus --- */
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--purple2);box-shadow:0 0 0 3px rgba(122,55,158,.28)}
+html[data-theme="dark"] input:focus,html[data-theme="dark"] select:focus,html[data-theme="dark"] textarea:focus{box-shadow:0 0 0 3px rgba(217,167,255,.35)}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible,[tabindex]:focus-visible,[role="button"]:focus-visible{outline:3px solid var(--we-focus);outline-offset:2px}
+.we-sys-card:focus-visible,.we-sys-row:focus-visible{outline:3px solid var(--we-focus);outline-offset:2px}
+#chatChips{padding-bottom:6px}
+
+/* --- component unification via shared tokens --- */
+.card:not(.we-group-sec):not(.login-card){border-radius:var(--we-radius);box-shadow:var(--we-shadow)}
+.card.login-card{border-radius:var(--we-radius-lg)}
+.svc,.we-more-item{border-radius:var(--we-radius)}
+.we-sys-row,.wizopt,.inst-card,.alert,.v8-box,.v8-note,.bigcode,.suggest-box,.toast{border-radius:var(--we-radius-sm)}
+.badge{padding:3px 10px}
+.we-countpill,.countpill{padding:4px 12px}
+.we-gbadge{padding:4px 10px}
+.v8-badge{padding:3px 10px}
+.we-trust-label{padding:4px 10px}
+#chatChips .chip{padding:8px 14px}
+.grouphead{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:17px;font-weight:800;color:var(--we-text)}
+.grouphead::before{content:"";width:4px;height:20px;border-radius:2px;background:var(--grad-aa);flex:0 0 auto}
+html[data-theme="dark"] .grouphead{color:var(--we-text)}
+.empty{background:var(--we-card);border:1.5px dashed var(--we-border);border-radius:var(--we-radius);color:var(--we-muted)}
+#logBox>p.muted{background:var(--we-card);border:1.5px dashed var(--we-border);border-radius:var(--we-radius);padding:16px;text-align:center}
+
+/* --- dashboard polish --- */
+.we-hero{padding:18px 16px}
+.we-hero-hi{font-size:15px;margin-bottom:12px}
+.we-hero-chips{margin-top:12px}
+.we-sec{margin-top:24px}
+.we-quick{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 0}
+.we-quick-btn{flex:1 1 30%;min-height:48px;display:inline-flex;align-items:center;justify-content:center;gap:7px;background:var(--we-soft-bg);color:var(--we-soft-text);border:1px solid var(--we-border);border-radius:999px;font-family:inherit;font-size:13px;font-weight:800;cursor:pointer;padding:8px 10px}
+.we-quick-btn .we-icon svg{width:19px;height:19px}
+
+/* --- login glow stays inside the viewport (decorative, clipped) --- */
+.login-glow.g1{left:0}
+.login-glow.g2{right:0;width:min(420px,94vw)}
+
+/* --- navigation speed: containment + lighter mobile shadows --- */
+.we-pkg,.we-sys-card,.we-div-tile,.we-more-item,.svc,.we-sys-row{contain:layout paint}
+.card{contain:layout}
+.we-pkg{content-visibility:auto;contain-intrinsic-size:auto 460px}
+#view>*{animation-duration:.18s}
+@keyframes fadeUp{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+@media(max-width:899px){
+  :root{--we-shadow:0 2px 8px rgba(60,30,110,.08)}
+  html[data-theme="dark"]{--we-shadow:0 2px 8px rgba(0,0,0,.35)}
+}
+@media (prefers-reduced-motion:reduce){
+  #view>*{animation:none}
+  #aiFab,#aiFab .fab-ring,#aiFab .fab-eye{animation:none}
+}
