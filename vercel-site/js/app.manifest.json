@@ -2,30 +2,35 @@
  "parts": [
   {
    "file": "app.js.0",
-   "bytes": 42330,
-   "sha256": "21fb00a378866aba3c2f2b13287b7198a9691cf7e8798ebcfc78e5e9d8907030"
+   "bytes": 42287,
+   "sha256": "30e19477b9859a130c5360baa3ccffc20413e9437230e3229789f1a66aace646"
   },
   {
    "file": "app.js.1",
-   "bytes": 44097,
-   "sha256": "e76e5b341a62876bd0281b50f902d0e45574f48c861d7144dde3186f79ca5e84"
+   "bytes": 43886,
+   "sha256": "e5515ed8932a00b926c31a050d2bdd644c4e346c700c2cacc24ae768f153777e"
   },
   {
    "file": "app.js.2",
-   "bytes": 43714,
-   "sha256": "3a36133685bde6ec527d5b7bce2d8f8d96894457f93bd68be3c9225be755197b"
+   "bytes": 43793,
+   "sha256": "de73496e97003546c257dc3b45a983feb15ab8fec2f3e4e68f855750f3f066ff"
   },
   {
    "file": "app.js.3",
-   "bytes": 45187,
-   "sha256": "dc4ea939a5a4d48892504ceb89b160fa4d008aa21dc79f63286f152c73b44694"
+   "bytes": 45124,
+   "sha256": "90e88f6049e52e4029f10756d410ad4705243d5df916f07de7f0768f6a2e0ed7"
   },
   {
    "file": "app.js.4",
-   "bytes": 34629,
-   "sha256": "9f098f8eedf55ad4c1e97860e24a144c4751d7f88e266978f23d8233658fa906"
+   "bytes": 44804,
+   "sha256": "15a550abca09af048d1ab2d8de4d01b6c85cb826e44669e0f149d14db17727d4"
+  },
+  {
+   "file": "app.js.5",
+   "bytes": 11827,
+   "sha256": "9dae688d962b35c751074a5c27c59ccb289078920b3ecfa0301171dbfc86322a"
   }
  ],
- "totalBytes": 209957,
- "sha256": "925d131ccb2f29af6f905c94924eda265bbb4537c8efa8372402984339b7357a"
+ "totalBytes": 231721,
+ "sha256": "5655b82498ff959f3b3a9a208a76d7617d601b78b896dedfe654ddc3849c0bab"
 }

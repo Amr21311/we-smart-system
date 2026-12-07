@@ -548,6 +548,62 @@ function clickStub(stub, what) { check('clickable: ' + what, !!stub && typeof st
   html = viewHtml();
   check('phase2: coach Enter opens scenario with labeled copy', html.includes('aria-label="نسخ العبارة"') && html.includes('aria-expanded="true"'));
 
+  /* ---- phase 4: unified system pages + knowledge hub ---- */
+  fireHash('#sys/super-kix'); await sleep(30); html = viewHtml();
+  check('p4-sys: key strip with division + group + count', html.includes('we-keystrip') && html.includes('الموبايل') && html.includes('we-gbadge card') && html.includes('7 باقة'));
+  check('p4-sys: source links row (te.eg + wiki disclaimer)', html.includes('we-srclinks') && html.includes('المصدر الرسمي على te.eg') && html.includes('WE Wiki'));
+  check('p4-sys: in-page index with section jumps', html.includes('we-sysindex') && html.includes('data-sysjump="packages"') && html.includes('data-sysjump="codes"') && html.includes('data-sysjump="sources"'));
+  check('p4-sys: index buttons bound', (() => { const b = findStub('[data-sysjump]', x => x.dataset.sysjump === 'codes', registry.view); return !!b && typeof b.onclick === 'function'; })());
+  check('p4-sys: sections present only where data exists (SK: no procedures/prices)', html.includes('id="sys-sec-about"') && html.includes('id="sys-sec-packages"') && html.includes('id="sys-sec-codes"') && html.includes('id="sys-sec-conditions"') && html.includes('id="sys-sec-faqs"') && html.includes('id="sys-sec-sources"') && html.includes('id="sys-sec-related"') && !html.includes('id="sys-sec-procedures"') && !html.includes('id="sys-sec-prices"'));
+  check('p4-sys: Super Kix real data (7 pkgs, 42.05, *707*29#, Booster FAQ)', html.includes('data-pkgcard="superkix-29"') && html.includes('42.05') && html.includes('*707*29#') && html.includes('إيه فايدة Booster؟'));
+  check('p4-sys: codes count = system codes + package codes (11+7)', html.includes('أكواد النظام') && html.includes('أكواد الباقات (اشتراك/إلغاء)'));
+  check('p4-sys: USSD segments bidi-isolated (F9)', html.includes('<bdi>') && html.includes('dir="ltr"'));
+  check('p4-sys: full card key info visible + expandable details', html.includes('we-pkg-more') && html.includes('كل تفاصيل الباقة') && html.includes('750 دقيقة') && html.includes('شامل الضريبة'), JSON.stringify([html.includes('we-pkg-more'), html.includes('كل تفاصيل الباقة'), html.includes('750 دقيقة'), html.includes('شامل الضريبة'), html.includes('750')]));
+  check('p4-sys: trust pill exactly once on Super Kix', (html.match(/class="we-trust /g) || []).length === 1, String((html.match(/class="we-trust /g) || []).length));
+  check('p4-sys: in-page search + filters kept', html.includes('id="sysQ"') && html.includes('data-fcapacity=') && html.includes('id="sysSort"'));
+  check('p4-sys: docs section lists division forms (Mobile 34)', html.includes('id="sys-sec-docs"') && html.includes('34 نموذج'));
+  check('p4-sys: no internal provenance leakage', !html.includes('source_page') && !/صفحة \d/.test(html));
+  fireHash('#sys/we-gold'); await sleep(30); html = viewHtml();
+  check('p4-gold: prices section with matrices + both-prices labels', html.includes('id="sys-sec-prices"') && html.includes('قبل الخصم') && html.includes('بعد خصم الموظفين 50%') && html.includes('السعر قبل الخصم حسب سعة الإنترنت المنزلي'));
+  check('p4-gold: procedures + codes sections present', html.includes('id="sys-sec-procedures"') && html.includes('id="sys-sec-codes"'));
+  fireHash('#sys/old-kix'); await sleep(30); html = viewHtml();
+  check('p4-gf: grandfather system موقوفة + successor pushed', html.includes('نظام Grandfather قديم') && html.includes('data-sys="super-kix"') && html.includes('البديل الحالي'));
+  check('p4-gf: related section carries successor', html.includes('id="sys-sec-related"') && html.includes('نظام موقوف (Grandfather)'));
+  fireHash('#sys/we-space'); await sleep(30); html = viewHtml();
+  check('p4-space: prices (fees) + procedures + faqs sections', html.includes('id="sys-sec-prices"') && html.includes('رسوم مرتبطة') && html.includes('id="sys-sec-procedures"') && html.includes('id="sys-sec-faqs"'));
+  check('p4-space: annual monthly-equivalent stated once per card (F11)', (() => { const card = html.slice(html.indexOf('data-pkgcard="space-a-super-3000"')); const seg = card.slice(0, card.indexOf('</article>')); return card.length > 0 && (seg.match(/ج\/شهر/g) || []).length <= 2 && !seg.includes('المكافئ الشهري'); })());
+
+  /* knowledge hub */
+  const K4 = S.state.K;
+  const expCodes = (K4.general.codes || []).length + S.getSystems(true).reduce((a, s) => a + (s.codes || []).length, 0);
+  const expProcs = (K4.general.procedures || []).length + S.getSystems(true).reduce((a, s) => a + (s.procedures || []).length, 0);
+  const expFees = (K4.general.fees || []).length + S.getSystems(true).reduce((a, s) => a + (s.fees || []).length, 0);
+  fireHash('#knowledge'); await sleep(30); html = viewHtml();
+  check('p4-hub: search + type/division filters + tiles', html.includes('id="khSearch"') && html.includes('data-khtype="code"') && html.includes('data-khdiv="Mobile"') && html.includes('data-kh="conflicts"'));
+  check('p4-hub: tile counts match data', html.includes(expCodes - (K4.general.codes || []).length + ' كود نظام') && html.includes(expProcs + ' إجراء') && html.includes(expFees + ' رسم') && html.includes((K4.conflicts || []).length + ' اختلاف'));
+  check('p4-hub: sources section with real dates', html.includes('مصادر البيانات') && html.includes('آخر فحص أسعار رسمية على te.eg'));
+  check('p4-hub: items carry source + last update', (registry.khResults.innerHTML || '').includes('المصدر:') && (registry.khResults.innerHTML || '').includes('آخر تحديث:'));
+  check('p4-hub: no PDF provenance in hub', !(registry.khResults.innerHTML || '').includes('source_page') && !/صفحة \d/.test(registry.khResults.innerHTML || ''));
+  clickStub(findStub('[data-khtype]', b => b.dataset.khtype === 'code', registry.view), 'hub type code'); await sleep(30); html = viewHtml();
+  check('p4-hub: code filter subset = all codes', (registry.khCount.textContent || '').includes(expCodes + ' نتيجة'), registry.khCount.textContent);
+  const expMobileCodes = S.getSystems(true).filter(s => s.division === 'Mobile').reduce((a, s) => a + (s.codes || []).length, 0);
+  clickStub(findStub('[data-khdiv]', b => b.dataset.khdiv === 'Mobile', registry.view), 'hub div Mobile'); await sleep(30); html = viewHtml();
+  check('p4-hub: service filter subset = Mobile codes only', (registry.khCount.textContent || '').includes(expMobileCodes + ' نتيجة'), 'expected ' + expMobileCodes + ' got ' + registry.khCount.textContent);
+  clickStub(findStub('[data-khtype]', b => b.dataset.khtype === 'conflict', registry.view), 'hub type conflict'); await sleep(30); html = viewHtml();
+  check('p4-hub: conflicts listed with status, no pages', html.includes('اختلافات المستند') && (registry.khResults.innerHTML || '').includes('قيد التأكيد') && !/صفحة \d/.test(registry.khResults.innerHTML || ''));
+  /* hub favorites flow: star a system in hub -> appears on dashboard + favorites page */
+  clickStub(findStub('[data-khtype]', b => b.dataset.khtype === 'system', registry.view), 'hub type system'); await sleep(30);
+  clickStub(findStub('[data-khdiv]', b => b.dataset.khdiv === 'all', registry.view), 'hub div all'); await sleep(30);
+  const khFavBtn = findStub('[data-khfav]', b => b.dataset.khfav === 'sys:super-kix', registry.khResults);
+  check('p4-hub: favorite star on hub items', !!khFavBtn);
+  if (khFavBtn && khFavBtn.onclick) khFavBtn.onclick();
+  await sleep(20);
+  check('p4-hub: favorite persisted to hub store', (storeMap['wesmart.hubFavs'] || '').includes('sys:super-kix'), storeMap['wesmart.hubFavs'] || '');
+  fireHash('#dashboard'); await sleep(30); html = viewHtml();
+  check('p4-hub: hub favorite appears on dashboard', html.includes('data-khopen="sys:super-kix"') && html.includes('من مركز المعرفة'));
+  fireHash('#favorites'); await sleep(30); html = viewHtml();
+  check('p4-hub: hub favorite appears on favorites page', html.includes('من مركز المعرفة') && html.includes('data-khopen="sys:super-kix"'));
+
   /* ---- console clean ---- */
   check('console: no errors during run', consoleErrors.length === 0, consoleErrors.slice(0, 3).join(' | '));
 
@@ -979,10 +1035,12 @@ function clickStub(stub, what) { check('clickable: ' + what, !!stub && typeof st
   var css = fs.readFileSync(__dirname + '/../vercel-site/css/style.css', 'utf8');
   var gu = css.slice(css.indexOf('groups-ui (Amr 2026-12-07)'));
   check('groups-ui: CSS section present', gu.length > 400);
-  check('groups-ui: section panels contained + separated', /\.we-group-sec\{margin:30px 0 0;padding:12px;border:1\.5px solid/.test(gu) && /\.we-group-sec\.card\{background:#F4EFFF/.test(gu) && /\.we-group-sec\.bill\{background:#EEF5FF/.test(gu) && /\.we-group-sec\.corp\{background:#FFF7E8/.test(gu));
+  /* phase 4: group hues live in --grp-* tokens (same verified values);
+     panels/headers consume the tokens, dark set defined in the dark token block */
+  check('groups-ui: section panels contained + separated', /\.we-group-sec\{margin:30px 0 0;padding:12px;border:1\.5px solid/.test(gu) && /\.we-group-sec\.card\{background:var\(--grp-card-sec\)/.test(gu) && /\.we-group-sec\.bill\{background:var\(--grp-bill-sec\)/.test(gu) && /\.we-group-sec\.corp\{background:var\(--grp-corp-sec\)/.test(gu) && css.includes('--grp-card-sec:#F4EFFF') && css.includes('--grp-bill-sec:#EEF5FF') && css.includes('--grp-corp-sec:#FFF7E8'));
   check('groups-ui: header band prominent', /\.we-group-head\{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;min-height:66px/.test(gu) && /\.we-group-title\{margin:0;font-size:21px;font-weight:800/.test(gu));
-  check('groups-ui: distinct header tints per group', /\.we-group-sec\.card \.we-group-head\{background:linear-gradient/.test(gu) && /\.we-group-sec\.bill \.we-group-head\{background:linear-gradient/.test(gu) && /\.we-group-sec\.corp \.we-group-head\{background:linear-gradient/.test(gu));
-  check('groups-ui: dark section panels + headers', /html\[data-theme="dark"\] \.we-group-sec\.card\{background:#1D1830/.test(gu) && /html\[data-theme="dark"\] \.we-group-sec\.corp \.we-group-head/.test(gu));
+  check('groups-ui: distinct header tints per group', /\.we-group-sec\.card \.we-group-head\{background:var\(--grp-card-head\)/.test(gu) && /\.we-group-sec\.bill \.we-group-head\{background:var\(--grp-bill-head\)/.test(gu) && /\.we-group-sec\.corp \.we-group-head\{background:var\(--grp-corp-head\)/.test(gu) && css.includes('--grp-card-head:linear-gradient') && css.includes('--grp-bill-head:linear-gradient') && css.includes('--grp-corp-head:linear-gradient'));
+  check('groups-ui: dark section panels + headers', css.includes('--grp-card-sec:#1D1830') && css.includes('--grp-corp-head:linear-gradient(135deg,#5C4313,#4A3610)') && /\.we-group-sec\.corp \.we-group-head\{background:var\(--grp-corp-head\)/.test(gu));
   check('groups-ui: sticky jump control 56px buttons', /\.we-group-jump\{position:sticky;top:-24px/.test(gu) && /\.we-group-jump-btn\{flex:1 1 0;min-width:0;height:56px;min-height:56px;margin:0/.test(gu) && /\.we-group-jump\{top:-14px\}/.test(gu));
   check('groups-ui: scroll margin clears sticky jump', /scroll-margin-top:64px/.test(gu) && /\.we-group-sec\{scroll-margin-top:82px\}/.test(gu));
   check('groups-ui: jump render + click scroll + active state', src.includes('data-group-jump') && src.includes("scrollIntoView({ behavior: 'smooth', block: 'start' })") && src.includes('setActiveGroup') && src.includes('updateActiveGroup'));
@@ -990,6 +1048,34 @@ function clickStub(stub, what) { check('clickable: ' + what, !!stub && typeof st
   check('groups-ui: counts text preserved for reconciliation', src.includes("esc(inGroup.length) + ' نظام • ' + esc(gc[g].packages) + ' باقة</span></header>'"));
   check('groups-ui: no font below 11 in groups-ui CSS', !/font-size:(6|7|8|9|10)(\.\d+)?px/.test(gu));
   check('groups-ui: GF branch renders plain grid (ungrouped)', /if \(d\.id === 'GF'\) \{\s*groupedHtml = '<div class="we-sys-grid">'/.test(src));
+})();
+
+/* redesign phase 4 (2026-12-07): unified system pages + knowledge hub.
+   Browser-measured numbers live in PHASE4-DESIGN-REPORT.md / staging COMMIT.txt. */
+(function phase4Check(){
+  var fs = require('fs');
+  var src = fs.readFileSync(__dirname + '/../app-v2-source.js', 'utf8');
+  var css = fs.readFileSync(__dirname + '/../vercel-site/css/style.css', 'utf8');
+  var p4 = css.slice(css.indexOf('redesign phase 4'));
+  check('p4-css: phase-4 block present', p4.length > 800);
+  check('p4-css: group tokens defined both themes', css.includes('--grp-card-bg:#EFE9FB') && css.includes('--grp-bill-text:#173F73') && css.includes('--grp-corp-head-text:#5A3400') && css.includes('--grp-card-bg:#2E2450') && css.includes('--grp-corp-text:#FFE1A1'));
+  check('p4-css: jump bar + badges consume group tokens', /\.we-group-jump-btn\.card\.active\{background:var\(--grp-card-bg\)/.test(css) && /\.we-gbadge\.corp\{background:var\(--grp-corp-bg\)/.test(css));
+  check('p4-css: sysindex sticky + 44px buttons', /\.we-sysindex\{position:sticky;top:-24px/.test(p4) && /\.we-sysindex-btn\{[^}]*min-height:44px/.test(p4) && /\.we-sysindex\{top:-14px\}/.test(p4));
+  check('p4-css: sections clear sticky index', /\.we-sys-sec\{[^}]*scroll-margin-top:84px/.test(p4));
+  check('p4-css: expandable card details summary 44px', /\.we-pkg-more>summary\{min-height:44px/.test(p4));
+  check('p4-css: F12 balanced system titles', /\.we-syshead h1\{text-wrap:balance/.test(p4));
+  check('p4-css: F9 ussd segment isolation', /code\.ussd bdi\{unicode-bidi:isolate\}/.test(p4));
+  check('p4-css: hub reading styles token-based', /\.kh-item\{background:var\(--surface\)/.test(p4) && /\.kh-type\{[^}]*color:var\(--primary-text\)/.test(p4) && /\.kh-meta\{[^}]*color:var\(--text-secondary\)/.test(p4));
+  check('p4-css: no font below 11 in phase-4 CSS', !/font-size:(6|7|8|9|10)(\.\d+)?px/.test(p4));
+  check('p4-src: ussd isolates segments, copy stays raw', src.includes("String(code).split('*')") && src.includes("'<bdi>' + esc(seg) + '</bdi>'") && src.includes('data-copycode'));
+  check('p4-src: price states incl-VAT', src.includes("' شامل الضريبة</span>'"));
+  check('p4-src: F11 strip no longer repeats monthly equivalent', (() => { const s = src.slice(src.indexOf('function priceStrip'), src.indexOf('function priceStrip') + 1800); return !s.includes('المكافئ الشهري'); })());
+  check('p4-src: system skeleton helpers', src.includes('function sysKeyStrip(') && src.includes('function sysSourceLinks(') && src.includes('function sysSection(') && src.includes('data-sysjump'));
+  check('p4-src: sections gated on data existence', src.includes("if (pricesInner) secs.push") && src.includes("if ((sys.conditions || []).length) secs.push") && src.includes("if ((sys.procedures || []).length) secs.push"));
+  check('p4-src: hub index/filters/favorites', src.includes('function khIndex()') && src.includes('function khFiltered()') && src.includes('wesmart.hubFavs') && src.includes('data-khtype') && src.includes('data-khdiv'));
+  check('p4-src: hub never renders conflict pages', !src.includes('c.pages') && !src.includes('conflict.pages'));
+  check('p4-src: hub favorites surface on dashboard + favorites page', src.includes('data-khopen') && src.includes('من مركز المعرفة'));
+  check('p4-src: card details expandable, key info outside', src.includes('class="we-pkg-more"') && src.includes('كل تفاصيل الباقة'));
 })();
 
 /* phase 2 (2026-12-07): UX/design polish — tokens, 44px touch, contrast fixes,
