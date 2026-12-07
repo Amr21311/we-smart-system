@@ -56,6 +56,21 @@ function strip(h) { return String(h || '').replace(/<[^>]+>/g, ' '); }
   r = ask('أوراق نقل ملكية خط');
   check('procedure docs answer', strip(r.html).includes('الأوراق') || strip(r.html).includes('نقل'), strip(r.html).slice(0, 200));
 
+  /* ownership transfer vs child package (2026-12-07 defect): «لابني» must not hijack
+     a نقل ملكية procedure ask into باقة الطفل, and باسم must not hit address transfer */
+  r = ask('عايز انقل ملكية الخط لابني اعمل ايه');
+  check('ownership لابني → procedure not child pkg', strip(r.html).includes('نقل ملكية') && strip(r.html).includes('توكيل خاص') && strip(r.html).includes('الأوراق') && !strip(r.html).includes('باقة الطفل — التحكم الأبوي'), strip(r.html).slice(0, 220));
+  r = ask('انقل ملكية الخط لمراتي');
+  check('ownership لمراتي → procedure', strip(r.html).includes('نموذج نقل الملكية') && !strip(r.html).includes('باقة الطفل — التحكم الأبوي'), strip(r.html).slice(0, 220));
+  r = ask('نقل الخط باسم ابني');
+  check('ownership باسم → تنازل not address transfer', strip(r.html).includes('تنازل') && !strip(r.html).includes('نقل مسلسل'), strip(r.html).slice(0, 220));
+  r = ask('عايز خط لابني الصغير');
+  check('buying line for child → child pkg still', strip(r.html).includes('باقة الطفل'), strip(r.html).slice(0, 220));
+  r = ask('باقة الطفل بكام');
+  check('child pkg price ask → child pkg still', strip(r.html).includes('باقة الطفل'), strip(r.html).slice(0, 220));
+  r = ask('الخط باسم والدي المتوفى عايز انقله ليا');
+  check('deceased owner → 55-day procedure', strip(r.html).includes('55') && strip(r.html).includes('NTRA_Death_Suspension') && strip(r.html).includes('إعلام وراثة'), strip(r.html).slice(0, 220));
+
   r = ask('فاضلي كام في التارجت');
   check('target answer', strip(r.html).includes('تارجت') && strip(r.html).includes('Mobile'), strip(r.html).slice(0, 160));
 

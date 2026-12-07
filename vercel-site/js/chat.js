@@ -1382,6 +1382,41 @@
     h += srcLine(S, sys);
     return { html: h, ctx: { lastSystem: sys ? sys.id : null } };
   }
+  function ownershipAnswer(S, q) {
+    /* ownership transfer (نقل ملكية/تنازل) — a procedure answer from the audited data:
+       mobile proc (حضور الطرفين أو توكيل خاص عند غياب المالك) + landline تنازل proc.
+       A deceased owner is a different procedure (55-day NTRA_Death_Suspension) and wins. */
+    var _death = /(^|\s)(مات|ماتت|توفي|توفيت|متوفي|المتوفي|وفاه|الوفاه|ورثه|الورثه)(\s|$)|اتوفى|اتوفي/.test(q || '');
+    var _gen = (S.state && S.state.K && S.state.K.general) || {};
+    if (_death) {
+      var _dec = (_gen.procedures || []).filter(function (p) { return p.id === 'proc-deceased-line'; })[0];
+      if (_dec) {
+        var _dh = '🧭 <b>' + esc(_dec.title) + '</b>:<br>' + (_dec.steps || []).map(function (s, i) { return esc(i + 1) + ') ' + esc(s); }).join('<br>');
+        if (_dec.documents && _dec.documents.length) _dh += '<br>📄 الأوراق: ' + _dec.documents.map(esc).join(' • ');
+        return { html: _dh + srcLine(S, null), ctx: {} };
+      }
+    }
+    var _mobSys = S.getSystem('mobile-line-lifecycle');
+    var _mobProc = _mobSys && (_mobSys.procedures || []).filter(function (p) { return /نقل ملكيه/.test(N(p.title || '')); })[0];
+    var _fvSys = S.getSystem('fv-line-services');
+    var _fvProc = _fvSys && (_fvSys.procedures || []).filter(function (p) { return /ملكيه/.test(N(p.title || '')) && /تنازل/.test(N(p.title || '')); })[0];
+    if (!_mobProc && !_fvProc) return null;
+    function _procHtml(pr, sys) {
+      var x = '<div class="chat-item">🧭 <b>' + esc(pr.title) + '</b>' + (sys ? ' <span class="badge">' + esc(sys.name_ar) + '</span>' : '');
+      if ((pr.steps || []).length) x += '<br>الخطوات: ' + pr.steps.map(function (s, i) { return esc(i + 1) + ') ' + esc(s); }).join('<br>');
+      if ((pr.documents || []).length) x += '<br>📋 الأوراق: ' + pr.documents.map(esc).join('، ');
+      return x + '</div>';
+    }
+    var _landFirst = /(ارضي|تليفون)/.test(q || '') && !/موبايل/.test(q || '');
+    var _order = _landFirst ? [[_fvProc, _fvSys], [_mobProc, _mobSys]] : [[_mobProc, _mobSys], [_fvProc, _fvSys]];
+    var h = '🧭 <b>نقل ملكية الخط (التنازل لشخص آخر)</b> — دي إجراءات نقل الملكية حسب نوع الخط:<br>' + _order.filter(function (x) { return x[0]; }).map(function (x) { return _procHtml(x[0], x[1]); }).join('');
+    var _fee = _fvSys && (_fvSys.fees || []).filter(function (f) { return /ملكيه/.test(N(f.name || '')) && f.amount_incl != null; })[0];
+    if (_fee) h += '<div class="chat-item">💰 ' + esc(_fee.name) + ' (أرضي): <b>' + money(S, _fee.amount_incl) + '</b> شامل الضريبة</div>';
+    (_gen.forms || []).filter(function (f) { return /تنازل عن ملكيه|نقل ملكيه خط/.test(N(f.title || '')); }).slice(0, 2).forEach(function (f) { h += '<div class="chat-item">📄 النموذج: ' + esc(f.title) + ' <button class="btn ghost sm" data-form="' + esc(f.id) + '">تنزيل</button></div>'; });
+    h += '<br>📌 لو مالك الخط متوفى، الإجراءات مختلفة: الخط بيقف مؤقتًا 55 يوم من تاريخ إخطار الشركة بالوفاة (NTRA_Death_Suspension) لحد ما الورثة يكملوا نقل الملكية — اسألني «نقل ملكية خط متوفى» وأعرضلك الأوراق والخطوات كاملة.';
+    h += srcLine(S, _order[0][0] ? _order[0][1] : null);
+    return { html: h, ctx: {} };
+  }
   function formAnswer2(S, raw, q) {
     var forms = (S.state && S.state.K && S.state.K.general && S.state.K.general.forms) || [];
     if (!forms.length) return null;
@@ -1406,6 +1441,11 @@
         return { html: _dh + srcLine(S, null), ctx: {} };
       }
     }
+    /* ownership transfer (نقل ملكية/تنازل/نقل الخط باسم شخص) is a procedure, never a
+       package ask: «عايز انقل ملكية الخط لابني اعمل ايه» hit the child-package gate on
+       ابني+عايز, and «نقل الخط باسم ابني» hit the address-transfer branch on «نقل الخط»
+       (2026-12-07 defect). Runs before both; MNP («انقل رقمي») is handled earlier in answer(). */
+    if (/(نقل ملكيه|انقل ملكيه|ملكيه الخط|ملكيه الرقم|تنازل|اتنازل)/.test(q) || /(نقل|انقل|حول|احول|نقله|انقله).{0,24}(باسم|لاسم|علي اسم)/.test(q) || /(باسم|لاسم).{0,24}(انقل|نقل|حول|احول)/.test(q) || /(انقل|نقل|حول|احول)\s+(الخط|خطي|الرقم|رقمي)\s+(ل|الي)\s*(ابني|ابنك|بنتي|مراتي|جوزي|اخويا|اختي|امي|ابويا|والدي|والدتي|حد تاني|حد|شخص|غيري)/.test(q) || /(تغيير|اغير|غير|تبديل)\s+(مالك|صاحب)\s+(الخط|الرقم)/.test(q)) { var _own = ownershipAnswer(S, q); if (_own) return _own; }
     /* BSS counting explanations (Amr's own system rules) */
     if (/(عكسيه|عمليه عكسي|مرشح جولد|بيتحسب البيع|حساب البيع|ازاي بيتحسب|كيف بيتحسب|في الشيت|شيت الbss|\bbss\b)/i.test(q) && !/(تارجت|هدفي|فاضلي|حققت|خطوات|اوراق|اجراءات|قائمه|فحص|نموذج)/.test(q)) return bssAnswer(S, q);
     /* landline transfer to a new address — a FEE ask («رسوم نقل الخط داخل العقار كام؟») leads with the
@@ -1489,7 +1529,9 @@
         }
       }
     }
-    if ((/(باقه الطفل|تحكم ابوي|حجب المواقع|رقابه ابويه)/.test(q) || (/(طفل|ابني|ابنك|ولادي)/.test(q) && /(باقه|اشترك|عاوز|عايز|خدمه)/.test(q))) && !/(بيلعب|بلعب|العاب|جيمينج|جيمنج|اونلاين|بلايستيشن|فيفا|بابجي)/.test(q)) return childAnswer(S);
+    /* «لابني» alone never hijacks a procedure ask: ownership words (ملكية/تنازل/باسم) keep
+       the child-package gate closed even if the ownership gate above is ever bypassed */
+    if ((/(باقه الطفل|تحكم ابوي|حجب المواقع|رقابه ابويه)/.test(q) || (/(طفل|ابني|ابنك|ولادي)/.test(q) && /(باقه|اشترك|عاوز|عايز|خدمه)/.test(q))) && !/(بيلعب|بلعب|العاب|جيمينج|جيمنج|اونلاين|بلايستيشن|فيفا|بابجي)/.test(q) && !/(ملكيه|تنازل|باسم)/.test(q)) return childAnswer(S);
     if (/(محفظه|والت|we pay|وي باي)/.test(q) && /(اشترك|افتح|انشاء|اعمل|تفعيل|ابدا)/.test(q) && !/(اعاده تفعيل|اغلاق|اقفل|كود|اكواد|رصيد|تحويل|سداد|شحن)/.test(q)) return walletSubscribeAnswer(S);
     if (/(الغي|الغاء|اقفل|انهاء|انهي|استغناء)/.test(q) && /(الاشتراك|الخط|الخدمه|النت|الانترنت)/.test(q) && !/(كود|اكواد|عميل|مش عارف|نموذج|استماره|اوراق|خطوات|اكسترا|محفظه|نيترو)/.test(q) && !(/(سعر|بكام|اول فاتوره)/.test(q) && findPackages(S, raw, 1)[0] && findPackages(S, raw, 1)[0].score >= 14)) return cancelAnswer(S);
     if (((/(ازود|ازيد|اضيف|اضافه)/.test(q) && /(جيجا|جيجات|سعه|نت|انترنت)/.test(q)) || /(الباقه خلصت|خلصت الباقه|جيجات اضافيه|باقه اضافيه|اضافه جيجا)/.test(q)) && !/(البيع|بيشتكي|كود|اكواد|اوراق|خطوات)/.test(q)) return addonsAnswer(S, raw, q);
