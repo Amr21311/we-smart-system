@@ -64,10 +64,33 @@
     star: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.7 5.5 6 .9-4.3 4.2 1 6-5.4-2.9-5.4 2.9 1-6L3.3 9.4l6-.9Z"></path></svg>',
     share: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="3"></circle><circle cx="6" cy="12" r="3"></circle><circle cx="18" cy="19" r="3"></circle><path d="m8.6 10.6 6.8-4.2M8.6 13.4l6.8 4.2"></path></svg>',
     edit: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"></path><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"></path></svg>',
-    trash: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14M10 11v6M14 11v6"></path></svg>'
+    trash: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14M10 11v6M14 11v6"></path></svg>',
+    bell: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9a6 6 0 0 1 12 0c0 5 2 6 2 6H4s2-1 2-6Z"></path><path d="M10 19a2 2 0 0 0 4 0"></path></svg>',
+    upload: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4m0 0 4 4m-4-4L8 8"></path><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"></path></svg>',
+    filter: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16l-6 7v5l-4 2v-7Z"></path></svg>',
+    copy: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"></rect><path d="M5 15V5a1 1 0 0 1 1-1h9"></path></svg>',
+    info: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 11v5M12 8v.01"></path></svg>',
+    menu: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"></path></svg>',
+    x: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg>',
+    sun: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2m0 16v2M2 12h2m16 0h2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4m0-14.2-1.4 1.4M6.3 17.7l-1.4 1.4"></path></svg>',
+    moon: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 13.5A8.5 8.5 0 1 1 10.5 4 6.8 6.8 0 0 0 20 13.5Z"></path></svg>',
+    logout: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 21H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3"></path><path d="m16 17 5-5-5-5M21 12H9"></path></svg>',
+    eye: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6Z"></path><circle cx="12" cy="12" r="3"></circle></svg>',
+    user: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c0-4 3.5-6 8-6s8 2 8 6"></path></svg>',
+    chevD: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg>',
+    chevL: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6"></path></svg>',
+    chevR: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"></path></svg>',
+    tag: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12V4a1 1 0 0 1 1-1h8l9 9-8 8-9-9Z"></path><circle cx="8" cy="8" r="1.6"></circle></svg>',
+    book: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h13a1 1 0 0 1 1 1v17H6a2 2 0 0 1-2-2V4a1 1 0 0 1 1-1Z"></path><path d="M4 19a2 2 0 0 1 2-2h13"></path></svg>',
+    wallet: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h13a1 1 0 0 1 1 1v2"></path><path d="M3 7v10a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1H5a2 2 0 0 1-2-2Z"></path><path d="M16.5 14h.01"></path></svg>',
+    grid: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="2"></rect><rect x="13" y="3" width="8" height="8" rx="2"></rect><rect x="3" y="13" width="8" height="8" rx="2"></rect><rect x="13" y="13" width="8" height="8" rx="2"></rect></svg>'
   };
   function weIcon(name, cls) {
     return '<span class="we-icon ' + esc(cls || '') + '" aria-hidden="true">' + (weIcons[name] || weIcons.doc) + '</span>';
+  }
+  /* WE brand mark: purple circle, white «we» (Phase 1 design system §1) */
+  function weLogoMark() {
+    return '<span class="we-logo-mark" aria-hidden="true"><svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="24" fill="#5125A8"/><text x="24" y="31.5" text-anchor="middle" font-family="Alexandria, Arial, sans-serif" font-size="19" font-weight="800" fill="#FFFFFF">we</text></svg></span>';
   }
   function displayPrice(p) {
     var pr = S.priceOf(p);
@@ -258,7 +281,10 @@
     $('#modalX').onclick = closeModal;
     $('#modalBack').addEventListener('click', function (e) { if (e.target.id === 'modalBack') closeModal(); });
   }
-  function closeModal() { $('#modalRoot').innerHTML = ''; document.body.classList.remove('modal-open'); }
+  function closeModal(skipHash) {
+    $('#modalRoot').innerHTML = ''; document.body.classList.remove('modal-open');
+    if (skipHash !== true && session && /^#pkg\//.test(location.hash || '')) pushHash(hashForView());
+  }
   /* in-app confirm dialog (replaces native confirm()) — promise-based, reuses modal CSS */
   function confirmModal(msg, opts) {
     opts = opts || {};
@@ -341,35 +367,276 @@
     return '<div class="ringcard"><div class="ringwrap"><svg width="92" height="92"><circle cx="46" cy="46" r="' + esc(r) + '" stroke="#e6e0f0" stroke-width="9" fill="none"/><circle cx="46" cy="46" r="' + esc(r) + '" stroke="' + esc(col) + '" stroke-width="9" fill="none" stroke-dasharray="' + esc(c) + '" stroke-dashoffset="' + esc(off) + '" stroke-linecap="round"/></svg><div class="ringval"><span>' + Math.round(pct * 100) + '%</span></div></div><div style="font-weight:800;margin-top:4px">' + esc(label) + '</div><div class="muted small">' + esc(sub) + '</div></div>';
   }
 
-  /* ---------- navigation ---------- */
+  /* ---------- navigation (Phase 2 IA shell) ---------- */
   var NAV = [
-    { id: 'search', label: 'بحث', icon: 'search' }, { id: 'systems', label: 'الأنظمة', icon: 'layers' },
-    { id: 'advisor', label: 'المساعد', icon: 'chat' }, { id: 'more', label: 'المزيد', icon: 'more' }
+    { id: 'dashboard', label: 'الرئيسية', icon: 'home' }, { id: 'systems', label: 'الأنظمة', icon: 'layers' },
+    { id: 'advisor', label: 'المساعد', icon: 'chat' }, { id: 'offers', label: 'العروض', icon: 'tag' },
+    { id: 'more', label: 'المزيد', icon: 'more' }
   ];
-  var MORE_VIEWS = ['forms', 'compare', 'general', 'target', 'calculators', 'settings', 'admin', 'coach'];
+  var MORE_VIEWS = ['forms', 'compare', 'general', 'target', 'calculators', 'settings', 'admin', 'coach', 'knowledge', 'updates', 'favorites'];
+  var sbGroups = { systems: true, tools: true };
+  var _appliedHash = '';
+  var pendingSearchQ = '';
+  var offersFilter = { div: 'all', q: '', shown: 48 };
+
+  function sbCollapsed() { try { return localStorage.getItem('wesmart.sidebarCollapsed') === '1'; } catch (e) { return false; } }
+  function setSbCollapsed(v) { try { localStorage.setItem('wesmart.sidebarCollapsed', v ? '1' : '0'); } catch (e) {} document.body.classList.toggle('sb-collapsed', !!v); }
+  function reviewDiffsCount() {
+    if (!state.K) return 0;
+    var n = 0;
+    (state.K.systems || []).forEach(function (s) {
+      (s.packages || []).forEach(function (p) {
+        if (p.official && !p.price_confirmed && S.priceOf(p) != null && Math.abs(S.priceOf(p) - p.official.incl) > 1) n++;
+      });
+    });
+    return n;
+  }
+  function iaSectionOf(sys) {
+    if (!sys) return { key: 'systems', label: 'الأنظمة والخدمات' };
+    if (sys.id === 'we-pay') return { key: 'sys-pay', label: 'WE Pay' };
+    if (sys.id === 'we-gold') return { key: 'sys-gold', label: 'WE Gold' };
+    var map = { Mobile: ['sys-mobile', 'الموبايل'], FBB: ['sys-fbb', 'الإنترنت المنزلي'], FV: ['sys-fv', 'الخط الأرضي'], GEN: ['sys-other', 'خدمات أخرى'], GF: ['sys-gf', 'الأنظمة القديمة (Grandfather)'] };
+    var m = map[sys.division] || ['systems', 'الأنظمة والخدمات'];
+    return { key: m[0], label: m[1] };
+  }
+  function iaActiveKey() {
+    if (view === 'dashboard') return 'dashboard';
+    if (view === 'advisor') return advMode === 'wizard' ? 'support' : 'assistant';
+    if (view === 'search' || view === 'general' || view === 'knowledge') return 'knowledge';
+    if (view === 'systems') return 'systems';
+    if (view === 'division') return iaSectionOf({ division: viewParam }).key;
+    if (view === 'system') { var s = S.getSystem ? S.getSystem(viewParam) : null; return iaSectionOf(s).key; }
+    if (view === 'offers') return 'offers';
+    if (view === 'compare') return 'compare';
+    if (view === 'calculators') return 'calculators';
+    if (view === 'target') return 'targets';
+    if (view === 'forms') return 'forms';
+    if (view === 'coach') return 'academy';
+    if (view === 'updates') return 'updates';
+    if (view === 'favorites') return 'favorites';
+    if (view === 'admin') return 'admin';
+    if (view === 'settings') return 'settings';
+    return 'more';
+  }
+  function iaItemHtml(key, icon, label, opts) {
+    opts = opts || {};
+    var active = iaActiveKey() === key;
+    return '<button class="ia-item' + (opts.sub ? ' ia-sub' : '') + (opts.gf ? ' gf' : '') + (active ? ' active' : '') + '" data-ia="' + esc(key) + '" data-go="' + esc(opts.go || key) + '"' + (active ? ' aria-current="page"' : '') + ' aria-label="' + esc(label) + '" title="' + esc(label) + '">' +
+      weIcon(icon) + '<span class="ia-label">' + esc(label) + '</span>' +
+      (opts.badge ? '<span class="ia-badge">' + esc(opts.badge) + '</span>' : '') + '</button>';
+  }
+  function iaGroupHtml(gkey, icon, label, subsHtml, subKeys) {
+    var open = !!sbGroups[gkey];
+    var active = subKeys.indexOf(iaActiveKey()) !== -1;
+    return '<button class="ia-item' + (active ? ' active' : '') + '" data-ia-group="' + esc(gkey) + '" aria-expanded="' + (open ? 'true' : 'false') + '" aria-controls="ia-subs-' + esc(gkey) + '" aria-label="' + esc(label) + '" title="' + esc(label) + '">' +
+      weIcon(icon) + '<span class="ia-label">' + esc(label) + '</span><span class="ia-chev">' + weIcon('chevD') + '</span></button>' +
+      '<div class="ia-subs" id="ia-subs-' + esc(gkey) + '"' + (open ? '' : ' hidden') + '>' + subsHtml + '</div>';
+  }
+  function iaListHtml() {
+    var diffs = isAdmin() ? reviewDiffsCount() : 0;
+    var sysSubs =
+      iaItemHtml('systems', 'grid', 'كل الأقسام', { sub: true, go: 'systems' }) +
+      iaItemHtml('sys-mobile', 'mobile', 'الموبايل', { sub: true, go: 'systems' }) +
+      iaItemHtml('sys-fbb', 'home', 'الإنترنت المنزلي', { sub: true, go: 'systems' }) +
+      iaItemHtml('sys-fv', 'phone', 'الخط الأرضي', { sub: true, go: 'systems' }) +
+      iaItemHtml('sys-pay', 'wallet', 'WE Pay', { sub: true, go: 'systems' }) +
+      iaItemHtml('sys-gold', 'star', 'WE Gold', { sub: true, go: 'systems' }) +
+      iaItemHtml('sys-other', 'doc2', 'خدمات أخرى', { sub: true, go: 'systems' }) +
+      iaItemHtml('sys-gf', 'clock', 'الأنظمة القديمة (Grandfather)', { sub: true, gf: true, badge: 'موقوفة', go: 'systems' });
+    var toolSubs =
+      iaItemHtml('compare', 'compare', 'مقارنة الباقات', { sub: true }) +
+      iaItemHtml('calculators', 'calc', 'الحاسبات', { sub: true }) +
+      iaItemHtml('targets', 'target', 'متابعة التارجت', { sub: true, go: 'target' }) +
+      iaItemHtml('support', 'layers', 'مرشّح الباقات', { sub: true, go: 'advisor' });
+    return iaItemHtml('dashboard', 'home', 'الرئيسية') +
+      iaItemHtml('assistant', 'chat', 'المساعد الذكي', { go: 'advisor' }) +
+      iaItemHtml('knowledge', 'search', 'مركز المعرفة') +
+      iaGroupHtml('systems', 'layers', 'الأنظمة والخدمات', sysSubs, ['systems', 'sys-mobile', 'sys-fbb', 'sys-fv', 'sys-pay', 'sys-gold', 'sys-other', 'sys-gf']) +
+      iaItemHtml('offers', 'tag', 'العروض والباقات') +
+      iaGroupHtml('tools', 'calc', 'أدوات البيع', toolSubs, ['compare', 'calculators', 'targets', 'support']) +
+      iaItemHtml('forms', 'doc', 'النماذج والمستندات') +
+      iaItemHtml('academy', 'book', 'أكاديمية المبيعات', { go: 'coach' }) +
+      iaItemHtml('updates', 'bell', 'آخر تحديثات البيانات', { badge: diffs > 0 ? String(diffs) : '' }) +
+      iaItemHtml('favorites', 'star', 'المفضلة') +
+      (isAdmin() ? iaItemHtml('admin', 'edit', 'لوحة الأدمن') : '') +
+      iaItemHtml('settings', 'settings', 'الإعدادات');
+  }
+  function iaGo(key) {
+    closeDrawer(); closeAcctMenu();
+    if (key === 'dashboard') go('dashboard');
+    else if (key === 'assistant') { advMode = 'chat'; go('advisor'); }
+    else if (key === 'support') { advMode = 'wizard'; go('advisor'); }
+    else if (key === 'knowledge') go('knowledge');
+    else if (key === 'search') go('search');
+    else if (key === 'systems') go('systems');
+    else if (key === 'sys-mobile') goDivision('Mobile');
+    else if (key === 'sys-fbb') goDivision('FBB');
+    else if (key === 'sys-fv') goDivision('FV');
+    else if (key === 'sys-other') goDivision('GEN');
+    else if (key === 'sys-gf') goDivision('GF');
+    else if (key === 'sys-pay') goSystem('we-pay');
+    else if (key === 'sys-gold') goSystem('we-gold');
+    else if (key === 'offers') go('offers');
+    else if (key === 'compare') go('compare');
+    else if (key === 'calculators') go('calculators');
+    else if (key === 'targets') go('target');
+    else if (key === 'forms') go('forms');
+    else if (key === 'academy') go('coach');
+    else if (key === 'updates') go('updates');
+    else if (key === 'favorites') go('favorites');
+    else if (key === 'admin') go('admin');
+    else if (key === 'settings') go('settings');
+    else go('dashboard');
+  }
+  function bindIa(root) {
+    $all('[data-ia]', root).forEach(function (b) { b.onclick = function () { iaGo(b.dataset.ia); }; });
+    $all('[data-ia-group]', root).forEach(function (b) {
+      b.onclick = function () {
+        var g = b.dataset.iaGroup;
+        if (document.body.classList.contains('sb-collapsed')) { setSbCollapsed(false); sbGroups[g] = true; }
+        else sbGroups[g] = !sbGroups[g];
+        renderNav();
+      };
+    });
+  }
+  function renderSidebar() {
+    var sb = $('#sidebar'); if (!sb) return;
+    var collapsed = sbCollapsed();
+    document.body.classList.toggle('sb-collapsed', collapsed);
+    var st = sb.scrollTop || 0;
+    sb.innerHTML = '<div class="sb-brand"><button class="logobtn" data-ia="dashboard" aria-label="الصفحة الرئيسية" title="الصفحة الرئيسية">' + weLogoMark() +
+      '<span class="logo-txt"><span class="logo-name">WE Sales Hub</span><span class="logo-sub2">منصة موظفي مبيعات WE</span></span></button>' +
+      '<button class="iconbtn sb-toggle" id="sbToggle" aria-expanded="' + (collapsed ? 'false' : 'true') + '" aria-label="' + (collapsed ? 'توسيع القائمة الجانبية' : 'طي القائمة الجانبية') + '" title="' + (collapsed ? 'توسيع القائمة الجانبية' : 'طي القائمة الجانبية') + '">' + weIcon(collapsed ? 'chevL' : 'chevR') + '</button></div>' +
+      '<nav class="sb-nav" aria-label="التنقل الرئيسي">' + iaListHtml() + '</nav>';
+    sb.scrollTop = st;
+    bindIa(sb);
+    var tg = $('#sbToggle'); if (tg) tg.onclick = function () { setSbCollapsed(!sbCollapsed()); renderNav(); };
+  }
+  function closeAcctMenu() {
+    var m = $('#acctMenu'); if (m) m.hidden = true;
+    var b = $('#accountBtn'); if (b) b.setAttribute('aria-expanded', 'false');
+  }
   function renderNav() {
+    var bn = $('#bottomnav');
     if (!session) {
-      $('#bottomnav').innerHTML = '';
+      if (bn) bn.innerHTML = '';
+      var sb0 = $('#sidebar'); if (sb0) sb0.innerHTML = '';
       var rb0 = $('#roleBadge'); if (rb0) rb0.innerHTML = '';
-      var lb0 = $('#logoutBtn'); if (lb0) lb0.style.display = 'none';
+      var bell0 = $('#bellBtn'); if (bell0) bell0.style.display = 'none';
+      var acct0 = $('#accountBtn'); if (acct0) acct0.style.display = 'none';
+      closeDrawer();
       return;
     }
-    $('#bottomnav').innerHTML = NAV.map(function (n) {
-      var active = view === n.id || (n.id === 'systems' && ['division', 'system'].indexOf(view) !== -1) || (n.id === 'more' && MORE_VIEWS.indexOf(view) !== -1);
-      return '<button data-nav="' + esc(n.id) + '" class="' + (active ? 'active' : '') + '" aria-label="' + esc(n.label) + '"><span class="ic">' + weIcon(n.icon) + '</span><span class="navlbl">' + esc(n.label) + '</span></button>';
-    }).join('');
-    $all('[data-nav]').forEach(function (b) { b.onclick = function () { go(b.dataset.nav); }; });
+    renderSidebar();
+    if (bn) {
+      var ak = iaActiveKey();
+      var bottomActive = ak === 'dashboard' ? 'dashboard' : (['systems', 'sys-mobile', 'sys-fbb', 'sys-fv', 'sys-pay', 'sys-gold', 'sys-other', 'sys-gf'].indexOf(ak) !== -1 ? 'systems' : (ak === 'assistant' ? 'advisor' : (ak === 'offers' ? 'offers' : 'more')));
+      bn.innerHTML = NAV.map(function (n) {
+        var active = bottomActive === n.id;
+        return '<button data-nav="' + esc(n.id) + '" class="' + (active ? 'active' : '') + '"' + (active ? ' aria-current="page"' : '') + ' aria-label="' + esc(n.label) + '"><span class="ic">' + weIcon(n.icon) + '</span><span class="navlbl">' + esc(n.label) + '</span></button>';
+      }).join('');
+      $all('[data-nav]', bn).forEach(function (b) { b.onclick = function () { if (b.dataset.nav === 'more') openDrawer(); else iaGo(b.dataset.nav === 'advisor' ? 'assistant' : b.dataset.nav); }; });
+    }
     var rb = $('#roleBadge');
-    if (rb) rb.innerHTML = session.role === 'admin' ? '🛠️ مدير النظام' : '👁️ عرض فقط';
-    var lb = $('#logoutBtn'); if (lb) lb.style.display = '';
+    if (rb) rb.innerHTML = weIcon(isAdmin() ? 'settings' : 'eye') + '<span>' + (isAdmin() ? 'مدير النظام' : 'عرض فقط') + '</span>';
+    var bell = $('#bellBtn');
+    if (bell) {
+      if (isAdmin()) {
+        bell.style.display = '';
+        var diffs = reviewDiffsCount();
+        var badge = $('#bellBadge');
+        if (badge) { badge.textContent = diffs > 0 ? String(diffs) : ''; badge.style.display = diffs > 0 ? '' : 'none'; }
+        bell.setAttribute('aria-label', diffs > 0 ? ('آخر تحديثات البيانات — ' + diffs + ' فرق سعر للمراجعة') : 'آخر تحديثات البيانات');
+      } else bell.style.display = 'none';
+    }
+    var acct = $('#accountBtn'); if (acct) acct.style.display = '';
+    var adm = $('#acctAdmin'); if (adm) adm.style.display = isAdmin() ? '' : 'none';
+    var ar = $('#acctRole'); if (ar) ar.innerHTML = '<b>' + (isAdmin() ? 'مدير النظام' : 'عرض فقط') + '</b><span>منصة موظفي مبيعات WE</span>';
+    closeAcctMenu();
   }
-  function clearDeepHash() { if (/^#(sys|pkg)\//.test(location.hash || '')) { try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} } }
+  function openDrawer() {
+    var root = $('#drawerRoot'); if (!root || !session) return;
+    root.innerHTML = '<div class="drawer-back" id="drawerBack"></div><aside class="drawer" role="dialog" aria-modal="true" aria-label="كل الأقسام">' +
+      '<div class="drawer-head">' + weLogoMark() + '<b>كل الأقسام</b><button class="iconbtn drawer-close" id="drawerClose" aria-label="إغلاق">' + weIcon('x') + '</button></div>' +
+      '<nav aria-label="التنقل الرئيسي">' + iaListHtml() + '</nav></aside>';
+    document.body.classList.add('drawer-open');
+    bindIa(root);
+    var back = $('#drawerBack'); if (back) back.onclick = closeDrawer;
+    var cl = $('#drawerClose'); if (cl) { cl.onclick = closeDrawer; if (cl.focus) cl.focus(); }
+  }
+  function closeDrawer() {
+    var root = $('#drawerRoot'); if (root) root.innerHTML = '';
+    document.body.classList.remove('drawer-open');
+  }
   function viewEl() { return document.getElementById('view'); }
-  function shellActive() { return !!(window.matchMedia && window.matchMedia('(max-width: 899px)').matches); }
+  function shellActive() { return !!(window.matchMedia && window.matchMedia('(max-width: 1023px)').matches); }
   function scrollViewTop() { var v = viewEl(); if (v) v.scrollTop = 0; window.scrollTo(0, 0); }
-  function currentScrollY() { var v = viewEl(); return (v && shellActive()) ? (v.scrollTop || 0) : (window.scrollY || 0); }
-  function restoreScrollY(y) { var v = viewEl(); if (v && shellActive()) v.scrollTop = y; else window.scrollTo(0, y); }
-  function go(v) { view = v; viewParam = null; clearDeepHash(); renderNav(); render(); scrollViewTop(); }
+  function currentScrollY() { var v = viewEl(); return v ? (v.scrollTop || 0) : (window.scrollY || 0); }
+  function restoreScrollY(y) { var v = viewEl(); if (v) v.scrollTop = y; else window.scrollTo(0, y); }
+  function hashForView() {
+    if (view === 'division') return '#div/' + viewParam;
+    if (view === 'system') return '#sys/' + viewParam;
+    if (view === 'advisor') return advMode === 'wizard' ? '#support' : '#assistant';
+    var map = { dashboard: '#dashboard', search: '#search', systems: '#systems', offers: '#offers', knowledge: '#knowledge', general: '#general', compare: '#compare', calculators: '#calculators', target: '#targets', forms: '#forms', coach: '#coach', updates: '#updates', favorites: '#favorites', settings: '#settings', admin: '#admin', more: '#more' };
+    return map[view] || '#dashboard';
+  }
+  function pushHash(h) {
+    _appliedHash = h;
+    try { if ((location.hash || '') !== h) history.pushState(null, '', h); } catch (e) { try { history.replaceState(null, '', h); } catch (e2) {} }
+  }
+  function recordRecentView(kind, id) {
+    try {
+      var list = JSON.parse(localStorage.getItem('wesmart.recentViews') || '[]');
+      list = list.filter(function (x) { return !(x.k === kind && x.id === id); });
+      list.unshift({ k: kind, id: id, at: todayISO() });
+      localStorage.setItem('wesmart.recentViews', JSON.stringify(list.slice(0, 12)));
+    } catch (e) {}
+  }
+  function recentViews() { try { return JSON.parse(localStorage.getItem('wesmart.recentViews') || '[]'); } catch (e) { return []; } }
+  function go(v, opts) {
+    view = v; viewParam = null;
+    renderNav(); render(); scrollViewTop();
+    if (!(opts && opts.fromHash)) pushHash(hashForView());
+  }
+  function goDivision(id, opts) {
+    view = 'division'; viewParam = id;
+    renderNav(); render(); scrollViewTop();
+    if (!(opts && opts.fromHash)) pushHash(hashForView());
+  }
+  function goSystem(id, opts) {
+    view = 'system'; viewParam = id; sysFilters = { period: 'all', billing: 'all', sort: 'price', q: '', capacity: 'all' };
+    recordRecentView('sys', id);
+    renderNav(); render(); scrollViewTop();
+    if (!(opts && opts.fromHash)) pushHash(hashForView());
+  }
+  function applyHash() {
+    if (!session) return false;
+    var h = location.hash || '';
+    if (h && h === _appliedHash) return true;
+    _appliedHash = h;
+    var m = /^#(sys|pkg|div)\/(.+)$/.exec(h);
+    if (m) {
+      if (m[1] === 'sys') { closeModal(true); goSystem(m[2], { fromHash: true }); return true; }
+      if (m[1] === 'div') { closeModal(true); goDivision(m[2], { fromHash: true }); return true; }
+      openDetail(m[2], { fromHash: true }); return true;
+    }
+    var key = h.replace(/^#/, '');
+    var map = { dashboard: 'dashboard', assistant: 'advisor', support: 'advisor', search: 'search', systems: 'systems', offers: 'offers', knowledge: 'knowledge', general: 'general', compare: 'compare', calculators: 'calculators', targets: 'target', forms: 'forms', coach: 'coach', updates: 'updates', favorites: 'favorites', settings: 'settings', admin: 'admin', more: 'more' };
+    if (map[key]) {
+      closeModal(true);
+      if (key === 'assistant') advMode = 'chat';
+      if (key === 'support') advMode = 'wizard';
+      go(map[key], { fromHash: true });
+      return true;
+    }
+    if (!h || h === '#') { go('dashboard', { fromHash: true }); return false; }
+    go('dashboard', { fromHash: true });
+    try { history.replaceState(null, '', '#dashboard'); _appliedHash = '#dashboard'; } catch (e) {}
+    return true;
+  }
+  window.addEventListener('hashchange', function () { if (session) applyHash(); });
+  window.addEventListener('popstate', function () { if (session) applyHash(); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeDrawer(); });
   var _fabGreeted = false;
   function ensureFab() {
     var fab = document.getElementById('aiFab');
@@ -385,7 +652,7 @@
         '<path d="M25 36 q7 4 14 0" stroke="#7df0ff" stroke-width="2.4" fill="none" stroke-linecap="round"/>' +
         '<rect x="6" y="26" width="5" height="10" rx="2.5" fill="#7b2d8b"/><rect x="53" y="26" width="5" height="10" rx="2.5" fill="#7b2d8b"/></svg>' +
         '<span class="fab-label">المساعد الذكي</span><span class="fab-greet" id="fabGreet">أهلًا! اسألني عن أي باقة أو كود 👋</span>';
-      fab.onclick = function () { go('advisor'); };
+      fab.onclick = function () { advMode = 'chat'; go('advisor'); };
       document.body.appendChild(fab);
     }
     fab.style.display = (!session || view === 'advisor') ? 'none' : 'flex';
@@ -415,15 +682,7 @@
       setTimeout(hideGreet, 6200);
     }
   }
-  function goDivision(id) { view = 'division'; viewParam = id; clearDeepHash(); renderNav(); render(); scrollViewTop(); }
-  function applyHash() {
-    var m = /^#(sys|pkg)\/(.+)$/.exec(location.hash || '');
-    if (!m || !session) return false;
-    if (m[1] === 'sys') { goSystem(m[2]); return true; }
-    openDetail(m[2]); return true;
-  }
-  window.addEventListener('hashchange', function () { if (session) applyHash(); });
-  function goSystem(id) { view = 'system'; viewParam = id; sysFilters = { period: 'all', billing: 'all', sort: 'price', q: '', capacity: 'all' }; try { history.replaceState(null, '', '#sys/' + id); } catch (e) {} renderNav(); render(); scrollViewTop(); }
+
   function destroyCharts() { Object.keys(charts).forEach(function (k) { try { charts[k].destroy(); } catch (e) {} }); charts = {}; }
   function keepScroll(fn) { var y = currentScrollY(); fn(); restoreScrollY(y); }
 
@@ -435,11 +694,7 @@
     if (!session) { renderLogin(el); return; }
     if (!state.K) { /* knowledge still loading — never render views against empty data */
       el.innerHTML = '<div class="card"><p>⏳ جارٍ تحميل قاعدة المعرفة…</p></div>';
-      knowledgeReady.then(function () {
-      render();
-      var m = /^#(sys|pkg)\/(.+)$/.exec(location.hash || '');
-      if (m) { if (m[1] === 'sys') goSystem(m[2]); else openDetail(m[2]); }
-    })
+      knowledgeReady.then(function () { render(); applyHash(); })
         .catch(function (err) { el.innerHTML = '<div class="alert err">حصلت مشكلة في تحميل قاعدة المعرفة: ' + esc(err.message) + '</div>'; });
       return;
     }
@@ -458,20 +713,24 @@
     else if (view === 'admin') { if (isAdmin()) window.WEAdmin.renderAdminPanel(el); else go('dashboard'); }
     else if (view === 'more') renderMore(el);
     else if (view === 'coach') renderCoach(el);
+    else if (view === 'offers') renderOffers(el);
+    else if (view === 'knowledge') renderKnowledge(el);
+    else if (view === 'updates') renderUpdates(el);
+    else if (view === 'favorites') renderFavorites(el);
   }
 
   /* ---------- login ---------- */
   function renderLogin(el) {
     el.innerHTML = '<div class="loginwrap"><div class="login-glow g1"></div><div class="login-glow g2"></div><div class="card login-card">' +
-      '<div class="login-logo">🤖</div>' +
+      '<div class="login-logo">' + weLogoMark() + '</div>' +
       '<div class="logo big">WE <span class="logo-sub">Sales Hub</span></div>' +
       '<h1>منصة موظفي مبيعات WE</h1><p class="muted">مبيعاتك. معرفتك. مكان واحد — سنترال أسوان الرئيسي</p>' +
       '<label class="lbl">الإيميل أو اسم المستخدم</label><input id="liUser" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" inputmode="email" dir="ltr" style="text-align:left" placeholder="name@te.eg">' +
-      '<label class="lbl">كلمة السر</label><div style="display:flex;gap:8px"><input id="liPass" type="password" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false" dir="ltr" style="text-align:left;flex:1" placeholder="••••••••"><button type="button" class="btn ghost" id="liShow" title="إظهار كلمة السر" aria-label="إظهار كلمة السر" aria-pressed="false">👁️</button></div>' +
+      '<label class="lbl">كلمة السر</label><div style="display:flex;gap:8px"><input id="liPass" type="password" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false" dir="ltr" style="text-align:left;flex:1" placeholder="••••••••"><button type="button" class="btn ghost" id="liShow" title="إظهار كلمة السر" aria-label="إظهار كلمة السر" aria-pressed="false">' + weIcon('eye') + '</button></div>' +
       '<p class="muted small" style="margin-top:6px">تأكد إن الكيبورد إنجليزي — كلمة السر حساسة للحروف الكبيرة والصغيرة.</p>' +
       '<div id="liErr"></div>' +
-      '<div class="actions" style="margin-top:14px"><button class="btn" id="liBtn" style="flex:1;justify-content:center">🔐 تسجيل الدخول</button></div>' +
-      '<p class="muted small" style="margin-top:14px">👁️ الموظفون يدخلون ببيانات العرض الخاصة بهم، ومدير النظام يدخل بإيميله الرسمي وكلمة سره للتحكم الكامل في البيانات.</p></div></div>';
+      '<div class="actions" style="margin-top:14px"><button class="btn" id="liBtn" style="flex:1;justify-content:center">تسجيل الدخول</button></div>' +
+      '<p class="muted small" style="margin-top:14px">الموظفون يدخلون ببيانات العرض الخاصة بهم، ومدير النظام يدخل بإيميله الرسمي وكلمة سره للتحكم الكامل في البيانات.</p></div></div>';
     function attempt() {
       var r = A.login($('#liUser').value, $('#liPass').value);
       if (r.ok) {
@@ -683,16 +942,24 @@
   }
 
   /* ---------- systems taxonomy views ---------- */
+  function crumbSep() { return '<span class="crumb-sep" aria-hidden="true">' + weIcon('chevL') + '</span>'; }
   function breadcrumb(sys, pkg) {
     var d = S.divisionOf(sys);
-    var h = '<div class="crumbs we-breadcrumb"><button class="crumb" data-crumb-div="' + esc(d.id) + '">' + weIcon(divisionIcon(d.id)) + esc(d.name_ar) + '</button> ← ' +
-      '<button class="crumb" data-crumb-sys="' + esc(sys.id) + '">' + esc(sys.name_ar) + '</button>';
-    if (pkg) h += ' ← <span>' + esc(pkg.name) + '</span>';
-    return h + '</div>';
+    var sec = iaSectionOf(sys);
+    var h = '<nav class="crumbs we-breadcrumb" aria-label="مسار التنقل"><button class="crumb" data-crumb-root="1">' + weIcon('layers') + 'الأنظمة والخدمات</button>' + crumbSep() +
+      '<button class="crumb" data-crumb-div="' + esc(d.id) + '" data-crumb-sec="' + esc(sec.key) + '">' + weIcon(divisionIcon(d.id)) + esc(sec.label) + '</button>' + crumbSep();
+    if (pkg) h += '<button class="crumb" data-crumb-sys="' + esc(sys.id) + '">' + esc(sys.name_ar) + '</button>' + crumbSep() + '<span class="crumb-cur" aria-current="page">' + esc(pkg.name) + '</span>';
+    else h += '<span class="crumb-cur" aria-current="page">' + esc(sys.name_ar) + '</span>';
+    return h + '</nav>';
+  }
+  function breadcrumbDivision(d) {
+    return '<nav class="crumbs we-breadcrumb" aria-label="مسار التنقل"><button class="crumb" data-crumb-root="1">' + weIcon('layers') + 'الأنظمة والخدمات</button>' + crumbSep() +
+      '<span class="crumb-cur" aria-current="page">' + esc(iaSectionOf({ division: d.id }).label) + '</span></nav>';
   }
   function bindCrumbs(root) {
-    $all('[data-crumb-div]', root).forEach(function (b) { b.onclick = function () { goDivision(b.dataset.crumbDiv); }; });
-    $all('[data-crumb-sys]', root).forEach(function (b) { b.onclick = function () { closeModal(); goSystem(b.dataset.crumbSys); }; });
+    $all('[data-crumb-root]', root).forEach(function (b) { b.onclick = function () { closeModal(true); go('systems'); }; });
+    $all('[data-crumb-div]', root).forEach(function (b) { b.onclick = function () { closeModal(true); if (b.dataset.crumbSec === 'sys-pay') goSystem('we-pay'); else if (b.dataset.crumbSec === 'sys-gold') goSystem('we-gold'); else goDivision(b.dataset.crumbDiv); }; });
+    $all('[data-crumb-sys]', root).forEach(function (b) { b.onclick = function () { closeModal(true); goSystem(b.dataset.crumbSys); }; });
   }
 
   function renderDivisions(el) {
@@ -744,14 +1011,14 @@
           '<div class="we-sys-grid">' + inGroup.map(function (s) { return systemCard(s, g); }).join('') + '</div></section>';
       }).join('');
     }
-    el.innerHTML = '<h1 class="view-title">' + esc(d.name_ar) + '</h1>' +
+    el.innerHTML = breadcrumbDivision(d) + '<h1 class="view-title">' + esc(d.name_ar) + '</h1>' +
       '<p class="muted">' + esc(d.desc) + ' — كل نظام له صفحته الكاملة.</p>' +
       '<p class="we-div-summary"><span class="badge">' + esc(renderedCount) + ' نظام</span> <span class="badge">' + esc(pkTotal) + ' باقة</span>' +
       (cheap ? ' <span class="we-div-cheap">' + esc(cheapestLine(cheap)) + '</span> <span class="muted small">' + esc(S.effectivePackage(cheap).name) + '</span>' : '') + '</p>' +
       (d.id === 'GEN' ? '<div class="we-div-grid big" style="margin-bottom:12px"><button class="we-div-tile big" data-div="HUB"><span class="we-div-ic">' + weIcon('doc2') + '</span><b>الأكواد والإجراءات والنماذج العامة</b><span class="we-div-desc">أكواد عامة، إجراءات ورسوم، ونماذج الشركة القابلة للتنزيل.</span></button></div>' : '') +
       groupJumpHtml + groupedHtml +
       (isAdmin() ? '<div class="actions"><button class="btn secondary" id="addSysBtn">➕ نظام جديد في ' + esc(d.name_ar) + '</button></div>' : '');
-    bindSysCards(el);
+    bindSysCards(el); bindCrumbs(el);
     if (groupJumpHtml) {
       var setActiveGroup = function (g) {
         $all('[data-group-jump]', el).forEach(function (b) {
@@ -771,7 +1038,7 @@
         if (view !== 'division' || viewParam !== d.id) return;
         var secs = $all('[data-group-sec]', el);
         if (!secs.length || !secs[0].getBoundingClientRect) return;
-        var viewTop = shellActive() ? el.getBoundingClientRect().top : 0;
+        var viewTop = el.getBoundingClientRect().top;
         var current = secs[0].dataset.groupSec;
         secs.forEach(function (sec) {
           if (sec.getBoundingClientRect().top <= viewTop + 118) current = sec.dataset.groupSec;
@@ -1320,8 +1587,10 @@
     });
   }
 
-  function openDetail(id) {
+  function openDetail(id, opts) {
     var p = S.getPackage(id); if (!p) return;
+    recordRecentView('pkg', id);
+    if (!(opts && opts.fromHash)) pushHash('#pkg/' + id);
     var sys = S.systemOfPackage(id);
     var e = S.effectivePackage(p);
     var price = S.priceOf(p);
@@ -1418,6 +1687,7 @@
     $('#searchInput').addEventListener('input', function (e) { showSuggest('#searchSuggest', e.target.value, function (s) { hideSuggest('#searchSuggest'); $('#searchInput').value = s.label; var cb = $('#searchInputClear'); if (cb) cb.style.display = ''; runSearch(s.send); }); });
     bindClear('searchInput', function () { hideSuggest('#searchSuggest'); var rb = $('#searchResults'); if (rb) rb.innerHTML = emptyState('اكتب أي سؤال عن باقة أو كود أو إجراء وهجاوبك على طول من بيانات الشركة — البحث بيشتغل بدون إنترنت.'); });
     $all('[data-recent]').forEach(function (b) { b.onclick = function () { $('#searchInput').value = b.dataset.recent; var cb = $('#searchInputClear'); if (cb) cb.style.display = ''; runSearch(b.dataset.recent); }; });
+    if (pendingSearchQ) { var _pq = pendingSearchQ; pendingSearchQ = ''; var _inp = $('#searchInput'); if (_inp) { _inp.value = _pq; runSearch(_pq); } }
   }
 
   function runSearch(q) {
@@ -2782,41 +3052,159 @@
     });
   }
 
-  /* ---------- more ---------- */
+  /* ---------- offers & packages (IA landing over existing data) ---------- */
+  function offersPool() {
+    var out = [];
+    S.getSystems(false).filter(function (s) { return s.division !== 'GF'; }).forEach(function (s) {
+      S.visiblePackages(s).forEach(function (p) { if (!S.isGrandfather(p)) out.push(p); });
+    });
+    return out;
+  }
+  function offersFiltered() {
+    var q = String(offersFilter.q || '').trim();
+    var list = offersPool().filter(function (p) {
+      var sys = S.systemOfPackage(p.id);
+      if (offersFilter.div !== 'all' && (!sys || sys.division !== offersFilter.div)) return false;
+      if (q) {
+        var hay = (S.effectivePackage(p).name || '') + ' ' + (sys ? sys.name_ar : '');
+        if (hay.indexOf(q) === -1) return false;
+      }
+      return true;
+    });
+    list.sort(function (a, b) {
+      var ma = monthlyEqOf(a), mb = monthlyEqOf(b);
+      if (ma == null && mb == null) return 0;
+      if (ma == null) return 1;
+      if (mb == null) return -1;
+      return ma - mb;
+    });
+    return list;
+  }
+  function renderOffersGrid(el) {
+    var list = offersFiltered();
+    var shown = list.slice(0, offersFilter.shown);
+    var grid = $('#offersGrid', el), cnt = $('#offersCount', el), moreBtn = $('#offersMore', el);
+    if (cnt) cnt.textContent = list.length + ' باقة حالية — مرتبة من الأرخص (المكافئ الشهري شامل الضريبة)';
+    if (grid) grid.innerHTML = shown.length ? shown.map(function (p) { return pkgCard(p); }).join('') : '<div class="card"><p class="muted">لا توجد نتائج مطابقة للفلتر ده — جرّب قسم تاني أو امسح كلمة البحث.</p></div>';
+    if (moreBtn) moreBtn.style.display = list.length > shown.length ? '' : 'none';
+    bindPkgCards(grid || el);
+  }
+  function renderOffers(el) {
+    var divs = (state.K.divisions || []).filter(function (d) { return d.id !== 'GF'; });
+    el.innerHTML = '<h1 class="view-title">العروض والباقات</h1><p class="muted">كل الباقات الحالية القابلة للبيع من الأنظمة — الباقات القديمة (Grandfather) مش معروضة هنا لأنها موقوفة للاشتراك الجديد.</p>' +
+      '<div class="offers-search"><input id="offersQ" type="search" placeholder="ابحث باسم الباقة أو النظام..." value="' + esc(offersFilter.q) + '" aria-label="بحث في الباقات"></div>' +
+      '<div class="offers-filters" role="group" aria-label="فلترة حسب القسم"><button class="chip' + (offersFilter.div === 'all' ? ' active' : '') + '" data-offers-div="all">الكل</button>' +
+      divs.map(function (d) { return '<button class="chip' + (offersFilter.div === d.id ? ' active' : '') + '" data-offers-div="' + esc(d.id) + '">' + esc(iaSectionOf({ division: d.id }).label) + '</button>'; }).join('') + '</div>' +
+      '<p class="muted small" id="offersCount"></p><div class="pkggrid" id="offersGrid"></div>' +
+      '<div class="actions" style="justify-content:center;margin-top:14px"><button class="btn secondary" id="offersMore">عرض المزيد</button></div>';
+    $all('[data-offers-div]', el).forEach(function (b) {
+      b.onclick = function () { offersFilter.div = b.dataset.offersDiv; offersFilter.shown = 48; renderOffers(el); };
+    });
+    var qi = $('#offersQ', el);
+    if (qi) qi.addEventListener('input', function () { offersFilter.q = qi.value; offersFilter.shown = 48; renderOffersGrid(el); });
+    var mb = $('#offersMore', el);
+    if (mb) mb.onclick = function () { offersFilter.shown += 48; renderOffersGrid(el); };
+    renderOffersGrid(el);
+  }
+
+  /* ---------- knowledge hub (entry over search + general library) ---------- */
+  function renderKnowledge(el) {
+    var g = state.K.general || {};
+    el.innerHTML = '<h1 class="view-title">مركز المعرفة</h1><p class="muted">ابحث في كل الأنظمة والباقات والأكواد والإجراءات، أو ادخل المكتبة العامة مباشرة. تفاصيل كل نظام موجودة كاملة في صفحته.</p>' +
+      '<div class="ia-tiles">' +
+      '<button class="ia-tile" data-kh="search"><span class="ia-tile-ic">' + weIcon('search') + '</span><span><b>البحث الذكي</b><span class="ia-tile-sub">باقات وأسعار وأكواد وإجراءات ونماذج — بحث عربي فوري</span></span></button>' +
+      '<button class="ia-tile" data-kh="codes"><span class="ia-tile-ic">' + weIcon('doc2') + '</span><span><b>الأكواد العامة</b><span class="ia-tile-sub">أكواد USSD والخدمات مجمعة حسب الفئة</span></span><span class="ia-tile-count">' + esc((g.codes || []).length) + ' كود</span></button>' +
+      '<button class="ia-tile" data-kh="procedures"><span class="ia-tile-ic">' + weIcon('layers') + '</span><span><b>الإجراءات</b><span class="ia-tile-sub">خطوات ومستندات كل إجراء — جهّز للعميل</span></span><span class="ia-tile-count">' + esc((g.procedures || []).length) + ' إجراء</span></button>' +
+      '<button class="ia-tile" data-kh="fees"><span class="ia-tile-ic">' + weIcon('calc') + '</span><span><b>الرسوم العامة</b><span class="ia-tile-sub">رسوم النقل والتغيير والخدمات</span></span><span class="ia-tile-count">' + esc((g.fees || []).length) + ' رسم</span></button>' +
+      '<button class="ia-tile" data-kh="forms"><span class="ia-tile-ic">' + weIcon('doc') + '</span><span><b>النماذج والمستندات</b><span class="ia-tile-sub">نماذج الشركة القابلة للتنزيل</span></span><span class="ia-tile-count">' + esc((g.forms || []).length) + ' نموذج</span></button>' +
+      '</div>';
+    $all('[data-kh]', el).forEach(function (b) {
+      b.onclick = function () {
+        var k = b.dataset.kh;
+        if (k === 'search') go('search');
+        else if (k === 'forms') go('forms');
+        else { generalTab = k; go('general'); }
+      };
+    });
+  }
+
+  /* ---------- announcements: آخر تحديثات البيانات (real sources only) ---------- */
+  function renderUpdates(el) {
+    var items = [];
+    var lastChecked = '';
+    (state.K.systems || []).forEach(function (s) {
+      (s.packages || []).forEach(function (p) {
+        if (p.official && p.official.checked && p.official.checked > lastChecked) lastChecked = p.official.checked;
+      });
+    });
+    var diffs = reviewDiffsCount();
+    if (lastChecked) {
+      items.push({ icon: 'search', title: 'فحص الأسعار الرسمية على te.eg', date: lastChecked, body: diffs > 0 ? ('في ' + diffs + ' فرق سعر أكبر من جنيه واحد بانتظار المراجعة' + (isAdmin() ? ' — راجعها من الإعدادات واعتمد الصح.' : '.')) : 'لا توجد فروقات أكبر من جنيه واحد عن أسعارنا الحالية.', act: isAdmin() && diffs > 0 ? 'settings' : '', actLabel: 'مراجعة الأسعار' });
+    }
+    var conflicts = state.K.conflicts || [];
+    conflicts.filter(function (c) { return c.status === 'resolved'; }).forEach(function (c) {
+      items.push({ icon: 'check', title: 'تعارض اتحسم: ' + (c.topic || ''), date: '', body: c.adopted ? ('المعتمد: ' + c.adopted) : 'اتحسم لصالح القيم المعروضة في النظام.' });
+    });
+    var openCount = conflicts.filter(function (c) { return c.status !== 'resolved'; }).length;
+    if (openCount) items.push({ icon: 'alert', title: 'تعارضات قيد التأكيد', date: '', body: openCount + ' تعارض لسه بانتظار تأكيد من نظام البيع — الباقات المتأثرة معلّمة بتنبيه في صفحاتها.' });
+    var meta = state.K.meta || {};
+    var kbDate = (/(\d{4}-\d{2}-\d{2})/.exec(String(meta.cleaned || '')) || [])[1] || '';
+    items.push({ icon: 'doc2', title: 'قاعدة المعرفة', date: kbDate, body: 'بيانات الأنظمة والباقات مدققة نظامًا نظامًا من مصادر الشركة الرسمية.' });
+    el.innerHTML = '<h1 class="view-title">آخر تحديثات البيانات</h1><p class="muted">تحديثات حقيقية من مصادر البيانات نفسها — فحص الأسعار الرسمية، التعارضات المحسومة، والنماذج الجديدة.</p>' +
+      '<div class="card" id="updatesList">' +
+      (items.length ? items.map(function (it) {
+        return '<div class="upd-item"><span class="upd-ic">' + weIcon(it.icon) + '</span><div style="flex:1;min-width:0"><b>' + esc(it.title) + '</b>' + (it.date ? ' <span class="upd-date">' + esc(S.fmtDate(it.date)) + '</span>' : '') + '<p>' + esc(it.body) + '</p>' +
+          (it.act ? '<div class="actions"><button class="btn secondary sm" data-upd-act="' + esc(it.act) + '">' + esc(it.actLabel) + '</button></div>' : '') + '</div></div>';
+      }).join('') : '<p class="muted">مفيش تحديثات جديدة' + (lastChecked ? ' — آخر فحص أسعار رسمية: ' + esc(S.fmtDate(lastChecked)) : '') + '.</p>') +
+      '</div><div id="updatesForms"></div>';
+    $all('[data-upd-act]', el).forEach(function (b) { b.onclick = function () { go(b.dataset.updAct); }; });
+    if (typeof fetch === 'function') {
+      fetch('api/forms-list').then(function (r) { return r.json(); }).then(function (j) {
+        var forms = (j && (j.forms || j.items)) || [];
+        if (!Array.isArray(forms) || !forms.length || view !== 'updates') return;
+        var box = $('#updatesForms', el); if (!box) return;
+        box.innerHTML = '<div class="card"><h3>نماذج مرفوعة حديثًا</h3>' + forms.slice(0, 8).map(function (f) {
+          return '<div class="upd-item"><span class="upd-ic">' + weIcon('upload') + '</span><div style="flex:1;min-width:0"><b>' + esc(f.title || f.name || 'نموذج') + '</b>' + (f.uploadedAt ? ' <span class="upd-date">' + esc(S.fmtDate(String(f.uploadedAt).slice(0, 10))) + '</span>' : '') + '<p>متاح للتنزيل من مكتبة النماذج.</p></div></div>';
+        }).join('') + '<div class="actions"><button class="btn secondary sm" id="updFormsGo">فتح النماذج</button></div></div>';
+        var fb = $('#updFormsGo', el); if (fb) fb.onclick = function () { go('forms'); };
+      }).catch(function () {});
+    }
+  }
+
+  /* ---------- favorites (existing favorites + recently viewed) ---------- */
+  function renderFavorites(el) {
+    var favs = state.favorites.map(function (id) { return S.getPackage(id); }).filter(Boolean);
+    var recents = recentViews();
+    var recentSys = recents.filter(function (x) { return x.k === 'sys'; }).map(function (x) { return S.getSystem(x.id); }).filter(Boolean);
+    var recentPkgs = recents.filter(function (x) { return x.k === 'pkg'; }).map(function (x) { return S.getPackage(x.id); }).filter(Boolean);
+    el.innerHTML = '<h1 class="view-title">المفضلة</h1><p class="muted">الباقات اللي علّمتها بالنجمة، وآخر ما شفته على الجهاز ده.</p>' +
+      '<section class="we-sec"><h2 class="sec-title">الباقات المفضلة</h2>' +
+      (favs.length ? '<div class="pkggrid">' + favs.map(function (p) { return pkgCard(p); }).join('') + '</div>' : '<div class="card"><p class="muted">لسه مفيش باقات مفضلة — دوس نجمة أي باقة عشان تظهر هنا.</p><div class="actions"><button class="btn secondary" id="favOffers">تصفح العروض والباقات</button></div></div>') + '</section>' +
+      (recentSys.length ? '<section class="we-sec"><h2 class="sec-title">أنظمة شفتها قريبًا</h2><div class="we-sys-grid">' + recentSys.map(function (s) { return systemCard(s); }).join('') + '</div></section>' : '') +
+      (recentPkgs.length ? '<section class="we-sec"><h2 class="sec-title">باقات شفتها قريبًا</h2><div class="ia-tiles">' + recentPkgs.map(function (p) { var sys = S.systemOfPackage(p.id); return '<button class="ia-tile" data-detail="' + esc(p.id) + '"><span class="ia-tile-ic">' + weIcon('tag') + '</span><span><b>' + esc(S.effectivePackage(p).name) + '</b><span class="ia-tile-sub">' + esc(sys ? sys.name_ar : '') + '</span></span></button>'; }).join('') + '</div></section>' : '') +
+      (state.recentSearches.length ? '<section class="we-sec"><h2 class="sec-title">عمليات بحث أخيرة</h2><div class="chips">' + state.recentSearches.map(function (q) { return '<button class="chip" data-favsearch="' + esc(q) + '">' + esc(q) + '</button>'; }).join('') + '</div></section>' : '');
+    bindPkgCards(el); bindSysCards(el);
+    var fo = $('#favOffers', el); if (fo) fo.onclick = function () { go('offers'); };
+    $all('[data-favsearch]', el).forEach(function (b) { b.onclick = function () { pendingSearchQ = b.dataset.favsearch; go('search'); }; });
+  }
+
+  /* ---------- more (full IA page; mobile uses the drawer sheet) ---------- */
   function renderMore(el) {
-    var sections = [
-      ['البيع والعملاء', [
-        ['coach', 'star', 'مساعدة موظف المبيعات', 'مواقف بيع حقيقية: عميل عصبي، باقة بتخلص، اعتراضات سعر — خطوات وعبارات جاهزة وتدريب تمثيلي'],
-        ['compare', 'compare', 'مقارنة الباقات', 'قارن لحد 4 باقات من أي أنظمة'],
-        ['forms', 'doc', 'مكتبة النماذج', 'نماذج الشركة جاهزة للتنزيل PDF'],
-        ['general', 'doc2', 'خدمات عامة', 'أكواد عامة، إجراءات ورسوم']
-      ]],
-      ['حساباتي', [
-        ['target', 'target', 'مركز التارجت', 'متابعة أهداف الشهر واستيراد شيت BSS'],
-        ['calculators', 'calc', 'الحاسبات', 'تكلفة التعاقد، مقدّر السعة، مقارنة السنوي والشهري، الضريبة']
-      ]],
-      ['النظام', [
-        ['settings', 'settings', 'الإعدادات والنسخ الاحتياطي', 'الحساب، مصادر البيانات، حفظ نسخة من بياناتك']
-      ]]
-    ];
-    if (isAdmin()) sections[2][1].unshift(['admin', 'edit', 'لوحة التحكم', 'تعديل وإضافة باقات وأنظمة وحقول مخصصة']);
-    el.innerHTML = '<h1 class="view-title">المزيد</h1>' + sections.map(function (sec) {
-      return '<h2 class="sec-title we-more-h">' + esc(sec[0]) + '</h2><div class="we-more-list">' + sec[1].map(function (x) {
-        return '<button class="we-more-item" data-go="' + esc(x[0]) + '"><span class="we-more-ic">' + weIcon(x[1]) + '</span><span class="we-more-main"><b>' + esc(x[2]) + '</b><span class="we-more-desc">' + esc(x[3]) + '</span></span></button>';
-      }).join('') + '</div>';
-    }).join('') +
+    el.innerHTML = '<h1 class="view-title">المزيد</h1><p class="muted">كل أقسام المنصة في مكان واحد.</p>' +
+      '<div class="card"><nav aria-label="كل الأقسام">' + iaListHtml() + '</nav></div>' +
       '<div class="card" style="margin-top:16px"><p class="muted small">' + esc(S.SOURCE_NOTE) + '</p><p class="muted small">بياناتك (التارجت والمبيعات وتعديلات المدير) محفوظة على موبايلك فقط داخل المتصفح. اعمل نسخة احتياطية دوريًا من الإعدادات.</p></div>';
-    $all('[data-go]').forEach(function (c) { c.onclick = function () { go(c.dataset.go); }; });
+    bindIa(el);
   }
 
   /* ---------- init ---------- */
   function applyTheme(t) {
     document.documentElement.dataset.theme = t;
     var tb = $('#themeBtn');
-    tb.textContent = t === 'dark' ? '☀️' : '🌙';
+    if (tb) tb.innerHTML = weIcon(t === 'dark' ? 'sun' : 'moon');
     tb.setAttribute('aria-label', t === 'dark' ? 'الوضع النهاري' : 'الوضع الليلي');
     tb.setAttribute('title', t === 'dark' ? 'الوضع النهاري' : 'الوضع الليلي');
     var lb2 = $('#logoutBtn'); if (lb2) lb2.setAttribute('aria-label', 'تسجيل الخروج');
+    var atl = $('#acctThemeLbl'); if (atl) atl.textContent = t === 'dark' ? 'الوضع النهاري' : 'الوضع الليلي';
     var meta = document.querySelector('meta[name="theme-color"]');
     if (meta) meta.setAttribute('content', t === 'dark' ? '#0f0d17' : '#5b2a86');
   }
@@ -2826,6 +3214,25 @@
     applyTheme(t === 'dark' ? 'dark' : 'light');
     var hb0 = $('#homeBtn'); if (hb0) hb0.onclick = function () { go('dashboard'); };
     var lg0 = $('#logoBtn'); if (lg0) lg0.onclick = function () { go('dashboard'); };
+    var mb0 = $('#menuBtn'); if (mb0) mb0.onclick = function () { openDrawer(); };
+    var hs0 = $('#hdrSearchBtn'); if (hs0) hs0.onclick = function () { go('search'); };
+    var bl0 = $('#bellBtn'); if (bl0) bl0.onclick = function () { go('updates'); };
+    var ab0 = $('#accountBtn');
+    if (ab0) ab0.onclick = function (ev) {
+      var m = $('#acctMenu'); if (!m) return;
+      var open = m.hidden;
+      m.hidden = !open;
+      ab0.setAttribute('aria-expanded', open ? 'true' : 'false');
+      if (ev && ev.stopPropagation) ev.stopPropagation();
+    };
+    var at0 = $('#acctTheme'); if (at0) at0.onclick = function () { var nt = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'; S.LS.set('theme', nt); applyTheme(nt); closeAcctMenu(); };
+    var as0 = $('#acctSettings'); if (as0) as0.onclick = function () { closeAcctMenu(); go('settings'); };
+    var aa0 = $('#acctAdmin'); if (aa0) aa0.onclick = function () { closeAcctMenu(); go('admin'); };
+    document.addEventListener('click', function (ev) {
+      var m = $('#acctMenu'); if (!m || m.hidden) return;
+      var wrap = $('#acctWrap');
+      if (wrap && ev && ev.target && wrap.contains && !wrap.contains(ev.target)) closeAcctMenu();
+    });
     $('#themeBtn').onclick = function () {
       var nt = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
       S.LS.set('theme', nt); applyTheme(nt);
@@ -2836,7 +3243,7 @@
     initTheme();
     session = A.getSession();
     var lb = $('#logoutBtn');
-    if (lb) lb.onclick = function () { A.logout(); session = null; renderNav(); render(); };
+    if (lb) lb.onclick = function () { A.logout(); session = null; closeAcctMenu(); closeDrawer(); try { history.replaceState(null, '', location.pathname + location.search); _appliedHash = ''; } catch (e) {} renderNav(); render(); };
     renderNav();
     if (!session) { render(); return; }
     $('#view').innerHTML = '<div class="card"><p>⏳ جارٍ تحميل قاعدة المعرفة…</p></div>';

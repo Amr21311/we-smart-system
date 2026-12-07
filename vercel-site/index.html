@@ -11,7 +11,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@400;500;600;700;800&family=Cairo:wght@400;700;800;900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/style.css">
 <link rel="manifest" href="manifest.json">
-<meta name="theme-color" content="#5b2a86">
+<meta name="theme-color" content="#5125A8">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -19,20 +19,34 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 </head>
 <body>
+<aside id="sidebar" aria-label="القائمة الجانبية"></aside>
 <header class="topbar">
+  <button class="iconbtn" id="menuBtn" title="كل الأقسام" aria-label="كل الأقسام"><span class="we-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"></path></svg></span></button>
   <button class="logobtn" id="logoBtn" title="الصفحة الرئيسية" aria-label="الصفحة الرئيسية">
-    <div class="logo">WE <span class="logo-sub">Sales Hub</span></div>
-    <div class="subtitle">منصة موظفي مبيعات WE — سنترال أسوان الرئيسي</div>
+    <span class="we-logo-mark" aria-hidden="true"><svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="24" fill="#5125A8"/><text x="24" y="31.5" text-anchor="middle" font-family="Alexandria, Arial, sans-serif" font-size="19" font-weight="800" fill="#FFFFFF">we</text></svg></span>
+    <span class="logo-txt"><span class="logo-name">WE Sales Hub</span><span class="logo-sub2">منصة موظفي مبيعات WE — سنترال أسوان الرئيسي</span></span>
   </button>
+  <button class="hdr-search" id="hdrSearchBtn" aria-label="بحث ذكي"><span class="we-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.8-3.8"></path></svg></span><span class="hdr-search-txt">ابحث عن نظام، باقة، سعر، عرض، إجراء أو مستند...</span></button>
   <div class="spacer"></div>
+  <button class="iconbtn" id="bellBtn" title="آخر تحديثات البيانات" aria-label="آخر تحديثات البيانات" style="display:none"><span class="we-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 9a6 6 0 0 1 12 0c0 5 2 6 2 6H4s2-1 2-6Z"></path><path d="M10 19a2 2 0 0 0 4 0"></path></svg></span><span class="bell-badge" id="bellBadge" style="display:none"></span></button>
   <span id="roleBadge" class="rolebadge"></span>
-  <button class="iconbtn" id="homeBtn" title="الصفحة الرئيسية" aria-label="الصفحة الرئيسية"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M9.5 21v-6h5v6"/></svg></button>
-  <button class="iconbtn" id="themeBtn" title="الوضع الليلي">🌙</button>
-  <button class="iconbtn" id="logoutBtn" title="تسجيل الخروج" style="display:none">🚪</button>
+  <button class="iconbtn" id="homeBtn" title="الصفحة الرئيسية" aria-label="الصفحة الرئيسية"><span class="we-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m3 11 9-8 9 8"></path><path d="M5 10v10h14V10M9 20v-6h6v6"></path></svg></span></button>
+  <button class="iconbtn" id="themeBtn" title="الوضع الليلي" aria-label="الوضع الليلي"><span class="we-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M20 13.5A8.5 8.5 0 1 1 10.5 4 6.8 6.8 0 0 0 20 13.5Z"></path></svg></span></button>
+  <div class="acct-wrap" id="acctWrap">
+    <button class="iconbtn" id="accountBtn" title="الحساب" aria-label="الحساب" aria-haspopup="menu" aria-expanded="false" style="display:none"><span class="we-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c0-4 3.5-6 8-6s8 2 8 6"></path></svg></span></button>
+    <div class="acct-menu" id="acctMenu" role="menu" hidden>
+      <div class="acct-role" id="acctRole"></div>
+      <button class="acct-item" id="acctTheme" role="menuitem"><span class="we-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M20 13.5A8.5 8.5 0 1 1 10.5 4 6.8 6.8 0 0 0 20 13.5Z"></path></svg></span><span id="acctThemeLbl">الوضع الليلي</span></button>
+      <button class="acct-item" id="acctSettings" role="menuitem"><span class="we-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"></circle><path d="M19 12a7 7 0 0 0-.1-1.2l2-1.5-2-3.4-2.3 1a7 7 0 0 0-2-1.2L14.2 3h-4l-.4 2.7a7 7 0 0 0-2 1.2l-2.3-1-2 3.4 2 1.5A7 7 0 0 0 5 12a7 7 0 0 0 .1 1.2l-2 1.5 2 3.4 2.3-1a7 7 0 0 0 2 1.2l.4 2.7h4l.4-2.7a7 7 0 0 0 2-1.2l2.3 1 2-3.4-2-1.5A7 7 0 0 0 19 12Z"></path></svg></span>الإعدادات</button>
+      <button class="acct-item" id="acctAdmin" role="menuitem" style="display:none"><span class="we-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 20h9"></path><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"></path></svg></span>لوحة الأدمن</button>
+      <button class="acct-item danger" id="logoutBtn" role="menuitem"><span class="we-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 21H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3"></path><path d="m16 17 5-5-5-5M21 12H9"></path></svg></span>تسجيل الخروج</button>
+    </div>
+  </div>
 </header>
 <main id="view"><div class="card"><p>⏳ جارٍ التحميل…</p></div></main>
 <noscript><div class="card" style="margin:14px"><p>السيستم محتاج تفعيل JavaScript في المتصفح عشان يشتغل.</p></div></noscript>
-<nav class="bottomnav" id="bottomnav"></nav>
+<nav class="bottomnav" id="bottomnav" aria-label="التنقل الرئيسي"></nav>
+<div id="drawerRoot"></div>
 <div id="modalRoot"></div>
 <div id="toastRoot"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" integrity="sha384-vtjasyidUo0kW94K5MXDXntzOJpQgBKXmE7e2Ga4LG0skTTLeBi97eFAXsqewJjw" crossorigin="anonymous" referrerpolicy="no-referrer"></script>

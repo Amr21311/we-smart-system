@@ -24,6 +24,7 @@ const S = require(path.join(ROOT, 'vercel-site/js/store.js'));
 const WESearch = require(path.join(ROOT, 'vercel-site/js/search.js'));
 require(path.join(ROOT, 'vercel-site/js/advisor.js'));
 const Chat = require(path.join(ROOT, 'vercel-site/js/chat.js'));
+const WEForms = require(path.join(ROOT, 'vercel-site/js/forms.js'));
 const coachData = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/sales-coach.json'), 'utf8'));
 S.coach = () => coachData;
 
@@ -99,7 +100,8 @@ function queryAll(root, sel) {
   if (root._qcache) root._qcache[key] = { v: root._version, items };
   return items;
 }
-['view', 'bottomnav', 'modalRoot', 'toastRoot', 'roleBadge', 'themeBtn', 'logoutBtn'].forEach(id => { const e = makeEl('div'); e.id = id; registry[id] = e; });
+['view', 'bottomnav', 'modalRoot', 'toastRoot', 'roleBadge', 'themeBtn', 'logoutBtn', 'sidebar', 'drawerRoot', 'menuBtn', 'hdrSearchBtn', 'bellBtn', 'bellBadge', 'accountBtn', 'acctMenu', 'acctSettings', 'acctAdmin', 'acctRole', 'acctWrap', 'homeBtn', 'logoBtn'].forEach(id => { const e = makeEl('div'); e.id = id; registry[id] = e; });
+registry.acctMenu.hidden = true;
 const metaStub = makeEl('meta');
 const bodyEl = makeEl('body');
 const docEl = makeEl('html'); docEl.dataset = {};
@@ -115,10 +117,10 @@ const documentStub = {
   querySelectorAll(sel) {
     /* delegate to per-root caches so document-level and element-level queries return the same stub instances */
     let out = [];
-    ['view', 'bottomnav', 'modalRoot'].forEach(id => { if (registry[id]) out = out.concat(queryAll(registry[id], sel)); });
+    ['view', 'bottomnav', 'modalRoot', 'sidebar', 'drawerRoot'].forEach(id => { if (registry[id]) out = out.concat(queryAll(registry[id], sel)); });
     return out;
   },
-  addEventListener() {}, execCommand() { return true; }
+  addEventListener() {}, removeEventListener() {}, execCommand() { return true; }
 };
 const winListeners = {};
 const consoleErrors = [];
@@ -129,14 +131,15 @@ const sandbox = {
   sessionStorage: { getItem: () => null, setItem() {}, removeItem() {} },
   navigator: { clipboard: { writeText: () => Promise.resolve() } },
   location: { hash: '', pathname: '/', search: '', origin: 'http://test' },
-  history: { replaceState() {} },
+  history: { replaceState(a, b, url) { if (typeof url === 'string' && url.startsWith('#')) sandbox.location.hash = url; }, pushState(a, b, url) { if (typeof url === 'string' && url.startsWith('#')) sandbox.location.hash = url; } },
   performance: { now: () => Date.now() },
   setTimeout, clearTimeout, setInterval, clearInterval,
   fetch: global.fetch,
   matchMedia: () => ({ matches: false, addEventListener() {} }),
   scrollTo() {}, scrollY: 0,
   addEventListener: (ev, fn) => { (winListeners[ev] = winListeners[ev] || []).push(fn); },
-  WEStore: S, WESearch, WEChat: Chat, WEAdvisor: global.WEAdvisor,
+  removeEventListener() {},
+  WEStore: S, WESearch, WEChat: Chat, WEAdvisor: global.WEAdvisor, WEForms,
   WEAuth: { getSession: () => ({ role: 'viewer', user: 'WE' }), login: () => ({ ok: true, role: 'viewer' }), logout() {} },
   WEAdmin: new Proxy({}, { get: () => () => {} })
 };
@@ -162,10 +165,18 @@ function clickStub(stub, what) { check('clickable: ' + what, !!stub && typeof st
   /* ---- bottom nav: exactly 4 SVG items ---- */
   const nav = navHtml();
   const navIds = [...nav.matchAll(/data-nav="([^"]+)"/g)].map(m => m[1]);
-  check('nav: exactly 4 items', navIds.length === 4, navIds.join(','));
-  check('nav: ids search/systems/advisor/more', JSON.stringify(navIds) === JSON.stringify(['search', 'systems', 'advisor', 'more']), navIds.join(','));
-  check('nav: SVG icons', (nav.match(/<svg/g) || []).length === 4);
-  check('nav: Arabic labels', ['بحث', 'الأنظمة', 'المساعد', 'المزيد'].every(l => nav.includes(l)));
+  check('nav: exactly 5 items', navIds.length === 5, navIds.join(','));
+  check('nav: ids dashboard/systems/advisor/offers/more', JSON.stringify(navIds) === JSON.stringify(['dashboard', 'systems', 'advisor', 'offers', 'more']), navIds.join(','));
+  check('nav: SVG icons', (nav.match(/<svg/g) || []).length === 5);
+  check('nav: Arabic labels', ['الرئيسية', 'الأنظمة', 'المساعد', 'العروض', 'المزيد'].every(l => nav.includes(l)));
+  const sbHtml = registry.sidebar.innerHTML;
+  check('sidebar: IA groups present', sbHtml.includes('data-ia-group="systems"') && sbHtml.includes('data-ia-group="tools"') && sbHtml.includes('الأنظمة والخدمات') && sbHtml.includes('أدوات البيع'));
+  check('sidebar: systems subs incl WE Pay/Gold/GF', ['sys-mobile', 'sys-fbb', 'sys-fv', 'sys-pay', 'sys-gold', 'sys-other', 'sys-gf'].every(k => sbHtml.includes('data-ia="' + k + '"')) && sbHtml.includes('موقوفة'));
+  check('sidebar: tools subs incl targets under Sales Tools', ['compare', 'calculators', 'targets', 'support'].every(k => sbHtml.includes('data-ia="' + k + '"')) && sbHtml.includes('متابعة التارجت'));
+  check('sidebar: knowledge/offers/academy/updates/favorites present', ['knowledge', 'offers', 'academy', 'updates', 'favorites'].every(k => sbHtml.includes('data-ia="' + k + '"')));
+  check('sidebar: viewer sees no admin entry', !sbHtml.includes('data-ia="admin"'));
+  check('header: bell hidden for viewer (no admin data)', registry.bellBtn.style.display === 'none');
+  check('header: role badge text without emoji chrome', registry.roleBadge.innerHTML.includes('عرض فقط') && registry.roleBadge.innerHTML.includes('<svg'));
 
   /* ---- dashboard ---- */
   let html = viewHtml();
@@ -317,7 +328,7 @@ function clickStub(stub, what) { check('clickable: ' + what, !!stub && typeof st
   check('groups: system status strip carries group badge', html.includes('we-status') && html.includes('we-gbadge card'));
 
   /* ---- search ---- */
-  clickStub(findStub('[data-nav]', b => b.dataset.nav === 'search'), 'nav search');
+  clickStub(registry.hdrSearchBtn, 'header search');
   await sleep(30);
   html = viewHtml();
   check('search: hero + input', html.includes('id="searchInput"') && html.includes('we-search'));
@@ -341,7 +352,7 @@ function clickStub(stub, what) { check('clickable: ' + what, !!stub && typeof st
   registry.searchInput.value = '<img src=x onerror=alert(1)>';
   clickStub(registry.searchBtn, 'search button (xss)');
   await sleep(30);
-  clickStub(findStub('[data-nav]', b => b.dataset.nav === 'search'), 'nav search again');
+  clickStub(registry.hdrSearchBtn, 'header search again');
   await sleep(30);
   html = viewHtml();
   check('xss: payload escaped in recent chips', html.includes('&lt;img') && !html.includes('<img src=x'), html.slice(html.indexOf('data-recent'), html.indexOf('data-recent') + 200));
@@ -353,12 +364,13 @@ function clickStub(stub, what) { check('clickable: ' + what, !!stub && typeof st
   const cmpBtns = queryAll(registry.searchResults, '[data-compare]').slice(0, 2);
   check('compare: two compare buttons found', cmpBtns.length === 2);
   cmpBtns.forEach(b => b.onclick && b.onclick());
-  clickStub(findStub('[data-nav]', b => b.dataset.nav === 'more'), 'nav more');
+  clickStub(findStub('[data-nav]', b => b.dataset.nav === 'more'), 'nav more (drawer)');
   await sleep(30);
-  html = viewHtml();
-  check('more: section headings', html.includes('البيع والعملاء') && html.includes('حساباتي') && html.includes('النظام'));
-  check('more: forms + target inside More', html.includes('data-go="forms"') && html.includes('data-go="target"'));
-  clickStub(findStub('[data-go]', b => b.dataset.go === 'compare', registry.view), 'more -> compare');
+  html = registry.drawerRoot.innerHTML;
+  check('more: drawer IA headings', html.includes('كل الأقسام') && html.includes('الأنظمة والخدمات') && html.includes('أدوات البيع') && html.includes('آخر تحديثات البيانات'));
+  check('more: forms + target inside drawer IA', html.includes('data-go="forms"') && html.includes('data-go="target"'));
+  clickStub(findStub('[data-ia]', b => b.dataset.ia === 'compare', registry.drawerRoot), 'drawer -> compare');
+  check('more: drawer closes on navigate', registry.drawerRoot.innerHTML === '');
   await sleep(30);
   html = viewHtml();
   check('compare: table present', html.includes('we-compare'));
@@ -374,7 +386,7 @@ function clickStub(stub, what) { check('clickable: ' + what, !!stub && typeof st
   check('r7-cmp: trust cell keeps short pill', html.includes('we-cmp-trust-d'));
 
   /* ---- round-7: search zero results ---- */
-  clickStub(findStub('[data-nav]', b => b.dataset.nav === 'search'), 'nav search r7');
+  clickStub(registry.hdrSearchBtn, 'header search r7');
   await sleep(30);
   registry.searchInput.value = 'ززززززز';
   clickStub(registry.searchBtn, 'search button (zero)');
@@ -390,9 +402,9 @@ function clickStub(stub, what) { check('clickable: ' + what, !!stub && typeof st
   check('r7-search: nonzero has no لا توجد نتائج', !nzHtml.includes('لا توجد نتائج') && nzHtml.includes('نتيجة'));
 
   /* ---- round-7: coach category chip label ---- */
-  clickStub(findStub('[data-nav]', b => b.dataset.nav === 'more'), 'nav more r7');
+  clickStub(findStub('[data-nav]', b => b.dataset.nav === 'more'), 'nav more r7 (drawer)');
   await sleep(30);
-  clickStub(findStub('[data-go]', b => b.dataset.go === 'coach', registry.view), 'more -> coach');
+  clickStub(findStub('[data-ia]', b => b.dataset.ia === 'academy', registry.drawerRoot), 'drawer -> academy');
   await sleep(30);
   html = viewHtml();
   check('r7-coach: objections chip has visible label', html.includes('data-ccat="objections"') && html.includes('اعتراضات عن الشركة'));
@@ -478,7 +490,7 @@ function clickStub(stub, what) { check('clickable: ' + what, !!stub && typeof st
   clickStub(findStub('[data-act]', b => b.dataset.act === 'compare' && (b.className || '').includes('we-quick-btn'), registry.view), 'quick compare');
   await sleep(30);
   check('phase2: quick compare opens compare view', viewHtml().includes('مقارنة الباقات'));
-  clickStub(findStub('[data-nav]', b => b.dataset.nav === 'search'), 'nav search p2');
+  clickStub(registry.hdrSearchBtn, 'header search p2');
   await sleep(30);
   check('phase2: search clear button present', !!registry.searchInputClear);
   registry.searchInput.value = 'WE Gold';
@@ -501,9 +513,9 @@ function clickStub(stub, what) { check('clickable: ' + what, !!stub && typeof st
   clickStub(registry.sysQClear, 'sys clear');
   await sleep(30);
   check('phase2: system clear empties filter', registry.sysQ.value === '');
-  clickStub(findStub('[data-nav]', b => b.dataset.nav === 'more'), 'nav more p2');
+  clickStub(findStub('[data-nav]', b => b.dataset.nav === 'more'), 'nav more p2 (drawer)');
   await sleep(30);
-  clickStub(findStub('[data-go]', b => b.dataset.go === 'coach', registry.view), 'more coach p2');
+  clickStub(findStub('[data-ia]', b => b.dataset.ia === 'academy', registry.drawerRoot), 'drawer coach p2');
   await sleep(30);
   html = viewHtml();
   check('phase2: coach clear present', !!registry.coachClear);
@@ -523,7 +535,8 @@ function clickStub(stub, what) { check('clickable: ' + what, !!stub && typeof st
     const start = src.indexOf('function ' + name + '(');
     if (start === -1) return '';
     const next = src.indexOf('\n  function ', start + 10);
-    return src.slice(start, next === -1 ? src.length : next);
+    const slice = src.slice(start, next === -1 ? src.length : next);
+    return slice.slice(0, slice.lastIndexOf('}') + 1);
   }
   /* renderCoach intentionally changed in round-7 (category chip label fallback) */
   ['renderTarget', 'renderGeneral', 'renderForms', 'renderCalculators', 'renderSettings'].forEach(fn => {
@@ -534,7 +547,88 @@ function clickStub(stub, what) { check('clickable: ' + what, !!stub && typeof st
     return ['r.weak', 'r.llm', 'r.webAppend'].map(t => [t, src.indexOf(t)]).sort((a, b) => a[1] - b[1]).map(x => x[0]).join('<');
   }
   check('static: rule-engine branch order preserved vs baseline', orderSig(appSrc) === orderSig(baseline), orderSig(appSrc) + ' vs ' + orderSig(baseline));
-  check('static: deep-link helpers preserved', appSrc.includes('clearDeepHash') && appSrc.includes("'#sys/'") && appSrc.includes("'#pkg/'"));
+  check('static: deep-link helpers preserved', appSrc.includes('function applyHash()') && appSrc.includes('function pushHash(') && appSrc.includes("'#sys/'") && appSrc.includes("'#pkg/'"));
+
+  /* ---- Phase 2 IA walk: every section reachable, hash routing, drawer, collapse ---- */
+  function fireHash(h) { sandbox.location.hash = h; (winListeners.hashchange || []).forEach(fn => fn()); }
+  function clickIa(key, what) { clickStub(findStub('[data-ia]', b => b.dataset.ia === key, registry.sidebar) || findStub('[data-ia]', b => b.dataset.ia === key), what || ('ia ' + key)); }
+  clickIa('offers'); await sleep(30); html = viewHtml();
+  const offersGridHtml = registry.offersGrid ? registry.offersGrid.innerHTML : '';
+  check('ia-offers: offers view renders current packages', html.includes('العروض والباقات') && html.includes('id="offersGrid"') && (offersGridHtml.match(/data-pkgcard=/g) || []).length > 0);
+  check('ia-offers: grandfather packages excluded', !offersGridHtml.includes('تليفونت') && !offersGridHtml.includes('data-pkgcard="old-kix'));
+  check('ia-offers: hash pushed #offers', sandbox.location.hash === '#offers', sandbox.location.hash);
+  check('ia-offers: bottom nav offers active', /data-nav="offers" class="active"/.test(navHtml()));
+  clickIa('knowledge'); await sleep(30); html = viewHtml();
+  check('ia-knowledge: hub tiles with real counts', html.includes('مركز المعرفة') && html.includes('data-kh="codes"') && html.includes('202 كود'));
+  clickStub(findStub('[data-kh]', b => b.dataset.kh === 'codes', registry.view), 'knowledge -> codes'); await sleep(30); html = viewHtml();
+  check('ia-knowledge: codes tab opens general library', html.includes('خدمات عامة') || html.includes('الأكواد') || html.includes('data-gtab'));
+  clickIa('updates'); await sleep(30); html = viewHtml();
+  check('ia-updates: real sources only', html.includes('آخر تحديثات البيانات') && html.includes('فحص الأسعار الرسمية على te.eg') && html.includes('قاعدة المعرفة'));
+  check('ia-updates: resolved conflicts listed by topic', html.includes('تعارض اتحسم'));
+  clickIa('favorites'); await sleep(30); html = viewHtml();
+  check('ia-favorites: favorites page renders', html.includes('المفضلة') && html.includes('الباقات المفضلة'));
+  clickIa('offers'); await sleep(30);
+  const favBtn = findStub('[data-fav]', null, registry.offersGrid);
+  check('ia-favorites: fav toggle exists on offers', !!favBtn);
+  if (favBtn && favBtn.onclick) favBtn.onclick();
+  await sleep(20);
+  clickIa('favorites'); await sleep(30); html = viewHtml();
+  check('ia-favorites: toggled package appears', (html.match(/data-pkgcard=/g) || []).length >= 1);
+  check('ia-favorites: recently viewed systems tracked', html.includes('أنظمة شفتها قريبًا') || html.includes('باقات شفتها قريبًا'));
+  clickIa('support'); await sleep(30); html = viewHtml();
+  check('ia-support: wizard opens under Sales Tools', html.includes('wizopt') || html.includes('مرشّح') || html.includes('ترشيح'));
+  check('ia-support: hash #support', sandbox.location.hash === '#support', sandbox.location.hash);
+  clickIa('assistant'); await sleep(30); html = viewHtml();
+  check('ia-assistant: chat opens', html.includes('we-msg') || html.includes('chat'));
+  check('ia-assistant: hash #assistant', sandbox.location.hash === '#assistant', sandbox.location.hash);
+  clickIa('sys-gold'); await sleep(30); html = viewHtml();
+  check('ia-systems: WE Gold section opens gold system', html.includes('383') && html.includes('we-breadcrumb'));
+  check('ia-breadcrumb: root + section + system', html.includes('الأنظمة والخدمات') && html.includes('WE Gold') && html.includes('data-crumb-root'));
+  clickIa('sys-pay'); await sleep(30); html = viewHtml();
+  check('ia-systems: WE Pay section opens we-pay', html.includes('WE Pay') && sandbox.location.hash === '#sys/we-pay', sandbox.location.hash);
+  clickIa('targets'); await sleep(30); html = viewHtml();
+  check('ia-tools: targets under Sales Tools opens target center', html.includes('التارجت') && sandbox.location.hash === '#targets', sandbox.location.hash);
+  clickIa('academy'); await sleep(30); html = viewHtml();
+  check('ia-academy: coach opens', html.includes('coach-hero'));
+  clickIa('forms'); await sleep(30); html = viewHtml();
+  check('ia-forms: forms library opens', html.includes('النماذج') && sandbox.location.hash === '#forms', sandbox.location.hash);
+  clickIa('calculators'); await sleep(30); html = viewHtml();
+  check('ia-tools: calculators open', html.includes('حاسبات') || html.includes('الحاسبات'));
+  clickIa('settings'); await sleep(30); html = viewHtml();
+  check('ia-settings: settings open', html.includes('الإعدادات'));
+  clickIa('dashboard'); await sleep(30); html = viewHtml();
+  check('ia-dashboard: home opens', html.includes('we-hero'));
+  /* hash routing: section hashes + back + unknown */
+  fireHash('#compare'); await sleep(30); html = viewHtml();
+  check('hash: #compare resolves', html.includes('we-compare') || html.includes('مقارنة'));
+  fireHash('#dashboard'); await sleep(30); html = viewHtml();
+  check('hash: back to #dashboard resolves', html.includes('we-hero'));
+  fireHash('#sys/nitro'); await sleep(30); html = viewHtml();
+  check('hash: #sys/nitro deep link resolves', html.includes('we-status') && html.includes('Nitro'));
+  fireHash('#div/FBB'); await sleep(30); html = viewHtml();
+  check('hash: #div/FBB resolves with breadcrumb', html.includes('we-breadcrumb') && html.includes('الإنترنت المنزلي'));
+  fireHash('#no-such-section'); await sleep(30); html = viewHtml();
+  check('hash: unknown hash falls back to dashboard', html.includes('we-hero'));
+  fireHash('#pkg/gold-home-300'); await sleep(30);
+  check('hash: #pkg deep link still opens detail', modalHtml().includes('383'));
+  fireHash('#dashboard'); await sleep(30);
+  check('hash: leaving #pkg closes modal', modalHtml() === '');
+  /* drawer open/close */
+  clickStub(findStub('[data-nav]', b => b.dataset.nav === 'more'), 'drawer open'); await sleep(20);
+  check('drawer: opens with full IA', registry.drawerRoot.innerHTML.includes('كل الأقسام') && registry.drawerRoot.innerHTML.includes('data-ia="favorites"'));
+  clickStub(registry.drawerClose, 'drawer close'); await sleep(20);
+  check('drawer: closes', registry.drawerRoot.innerHTML === '');
+  /* sidebar collapse persists */
+  clickStub(registry.sbToggle, 'sidebar collapse'); await sleep(20);
+  check('sidebar: collapse applies + persists', bodyEl.classList.contains('sb-collapsed') && storeMap['wesmart.sidebarCollapsed'] === '1');
+  check('sidebar: collapsed toggle aria-expanded=false', registry.sidebar.innerHTML.includes('aria-expanded="false"'));
+  clickStub(registry.sbToggle, 'sidebar expand'); await sleep(20);
+  check('sidebar: expand restores + persists', !bodyEl.classList.contains('sb-collapsed') && storeMap['wesmart.sidebarCollapsed'] === '0');
+  /* group toggle */
+  clickStub(findStub('[data-ia-group]', b => b.dataset.iaGroup === 'tools', registry.sidebar), 'tools group toggle'); await sleep(20);
+  check('sidebar: group collapses', registry.sidebar.innerHTML.includes('id="ia-subs-tools" hidden'));
+  clickStub(findStub('[data-ia-group]', b => b.dataset.iaGroup === 'tools', registry.sidebar), 'tools group expand'); await sleep(20);
+  check('sidebar: group expands', !registry.sidebar.innerHTML.includes('id="ia-subs-tools" hidden'));
 
   /* ---- CSS audits: contrast, 44px, widths ---- */
   const css = fs.readFileSync(path.join(ROOT, 'vercel-site/css/style.css'), 'utf8');
@@ -566,19 +660,19 @@ function clickStub(stub, what) { check('clickable: ' + what, !!stub && typeof st
   ratios.forEach(([n, r]) => check('contrast >=4.5: ' + n + ' (' + r.toFixed(2) + ')', r >= 4.5));
   const worst = ratios.slice().sort((a, b) => a[1] - b[1]).slice(0, 5);
   console.log('WORST CONTRAST PAIRS:', worst.map(([n, r]) => n + '=' + r.toFixed(2)).join(' · '));
-  check('css: palette hexes present in stylesheet', ['#14532d', '#dff5e9', '#6b4300', '#574f6d', '#a7f3c9', '#e3c8ff', '#B01E63', '#7a5c00'].every(h => css.toLowerCase().includes(h.toLowerCase())));
+  check('css: palette hexes present in stylesheet', ['#14532d', '#dff5e9', '#6b4300', '#a7f3c9', '#e3c8ff', '#7a5c00', '#5125a8', '#946219', '#217c55', '#c23e3e', '#696673', '#c4b0ff', '#857e9e', '#b52a86'].every(h => css.toLowerCase().includes(h.toLowerCase())));
   check('44px: small buttons/chips/crumbs', /\.btn\.sm,\.chip,\.crumb,\.suggest-item\{min-height:44px\}/.test(css));
   check('44px: icon buttons', /\.we-iconbtn\{[^}]*width:44px;height:44px/.test(css) && /\.v8-iconbtn\{width:44px;height:44px\}/.test(css));
-  check('44px: bottom nav', /nav\.bottomnav button\{min-height:52px/.test(css));
+  check('44px: bottom nav', /nav\.bottomnav button\{flex:1 1 0;min-width:0;min-height:58px/.test(css));
   check('44px: card actions', /\.we-actions \.btn\{min-height:48px\}/.test(css));
   check('44px: search input', /\.we-search input\{[^}]*min-height:56px/.test(css));
-  check('44px: topbar icon buttons', /header\.topbar \.iconbtn\{width:44px;height:44px\}/.test(css));
+  check('44px: topbar icon buttons', /\.iconbtn\{width:44px;height:44px/.test(css) && /\.hdr-search\{[^}]*height:44px/.test(css));
   check('44px: modal close + checkbox rows + table selects', /\.modal \.x\{min-width:44px;min-height:44px\}/.test(css) && /\.chk\{[^}]*min-height:44px/.test(css) && /table\.tbl select\{min-height:44px\}/.test(css));
   const redesignCss = css.slice(css.indexOf('redesign foundation'));
   const wideWidths = [...redesignCss.matchAll(/(?:^|[;{])\s*width:\s*(\d+)px/g)].map(m => +m[1]).filter(w => w > 320);
   check('widths: no fixed width >320px in redesign CSS', wideWidths.length === 0, wideWidths.join(','));
   check('widths: table wrapper scrolls horizontally', /\.tblwrap\{overflow-x:auto\}/.test(css));
-  check('widths: body overflow-x clip', /body\{overflow-x:clip\}/.test(css));
+  check('widths: shell clips horizontal overflow', /body\{display:flex;flex-direction:column;height:100dvh;overflow:hidden/.test(css) && /#view\{flex:1 1 auto;min-height:0;width:100%;overflow-y:auto;overflow-x:hidden/.test(css));
   check('dark: every we-* surface has dark variant via vars', css.includes('html[data-theme="dark"]') && (css.match(/--we-/g) || []).length > 20);
 
   console.log('\nREDESIGN DOM TEST: ' + pass + ' passed, ' + fail + ' failed');
@@ -616,9 +710,9 @@ function clickStub(stub, what) { check('clickable: ' + what, !!stub && typeof st
   check('r2-p1: direct price cell nowrap', /\.kv b\.we-price-cell\{white-space:nowrap/.test(css) && src.includes('class="we-price-cell"'));
   check('r2-p1: price number nowrap', /\.we-price-num\{white-space:nowrap/.test(css));
   /* P2: FAB bubble + clearance + once-only greeting */
-  check('r2-p2: bubble width 200 max 220 min 150', /#aiFab \.fab-greet\{[^}]*width:200px;min-width:150px;max-width:min\(220px/.test(css));
-  check('r2-p2: bubble above FAB', /#aiFab \.fab-greet\{[^}]*bottom:calc\(100% \+ 12px\)/.test(css));
-  check('r2-p2: body bottom padding clears FAB+nav', /body\{padding-bottom:calc\(178px/.test(css));
+  check('r2-p2: bubble width 200 max 220 min 150', /#aiFab \.fab-greet\{inset-inline-end:0;bottom:calc\(100% \+ 12px\);width:200px;min-width:150px;max-width:min\(220px/.test(css));
+  check('r2-p2: bubble above FAB', /#aiFab \.fab-greet\{inset-inline-end:0;bottom:calc\(100% \+ 12px\)/.test(css));
+  check('r2-p2: body bottom padding clears FAB+nav', /body\{display:flex;flex-direction:column;height:100dvh;overflow:hidden;padding-bottom:calc\(178px/.test(css));
   check('r2-p2: greeting persisted once-only', src.includes("wesmart.fabGreetSeen") && src.includes("addEventListener('pointerdown', hideGreet)"));
   /* P3: compare header contrast both themes */
   check('r2-p3: cmp th light contrast ' + ratio('#3d2070','#efe7fb').toFixed(2), ratio('#3d2070','#efe7fb') >= 4.5 && /\.we-compare th\{color:#3d2070\}/.test(css));
@@ -641,7 +735,7 @@ function clickStub(stub, what) { check('clickable: ' + what, !!stub && typeof st
   check('r2-p6: label contrast ok ' + ratio('#14532d','#dff5e9').toFixed(2), ratio('#14532d','#dff5e9') >= 4.5);
   check('r2-p6: label contrast warn dark ' + ratio('#ffe1a1','#3d2f10').toFixed(2), ratio('#ffe1a1','#3d2f10') >= 4.5);
   /* P7: nav label room */
-  check('r2-p7: nav button min-height 58 + padding', /nav\.bottomnav button\{min-height:58px;padding:8px 6px 9px/.test(css));
+  check('r2-p7: nav button min-height 58 + padding', /nav\.bottomnav button\{flex:1 1 0;min-width:0;min-height:58px/.test(css));
   check('r2-p7: navlbl line-height room', /nav\.bottomnav button \.navlbl\{display:block;line-height:1\.45/.test(css));
 })();
 
@@ -652,28 +746,28 @@ function clickStub(stub, what) { check('clickable: ' + what, !!stub && typeof st
   var css = fs.readFileSync(__dirname + '/../vercel-site/css/style.css', 'utf8');
   var r3 = css.slice(css.indexOf('round-3 fixes'));
   /* Item 1: shell structure — #view scrolls, FAB+nav in reserved space below it */
-  check('r3-fab: mobile shell flex column 100dvh', /@media\(max-width:899px\)\{[\s\S]*?body\{height:100dvh;display:flex;flex-direction:column;overflow:hidden;padding-bottom:calc\(178px/.test(r3));
-  check('r3-fab: #view is the scroll container', /#view\{flex:1 1 auto;min-height:0;width:100%;overflow-y:auto;overflow-x:hidden/.test(r3));
-  check('r3-fab: FAB sits in reserved strip above nav', /#aiFab\{bottom:calc\(86px \+ env\(safe-area-inset-bottom\)\)\}/.test(r3));
-  check('r3-fab: greeting reserve expands', /body\.fab-greet-open\{padding-bottom:calc\(254px/.test(r3) && src.includes("classList.add('fab-greet-open')") && src.includes("classList.remove('fab-greet-open')"));
-  check('r3-fab: chat mode reserve zero + vvh height', /body\.chat-mode\{height:var\(--vvh,100dvh\);padding-bottom:0\}/.test(r3) && /body\.chat-mode #view\{overflow:hidden\}/.test(r3));
+  check('r3-fab: mobile shell flex column 100dvh', /body\{display:flex;flex-direction:column;height:100dvh;overflow:hidden;padding-bottom:calc\(178px/.test(css) && /@media\(max-width:1023px\)/.test(css));
+  check('r3-fab: #view is the scroll container', /#view\{flex:1 1 auto;min-height:0;width:100%;overflow-y:auto;overflow-x:hidden/.test(css));
+  check('r3-fab: FAB sits in reserved strip above nav', /#aiFab\{width:48px;height:48px;inset-inline-end:12px;bottom:calc\(97px \+ env\(safe-area-inset-bottom\)\)/.test(css));
+  check('r3-fab: greeting reserve expands', /body\.fab-greet-open\{padding-bottom:calc\(254px/.test(css) && src.includes("classList.add('fab-greet-open')") && src.includes("classList.remove('fab-greet-open')"));
+  check('r3-fab: chat mode reserve zero + vvh height', /body\.chat-mode\{height:var\(--vvh,100dvh\);padding-bottom:0\}/.test(css) && /body\.chat-mode #view\{overflow:hidden;padding:0\}/.test(css));
   check('r3-fab: scroll helpers target #view', src.includes('function scrollViewTop()') && src.includes('function currentScrollY()') && src.includes('function restoreScrollY(y)') && (src.match(/scrollViewTop\(\)/g) || []).length >= 4);
   check('r3-fab: greeting hides on #view scroll', src.includes("vv.addEventListener('scroll', hideGreet"));
   /* geometry: distances from viewport bottom (safe-area cancels out) */
   var navTop = 10 + 70;            /* nav bottom offset 10 + height (6+58+6) */
-  var fabTop = 86 + 54;            /* FAB bottom 86 + height 54 */
+  var fabTop = 97 + 48;            /* FAB bottom 97 + height 48 (Phase 2 strip geometry) */
   var viewBottom = 178;            /* body reserve */
   var greetViewBottom = 254;
-  var bubbleTop = 86 + 54 + 8 + 76; /* FAB bottom + height + gap + max bubble height */
-  check('r3-fab: geometry FAB above nav (' + (86 - navTop) + 'px gap)', 86 - navTop >= 0);
+  var bubbleTop = 97 + 48 + 12 + 36; /* FAB bottom + height + gap + one-line bubble */
+  check('r3-fab: geometry FAB above nav (' + (97 - navTop) + 'px gap)', 97 - navTop >= 0);
   check('r3-fab: geometry #view clear of FAB (' + (viewBottom - fabTop) + 'px)', viewBottom - fabTop >= 30);
   check('r3-fab: geometry ring+bob allowance (' + (viewBottom - fabTop - 6 - 15) + 'px)', viewBottom - fabTop - 6 - 15 > 0);
   check('r3-fab: geometry bubble clear of #view (' + (greetViewBottom - bubbleTop) + 'px)', greetViewBottom - bubbleTop >= 20);
   var probe = fs.readFileSync(__dirname + '/fab-overlap-probe.js', 'utf8');
   check('r3-fab: live probe measures rect intersections', probe.includes('getBoundingClientRect') && probe.includes('maxFabRawIntersection') && probe.includes('scrollSweep'));
   /* Item 2: header title lockup */
-  check('r3-head: logo never shrinks', /\.logobtn\{flex:0 0 auto\}/.test(r3) && /header\.topbar \.logo\{white-space:nowrap\}/.test(r3));
-  check('r3-head: two-line lockup at <=480', /@media\(max-width:480px\)\{[\s\S]*?header\.topbar \.logo-sub\{display:block/.test(r3));
+  check('r3-head: logo never shrinks', /\.logobtn\{[^}]*flex:0 0 auto\}/.test(css) && /\.logo-name\{font-size:16px;font-weight:800;white-space:nowrap\}/.test(css));
+  check('r3-head: fixed 60px header + subtitle hides at <=560', /header\.topbar\{position:relative;flex:0 0 auto;height:var\(--header-h\)/.test(css) && /@media\(max-width:560px\)\{[\s\S]*?\.logo-sub2\{display:none\}/.test(css));
   var headerAfter = 6 + 6 + Math.max(44, 16 * 1.2 + 15 * 1.15 + 4); /* padding + logobtn (2 lines) */
   var headerBefore = 6 + 6 + (18 * 1.7 * 3 + 8);                    /* 3 wrapped lines at 18px/1.7 */
   check('r3-head: height ' + headerBefore.toFixed(0) + ' -> ' + headerAfter.toFixed(0) + 'px', headerAfter <= 60 && headerAfter < headerBefore);
@@ -717,11 +811,11 @@ function clickStub(stub, what) { check('clickable: ' + what, !!stub && typeof st
   check('r4fix-gutter: no 84px #view inset', !/padding-left:84px/.test(css) && !/0 84px/.test(css));
   check('r4fix-gutter: no tblwrap LTR scroller', !/\.tblwrap\{direction:ltr\}/.test(css));
   check('r4fix-gutter: no fixTblScroll parking', !src.includes('fixTblScroll'));
-  check('r4fix-gutter: full-width base padding (main 12px sides)', /main\{padding:14px 12px 20px\}/.test(css));
+  check('r4fix-gutter: full-width base padding (#view 14px mobile / 24px desktop)', /#view\{flex:1 1 auto;min-height:0;width:100%;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:14px\}/.test(css) && /#view\{grid-area:main;padding:24px\}/.test(css));
   /* strip kept exactly: FAB 48 at left 12 bottom 97, ring inset -5, label hidden, bubble one line */
-  check('r4-strip: FAB 48px at left 12', /#aiFab\{width:48px;height:48px;left:12px;bottom:calc\(97px/.test(r4));
-  check('r4-strip: ring inset -5', /#aiFab \.fab-ring\{inset:-5px\}/.test(r4));
-  check('r4-strip: hover label hidden on mobile', /#aiFab \.fab-label\{display:none\}/.test(r4));
+  check('r4-strip: FAB 48px at inline-end 12', /#aiFab\{width:48px;height:48px;inset-inline-end:12px;bottom:calc\(97px/.test(css));
+  check('r4-strip: ring inset -5', /#aiFab \.fab-ring\{inset:-5px\}/.test(css));
+  check('r4-strip: hover label hidden on mobile', /#aiFab \.fab-label\{display:none\}/.test(css));
   var navTop = 82, fabBottom = 97, fabTop = 97 + 48, viewBottom = 178;
   var ringBottomMax = fabBottom - ((24 + 5) * 1.25 - 24);
   var ringTopMax = fabTop + ((24 + 5) * 1.25 - 24) + 6; /* + bob */
@@ -731,11 +825,11 @@ function clickStub(stub, what) { check('clickable: ' + what, !!stub && typeof st
   check('r4-strip: #view clear of ring+bob (' + (viewBottom - ringTopMax).toFixed(2) + 'px)', viewBottom - ringTopMax > 10);
   var bubbleTop = fabTop + 8 + 36; /* one-line bubble ~36px */
   check('r4-strip: bubble clear of #view at greet reserve 254 (' + (254 - bubbleTop) + 'px)', 254 - bubbleTop >= 40);
-  check('r4-strip: bubble one line (nowrap 11px)', /#aiFab \.fab-greet\{font-size:11px;line-height:1\.4;padding:8px 10px;white-space:nowrap/.test(r4));
-  check('r4-strip: round-3 shell reserve kept', /body\{height:100dvh;display:flex;flex-direction:column;overflow:hidden;padding-bottom:calc\(178px/.test(css) && /body\.fab-greet-open\{padding-bottom:calc\(254px/.test(css));
+  check('r4-strip: bubble one line (nowrap 11px)', /#aiFab \.fab-greet\{inset-inline-end:0;bottom:calc\(100% \+ 12px\);width:200px;min-width:150px;max-width:min\(220px,calc\(100vw - 88px\)\);font-size:11px;line-height:1\.4;padding:8px 10px;white-space:nowrap/.test(css));
+  check('r4-strip: round-3 shell reserve kept', /body\{display:flex;flex-direction:column;height:100dvh;overflow:hidden;padding-bottom:calc\(178px/.test(css) && /body\.fab-greet-open\{padding-bottom:calc\(254px/.test(css));
   check('r4-strip: #view is the scroll container (clips content above strip)', /#view\{flex:1 1 auto;min-height:0;width:100%;overflow-y:auto;overflow-x:hidden/.test(css));
   check('r4-escape: chips capped at container width', /\.chip\{max-width:100%\}/.test(r4));
-  check('r4-escape: chat/login padding-0 intact', /body\.chat-mode #view\{padding:0!important\}/.test(css) && /body\.login-mode #view\{padding:0!important\}/.test(css));
+  check('r4-escape: chat/login padding-0 intact', /body\.chat-mode #view\{overflow:hidden;padding:0\}/.test(css) && /body\.login-mode #view\{padding:0;overflow-y:auto\}/.test(css));
   /* probe: VISIBLE (clipped) acceptance + raw reported, 6 stops, elementFromPoint */
   var probe = fs.readFileSync(__dirname + '/fab-overlap-probe.js', 'utf8');
   check('r4-probe: clipped visible measurement', probe.includes('maxFabVisible') && probe.includes('clip(r, viewR)') && probe.includes('maxFabRaw'));
@@ -766,8 +860,8 @@ function clickStub(stub, what) { check('clickable: ' + what, !!stub && typeof st
   check('font11-css: no font-size below 11px in style.css', sub11.length === 0, sub11.join(' | '));
   var srcSub = (src.match(/font-size\s*:\s*[0-9.]+px/g) || []).filter(function (s) { return parseFloat(s.replace(/[^0-9.]/g, '')) < 11; });
   check('font11-src: no inline font-size below 11px in app source', srcSub.length === 0, srcSub.join(' | '));
-  check('font11-css: nav labels 11px at <=380', /nav\.bottomnav button\{flex:1 1 0;min-width:0;padding:5px 2px;font-size:11px\}/.test(css));
-  check('font11-css: rolebadge 11px at <=380', /\.rolebadge\{font-size:11px;padding:3px 6px\}/.test(css));
+  check('font11-css: nav labels 11px base', /nav\.bottomnav button\{flex:1 1 0;min-width:0;min-height:58px[^}]*font-size:11px/.test(css));
+  check('font11-css: rolebadge 11px base', /\.rolebadge\{[^}]*font-size:11px/.test(css));
   /* structure: price+«ج» nowrap with NO <wbr> break opportunity; values are whole parts
      that wrap cleanly between parts in 3/4-way cells (flex-wrap), one line in 2-way */
   check('font11-cmp: moneyline nowrap', /\.we-moneyline\{white-space:nowrap;unicode-bidi:isolate\}/.test(r4));
@@ -793,7 +887,7 @@ function clickStub(stub, what) { check('clickable: ' + what, !!stub && typeof st
   check('font11-css: 360 tiers', /\.we-compare\.cmp-n4 \.we-cmp-price\.ml-long\{font-size:11px\}/.test(r4) && /\.we-compare\.cmp-n4 th:first-child,\.we-compare\.cmp-n4 td:first-child\{font-size:11px\}/.test(r4) && /\.we-compare \.we-moneyline\{letter-spacing:-\.25px\}/.test(r4));
   check('font11-css: no 6.3px/7px/8px compare tiers remain', !/font-size:(6\.3|7|7\.5|8|8\.5|9|9\.5|10|10\.5)px/.test(r4));
   /* raised non-compare sizes still fit their boxes (headless-Chrome measured) */
-  check('font11-fit: greet text 152px@11 fits 200px bubble one line', 152.1 + 20 <= 200 && /#aiFab \.fab-greet\{font-size:11px/.test(r4));
+  check('font11-fit: greet text 152px@11 fits 200px bubble one line', 152.1 + 20 <= 200 && /#aiFab \.fab-greet\{inset-inline-end:0;bottom:calc\(100% \+ 12px\);width:200px;min-width:150px;max-width:min\(220px,calc\(100vw - 88px\)\);font-size:11px/.test(css));
   check('font11-fit: nav labels 11px fit 360 buttons (widest «الأنظمة» ~46px <= 82px)', 46 <= 82 && /nav\.bottomnav button \.navlbl\{display:block/.test(css));
   check('font11-fit: v8-box-s raised to 11px', /\.v8-box-s\{display:block;font-size:11px/.test(css));
   check('font11-fit: compare trust label 11px in n3/n4', /\.we-compare\.cmp-n3 \.we-cmp-trust \.we-trust-label,\.we-compare\.cmp-n4 \.we-cmp-trust \.we-trust-label\{white-space:normal;font-size:11px/.test(r4));
@@ -864,11 +958,11 @@ function clickStub(stub, what) { check('clickable: ' + what, !!stub && typeof st
   var gu = css.slice(css.indexOf('groups-ui (Amr 2026-12-07)'));
   check('groups-ui: CSS section present', gu.length > 400);
   check('groups-ui: section panels contained + separated', /\.we-group-sec\{margin:30px 0 0;padding:12px;border:1\.5px solid/.test(gu) && /\.we-group-sec\.card\{background:#F4EFFF/.test(gu) && /\.we-group-sec\.bill\{background:#EEF5FF/.test(gu) && /\.we-group-sec\.corp\{background:#FFF7E8/.test(gu));
-  check('groups-ui: header band prominent', /\.we-group-head\{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;min-height:66px/.test(gu) && /\.we-group-title\{margin:0;font-size:21px;font-weight:900/.test(gu));
+  check('groups-ui: header band prominent', /\.we-group-head\{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;min-height:66px/.test(gu) && /\.we-group-title\{margin:0;font-size:21px;font-weight:800/.test(gu));
   check('groups-ui: distinct header tints per group', /\.we-group-sec\.card \.we-group-head\{background:linear-gradient/.test(gu) && /\.we-group-sec\.bill \.we-group-head\{background:linear-gradient/.test(gu) && /\.we-group-sec\.corp \.we-group-head\{background:linear-gradient/.test(gu));
   check('groups-ui: dark section panels + headers', /html\[data-theme="dark"\] \.we-group-sec\.card\{background:#1D1830/.test(gu) && /html\[data-theme="dark"\] \.we-group-sec\.corp \.we-group-head/.test(gu));
-  check('groups-ui: sticky jump control 56px buttons', /\.we-group-jump\{position:sticky;top:58px/.test(gu) && /\.we-group-jump-btn\{flex:1 1 0;min-width:0;height:56px;min-height:56px;margin:0/.test(gu) && /\.we-group-jump\{top:-14px\}/.test(gu));
-  check('groups-ui: scroll margin clears sticky jump', /scroll-margin-top:140px/.test(gu) && /\.we-group-sec\{scroll-margin-top:82px\}/.test(gu));
+  check('groups-ui: sticky jump control 56px buttons', /\.we-group-jump\{position:sticky;top:-24px/.test(gu) && /\.we-group-jump-btn\{flex:1 1 0;min-width:0;height:56px;min-height:56px;margin:0/.test(gu) && /\.we-group-jump\{top:-14px\}/.test(gu));
+  check('groups-ui: scroll margin clears sticky jump', /scroll-margin-top:64px/.test(gu) && /\.we-group-sec\{scroll-margin-top:82px\}/.test(gu));
   check('groups-ui: jump render + click scroll + active state', src.includes('data-group-jump') && src.includes("scrollIntoView({ behavior: 'smooth', block: 'start' })") && src.includes('setActiveGroup') && src.includes('updateActiveGroup'));
   check('groups-ui: section ids + aria labels', src.includes("'group-' + d.id + '-' + g") && src.includes('aria-labelledby') && src.includes('data-group-sec'));
   check('groups-ui: counts text preserved for reconciliation', src.includes("esc(inGroup.length) + ' نظام • ' + esc(gc[g].packages) + ' باقة</span></header>'"));
@@ -888,11 +982,11 @@ function clickStub(stub, what) { check('clickable: ' + what, !!stub && typeof st
   function ratio(a,b){ var l1=lum(a),l2=lum(b); return (Math.max(l1,l2)+0.05)/(Math.min(l1,l2)+0.05); }
   check('p2: CSS section present', p2.length > 2000);
   /* component tokens: defined once, consumed by shared rules */
-  ['--we-btn-h:48px','--we-btn-h-sm:44px','--we-btn-radius:12px','--we-input-h:48px','--we-input-radius:12px','--we-radius-sm:14px','--we-radius-lg:24px','--we-pill-pad:4px 10px','--we-focus:#7A379E'].forEach(function(t){ check('p2-token defined: ' + t, p2.includes(t)); });
-  check('p2-token: dark focus variant', /html\[data-theme="dark"\]\{--we-focus:#D9A7FF\}/.test(p2));
+  ['--we-btn-h:48px','--we-btn-h-sm:44px','--we-btn-radius:12px','--we-input-h:48px','--we-input-radius:12px','--we-radius-sm:var(--radius-md)','--we-radius-lg:24px','--we-pill-pad:4px 10px','--we-focus:var(--focus)'].forEach(function(t){ check('p2-token defined: ' + t, css.includes(t)); });
+  check('p2-token: dark focus variant', /--we-focus:var\(--focus\)/.test(css) && /\[data-theme="dark"\] \{[\s\S]*?--focus: #C4B0FF/.test(css));
   check('p2-token: btn consumes btn tokens', /\.btn\{min-height:var\(--we-btn-h\);min-width:44px;border-radius:var\(--we-btn-radius\)\}/.test(p2));
   check('p2-token: inputs consume input tokens', /min-height:var\(--we-input-h\);border-radius:var\(--we-input-radius\)/.test(p2));
-  check('p2-token: cards consume radius/shadow tokens', /\.card:not\(\.we-group-sec\):not\(\.login-card\)\{border-radius:var\(--we-radius\);box-shadow:var\(--we-shadow\)\}/.test(p2) && /\.card\.login-card\{border-radius:var\(--we-radius-lg\)\}/.test(p2));
+  check('p2-token: cards consume radius/shadow tokens', /\.card:not\(\.we-group-sec\):not\(\.login-card\)\{border-radius:var\(--we-radius\);box-shadow:var\(--we-shadow\)\}/.test(css) && /\.login-card\{width:100%;max-width:430px/.test(css) && /--we-radius:var\(--radius-lg\)/.test(css));
   check('p2-token: small surfaces consume radius-sm', /\.we-sys-row,\.wizopt,\.inst-card,\.alert,\.v8-box,\.v8-note,\.bigcode,\.suggest-box,\.toast\{border-radius:var\(--we-radius-sm\)\}/.test(p2));
   check('p2-token: pills unified padding', /\.badge\{padding:3px 10px\}/.test(p2) && /\.we-countpill,\.countpill\{padding:4px 12px\}/.test(p2) && /\.we-gbadge\{padding:4px 10px\}/.test(p2) && /\.we-trust-label\{padding:4px 10px\}/.test(p2));
   check('p2-token: grouphead unified with section titles', /\.grouphead\{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:17px;font-weight:800;color:var\(--we-text\)\}/.test(p2) && /\.grouphead::before\{content:"";width:4px;height:20px/.test(p2));
@@ -908,20 +1002,21 @@ function clickStub(stub, what) { check('clickable: ' + what, !!stub && typeof st
   check('p2-touch: search inputs reserve clear space', /\.we-search input,\.we-clearwrap input\{padding-inline-end:52px\}/.test(p2));
   check('p2-touch: import checkbox wrapped in 44px label', src.includes('<label class="chk"><input type="checkbox" data-inc="'));
   /* contrast token assertions (measured offenders fixed) */
-  check('p2-contrast: nav active white rule', /nav\.bottomnav button\.active\{color:#fff\}/.test(p2));
-  [['nav active on grad-aa start','#ffffff','#5B2C83'],['nav active on grad-aa mid','#ffffff','#7A379E'],['nav active on grad-aa end','#ffffff','#B01E63'],
-   ['th light','#574f6d','#efe7fb'],['th dark','#c9c0dd','#382d57'],
-   ['dark crumb on card','#D9A7FF','#1a1626'],['dark crumb on bg','#D9A7FF','#0f0d17'],
-   ['dark chat-head-t','#E3C8FF','#1a1626'],['subtitle light','#574f6d','#ffffff'],['subtitle dark','#c9c0dd','#171326'],
-   ['placeholder light','#574f6d','#ffffff'],['placeholder dark','#c9c0dd','#1a1626'],
-   ['quick light','#4b2a85','#eee9f8'],['quick dark','#e6dbff','#2a2440']
+  check('p2-contrast: nav active token rule', /nav\.bottomnav button\.active\{background:var\(--surface-muted\);color:var\(--primary-text\)\}/.test(css));
+  [['nav active light (primary-text on muted)','#5125A8','#F1EFF6'],['nav active dark','#C4B0FF','#272436'],
+   ['th light','#696673','#F7F5FB'],['th dark','#BDB8CC','#221D33'],
+   ['dark crumb on card','#C4B0FF','#1D1B29'],['dark crumb on bg','#C4B0FF','#12101A'],
+   ['dark chat-head-t','#E3C8FF','#1a1626'],['subtitle light','#696673','#ffffff'],['subtitle dark','#BDB8CC','#1D1B29'],
+   ['placeholder light','#696673','#ffffff'],['placeholder dark','#BDB8CC','#1D1B29'],
+   ['quick light','#5125A8','#F1EFF6'],['quick dark','#C4B0FF','#272436'],
+   ['FAB label light (F1 fixed)','#5125A8','#ffffff'],['FAB label dark (F1 fixed)','#C4B0FF','#1D1B29']
   ].forEach(function(pr){ check('p2-contrast >=4.5: ' + pr[0] + ' (' + ratio(pr[1],pr[2]).toFixed(2) + ')', ratio(pr[1],pr[2]) >= 4.5); });
-  check('p2-contrast: th + dark crumb/chat-head-t/subtitle rules', /th\{color:var\(--we-muted\)\}/.test(p2) && /html\[data-theme="dark"\] \.crumb\{color:#D9A7FF\}/.test(p2) && /html\[data-theme="dark"\] \.chat-head-t\{color:#E3C8FF\}/.test(p2) && /header\.topbar \.subtitle\{color:var\(--we-muted\);opacity:1\}/.test(p2));
+  check('p2-contrast: th + crumb/chat-head-t/subtitle token rules', /th\{color:var\(--we-muted\)\}/.test(p2) && /\.crumb\{[^}]*color:var\(--primary-text\)/.test(css) && /html\[data-theme="dark"\] \.chat-head-t\{color:#E3C8FF\}/.test(p2) && /\.logo-sub2\{font-size:11px;font-weight:600;color:var\(--text-secondary\)/.test(css));
   check('p2-contrast: placeholder token rule', /input::placeholder,textarea::placeholder\{color:var\(--we-muted\)\}/.test(p2));
-  check('p2-contrast: login glow inside viewport', /\.login-glow\.g1\{left:0\}/.test(p2) && /\.login-glow\.g2\{right:0;width:min\(420px,94vw\)\}/.test(p2));
+  check('p2-contrast: login full-viewport gradient (F5 fixed)', /\.loginwrap\{min-height:100dvh;display:flex;align-items:center;justify-content:center/.test(css) && /body\.login-mode #view\{padding:0;overflow-y:auto\}/.test(css) && src.includes('weLogoMark()'));
   /* focus rings >=3:1 */
   check('p2-focus: focus-visible ring rule', /button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible,\[tabindex\]:focus-visible,\[role="button"\]:focus-visible\{outline:3px solid var\(--we-focus\);outline-offset:2px\}/.test(p2));
-  [['focus light on card','#7A379E','#ffffff'],['focus light on bg','#7A379E','#f6f4fa'],['focus dark on bg','#D9A7FF','#0f0d17'],['focus dark on card','#D9A7FF','#1a1626']].forEach(function(pr){ check('p2-focus >=3: ' + pr[0] + ' (' + ratio(pr[1],pr[2]).toFixed(2) + ')', ratio(pr[1],pr[2]) >= 3); });
+  [['focus light on card','#5125A8','#ffffff'],['focus light on bg','#5125A8','#F7F7FA'],['focus dark on bg','#C4B0FF','#12101A'],['focus dark on card','#C4B0FF','#1D1B29']].forEach(function(pr){ check('p2-focus >=3: ' + pr[0] + ' (' + ratio(pr[1],pr[2]).toFixed(2) + ')', ratio(pr[1],pr[2]) >= 3); });
   check('p2-focus: input focus shadow strengthened', /input:focus,select:focus,textarea:focus\{outline:none;border-color:var\(--purple2\);box-shadow:0 0 0 3px rgba\(122,55,158,\.28\)\}/.test(p2));
   /* aria labels on icon-only buttons */
   check('p2-aria: theme/logout labels in applyTheme', src.includes("setAttribute('aria-label', t === 'dark' ? 'الوضع النهاري' : 'الوضع الليلي')") && src.includes("setAttribute('aria-label', 'تسجيل الخروج')"));
@@ -938,7 +1033,44 @@ function clickStub(stub, what) { check('clickable: ' + what, !!stub && typeof st
   check('p2-speed: containment on cards', /\.we-pkg,\.we-sys-card,\.we-div-tile,\.we-more-item,\.svc,\.we-sys-row\{contain:layout paint\}/.test(p2) && /\.card\{contain:layout\}/.test(p2));
   check('p2-speed: content-visibility on package cards', /\.we-pkg\{content-visibility:auto;contain-intrinsic-size:auto 460px\}/.test(p2));
   check('p2-speed: faster view fade + reduced motion', /#view>\*\{animation-duration:\.18s\}/.test(p2) && /@media \(prefers-reduced-motion:reduce\)/.test(p2));
-  check('p2-speed: lighter mobile shadow', /@media\(max-width:899px\)\{\s*:root\{--we-shadow:0 2px 8px rgba\(60,30,110,\.08\)\}/.test(p2));
+  check('p2-speed: token shadows (single system)', /--shadow-card: 0 1px 2px rgba\(36, 35, 49, \.05\)/.test(css) && /--we-shadow:var\(--shadow-card\)/.test(css) && !/899px/.test(css));
   check('p2: no font below 11 in phase-2 CSS', !/font-size:(6|7|8|9|10)(\.\d+)?px/.test(p2));
   check('p2: no anywhere/break-all in phase-2 CSS', !/overflow-wrap:anywhere/.test(p2) && !/break-all/.test(p2));
+})();
+
+/* Redesign Phase 2 (2026-12-07): layered CSS, IA shell, desktop FAB zero-overlap */
+(function redesignPhase2Check(){
+  var fs = require('fs');
+  var src = fs.readFileSync(__dirname + '/../app-v2-source.js', 'utf8');
+  var css = fs.readFileSync(__dirname + '/../vercel-site/css/style.css', 'utf8');
+  var html = fs.readFileSync(__dirname + '/../vercel-site/index.html', 'utf8');
+  function lum(hex){ var c=hex.replace('#',''); var f=function(x){ x=parseInt(x,16)/255; return x<=0.03928?x/12.92:Math.pow((x+0.055)/1.055,2.4); }; return 0.2126*f(c.slice(0,2))+0.7152*f(c.slice(2,4))+0.0722*f(c.slice(4,6)); }
+  function ratio(a,b){ var l1=lum(a),l2=lum(b); return (Math.max(l1,l2)+0.05)/(Math.min(l1,l2)+0.05); }
+  check('p2r: layer order declared', css.includes('@layer tokens,base,components,pages,utilities;'));
+  check('p2r: tokens layer carries D1 adjustments', ['--warning: #946219','--success: #217C55','--danger:  #C23E3E','--text-secondary: #696673','--border-strong: #857E9E'].every(t => css.includes(t)));
+  check('p2r: legacy aliases onto tokens', css.includes('--card:var(--surface)') && css.includes('--muted:var(--text-secondary)') && css.includes('--we-card:var(--surface)'));
+  check('p2r: D2 font-weight 900 remapped to 800', !/font-weight:\s*900/.test(css) && !src.includes('font-weight:900'));
+  check('p2r: sidebar 248/72 + content 1120 tokens', css.includes('--sidebar-w: 248px') && css.includes('--sidebar-w-collapsed: 72px') && css.includes('--content-max: 1120px'));
+  check('p2r: desktop grid shell', /@media\(min-width:1024px\)\{[\s\S]*?grid-template-areas:"sidebar header" "sidebar main"/.test(css) && /#view>\*\{max-width:var\(--content-max\);margin-inline:auto\}/.test(css));
+  check('p2r: collapsed rail hides labels, keeps aria', /body\.sb-collapsed \.ia-label/.test(css) && src.includes("aria-label=\"' + esc(label) + '\" title=") && src.includes('wesmart.sidebarCollapsed'));
+  check('p2r: desktop FAB inside sidebar zone (F2)', /#aiFab\{inset-inline-start:16px;bottom:16px;width:calc\(var\(--sb-w\) - 32px\);height:56px/.test(css) && /body\.sb-collapsed #aiFab\{inset-inline-start:8px;width:56px/.test(css));
+  check('p2r: FAB geometry expanded 248: 16+216<=248', 16 + (248 - 32) <= 248);
+  check('p2r: FAB geometry collapsed 72: 8+56<=72', 8 + 56 <= 72);
+  check('p2r: FAB label uses --primary-text (F1)', /#aiFab \.fab-label\{color:var\(--primary-text\);font-weight:800/.test(css) && !css.includes('color:var(--purple,#7b2d8b)'));
+  check('p2r: FAB label contrast light ' + ratio('#5125A8','#ffffff').toFixed(2), ratio('#5125A8','#ffffff') >= 4.5);
+  check('p2r: FAB label contrast dark ' + ratio('#C4B0FF','#1D1B29').toFixed(2), ratio('#C4B0FF','#1D1B29') >= 4.5);
+  check('p2r: shell touch targets 44px', /\.ia-item\{display:flex;align-items:center;gap:10px;width:100%;min-height:44px/.test(css) && /\.crumb\{display:inline-flex;align-items:center;gap:6px;min-height:44px/.test(css) && /\.acct-item\{display:flex;align-items:center;gap:10px;width:100%;min-height:44px/.test(css));
+  check('p2r: shell text contrast tokens', ratio('#242331','#ffffff') >= 4.5 && ratio('#696673','#ffffff') >= 4.5 && ratio('#696673','#F1EFF6') >= 4.5 && ratio('#F2F0F7','#1D1B29') >= 4.5 && ratio('#BDB8CC','#272436') >= 4.5);
+  check('p2r: WE circle logo in shell + login', html.includes('fill="#5125A8"') && src.includes('function weLogoMark()') && src.includes("'<div class=\"login-logo\">' + weLogoMark()"));
+  check('p2r: header shell ids present', ['id="sidebar"','id="drawerRoot"','id="hdrSearchBtn"','id="bellBtn"','id="accountBtn"','id="acctMenu"','id="menuBtn"'].every(t => html.includes(t)));
+  check('p2r: bell backed by real review queue only', src.includes('function reviewDiffsCount()') && src.includes("bell.setAttribute('aria-label'") && src.includes('if (isAdmin())'));
+  check('p2r: hash routing section map + deep links preserved', src.includes("'#div/' + viewParam") && src.includes("'#sys/' + viewParam") && src.includes("targets: 'target'") && src.includes("unknown") === false && src.includes("history.replaceState(null, '', '#dashboard')"));
+  check('p2r: back-button listeners wired', src.includes("addEventListener('hashchange'") && src.includes("addEventListener('popstate'"));
+  check('p2r: offers excludes grandfather', src.includes("s.division !== 'GF'") && src.includes('!S.isGrandfather(p)'));
+  check('p2r: favorites uses existing favorites + recents', src.includes('state.favorites.map') && src.includes('wesmart.recentViews') && src.includes('state.recentSearches'));
+  check('p2r: updates real sources (te.eg/conflicts/forms/KB)', src.includes("fetch('api/forms-list')") && src.includes('state.K.conflicts') && src.includes('reviewDiffsCount()'));
+  check('p2r: chrome emoji removed from header/login', !html.includes('🚪') && !html.includes('🌙') && !src.includes('login-logo\">🤖') && src.includes("weIcon(t === 'dark' ? 'sun' : 'moon')"));
+  check('p2r: breadcrumbs root/section/system/package', src.includes('data-crumb-root') && src.includes('crumb-cur') && src.includes('aria-label="مسار التنقل"'));
+  check('p2r: no 899/900 shell breakpoints remain', !/899px/.test(css) && !/900px/.test(css) && /max-width:1023px/.test(css) && /min-width:1024px/.test(css));
+  check('p2r: grids switch at 768', /@media\(min-width:768px\)\{\s*\.pkggrid/.test(css) && /@media\(min-width:768px\)\{\s*\.we-sys-grid/.test(css));
 })();
