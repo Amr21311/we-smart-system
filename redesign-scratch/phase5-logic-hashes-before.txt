@@ -1,0 +1,23 @@
+# Phase 5 logic hashes — BEFORE (2026-12-07)
+# Untouchable per task brief: answer logic, advisor logic, API, KB data, coach data
+ed2f88db6a26204121dbc17727388e0f88ddd2eb45954c96288baccd6173149b  vercel-site/js/chat.js
+3d2e5d09c83f0fc6c26fb5bde306e370cf9770a68f2af601ab9373fa8ece6ca9  vercel-site/js/advisor.js
+e2672e3bbbaeab1979c500ad646d86fc5d06a599ac3a273bfaaca80920854378  vercel-site/api/chat.js
+a7b98082cade9dbb1807ddec19aee1abaa44c15d26f0aaac29343b0a527b51b6  vercel-site/api/_kb.js
+01118e446950f5b8c88704dcccbc75df5e732d431678770587a487dba1a9c7d0  vercel-site/api/_guard.js
+2248ce7f1095a4e76e79647eaf6721a0c7f379a0fffab37b498fb4fdc32d78af  vercel-site/api/_token.js
+d8ea0ae8d83871c688d974a370b1f92d5932bffd8481dde5c6e5f3c3cf03f8e6  vercel-site/api/_auth.js
+9a3febba590964b49b4c3f0e1954989ef1846e359a247be666f917c1da2da115  vercel-site/api/_kb-data.json
+284e53c74633e35fa3787acad2073eb8a13e3a4d86934b4d86ede5da9abc8a30  data/merged-v4.json
+c715638353cf6f3411a297320913a282c21690ca027d5682d2ba1fda9dac5a22  data/sales-coach.json
+# Extra proof (other logic files, also untouched by Phase 5)
+e8e6ec6c95e5a7c1d3434f99258c0742493cc177a795a01b56683ee32a18ab04  vercel-site/js/store.js
+d1f168302d94bd2d8e10ee348a0f3a3413e21cd3455f715c48a159422eaceea5  vercel-site/js/search.js
+27706c279e50e2f6bcbfd27f757ca01dc441bfe46ea4ffaf9f9bc551e807bd57  vercel-site/js/parser.js
+90430e97d4fb6a90883cc56103e619036e2da6b79b6969c8e73c6195b51a1d1b  vercel-site/js/forms.js
+161425ff7ff8a7a4a7516bc3d03adc4df3b007e8dbe8b585992933583fcc548e  vercel-site/js/auth.js
+f8de79931eba90f1b317a3afc4144fb1cb9ac2783df904249c3032e7c04a4fc7  vercel-site/api/login.js
+b82bd7e5134e6c7d888639d400da51f6e3669c67b83d228d2cfacbac207924c9  vercel-site/api/forms-list.js
+e2ff723b01f2b48825e716bc0854ed667f9651e0d8ea2a971a7f7e8c6af5ee96  vercel-site/api/forms-upload.js
+5169a3d05bf12dbb8288857b0ecb23eec96cb7555c368e9da5641927730c45e3  vercel-site/api/forms-delete.js
+0bfd9efc7afacac3b53315aa1dc96f97d39e284839f6d5e26d9654458f55af30  vercel-site/api/icon.js

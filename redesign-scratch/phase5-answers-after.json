@@ -1,0 +1,2186 @@
+{
+ "sample30": [
+  {
+   "id": "s01",
+   "cat": "price",
+   "q": "سعر WE Gold 600"
+  },
+  {
+   "id": "s02",
+   "cat": "price",
+   "q": "سعر WE Space SUPER 250"
+  },
+  {
+   "id": "s03",
+   "cat": "price",
+   "q": "سعر باقة سوبر كيكس 69"
+  },
+  {
+   "id": "s04",
+   "cat": "price",
+   "q": "سعر الموظفين جولد 890"
+  },
+  {
+   "id": "s05",
+   "cat": "price",
+   "q": "سعر WE Life 375"
+  },
+  {
+   "id": "s06",
+   "cat": "compare",
+   "q": "قارن بين WE Gold 600 و WE Gold 890"
+  },
+  {
+   "id": "s07",
+   "cat": "compare",
+   "q": "قارن بين سوبر 250 وميجا 250"
+  },
+  {
+   "id": "s08",
+   "cat": "compare",
+   "q": "الفرق بين النيترو 29 وسوبر كيكس 29"
+  },
+  {
+   "id": "s09",
+   "cat": "compare",
+   "q": "قارن بين WE Space SUPER 100 و WE Space SUPER 250"
+  },
+  {
+   "id": "s10",
+   "cat": "budget",
+   "q": "معايا 300 جنيه عايز نت للبيت"
+  },
+  {
+   "id": "s11",
+   "cat": "budget",
+   "q": "ميزانيتي 500 جنيه وعايز نت يكفي 480 جيجا"
+  },
+  {
+   "id": "s12",
+   "cat": "budget",
+   "q": "عايز باقة فيها 250 جيجا على الأقل"
+  },
+  {
+   "id": "s13",
+   "cat": "fee",
+   "q": "رسوم نقل الخط داخل العقار كام؟"
+  },
+  {
+   "id": "s14",
+   "cat": "fee",
+   "q": "رسوم تغيير الرقم الأرضي كام؟"
+  },
+  {
+   "id": "s15",
+   "cat": "fee",
+   "q": "رسوم نقل ملكية الخط كام؟"
+  },
+  {
+   "id": "s16",
+   "cat": "code",
+   "q": "كود الاستعلام عن الرصيد"
+  },
+  {
+   "id": "s17",
+   "cat": "code",
+   "q": "كود تحويل الرصيد ايه"
+  },
+  {
+   "id": "s18",
+   "cat": "code",
+   "q": "ازاي الغي تحويل المكالمات"
+  },
+  {
+   "id": "s19",
+   "cat": "procedure",
+   "q": "أوراق نقل ملكية خط"
+  },
+  {
+   "id": "s20",
+   "cat": "procedure",
+   "q": "الخط باسم والدي المتوفى عايز انقله ليا"
+  },
+  {
+   "id": "s21",
+   "cat": "procedure",
+   "q": "أوراق إنهاء الخط الأرضي"
+  },
+  {
+   "id": "s22",
+   "cat": "grandfather",
+   "q": "سعر باقة تليفونت"
+  },
+  {
+   "id": "s23",
+   "cat": "grandfather",
+   "q": "عايز اشترك في نظام Indigo"
+  },
+  {
+   "id": "s24",
+   "cat": "grandfather",
+   "q": "الباقات القديمة ايه هي"
+  },
+  {
+   "id": "s25",
+   "cat": "unknown-package",
+   "q": "سعر باقة زينو"
+  },
+  {
+   "id": "s26",
+   "cat": "unknown-package",
+   "q": "سعر باقة الكوكب المريخي"
+  },
+  {
+   "id": "s27",
+   "cat": "scenario",
+   "q": "عميل عصبي بيزعق أعمل إيه"
+  },
+  {
+   "id": "s28",
+   "cat": "scenario",
+   "q": "العميل بيقول إنتو بتسرقوا الجيجات"
+  },
+  {
+   "id": "s29",
+   "cat": "household",
+   "q": "إحنا 4 في البيت بنتفرج فيديوهات كتير وبنلعب أونلاين عايزين نت بيت"
+  },
+  {
+   "id": "s30",
+   "cat": "household",
+   "q": "بيت فيه 6 أفراد وميزانية 500 عايزين نت"
+  }
+ ],
+ "dialect": [
+  {
+   "id": "d01",
+   "q": "بكام الجولد ستميه",
+   "ctxIn": null,
+   "answer": {
+    "chips": null,
+    "ctx": {
+     "lastPackages": [
+      "gold-home-600",
+      "gold-standalone-600"
+     ],
+     "lastSystem": "we-gold"
+    },
+    "html": "الباقة دي موجودة بشكلين في WE Gold — باقات جولد الفاتورة الشاملة:<br><div class=\"chat-item\"><b>WE Gold Home 600</b> <span class=\"badge\">WE Gold — باقات جولد الفاتورة الشاملة</span><br>💰 السعر قبل الخصم: 751.86 ج/شهر شامل الضريبة — 📦 150 جيجا — 📞 3,700 دقيقة — 5.01 ج/جيجا — 👔 بعد خصم الموظفين 50%: 452.41 ج<br>🌐 te.eg للمراجعة فقط: الأساسي 600.00 ج قبل الضريبة (×1.14 ≈ 684.00 ج حسابيًا) — مش سعر البيع؛ سعر البيع الشامل المؤكد هو 751.86 ج المعروض عندنا</div><div class=\"chat-item\"><b>WE Gold Standalone 600</b> <span class=\"badge\">WE Gold — باقات جولد الفاتورة الشاملة</span><br>💰 السعر قبل الخصم: 752.40 ج/شهر شامل الضريبة — 📦 30 جيجا — 📞 3,700 دقيقة — 25.08 ج/جيجا — 👔 بعد خصم الموظفين 50%: 452.41 ج<br>🌐 te.eg للمراجعة فقط: الأساسي 600.00 ج قبل الضريبة (×1.14 ≈ 684.00 ج حسابيًا) — مش سعر البيع؛ سعر البيع الشامل المؤكد هو 752.40 ج المعروض عندنا</div><div class=\"chat-ok\">✅ سعر البيع مؤكد من جدول WE Gold الرسمي 2026-12-04.</div><div class=\"chat-ok\">✅ سعر البيع مؤكد من جدول WE Gold الرسمي 2026-12-04.</div><div class=\"chat-actions\"><button class=\"btn sm\" data-detail=\"gold-home-600\">WE Gold Home 600</button><button class=\"btn secondary sm\" data-detail=\"gold-standalone-600\">WE Gold Standalone 600</button></div>",
+    "llm": false,
+    "weak": false,
+    "webAppend": false
+   }
+  },
+  {
+   "id": "d02",
+   "q": "سعر جولد 600 من غير همزات خالص",
+   "ctxIn": null,
+   "answer": {
+    "chips": null,
+    "ctx": {
+     "lastPackages": [
+      "gold-home-600",
+      "gold-standalone-600"
+     ],
+     "lastSystem": "we-gold"
+    },
+    "html": "الباقة دي موجودة بشكلين في WE Gold — باقات جولد الفاتورة الشاملة:<br><div class=\"chat-item\"><b>WE Gold Home 600</b> <span class=\"badge\">WE Gold — باقات جولد الفاتورة الشاملة</span><br>💰 السعر قبل الخصم: 751.86 ج/شهر شامل الضريبة — 📦 150 جيجا — 📞 3,700 دقيقة — 5.01 ج/جيجا — 👔 بعد خصم الموظفين 50%: 452.41 ج<br>🌐 te.eg للمراجعة فقط: الأساسي 600.00 ج قبل الضريبة (×1.14 ≈ 684.00 ج حسابيًا) — مش سعر البيع؛ سعر البيع الشامل المؤكد هو 751.86 ج المعروض عندنا</div><div class=\"chat-item\"><b>WE Gold Standalone 600</b> <span class=\"badge\">WE Gold — باقات جولد الفاتورة الشاملة</span><br>💰 السعر قبل الخصم: 752.40 ج/شهر شامل الضريبة — 📦 30 جيجا — 📞 3,700 دقيقة — 25.08 ج/جيجا — 👔 بعد خصم الموظفين 50%: 452.41 ج<br>🌐 te.eg للمراجعة فقط: الأساسي 600.00 ج قبل الضريبة (×1.14 ≈ 684.00 ج حسابيًا) — مش سعر البيع؛ سعر البيع الشامل المؤكد هو 752.40 ج المعروض عندنا</div><div class=\"chat-ok\">✅ سعر البيع مؤكد من جدول WE Gold الرسمي 2026-12-04.</div><div class=\"chat-ok\">✅ سعر البيع مؤكد من جدول WE Gold الرسمي 2026-12-04.</div><div class=\"chat-actions\"><button class=\"btn sm\" data-detail=\"gold-home-600\">WE Gold Home 600</button><button class=\"btn secondary sm\" data-detail=\"gold-standalone-600\">WE Gold Standalone 600</button></div>",
+    "llm": false,
+    "weak": false,
+    "webAppend": false
+   }
+  },
+  {
+   "id": "d03",
+   "q": "عايز اعرف سعر الدهبي ٨٩٠",
+   "ctxIn": null,
+   "answer": {
+    "chips": null,
+    "ctx": {
+     "lastPackages": [
+      "gold-home-890",
+      "gold-standalone-890"
+     ],
+     "lastSystem": "we-gold"
+    },
+    "html": "الباقة دي موجودة بشكلين في WE Gold — باقات جولد الفاتورة الشاملة:<br><div class=\"chat-item\"><b>WE Gold Home 890</b> <span class=\"badge\">WE Gold — باقات جولد الفاتورة الشاملة</span><br>💰 السعر قبل الخصم: 1,108.90 ج/شهر شامل الضريبة — 📦 250 جيجا — 📞 6,000 دقيقة — 4.44 ج/جيجا — 👔 بعد خصم الموظفين 50%: 664.72 ج<br>🌐 te.eg للمراجعة فقط: الأساسي 890.00 ج قبل الضريبة (×1.14 ≈ 1,014.60 ج حسابيًا) — مش سعر البيع؛ سعر البيع الشامل المؤكد هو 1,108.90 ج المعروض عندنا</div><div class=\"chat-item\"><b>WE Gold Standalone 890</b> <span class=\"badge\">WE Gold — باقات جولد الفاتورة الشاملة</span><br>💰 السعر قبل الخصم: 1,110.00 ج/شهر شامل الضريبة — 📦 60 جيجا — 📞 6,000 دقيقة — 18.50 ج/جيجا — 👔 بعد خصم الموظفين 50%: 664.72 ج<br>🌐 te.eg للمراجعة فقط: الأساسي 890.00 ج قبل الضريبة (×1.14 ≈ 1,014.60 ج حسابيًا) — مش سعر البيع؛ سعر البيع الشامل المؤكد هو 1,110.00 ج المعروض عندنا</div><div class=\"chat-ok\">✅ سعر البيع مؤكد من جدول WE Gold الرسمي 2026-12-04.</div><div class=\"chat-ok\">✅ سعر البيع مؤكد من جدول WE Gold الرسمي 2026-12-04.</div><div class=\"chat-actions\"><button class=\"btn sm\" data-detail=\"gold-home-890\">WE Gold Home 890</button><button class=\"btn secondary sm\" data-detail=\"gold-standalone-890\">WE Gold Standalone 890</button></div>",
+    "llm": false,
+    "weak": false,
+    "webAppend": false
+   }
+  },
+  {
+   "id": "d04",
+   "q": "النيترو تسعة وعشرين بكام",
+   "ctxIn": null,
+   "answer": {
+    "chips": null,
+    "ctx": {
+     "lastPackages": [
+      "nitro-29"
+     ],
+     "lastSystem": "nitro"
+    },
+    "html": "⚠️ ملحوظة: الرقم اللي كتبته (20) مش مطابق لاسم باقة موجودة بالظبط — دي أقرب باقة لطلبك، اتأكد من الرقم قبل البيع:<br><b>Nitro 29</b> <span class=\"badge\">Nitro — باقات إنترنت الموبايل</span><br>💰 41.43 ج/شهر شامل الضريبة — 📦 1,375 ميجا — 30.13 ج/1000 ميجا<br>🌐 الرسمي على te.eg: 29.00 ج قبل الضريبة (×1.14 ≈ 33.06 ج حسابيًا) — مختلف عن سعرنا الشامل، أكّد من السيستم الحي قبل البيع<br>🧾 أول فاتورة (مع رسوم التفعيل): <b>41.43 ج</b><br>📅 إجمالي 12 شهر: 497.16 ج<br><span class=\"muted small\">المعلومات المعروضة قد لا تكون دقيقة بالكامل — يُرجى مراجعة المواقع الرسمية للشركة مثل WE Wiki للتأكد من المعلومة قبل التعاقد.</span><div class=\"chat-actions\"><button class=\"btn sm\" data-detail=\"nitro-29\">التفاصيل الكاملة</button><button class=\"btn secondary sm\" data-chat-send=\"قارن Nitro 29 مع بديل\">⚖️ قارنها</button><button class=\"btn ghost sm\" data-sys=\"nitro\">صفحة النظام</button></div>",
+    "llm": false,
+    "weak": false,
+    "webAppend": false
+   }
+  },
+  {
+   "id": "d05",
+   "q": "باقه النيترو ال 58 سعرها ايه",
+   "ctxIn": null,
+   "answer": {
+    "chips": null,
+    "ctx": {
+     "lastPackages": [
+      "nitro-58"
+     ],
+     "lastSystem": "nitro"
+    },
+    "html": "<b>Nitro 58</b> <span class=\"badge\">Nitro — باقات إنترنت الموبايل</span><br>💰 82.86 ج/شهر شامل الضريبة — 📦 3,250 ميجا — 25.50 ج/1000 ميجا<br>🌐 الرسمي على te.eg: 58.00 ج قبل الضريبة (×1.14 ≈ 66.12 ج حسابيًا) — مختلف عن سعرنا الشامل، أكّد من السيستم الحي قبل البيع<br>🧾 أول فاتورة (مع رسوم التفعيل): <b>82.86 ج</b><br>📅 إجمالي 12 شهر: 994.32 ج<br><span class=\"muted small\">المعلومات المعروضة قد لا تكون دقيقة بالكامل — يُرجى مراجعة المواقع الرسمية للشركة مثل WE Wiki للتأكد من المعلومة قبل التعاقد.</span><div class=\"chat-actions\"><button class=\"btn sm\" data-detail=\"nitro-58\">التفاصيل الكاملة</button><button class=\"btn secondary sm\" data-chat-send=\"قارن Nitro 58 مع بديل\">⚖️ قارنها</button><button class=\"btn ghost sm\" data-sys=\"nitro\">صفحة النظام</button></div>",
+    "llm": false,
+    "weak": false,
+    "webAppend": false
+   }
+  },
+  {
+   "id": "d06",
+   "q": "سوبر 250 جيجا بكام في الشهر",
+   "ctxIn": null,
+   "answer": {
+    "chips": null,
+    "ctx": {
+     "lastPackages": [
+      "space-super-250"
+     ],
+     "lastSystem": "we-space"
+    },
+    "html": "<b>SUPER 250GB</b> <span class=\"badge\">WE Space — الإنترنت المنزلي</span><br>💰 450.30 ج/شهر شامل الضريبة — 📦 250 جيجا — 🚀 30 ميجا — 1.80 ج/جيجا<br>قبل الضريبة: 395.00 ج<br>🧾 أول فاتورة (مع رسوم التفعيل): <b>450.30 ج</b><br>📅 إجمالي 12 شهر: 5,403.60 ج<br><span class=\"muted small\">✅ سعر البيع مؤكد من جدول الويكي الرسمي 2026-12-05.</span><div class=\"chat-ok\">✅ سعر البيع مؤكد من جدول الويكي الرسمي 2026-12-05.</div><div class=\"chat-actions\"><button class=\"btn sm\" data-detail=\"space-super-250\">التفاصيل الكاملة</button><button class=\"btn secondary sm\" data-chat-send=\"قارن SUPER 250GB مع بديل\">⚖️ قارنها</button><button class=\"btn ghost sm\" data-sys=\"we-space\">صفحة النظام</button></div>",
+    "llm": false,
+    "weak": false,
+    "webAppend": false
+   }
+  },
+  {
+   "id": "d07",
+   "q": "ميجا خمسميه سعرها كام",
+   "ctxIn": null,
+   "answer": {
+    "chips": null,
+    "ctx": {
+     "lastPackages": [
+      "space-mega-500"
+     ],
+     "lastSystem": "we-space"
+    },
+    "html": "<b>MEGA 500GB</b> <span class=\"badge\">WE Space — الإنترنت المنزلي</span><br>💰 1,026.00 ج/شهر شامل الضريبة — 📦 500 جيجا — 🚀 70 ميجا — 2.05 ج/جيجا<br>قبل الضريبة: 900.00 ج<br>🧾 أول فاتورة (مع رسوم التفعيل): <b>1,026.00 ج</b><br>📅 إجمالي 12 شهر: 12,312.00 ج<br><span class=\"muted small\">✅ سعر البيع مؤكد من جدول الويكي الرسمي 2026-12-05.</span><div class=\"chat-ok\">✅ سعر البيع مؤكد من جدول الويكي الرسمي 2026-12-05.</div><div class=\"chat-actions\"><button class=\"btn sm\" data-detail=\"space-mega-500\">التفاصيل الكاملة</button><button class=\"btn secondary sm\" data-chat-send=\"قارن MEGA 500GB مع بديل\">⚖️ قارنها</button><button class=\"btn ghost sm\" data-sys=\"we-space\">صفحة النظام</button></div>",
+    "llm": false,
+    "weak": false,
+    "webAppend": false
+   }
+  },
+  {
+   "id": "d08",
+   "q": "لايف 375 فيها كام جيجا وبكام",
+   "ctxIn": null,
+   "answer": {
+    "chips": null,
+    "ctx": {
+     "lastPackages": [
+      "life-375"
+     ],
+     "lastSystem": "we-life"
+    },
+    "html": "<b>WE Life 375</b> <span class=\"badge\">WE Life — إنترنت وتلفزيون</span><br>💰 428.00 ج/شهر شامل الضريبة — 📦 220 جيجا — 🚀 30 ميجا — 1.95 ج/جيجا<br>📦 السعة: <b>220 جيجا</b> (منها 200 جيجا أساسية + 20 جيجا ستريمنج).<br>🚀 السرعة: <b>30 ميجا</b>.<div class=\"chat-warn\">⚠️ ملاحظة على السعر: السعة الإجمالية 220 جيجا (200 أساسي + 20 ستريمنج) — الملخص والموقع الرسمي te.eg يؤكدان الإجمالي، والجدول يذكر الأساسي 200. العرض للعميل: 220 إجمالًا.</div><div class=\"chat-actions\"><button class=\"btn sm\" data-detail=\"life-375\">التفاصيل الكاملة</button><button class=\"btn secondary sm\" data-chat-send=\"قارن WE Life 375 مع بديل\">⚖️ قارنها</button><button class=\"btn ghost sm\" data-sys=\"we-life\">صفحة النظام</button></div>",
+    "llm": false,
+    "weak": false,
+    "webAppend": false
+   }
+  },
+  {
+   "id": "d09",
+   "q": "وان هوم سوبر 250 بكام",
+   "ctxIn": null,
+   "answer": {
+    "chips": null,
+    "ctx": {
+     "lastPackages": [
+      "onehome-super-250"
+     ],
+     "lastSystem": "we-onehome"
+    },
+    "html": "<b>WE OneHome SUPER 30 250GB</b> <span class=\"badge\">WE OneHome — خطك الأرضي وإنترنت البيت في اشتراك واحد</span><br>💰 495.90 ج/شهر شامل الضريبة — 📦 250 جيجا — 🚀 30 ميجا — 📞 600 دقيقة — 1.98 ج/جيجا<br>قبل الضريبة: 435.00 ج<br>🧾 أول فاتورة (مع رسوم التفعيل): <b>495.90 ج</b><br>📅 إجمالي 12 شهر: 5,950.80 ج<br><span class=\"muted small\">✅ سعر البيع مؤكد من جدول الويكي الرسمي 2026-12-05.</span><div class=\"chat-ok\">✅ سعر البيع مؤكد من جدول الويكي الرسمي 2026-12-05.</div><div class=\"chat-actions\"><button class=\"btn sm\" data-detail=\"onehome-super-250\">التفاصيل الكاملة</button><button class=\"btn secondary sm\" data-chat-send=\"قارن WE OneHome SUPER 30 250GB مع بديل\">⚖️ قارنها</button><button class=\"btn ghost sm\" data-sys=\"we-onehome\">صفحة النظام</button></div>",
+    "llm": false,
+    "weak": false,
+    "webAppend": false
+   }
+  },
+  {
+   "id": "d10",
+   "q": "اردي 80 بيدي كام دقيقه",
+   "ctxIn": null,
+   "answer": {
+    "chips": null,
+    "ctx": {
+     "lastPackages": [
+      "ardy-80-m"
+     ],
+     "lastSystem": "we-ardy-home"
+    },
+    "html": "<b>WE Ardy 80 (آجل شهري)</b> <span class=\"badge\">WE أرضي منزلي</span><br>💰 94.39 ج/شهر شامل الضريبة — 📞 3,750 دقيقة<br>📞 الدقائق: محلي/محافظات: <b>3,750 دقيقة</b> — شبكات أخرى: <b>250 دقيقة</b>.<div class=\"chat-actions\"><button class=\"btn sm\" data-detail=\"ardy-80-m\">التفاصيل الكاملة</button><button class=\"btn secondary sm\" data-chat-send=\"قارن WE Ardy 80 (آجل شهري) مع بديل\">⚖️ قارنها</button><button class=\"btn ghost sm\" data-sys=\"we-ardy-home\">صفحة النظام</button></div>",
+    "llm": false,
+    "weak": false,
+    "webAppend": false
+   }
+  },
+  {
+   "id": "d11",
+   "q": "سعر سوبر كيكس 29",
+   "ctxIn": null,
+   "answer": {
+    "chips": null,
+    "ctx": {
+     "lastPackages": [
+      "superkix-29"
+     ],
+     "lastSystem": "super-kix"
+    },
+    "html": "<b>Super Kix 29</b> <span class=\"badge\">Super Kix — سوبر كيكس</span><br>💰 42.05 ج/شهر شامل الضريبة — 📞 750 دقيقة<br>قبل الضريبة: 29.00 ج<br>🧾 أول فاتورة (مع رسوم التفعيل): <b>42.05 ج</b><br>📅 إجمالي 12 شهر: 504.60 ج<br><span class=\"muted small\">المعلومات المعروضة قد لا تكون دقيقة بالكامل — يُرجى مراجعة المواقع الرسمية للشركة مثل WE Wiki للتأكد من المعلومة قبل التعاقد.</span><div class=\"chat-actions\"><button class=\"btn sm\" data-detail=\"superkix-29\">التفاصيل الكاملة</button><button class=\"btn secondary sm\" data-chat-send=\"قارن Super Kix 29 مع بديل\">⚖️ قارنها</button><button class=\"btn ghost sm\" data-sys=\"super-kix\">صفحة النظام</button></div>",
+    "llm": false,
+    "weak": false,
+    "webAppend": false
+   }
+  },
+  {
+   "id": "d12",
+   "q": "ميكس بلس 250 بكام",
+   "ctxIn": null,
+   "answer": {
+    "chips": null,
+    "ctx": {
+     "lastPackages": [
+      "mixplus-250"
+     ],
+     "lastSystem": "we-mix-plus"
+    },
+    "html": "<b>WE Mix Plus 250</b> <span class=\"badge\">WE Mix Plus — إنترنت منزلي وهوائي في باقة واحدة</span><br>💰 591.89 ج/شهر شامل الضريبة — 📦 250 جيجا — 2.37 ج/جيجا<br>قبل الضريبة: 519.20 ج<br>🧾 أول فاتورة (مع رسوم التفعيل): <b>591.89 ج</b><br>📅 إجمالي 12 شهر: 7,102.68 ج<br><span class=\"muted small\">المعلومات المعروضة قد لا تكون دقيقة بالكامل — يُرجى مراجعة المواقع الرسمية للشركة مثل WE Wiki للتأكد من المعلومة قبل التعاقد.</span><div class=\"chat-actions\"><button class=\"btn sm\" data-detail=\"mixplus-250\">التفاصيل الكاملة</button><button class=\"btn secondary sm\" data-chat-send=\"قارن WE Mix Plus 250 مع بديل\">⚖️ قارنها</button><button class=\"btn ghost sm\" data-sys=\"we-mix-plus\">صفحة النظام</button></div>",
+    "llm": false,
+    "weak": false,
+    "webAppend": false
+   }
+  },
+  {
+   "id": "d13",
+   "q": "ايه ارخص نت للبيت عندك",
+   "ctxIn": null,
+   "answer": {
+    "chips": null,
+    "ctx": {
+     "lastPackages": [
+      "space-super-100",
+      "space-super-150",
+      "onehome-super-150"
+     ]
+    },
+    "html": "💰 الأرخص:<br><div class=\"chat-item\">🏆 <b>SUPER 100GB</b> <span class=\"badge\">WE Space — الإنترنت المنزلي</span><br>💰 171.00 ج/شهر شامل الضريبة — 📦 100 جيجا — 🚀 30 ميجا — 1.71 ج/جيجا</div><div class=\"chat-item\"><b>SUPER 150GB</b> <span class=\"badge\">WE Space — الإنترنت المنزلي</span><br>💰 296.40 ج/شهر شامل الضريبة — 📦 150 جيجا — 🚀 30 ميجا — 1.98 ج/جيجا</div><div class=\"chat-item\"><b>WE OneHome SUPER 30 150GB</b> <span class=\"badge\">WE OneHome — خطك الأرضي وإنترنت البيت في اشتراك واحد</span><br>💰 342.00 ج/شهر شامل الضريبة — 📦 150 جيجا — 🚀 30 ميجا — 📞 600 دقيقة — 2.28 ج/جيجا</div><div class=\"chat-actions\"><button class=\"btn secondary sm\" data-detail=\"space-super-100\">SUPER 100GB</button><button class=\"btn secondary sm\" data-detail=\"space-super-150\">SUPER 150GB</button><button class=\"btn secondary sm\" data-detail=\"onehome-super-150\">WE OneHome SUPER 30 150GB</button></div><div style=\"margin-top:6px\"><a href=\"https://www.te.eg/personal/home/we-internet/we-space/super?filterBy=we-internet-space-super#we-internet-space-super\" target=\"_blank\" rel=\"noopener\">🔗 المصدر الرسمي على te.eg</a></div><div style=\"margin-top:6px\"><a href=\"https://www.te.eg/web/guest/personal/home/one-home\" target=\"_blank\" rel=\"noopener\">🔗 المصدر الرسمي على te.eg</a></div>",
+    "llm": false,
+    "weak": false,
+    "webAppend": false
+   }
+  },
+  {
+   "id": "d14",
+   "q": "عاوز اكبر باقه نت بيت موجوده",
+   "ctxIn": null,
+   "answer": {
+    "chips": null,
+    "ctx": {
+     "lastPackages": [
+      "space-elite-3000",
+      "life-2850",
+      "space-super-1500"
+     ]
+    },
+    "html": "📦 أكبر سعات متاحة:<br><div class=\"chat-item\">🏆 <b>ELITE 3TB</b> <span class=\"badge\">WE Space — الإنترنت المنزلي</span><br>💰 3,990.00 ج/شهر شامل الضريبة — 📦 3000 جيجا — 🚀 1000 ميجا — 1.33 ج/جيجا</div><div class=\"chat-item\"><b>WE Life 2850</b> <span class=\"badge\">WE Life — إنترنت وتلفزيون</span><br>💰 3,249.00 ج/شهر شامل الضريبة — 📦 2000 جيجا — 🚀 200 ميجا — 1.62 ج/جيجا</div><div class=\"chat-item\"><b>SUPER 1500GB</b> <span class=\"badge\">WE Space — الإنترنت المنزلي</span><br>💰 1,881.00 ج/شهر شامل الضريبة — 📦 1500 جيجا — 🚀 30 ميجا — 1.25 ج/جيجا</div><div class=\"chat-actions\"><button class=\"btn secondary sm\" data-detail=\"space-elite-3000\">ELITE 3TB</button><button class=\"btn secondary sm\" data-detail=\"life-2850\">WE Life 2850</button><button class=\"btn secondary sm\" data-detail=\"space-super-1500\">SUPER 1500GB</button></div><div style=\"margin-top:6px\"><a href=\"https://www.te.eg/personal/home/we-internet/we-space/super?filterBy=we-internet-space-super#we-internet-space-super\" target=\"_blank\" rel=\"noopener\">🔗 المصدر الرسمي على te.eg</a></div><div style=\"margin-top:6px\"><a href=\"https://www.te.eg/personal/home/we-internet/we-life\" target=\"_blank\" rel=\"noopener\">🔗 المصدر الرسمي على te.eg</a></div>",
+    "llm": false,
+    "weak": false,
+    "webAppend": false
+   }
+  },
+  {
+   "id": "d15",
+   "q": "قارنلي بين سوبر 250 وميجا 250",
+   "ctxIn": null,
+   "answer": {
+    "chips": null,
+    "ctx": {
+     "lastPackages": [
+      "space-super-250",
+      "space-mega-250"
+     ],
+     "lastSystem": "we-space"
+    },
+    "html": "⚖️ <b>مقارنة سريعة</b><table class=\"chat-table\"><tr><th></th><th>SUPER 250GB</th><th>MEGA 250GB</th></tr><tr><td>السعر شامل</td><td>450.30 ج/شهر</td><td>672.60 ج/شهر</td></tr><tr><td>السعة</td><td>250 جيجا</td><td>250 جيجا</td></tr><tr><td>السرعة</td><td>30 ميجا</td><td>70 ميجا</td></tr><tr><td>ج/جيجا</td><td>1.80 ج/جيجا</td><td>2.69 ج/جيجا</td></tr><tr><td>أول فاتورة</td><td>450.30 ج</td><td>672.60 ج</td></tr></table>🏆 الخلاصة: SUPER 250GB أرخص بـ222.30 ج، SUPER 250GB أفضل قيمة للجيجا.<div class=\"chat-ok\">✅ سعر البيع مؤكد من جدول الويكي الرسمي 2026-12-05.</div><div class=\"chat-ok\">✅ سعر البيع مؤكد من جدول الويكي الرسمي 2026-12-05.</div><div class=\"chat-actions\"><button class=\"btn sm\" data-detail=\"space-super-250\">SUPER 250GB</button><button class=\"btn secondary sm\" data-detail=\"space-mega-250\">MEGA 250GB</button></div>",
+    "llm": false,
+    "weak": false,
+    "webAppend": false
+   }
+  },
+  {
+   "id": "d16",
+   "q": "الفرق بين جولد 600 وجولد 890 ايه",
+   "ctxIn": null,
+   "answer": {
+    "chips": null,
+    "ctx": {
+     "lastPackages": [
+      "gold-home-600",
+      "gold-home-890"
+     ],
+     "lastSystem": "we-gold"
+    },
+    "html": "⚖️ <b>مقارنة سريعة</b><table class=\"chat-table\"><tr><th></th><th>WE Gold Home 600</th><th>WE Gold Home 890</th></tr><tr><td>السعر قبل الخصم شامل</td><td>751.86 ج/شهر</td><td>1,108.90 ج/شهر</td></tr><tr><td>بعد خصم الموظفين 50%</td><td>452.41 ج/شهر</td><td>664.72 ج/شهر</td></tr><tr><td>السعة</td><td>150 جيجا</td><td>250 جيجا</td></tr><tr><td>السرعة</td><td>—</td><td>—</td></tr><tr><td>ج/جيجا</td><td>5.01 ج/جيجا</td><td>4.44 ج/جيجا</td></tr><tr><td>أول فاتورة</td><td>751.86 ج</td><td>1,108.90 ج</td></tr></table>🏆 الخلاصة: WE Gold Home 600 أرخص بـ357.04 ج، WE Gold Home 890 سعتها أكبر، WE Gold Home 890 أفضل قيمة للجيجا.<div class=\"chat-ok\">✅ سعر البيع مؤكد من جدول WE Gold الرسمي 2026-12-04.</div><div class=\"chat-ok\">✅ سعر البيع مؤكد من جدول WE Gold الرسمي 2026-12-04.</div><div class=\"chat-actions\"><button class=\"btn sm\" data-detail=\"gold-home-600\">WE Gold Home 600</button><button class=\"btn secondary sm\" data-detail=\"gold-home-890\">WE Gold Home 890</button></div>",
+    "llm": false,
+    "weak": false,
+    "webAppend": false
+   }
+  },
+  {
+   "id": "d17",
+   "q": "انهي اوفر النيترو 29 ولا سوبر كيكس 29",
+   "ctxIn": null,
+   "answer": {
+    "chips": null,
+    "ctx": {
+     "lastPackages": [
+      "nitro-29",
+      "superkix-29"
+     ],
+     "lastSystem": "nitro"
+    },
+    "html": "⚖️ <b>مقارنة سريعة</b><table class=\"chat-table\"><tr><th></th><th>Nitro 29</th><th>Super Kix 29</th></tr><tr><td>السعر شامل</td><td>41.43 ج/شهر</td><td>42.05 ج/شهر</td></tr><tr><td>السعة</td><td>1,375 ميجا</td><td>—</td></tr><tr><td>السرعة</td><td>—</td><td>—</td></tr><tr><td>سعر الوحدة</td><td>30.13 ج/1000 ميجا</td><td>—</td></tr><tr><td>أول فاتورة</td><td>41.43 ج</td><td>42.05 ج</td></tr></table>🏆 الخلاصة: Nitro 29 أرخص بـ0.62 ج.<div class=\"chat-actions\"><button class=\"btn sm\" data-detail=\"nitro-29\">Nitro 29</button><button class=\"btn secondary sm\" data-detail=\"superkix-29\">Super Kix 29</button></div>",
+    "llm": false,
+    "weak": false,
+    "webAppend": false
+   }
+  },
+  {
+   "id": "d18",
+   "q": "معايا 500 جنيه وعايز نت بيت يكفي 480 جيجا",
+   "ctxIn": null,
+   "answer": {
+    "chips": [
+     {
+      "label": "قولي باقات WE Space",
+      "send": "قولي باقات WE Space"
+     },
+     {
+      "label": "باقة سنوية للبيت أوفر",
+      "send": "باقه سنويه للبيت اوفر"
+     },
+     {
+      "label": "باقة موبايل؟",
+      "send": "باقه موبايل 50 جيجا بكام"
+     }
+    ],
+    "ctx": {
+     "budgetN": 500,
+     "budgetQuota": 480,
+     "lastPackages": [
+      "space-super-250"
+     ],
+     "lastSystem": "we-space"
+    },
+    "html": "🏠 باقة بيت <b>480 جيجا</b>:<br>⚠️ مفيش باقة في الميزانية دي (500 جنيه) بتغطي 480 جيجا بالكامل — أكبر باقة جوه ميزانيتك: <b>SUPER 250GB</b> <span class=\"badge\">WE Space — الإنترنت المنزلي</span><br>💰 450.30 ج/شهر شامل الضريبة — 📦 250 جيجا — 🚀 30 ميجا — 1.80 ج/جيجا (بتغطي حوالي 52% من الاحتياج).<br>والأقرب اللي بتغطي الاحتياج فعلًا: <b>SUPER 500GB</b> <span class=\"badge\">WE Space — الإنترنت المنزلي</span><br>💰 752.40 ج/شهر شامل الضريبة — 📦 500 جيجا — 🚀 30 ميجا — 1.50 ج/جيجا (فوق الميزانية بـ252.40 ج — 50%) — ده للمقارنة، مش ترشيح جوه الميزانية.<br><span class=\"muted small\">المعلومات المعروضة قد لا تكون دقيقة بالكامل — يُرجى مراجعة المواقع الرسمية للشركة مثل WE Wiki للتأكد من المعلومة قبل التعاقد. <a href=\"https://www.te.eg/personal/home/we-internet/we-space/super?filterBy=we-internet-space-super#we-internet-space-super\" target=\"_blank\" rel=\"noopener\">المصدر الرسمي te.eg</a> (الأسعار شاملة الضريبة).</span>",
+    "llm": false,
+    "weak": false,
+    "webAppend": false
+   }
+  },
+  {
+   "id": "d19",
+   "q": "ميزانيتي 200 جنيه بس عايز نت للبيت",
+   "ctxIn": null,
+   "answer": {
+    "chips": null,
+    "ctx": {
+     "lastPackages": [
+      "space-super-100"
+     ],
+     "lastSystem": "we-space"
+    },
+    "html": "🏆 أكبر سعة جوه ميزانية 200 جنيه:<br><div class=\"chat-item\">🏆 <b>SUPER 100GB</b> <span class=\"badge\">WE Space — الإنترنت المنزلي</span><br>💰 171.00 ج/شهر شامل الضريبة — 📦 100 جيجا — 🚀 30 ميجا — 1.71 ج/جيجا</div><div class=\"chat-actions\"><button class=\"btn secondary sm\" data-detail=\"space-super-100\">SUPER 100GB</button></div><div style=\"margin-top:6px\"><a href=\"https://www.te.eg/personal/home/we-internet/we-space/super?filterBy=we-internet-space-super#we-internet-space-super\" target=\"_blank\" rel=\"noopener\">🔗 المصدر الرسمي على te.eg</a></div>",
+    "llm": false,
+    "weak": false,
+    "webAppend": false
+   }
+  },
+  {
+   "id": "d20",
+   "q": "العميل معاه 1000 جنيه وعايز اكبر سعه ممكنه",
+   "ctxIn": null,
+   "answer": {
+    "chips": null,
+    "ctx": {
+     "lastPackages": [
+      "space-super-500",
+      "onehome-super-500",
+      "onehome50-super-500"
+     ]
+    },
+    "html": "🏆 أكبر سعة جوه ميزانية 1000 جنيه:<br><div class=\"chat-item\">🏆 <b>SUPER 500GB</b> <span class=\"badge\">WE Space — الإنترنت المنزلي</span><br>💰 752.40 ج/شهر شامل الضريبة — 📦 500 جيجا — 🚀 30 ميجا — 1.50 ج/جيجا</div><div class=\"chat-item\"><b>WE OneHome SUPER 30 500GB</b> <span class=\"badge\">WE OneHome — خطك الأرضي وإنترنت البيت في اشتراك واحد</span><br>💰 798.00 ج/شهر شامل الضريبة — 📦 500 جيجا — 🚀 30 ميجا — 📞 600 دقيقة — 1.60 ج/جيجا</div><div class=\"chat-item\"><b>WE OneHome SUPER 30 500GB (صوت 50)</b> <span class=\"badge\">WE OneHome — خطك الأرضي وإنترنت البيت في اشتراك واحد</span><br>💰 810.00 ج/شهر شامل الضريبة — 📦 500 جيجا — 🚀 30 ميجا — 📞 3,750 دقيقة — 1.62 ج/جيجا</div><div class=\"chat-actions\"><button class=\"btn secondary sm\" data-detail=\"space-super-500\">SUPER 500GB</button><button class=\"btn secondary sm\" data-detail=\"onehome-super-500\">WE OneHome SUPER 30 500GB</button><button class=\"btn secondary sm\" data-detail=\"onehome50-super-500\">WE OneHome SUPER 30 500GB (صوت 50)</button></div><div style=\"margin-top:6px\"><a href=\"https://www.te.eg/personal/home/we-internet/we-space/super?filterBy=we-internet-space-super#we-internet-space-super\" target=\"_blank\" rel=\"noopener\">🔗 المصدر الرسمي على te.eg</a></div><div style=\"margin-top:6px\"><a href=\"https://www.te.eg/web/guest/personal/home/one-home\" target=\"_blank\" rel=\"noopener\">🔗 المصدر الرسمي على te.eg</a></div>",
+    "llm": false,
+    "weak": false,
+    "webAppend": false
+   }
+  },
+  {
+   "id": "d21",
+   "q": "كود تحويل الرصيد ايه",
+   "ctxIn": null,
+   "answer": {
+    "chips": null,
+    "ctx": {},
+    "html": "<div class=\"chat-item\">📟 تحويل رصيد <span class=\"badge\">الشحن وخدمات الرصيد وصلاحية الخط</span><br><span class=\"bigcode\" dir=\"ltr\">*551*الرقم*المبلغ#</span> <button class=\"btn ghost sm\" data-copycode=\"*551*الرقم*المبلغ#\">📋 انسخ</button></div><div class=\"chat-item\">📟 تحويل رصيد <span class=\"badge\">الشحن وخدمات الرصيد وصلاحية الخط</span><br><span class=\"bigcode\" dir=\"ltr\">*323*المبلغ*الرقم#</span> <button class=\"btn ghost sm\" data-copycode=\"*323*المبلغ*الرقم#\">📋 انسخ</button></div><div class=\"chat-item\">📟 تحويل رصيد<br><span class=\"bigcode\" dir=\"ltr\">*551*المبلغ*الرقم#</span> <button class=\"btn ghost sm\" data-copycode=\"*551*المبلغ*الرقم#\">📋 انسخ</button></div><div class=\"chat-item\">📟 تحويل رصيد (بديل)<br><span class=\"bigcode\" dir=\"ltr\">*323*المبلغ*الرقم#</span> <button class=\"btn ghost sm\" data-copycode=\"*323*المبلغ*الرقم#\">📋 انسخ</button></div>",
+    "llm": false,
+    "weak": false,
+    "webAppend": false
+   }
+  },
+  {
+   "id": "d22",
+   "q": "ازاي الغي تحويل المكالمات",
+   "ctxIn": null,
+   "answer": {
+    "chips": null,
+    "ctx": {},
+    "html": "<div class=\"chat-item\">📟 إلغاء تحويل المكالمات <span class=\"badge\">خدمات الموبايل الإضافية وأكواد المكالمات</span><br><span class=\"bigcode\" dir=\"ltr\">##21#</span> <button class=\"btn ghost sm\" data-copycode=\"##21#\">📋 انسخ</button></div><div class=\"chat-item\">📟 إلغاء التحويل عند عدم الرد <span class=\"badge\">خدمات الموبايل الإضافية وأكواد المكالمات</span><br><span class=\"bigcode\" dir=\"ltr\">##61#</span> <button class=\"btn ghost sm\" data-copycode=\"##61#\">📋 انسخ</button></div><div class=\"chat-item\">📟 إلغاء التحويل عند عدم الإتاحة <span class=\"badge\">خدمات الموبايل الإضافية وأكواد المكالمات</span><br><span class=\"bigcode\" dir=\"ltr\">##62#</span> <button class=\"btn ghost sm\" data-copycode=\"##62#\">📋 انسخ</button></div><div class=\"chat-item\">📟 إلغاء التحويل عند الانشغال <span class=\"badge\">خدمات الموبايل الإضافية وأكواد المكالمات</span><br><span class=\"bigcode\" dir=\"ltr\">##67#</span> <button class=\"btn ghost sm\" data-copycode=\"##67#\">📋 انسخ</button></div><div class=\"chat-item\">📟 إلغاء التحويل المشروط <span class=\"badge\">خدمات الموبايل الإضافية وأكواد المكالمات</span><br><span class=\"bigcode\" dir=\"ltr\">##004#</span> <button class=\"btn ghost sm\" data-copycode=\"##004#\">📋 انسخ</button></div><div class=\"chat-item\">📟 إلغاء كل تحويلات المكالمات <span class=\"badge\">خدمات الموبايل الإضافية وأكواد المكالمات</span><br><span class=\"bigcode\" dir=\"ltr\">##002#</span> <button class=\"btn ghost sm\" data-copycode=\"##002#\">📋 انسخ</button></div><div class=\"chat-item\">📟 إلغاء البريد الصوتي <span class=\"badge\">خدمات الموبايل الإضافية وأكواد المكالمات</span><br><span class=\"bigcode\" dir=\"ltr\">*505*2*2#</span> <button class=\"btn ghost sm\" data-copycode=\"*505*2*2#\">📋 انسخ</button></div><div class=\"chat-item\">📟 إلغاء الاحتفاظ بالمكالمات <span class=\"badge\">خدمات الموبايل الإضافية وأكواد المكالمات</span><br><span class=\"bigcode\" dir=\"ltr\">*066*0#</span> <button class=\"btn ghost sm\" data-copycode=\"*066*0#\">📋 انسخ</button></div>",
+    "llm": false,
+    "weak": false,
+    "webAppend": false
+   }
+  },
+  {
+   "id": "d23",
+   "q": "كود خدمه العملا كام",
+   "ctxIn": null,
+   "answer": {
+    "chips": null,
+    "ctx": {},
+    "html": "<div class=\"chat-item\">📟 خدمة العملاء <span class=\"badge\">WE أرضي منزلي</span><br><span class=\"bigcode\" dir=\"ltr\">111</span> <button class=\"btn ghost sm\" data-copycode=\"111\">📋 انسخ</button></div><div class=\"chat-item\">📟 خدمة عملاء WE Gold <span class=\"badge\">WE Gold — باقات جولد الفاتورة الشاملة</span><br><span class=\"bigcode\" dir=\"ltr\">500</span> <button class=\"btn ghost sm\" data-copycode=\"500\">📋 انسخ</button></div>",
+    "llm": false,
+    "weak": false,
+    "webAppend": false
+   }
+  },
+  {
+   "id": "d24",
+   "q": "عايز كود الغاء الكول تون",
+   "ctxIn": null,
+   "answer": {
+    "chips": null,
+    "ctx": {},
+    "html": "<div class=\"chat-item\">📟 إلغاء الكول تون <span class=\"badge\">خدمات الموبايل الإضافية وأكواد المكالمات</span><br><span class=\"bigcode\" dir=\"ltr\">*777*0#</span> <button class=\"btn ghost sm\" data-copycode=\"*777*0#\">📋 انسخ</button></div><div class=\"chat-item\">📟 إرسال رسالة لإلغاء الكول تون <span class=\"badge\">خدمات الموبايل الإضافية وأكواد المكالمات</span><br><span class=\"bigcode\" dir=\"ltr\">7777</span> <button class=\"btn ghost sm\" data-copycode=\"7777\">📋 انسخ</button></div><div class=\"chat-item\">📟 إلغاء الباقة الحالية <span class=\"badge\">Nitro — باقات إنترنت الموبايل</span><br><span class=\"bigcode\" dir=\"ltr\">*999*4#</span> <button class=\"btn ghost sm\" data-copycode=\"*999*4#\">📋 انسخ</button></div><div class=\"chat-item\">📟 إلغاء X / X Plus (حسب الجدول) <span class=\"badge\">Nitro X — سوشيال وفيديو بلس</span><br><span class=\"bigcode\" dir=\"ltr\">*990*21#</span> <button class=\"btn ghost sm\" data-copycode=\"*990*21#\">📋 انسخ</button></div><div class=\"chat-item\">📟 إلغاء X Plus (حسب النص) <span class=\"badge\">Nitro X — سوشيال وفيديو بلس</span><br><span class=\"bigcode\" dir=\"ltr\">*990*51#</span> <button class=\"btn ghost sm\" data-copycode=\"*990*51#\">📋 انسخ</button></div><div class=\"chat-item\">📟 نيترو: إلغاء الباقة الحالية <span class=\"badge\">Nitro Extra — باقات إضافية</span><br><span class=\"bigcode\" dir=\"ltr\">*999*4#</span> <button class=\"btn ghost sm\" data-copycode=\"*999*4#\">📋 انسخ</button></div><div class=\"chat-item\">📟 إلغاء تحويل المكالمات <span class=\"badge\">خدمات الموبايل الإضافية وأكواد المكالمات</span><br><span class=\"bigcode\" dir=\"ltr\">##21#</span> <button class=\"btn ghost sm\" data-copycode=\"##21#\">📋 انسخ</button></div><div class=\"chat-item\">📟 إلغاء التحويل عند عدم الرد <span class=\"badge\">خدمات الموبايل الإضافية وأكواد المكالمات</span><br><span class=\"bigcode\" dir=\"ltr\">##61#</span> <button class=\"btn ghost sm\" data-copycode=\"##61#\">📋 انسخ</button></div>",
+    "llm": false,
+    "weak": false,
+    "webAppend": false
+   }
+  },
+  {
+   "id": "d25",
+   "q": "العميل عايز ينقل خطه الارضي جوه نفس البيت الرسوم كام",
+   "ctxIn": null,
+   "answer": {
+    "chips": null,
+    "ctx": {
+     "lastSystem": "fv-line-services"
+    },
+    "html": "💰 <b>الرسوم</b> (شاملة الضريبة):<br><div class=\"chat-item\">نقل الخط داخل العقار <span class=\"badge\">خدمات ورسوم الخط الأرضي (نقل وتغيير وتحويل فئة)</span>: <b>115.65 ج</b></div><br>مثال عملي: أول فاتورة على <b>WE Ardy 40</b> = <b>279.03 ج</b> (منها رسوم تعاقد/تفعيل 233.43 ج + اشتراك الشهر 45.60 ج).<br><span class=\"muted small\">المعلومات المعروضة قد لا تكون دقيقة بالكامل — يُرجى مراجعة المواقع الرسمية للشركة مثل WE Wiki للتأكد من المعلومة قبل التعاقد. <a href=\"https://www.te.eg/web/guest/personal/services/fixed-voice-services\" target=\"_blank\" rel=\"noopener\">المصدر الرسمي te.eg</a> (الأسعار شاملة الضريبة).</span>",
+    "llm": false,
+    "weak": false,
+    "webAppend": false
+   }
+  },
+  {
+   "id": "d26",
+   "q": "تغيير الرقم الارضي بيكلف كام",
+   "ctxIn": null,
+   "answer": {
+    "chips": null,
+    "ctx": {
+     "lastSystem": "fv-line-services"
+    },
+    "html": "💰 <b>الرسوم</b> (شاملة الضريبة):<br><div class=\"chat-item\">تغيير الرقم الأرضي <span class=\"badge\">خدمات ورسوم الخط الأرضي (نقل وتغيير وتحويل فئة)</span>: <b>60.31 ج</b></div><br>مثال عملي: أول فاتورة على <b>WE Ardy 40</b> = <b>279.03 ج</b> (منها رسوم تعاقد/تفعيل 233.43 ج + اشتراك الشهر 45.60 ج).<br><span class=\"muted small\">المعلومات المعروضة قد لا تكون دقيقة بالكامل — يُرجى مراجعة المواقع الرسمية للشركة مثل WE Wiki للتأكد من المعلومة قبل التعاقد. <a href=\"https://www.te.eg/web/guest/personal/services/fixed-voice-services\" target=\"_blank\" rel=\"noopener\">المصدر الرسمي te.eg</a> (الأسعار شاملة الضريبة).</span>",
+    "llm": false,
+    "weak": false,
+    "webAppend": false
+   }
+  },
+  {
+   "id": "d27",
+   "q": "ايه الاوراق المطلوبه لخط ارضي جديد",
+   "ctxIn": null,
+   "answer": {
+    "chips": null,
+    "ctx": {},
+    "html": "<div class=\"chat-item\">🧭 <b>طلب خط أرضي جديد</b> <span class=\"badge\">خدمات ورسوم الخط الأرضي (نقل وتغيير وتحويل فئة)</span><br>الخطوات: 1) إجراء التعاقد على خط جديد من نموذج طلب الخط: أقسام مسلسل جديد/نقل مسلسل/تنازل عن مسلسل وإقرار (صحة البيانات، تقديم كل مستندات التعاقد، سداد كل المستحقات، إمكان تعذر الخدمة لعدم الإتاحة الفنية دون مسؤولية الشركة)<div class=\"chat-actions\"><button class=\"btn sm\" data-proc=\"طلب خط أرضي جديد\" data-procsys=\"fv-line-services\">كل الخطوات والأوراق</button></div></div><div class=\"chat-item\">🧭 <b>التعاقد على خط أرضي جديد (منزلي)</b> <span class=\"badge\">WE أرضي منزلي</span><br>📋 الأوراق: بطاقة الرقم القومي المدرج بها عنوان التعاقد أو مستند حيازة آخر (عقد بيع/إيجار/تخصيص – إيصال كهرباء أو غاز أو مياه للتعاقد المنزلي)، صورة بطاقة الرقم القومي للمتعاقد أو وكيله مع إحضار الأصل للاطلاع<br>الخطوات: 1) استعلام إمكانية فنية على عنوان التركيب 2) اختيار باقة WE Ardy ونظام الدفع 3) ملء طلب تقديم خط أرضي جديد…<div class=\"chat-actions\"><button class=\"btn sm\" data-proc=\"التعاقد على خط أرضي جديد (منزلي)\" data-procsys=\"we-ardy-home\">كل الخطوات والأوراق</button></div></div><div class=\"chat-item\">💰 ضريبة دمغة الخط (سنوية): <b>8.00 ج</b></div><div class=\"chat-item\">💰 تكلفة التعاقد + الطلب: <b>حسب الشروط</b></div><div class=\"chat-item\">📄 نموذج: طلب تقديم خط أرضي جديد <button class=\"btn ghost sm\" data-form=\"form-01\">تنزيل</button></div><div class=\"chat-item\">📄 نموذج: نموذج تنازل عن ملكية خط تليفون ارضي <button class=\"btn ghost sm\" data-form=\"form-11\">تنزيل</button></div>",
+    "llm": false,
+    "weak": false,
+    "webAppend": false
+   }
+  },
+  {
+   "id": "d28",
+   "q": "صاحب الخط مات والورثه عايزين ينقلوه يعملوا ايه",
+   "ctxIn": null,
+   "answer": {
+    "chips": null,
+    "ctx": {},
+    "html": "<div class=\"chat-item\">🧭 <b>نقل ملكية خط متوفى وإيقاف الخط (وفاة المالك)</b><br>📋 الأوراق: شهادة الوفاة (أصل للاطلاع)، إعلام وراثة أو قرار وصاية/حصر ورثة، بطاقة الرقم القومي للوارث أو القريب المتقدم، إقرار حيازة مؤقتة يُحرر في أي فرع WE لأقارب المتوفى من الدرجة الأولى، توكيل خاص فقط إذا لم يحضر الوارث بنفسه إلى الفرع<br>الخطوات: 1) عند إخطار الشركة بالوفاة يُوقف الخط إيقافًا مؤقتًا لمدة 55 يومًا من تاريخ الإخطار (حسب تعليمات الجهاز القومي لتنظيم الاتصالات كما أوضحتها WE)، ويُسجل الإيقاف على النظام NTRA_Death_Suspension. 2) يُرسل للخط إشعار SMS بالإيقاف وإمكانية الحصول على مزيد من المعلومات أو إعادة تفعيل الخط ومعرفة الإجراءات والمستندات المطلوبة. 3) للحيازة المؤقتة: يتوجه أحد أقارب المتوفى من الدرجة الأولى إلى أي فرع WE لتحرير إقرار الحيازة المؤقتة.…<div class=\"chat-actions\"><button class=\"btn sm\" data-proc=\"نقل ملكية خط متوفى وإيقاف الخط (وفاة المالك)\" data-procsys=\"\">كل الخطوات والأوراق</button></div></div><div class=\"chat-item\">🧭 <b>نقل الخط (داخل/خارج العقار)</b> <span class=\"badge\">خدمات ورسوم الخط الأرضي (نقل وتغيير وتحويل فئة)</span><br>📋 الأوراق: مستند تحقيق الشخصية (رقم قومي / رخصة قيادة / جواز سفر / رخصة سلاح)<br>الخطوات: 1) ملء طلب نقل تليفون مع اختيار الاحتفاظ بالخواص أو إلغائها 2) سداد رسم النقل شامل الضريبة<div class=\"chat-actions\"><button class=\"btn sm\" data-proc=\"نقل الخط (داخل/خارج العقار)\" data-procsys=\"fv-line-services\">كل الخطوات والأوراق</button></div></div><div class=\"chat-item\">💰 رسم مقايسة: <b>حسب الشروط</b></div><div class=\"chat-item\">💰 نقل الخط داخل العقار: <b>115.65 ج</b></div><div class=\"chat-item\">💰 نقل الخط خارج العقار: <b>231.31 ج</b></div><div class=\"chat-item\">💰 نقل ملكية الخط: <b>60.31 ج</b> شامل الضريبة</div>",
+    "llm": false,
+    "weak": false,
+    "webAppend": false
+   }
+  },
+  {
+   "id": "d29",
+   "q": "العميل فقد الايصال يعمل ايه",
+   "ctxIn": null,
+   "answer": {
+    "chips": null,
+    "ctx": {},
+    "html": "<div class=\"chat-item\">🧭 <b>فقد إيصال نقدية</b><br>الخطوات: 1) توقيع إيصال استلام نقدية برقم الإيصال المفقود وقيمته على الحساب 2) يُبرئ ذمة الشركة ولا يحق للعميل المطالبة بقيمة الإيصال مرة أخرى حال ظهوره<div class=\"chat-actions\"><button class=\"btn sm\" data-proc=\"فقد إيصال نقدية\" data-procsys=\"\">كل الخطوات والأوراق</button></div></div><div class=\"chat-item\">🧭 <b>تغيير الخط من منزلي إلى تجاري — بطلب العميل</b> <span class=\"badge\">خدمات ورسوم الخط الأرضي (نقل وتغيير وتحويل فئة)</span><br>📋 الأوراق: أوراق إثبات القدرة على الدفع عند التعاقد آجل الدفع<br>الخطوات: 1) إن مرت سنة أو أكثر على تركيب الخط: لا تُحصّل مصاريف تركيب 2) إن لم تمر سنة: يُحصّل فرق مصاريف التركيب 506 جنيه شامل الضريبة (Add-on على BSS باسم Business installation costs difference) 3) في الحالتين يسدد العميل مصاريف الباقة الجديدة وتتم إضافة Add-on مباشرة دون الحاجة لتسليم أوراق جديدة؛ وفي التعاقد آجل الدفع (Postpaid) تُقدَّم أوراق إثبات القدرة على الدفع<div class=\"chat-actions\"><button class=\"btn sm\" data-proc=\"تغيير الخط من منزلي إلى تجاري — بطلب العميل\" data-procsys=\"fv-line-services\">كل الخطوات والأوراق</button></div></div><div class=\"chat-item\">💰 رسم مقايسة: <b>حسب الشروط</b></div><div class=\"chat-item\">💰 المبلغ التأميني WE Gold: <b>حسب الشروط</b></div>",
+    "llm": false,
+    "weak": true,
+    "webAppend": false
+   }
+  },
+  {
+   "id": "d30",
+   "q": "سعر باقة كوكاكولا 100",
+   "ctxIn": null,
+   "answer": {
+    "chips": [
+     {
+      "label": "📱 باقات النت الموبايل",
+      "send": "قولي كل باقات النت الموبايل وأسعارها"
+     },
+     {
+      "label": "🌐 باقات نت البيت",
+      "send": "قولي كل باقات نت البيت وأسعارها"
+     },
+     {
+      "label": "⭐ باقات جولد",
+      "send": "قولي كل باقات جولد وأسعارها"
+     }
+    ],
+    "ctx": {},
+    "html": "مش لاقي باقة بالاسم ده في بيانات الأنظمة — اتأكد من الاسم أو قولي النظام (جولد، سبيس، لايف، نيترو…) وأنا أجيبلك أسعارها كلها.",
+    "llm": false,
+    "weak": false,
+    "webAppend": false
+   }
+  },
+  {
+   "id": "d31",
+   "q": "بكام باقة فودافون ريد 500",
+   "ctxIn": null,
+   "answer": {
+    "chips": [
+     {
+      "label": "🎭 اتدرب على الموقف",
+      "send": "__roleplay:competitor"
+     },
+     {
+      "label": "🎓 مواقف تانية",
+      "send": "مساعدة موظف المبيعات"
+     }
+    ],
+    "ctx": {},
+    "html": "عروض المنافسين التفصيلية مش عندي في البيانات — اللي جاي موقف بيعي من دليل مساعدة موظف المبيعات، ولو عايز بديل WE قولي استخدام العميل وأرشحلك باقة بسعرها<br>⚔️ <b>«الشركة التانية أرخص / أحسن»</b><br><span class=\"muted\">الهدف: إقناع هادئ بمزايا WE الحقيقية من غير ما تغلط في المنافس.</span><div class=\"chat-item\"><b>اعمل كده:</b><br>1. اعترف بحقيقة المنافس بصدق أولًا — الاعتراف بيكسبك مصداقية لحقائقك انت: «فودافون فعلًا أكبر شبكة موبايل في مصر من حيث عدد العملاء، وده واضح في الأرقام».<br>2. حدد معيار القرار عند العميل: «الأهم لحضرتك: التغطية في البيت والشغل، ولا سعر الباقة، ولا إن النت ما يقطعش؟»<br>3. قارن على الورق بعدل: نفس الجيجا والدقائق، شامل الضريبة، سعر العرض مقابل سعر التجديد، والتكنولوجيا المتاحة في عنوانه بالذات.<br>4. قدّم دليلًا محليًا: فحص فايبر/خط العنوان، تجربة تغطية، ونقل الرقم بنفس رقمه لو قرر يحوّل.<br>5. احترم قراره لو المنافس أنسب فعلًا لاستخدامه — سيب كارتك وواتسابك بإذنه وادعوه يعيد الفحص لاحقًا؛ الخسارة الصادقة النهاردة إحالة بكرة.<br>6. نقطة حاسمة بصدق: الشبكة الأرضية ملك WE والمنافسين بيشتغلوا عليها، فلو العطل في السلك أو الكابينة تغيير الشركة مش هيصلحه؛ ولو المشكلة تطبيق أو دعم أو عرض سعر فدي منافسة حقيقية قارنها قدام العميل. معدل شكاوى النت الثابت المصعدة عند WE الأقل (269 لكل 100 ألف في النصف الأول 2026 مقابل 515 فودافون و879 أورنج و599 e&amp; حسب ملخصات NTRA المنشورة).</div><div class=\"chat-item\"><b>قول كده:</b><br>«ممكن تكون باقة الشركة التانية أرخص في العنوان، خلينا نحسبها بنفس الجيجا وبالضريبة وبعد العرض ما يخلص، ونشوف بيت حضرتك هيصرف كام فعليًا في الشهر.»<br>«التغطية بتفرق من شارع لشارع. تقارير الربع التاني 2026 حاطة WE الأولى في متوسط السرعة على مستوى مصر، لكن اللي يهمني تغطية بيت وشغل حضرتك — نجرب ونتأكد قبل ما تقرر.»<br>«في الـ5G تحديدًا فودافون متقدمة في الانتشار وe&amp; متقدمة في تجربة الـ5G حسب قياسات 2026. لو استخدام حضرتك الأساسي نت بيت ثابت للأسرة، قوة WE هنا هي الفايبر وخط البيت نفسه — خلينا نقارن على أساس استخدامك الفعلي.»</div><div class=\"chat-item\"><b>تجنب:</b><br>✖ متقولش «الشركة التانية شبكتها وحشة/بتسرق الجيجا/هتقفل».<br>✖ متدعيش «إحنا الأسرع في مصر» من غير تقرير وربع سنة محددين.<br>✖ متدعيش إننا الأرخص — أسعار النت الأرضي الأساسية متقاربة بين الشركات (100 جيجا بـ171 ج عند الكل في ديسمبر 2026).</div><div class=\"chat-actions\"><button class=\"btn sm\" data-goto=\"coach\">كل المواقف 🎓</button><button class=\"btn secondary sm\" data-chat-send=\"رشحلي باقة\">رشّح باقة للعميل 🧭</button></div><div class=\"muted small\">المصدر: منهج الاعتراف ثم التمايز على الاحتياج ثم الإثبات المحلي (Getting to Yes: معايير موضوعية). الأرقام: NTRA الربع الثاني 2026 وOpensignal 2026 عبر ملخصات موثقة — راجع الأصول قبل طباعة كروت للعملاء.</div>",
+    "llm": true,
+    "weak": false,
+    "webAppend": true
+   }
+  },
+  {
+   "id": "d32",
+   "q": "عايز اشترك في انديجو هوم",
+   "ctxIn": null,
+   "answer": {
+    "chips": null,
+    "ctx": {
+     "lastSystem": "we-onehome"
+    },
+    "html": "<div class=\"chat-warn\">🕰️ نظام <b>Indigo Home (ADSL) — موبايل وإنترنت منزلي</b> من باقات Grandfather <b>الموقوفة</b> — مش متاح للبيع للعملاء الجدد ولا للاشتراك أو التحويل إليه للعملاء الحاليين، فمش هقدر أشترك العميل فيه. المعلومات عنه مرجع للمشتركين فيه فعليًا بس.</div>✅ البديل الحالي للبيع: <b>WE OneHome — خطك الأرضي وإنترنت البيت في اشتراك واحد</b> — يبدأ من <b>WE OneHome SUPER 30 150GB</b> <span class=\"badge\">WE OneHome — خطك الأرضي وإنترنت البيت في اشتراك واحد</span><br>💰 342.00 ج/شهر شامل الضريبة — 📦 150 جيجا — 🚀 30 ميجا — 📞 600 دقيقة — 2.28 ج/جيجا اسألني «قولي باقات WE OneHome — خطك الأرضي وإنترنت البيت في اشتراك واحد» وأعرضلك المتاح كله.",
+    "llm": false,
+    "weak": false,
+    "webAppend": false
+   }
+  },
+  {
+   "id": "d33",
+   "q": "سعر الاهلاوي 30",
+   "ctxIn": null,
+   "answer": {
+    "chips": null,
+    "ctx": {
+     "lastPackages": [
+      "ahlawy-46"
+     ],
+     "lastSystem": "ahlawy"
+    },
+    "html": "⚠️ ملحوظة: الرقم اللي كتبته (30) مش مطابق لاسم باقة موجودة بالظبط — دي أقرب باقة لطلبك، اتأكد من الرقم قبل البيع:<br><b>Ahlawy 46</b> <span class=\"badge\">Ahlawy — خط أهلاوي</span><br>💰 65.71 ج/شهر شامل الضريبة — 📦 1,000 ميجا — 📞 400 دقيقة — 65.71 ج/1000 ميجا — <span class=\"badge amber\">🕰️ Grandfather — غير متاحة للاشتراك الجديد</span><br>🧾 أول فاتورة (مع رسوم التفعيل): <b>65.71 ج</b><br>📅 إجمالي 12 شهر: 788.52 ج<br><span class=\"muted small\">المعلومات المعروضة قد لا تكون دقيقة بالكامل — يُرجى مراجعة المواقع الرسمية للشركة مثل WE Wiki للتأكد من المعلومة قبل التعاقد.</span><div class=\"chat-warn\">🕰️ <b>باقة Grandfather موقوفة — مش متاحة للبيع للعملاء الجدد ولا للتحويل إليها للعملاء الحاليين. المعلومات دي مرجع للعملاء المشتركين فيها فعليًا بس.</b><br>الدليل: مصنف ضمن باقات Grandfather القديمة في بيانات الشركة — غير متاح للاشتراك الجديد أو التحويل إليه.<br>البديل الحالي: <b>Super Kix — سوبر كيكس</b> (يبدأ من Super Kix 29 بـ42.05 ج) — اسألني «سعر Super Kix 29» أو افتح صفحة النظام.</div><div class=\"chat-actions\"><button class=\"btn sm\" data-detail=\"ahlawy-46\">التفاصيل الكاملة</button><button class=\"btn secondary sm\" data-chat-send=\"قارن Ahlawy 46 مع بديل\">⚖️ قارنها</button><button class=\"btn ghost sm\" data-sys=\"ahlawy\">صفحة النظام</button></div>",
+    "llm": false,
+    "weak": false,
+    "webAppend": false
+   }
+  },
+  {
+   "id": "d34",
+   "q": "احول العميل لتليفونت ازاي",
+   "ctxIn": null,
+   "answer": {
+    "chips": null,
+    "ctx": {
+     "lastSystem": "we-onehome"
+    },
+    "html": "🕰️ نظام <b>تليفونت — إنترنت وصوت</b> من باقات Grandfather الموقوفة — <b>مش متاح للبيع للعملاء الجدد ولا للتحويل إليه للعملاء الحاليين</b>، فمش هينفع نعرضه على العميل.<br>البديل الحالي اللي تقدر تبيعه: <b>WE OneHome — خطك الأرضي وإنترنت البيت في اشتراك واحد</b> — اسألني «قولي باقات WE OneHome — خطك الأرضي وإنترنت البيت في اشتراك واحد» وأعرضهالك بالأسعار.",
+    "llm": false,
+    "weak": false,
+    "webAppend": false
+   }
+  },
+  {
+   "id": "d35",
+   "q": "احنا خمسه في البيت وبنتفرج على مسلسلات كتير ترشحلي ايه",
+   "ctxIn": null,
+   "answer": {
+    "chips": [
+     {
+      "label": "شخصين بس",
+      "send": "احنا شخصين بنستخدم النت"
+     },
+     {
+      "label": "٤ أشخاص",
+      "send": "احنا اربع اشخاص بنستخدم النت"
+     },
+     {
+      "label": "ميزانيتي ٥٠٠ جنيه",
+      "send": "ميزانيتي ٥٠٠ جنيه"
+     },
+     {
+      "label": "📱 على الموبايل بس",
+      "send": "على الموبايل بس"
+     }
+    ],
+    "ctx": {
+     "lastPackages": [
+      "sonic-plus"
+     ],
+     "lastSystem": "we-sonic",
+     "scenario": {
+      "acts": [
+       "video"
+      ],
+      "budget": null,
+      "people": 5
+     }
+    },
+    "html": "🧮 حسب حالتك: <b>5 أشخاص</b> × (مشاهدة فيديو) ≈ <b>180 جيجا للفرد</b> = احتياج حوالي <b>900 جيجا/شهر</b> وسرعة مناسبة 70 ميجا عشان الاستخدام المتزامن.<br>🏆 الترشيح: <b>WE Sonic PLUS</b> — 1,596.00 ج/شهر شامل الضريبة — 📦 1000 جيجا — 🚀 150 ميجا — بيغطي احتياجكم بهامش أمان (111%).<br>🔼 لو الاستخدام هيزيد: <b>SUPER 1500GB</b> — 1,881.00 ج/شهر — 📦 1500 جيجا.<br>📺 ولو عاوزين قنوات تلفزيون (beIN/OSN) مع النت، WE Life فيها سعة Streaming إضافية — اسألني «قولي باقات WE Life».<br>⚖️ مقارنة سريعة: الترشيح أوفر بـ285.00 ج كل شهر، والبديل بيدي +500 جيجا زيادة — اختار حسب أولوية العميل (توفير ولا سعة).<br>📌 الشروط: النت الأرضي بيحتاج خط أرضي WE شغال (أو اشتراك أرضي جديد لو مفيش خط).<br><span class=\"muted small\">المعلومات المعروضة قد لا تكون دقيقة بالكامل — يُرجى مراجعة المواقع الرسمية للشركة مثل WE Wiki للتأكد من المعلومة قبل التعاقد. <a href=\"https://www.te.eg/personal/home/we-internet/we-sonic\" target=\"_blank\" rel=\"noopener\">المصدر الرسمي te.eg</a> (الأسعار شاملة الضريبة).</span><div class=\"chat-actions\"><button class=\"btn sm\" data-detail=\"sonic-plus\">التفاصيل الكاملة</button><button class=\"btn secondary sm\" data-chat-send=\"قارن WE Sonic PLUS مع بديل\">⚖️ قارنها</button></div>",
+    "llm": false,
+    "weak": false,
+    "webAppend": false
+   }
+  },
+  {
+   "id": "d36",
+   "q": "ابني بيلعب اونلاين طول اليوم عايز باقه متخلصش",
+   "ctxIn": null,
+   "answer": {
+    "chips": [
+     {
+      "label": "شخصين بس",
+      "send": "احنا شخصين بنستخدم النت"
+     },
+     {
+      "label": "٤ أشخاص",
+      "send": "احنا اربع اشخاص بنستخدم النت"
+     },
+     {
+      "label": "ميزانيتي ٥٠٠ جنيه",
+      "send": "ميزانيتي ٥٠٠ جنيه"
+     },
+     {
+      "label": "📱 على الموبايل بس",
+      "send": "على الموبايل بس"
+     }
+    ],
+    "ctx": {
+     "lastPackages": [
+      "space-mega-250"
+     ],
+     "lastSystem": "we-space",
+     "scenario": {
+      "acts": [
+       "gaming"
+      ],
+      "budget": null,
+      "people": 2
+     }
+    },
+    "html": "🧮 حسب حالتك: <b>2 أشخاص</b> × (لعب أونلاين) ≈ <b>40 جيجا للفرد</b> + 150 جيجا تحميلات ألعاب = احتياج حوالي <b>230 جيجا/شهر</b> وسرعة مناسبة 70 ميجا عشان الاستخدام المتزامن.<br>🏆 الترشيح: <b>MEGA 250GB</b> — 672.60 ج/شهر شامل الضريبة — 📦 250 جيجا — 🚀 70 ميجا — بيغطي احتياجكم بهامش أمان (109%).<br>🔼 لو الاستخدام هيزيد: <b>SUPER 300GB</b> — 524.40 ج/شهر — 📦 300 جيجا.<br>🧒 للأطفال فيه «باقة الطفل» للتحكم الأبوي — اسألني عنها لو عاوز تفاصيلها.<br>⚖️ مقارنة سريعة: الترشيح أوفر بـ-148.20 ج كل شهر، والبديل بيدي +50 جيجا زيادة — اختار حسب أولوية العميل (توفير ولا سعة).<br>📌 الشروط: النت الأرضي بيحتاج خط أرضي WE شغال (أو اشتراك أرضي جديد لو مفيش خط).<br><span class=\"muted small\">المعلومات المعروضة قد لا تكون دقيقة بالكامل — يُرجى مراجعة المواقع الرسمية للشركة مثل WE Wiki للتأكد من المعلومة قبل التعاقد. <a href=\"https://www.te.eg/personal/home/we-internet/we-space/super?filterBy=we-internet-space-super#we-internet-space-super\" target=\"_blank\" rel=\"noopener\">المصدر الرسمي te.eg</a> (الأسعار شاملة الضريبة).</span><div class=\"chat-actions\"><button class=\"btn sm\" data-detail=\"space-mega-250\">التفاصيل الكاملة</button><button class=\"btn secondary sm\" data-chat-send=\"قارن MEGA 250GB مع بديل\">⚖️ قارنها</button></div>",
+    "llm": false,
+    "weak": false,
+    "webAppend": false
+   }
+  },
+  {
+   "id": "d37",
+   "q": "بشتغل من البيت واجتماعات زوم كتير",
+   "ctxIn": null,
+   "answer": {
+    "chips": [
+     {
+      "label": "شخصين بس",
+      "send": "احنا شخصين بنستخدم النت"
+     },
+     {
+      "label": "٤ أشخاص",
+      "send": "احنا اربع اشخاص بنستخدم النت"
+     },
+     {
+      "label": "ميزانيتي ٥٠٠ جنيه",
+      "send": "ميزانيتي ٥٠٠ جنيه"
+     },
+     {
+      "label": "📱 على الموبايل بس",
+      "send": "على الموبايل بس"
+     }
+    ],
+    "ctx": {
+     "lastPackages": [
+      "space-super-150"
+     ],
+     "lastSystem": "we-space",
+     "scenario": {
+      "acts": [
+       "wfh"
+      ],
+      "budget": null,
+      "people": 1
+     }
+    },
+    "html": "🧮 حسب حالتك: <b>1 شخص</b> × (شغل من البيت) ≈ <b>120 جيجا للفرد</b> = احتياج حوالي <b>120 جيجا/شهر</b> وسرعة مناسبة 30 ميجا عشان الاستخدام المتزامن.<br>🏆 الترشيح: <b>SUPER 150GB</b> — 296.40 ج/شهر شامل الضريبة — 📦 150 جيجا — 🚀 30 ميجا — بيغطي احتياجكم بهامش أمان (125%).<br>🔼 لو الاستخدام هيزيد: <b>SUPER 200GB</b> — 376.20 ج/شهر — 📦 200 جيجا.<br>⚖️ مقارنة سريعة: الترشيح أوفر بـ79.80 ج كل شهر، والبديل بيدي +50 جيجا زيادة — اختار حسب أولوية العميل (توفير ولا سعة).<br>📌 الشروط: النت الأرضي بيحتاج خط أرضي WE شغال (أو اشتراك أرضي جديد لو مفيش خط).<br><span class=\"muted small\">المعلومات المعروضة قد لا تكون دقيقة بالكامل — يُرجى مراجعة المواقع الرسمية للشركة مثل WE Wiki للتأكد من المعلومة قبل التعاقد. <a href=\"https://www.te.eg/personal/home/we-internet/we-space/super?filterBy=we-internet-space-super#we-internet-space-super\" target=\"_blank\" rel=\"noopener\">المصدر الرسمي te.eg</a> (الأسعار شاملة الضريبة).</span><div class=\"chat-actions\"><button class=\"btn sm\" data-detail=\"space-super-150\">التفاصيل الكاملة</button><button class=\"btn secondary sm\" data-chat-send=\"قارن SUPER 150GB مع بديل\">⚖️ قارنها</button></div>",
+    "llm": false,
+    "weak": false,
+    "webAppend": false
+   }
+  },
+  {
+   "id": "d38",
+   "q": "عايز باقه موبايل لامي بتتكلم بس ومش بتستخدم نت كتير",
+   "ctxIn": null,
+   "answer": {
+    "chips": [
+     {
+      "label": "💰 أرخص باقة مكالمات",
+      "send": "ارخص باقة مكالمات"
+     },
+     {
+      "label": "📞 دقائق قليلة",
+      "send": "عاوز باقة مكالمات دقائق قليلة"
+     },
+     {
+      "label": "📞 دقائق متوسطة",
+      "send": "عاوز باقة مكالمات دقائق متوسطة"
+     },
+     {
+      "label": "📞 دقائق كتير",
+      "send": "عاوز باقة مكالمات دقائق كتير"
+     },
+     {
+      "label": "📞+🌐 مكالمات ونت مع بعض",
+      "send": "عاوز باقة مكالمات ونت مع بعض"
+     }
+    ],
+    "ctx": {
+     "lastPackages": [
+      "superkix-150"
+     ],
+     "lastSystem": "super-kix",
+     "voice": true
+    },
+    "html": "📞 لاحتياج حوالي <b>6,500 دقيقة/شهر</b> على الموبايل:<br>🏆 الترشيح: <div class=\"chat-item\"><b>Super Kix 150</b> — 📞 6,500 دقيقة — <b>214.91 ج/شهر</b> شامل الضريبة</div>✅ بتغطي احتياجك بـ6,500 دقيقة أساسية — كود الاشتراك <span class=\"bigcode\" dir=\"ltr\">*707*150#</span>.<br>⭐ ولو العميل عاوز <b>مكالمات ونت مع بعض</b> في فاتورة واحدة: باقات <b>WE Gold</b> بتشمل من <b>1,200 لـ10,000 دقيقة/وحدة</b> حسب الفئة مع داتا موبايل، وبتبدأ من 383.00 ج/شهر — اسألني «قولي باقات جولد» للتفاصيل.<br><span class=\"muted small\">المعلومات المعروضة قد لا تكون دقيقة بالكامل — يُرجى مراجعة المواقع الرسمية للشركة مثل WE Wiki للتأكد من المعلومة قبل التعاقد. <a href=\"https://www.te.eg/personal/mobile/control/super-kix\" target=\"_blank\" rel=\"noopener\">المصدر الرسمي te.eg</a> (الأسعار شاملة الضريبة).</span>",
+    "llm": false,
+    "weak": false,
+    "webAppend": false
+   }
+  },
+  {
+   "id": "d39",
+   "q": "العميل بيقول الباقه بتخلص بسرعه وانتو بتسرقوا الجيجات ارد اقول ايه",
+   "ctxIn": null,
+   "answer": {
+    "chips": [
+     {
+      "label": "🎭 اتدرب على الموقف",
+      "send": "__roleplay:quota-theft"
+     },
+     {
+      "label": "🎓 مواقف تانية",
+      "send": "مساعدة موظف المبيعات"
+     }
+    ],
+    "ctx": {},
+    "html": "🕵️ <b>«إنتو بتسرقوا الجيجات» — اتهام سرقة السعة</b><br><span class=\"muted\">الهدف: تحويل الاتهام لتشخيص مشترك قدام العميل: نراجع الاستهلاك يوم بيوم ونحدد السبب الحقيقي، من غير ما نؤكد سرقة غير مثبتة ولا ننكر بغرور.</span><div class=\"chat-item\"><b>اعمل كده:</b><br>1. اعترف بتجربته الأول: الباقة خلصت بسرعة فعلًا، وده بيحصل لناس كتير — متبدأش بالدفاع عن الشركة.<br>2. افتح سجل الاستهلاك من My WE أو my.te.eg قدام العميل وحدد أيام الذروة: يوم قفز فيه الاستهلاك فجأة؟ (تحديث لعبة/ويندوز، نسخ احتياطي، تحميل).<br>3. عد الأجهزة المتصلة من صفحة الراوتر؛ لو في أجهزة غريبة غيّر كلمة سر الواي فاي واخفي اسم الشبكة.<br>4. اشرح الاستهلاك الخفي بأرقام: فيديو 1080p بيستهلك حوالي 1.5–3 جيجا في الساعة، والسرعات العالية بترفع جودة اليوتيوب تلقائيًا، والتحديثات التلقائية بتسحب في الخلفية.<br>5. ظبط معاه: جودة يوتيوب/نتفليكس على 720p في التلفزيونات، وقف التحديث التلقائي والتشغيل التلقائي.<br>6. لو الاستهلاك الحقيقي أكبر من الباقة: احسب معاه إن الترقية أوفر من شحنتين إضافيتين، أو باقة سنوية بسعة مجمعة. ولو في قفزة مش مفسرة: سجل طلب مراجعة استهلاك برقم وتاريخ، واديله حق التصعيد لجهاز تنظيم الاتصالات 155 لو مفيش رد في الميعاد.</div><div class=\"chat-item\"><b>قول كده:</b><br>أنا مصدقك إن الباقة خلصت بسرعة، ومش هقولك «استهلاكك» وخلاص. تعالى نشوف مع بعض يوم بيوم إمتى خلصت وإيه أعلى يوم، ونقفل الاحتمالات واحد واحد.<br>بص يا فندم، اليوم ده الاستهلاك قفز — ده شكله تحديث أو تحميل كبير. حصل تحميل لعبة أو تحديث في اليوم ده؟<br>لو بعد المراجعة لقينا حاجة مش مفسرة، هسجلها مراجعة استهلاك برقم كذا، وهتابعها بنفسي وأكلمك يوم كذا.</div><div class=\"chat-item\"><b>تجنب:</b><br>✖ متقولش «الشركة بتسرق» — مفيش تدقيق رسمي من NTRA أثبت سرقة منهجية، والاتهام ده مش مثبت.<br>✖ متقولش «مستحيل يكون في غلط عندنا» — الغرور بيقفل العميل وبرضه مش مثبت.<br>✖ متخليش الحل الوحيد «كبّر الباقة» من غير التشخيص — العملاء بيكرهوا الرد ده صراحة.<br>✖ متوعدش بجيجات مجانية أو تعويض مش في صلاحيتك.</div><div class=\"chat-actions\"><button class=\"btn sm\" data-goto=\"coach\">كل المواقف 🎓</button><button class=\"btn secondary sm\" data-chat-send=\"رشحلي باقة\">رشّح باقة للعميل 🧭</button></div><div class=\"muted small\">المصدر: بحث اعتراضات عملاء WE (ديسمبر 2026): شكاوى سوشيال ميديا وتقييمات + تقارير NTRA المنشورة + شروط WE الرسمية على te.eg — ملحوظة: لا يوجد تدقيق NTRA منشور يثبت نسبة خطأ في القياس؛ السرقة غير مثبتة والشفافية هي المشكلة المؤكدة.</div>",
+    "llm": false,
+    "weak": false,
+    "webAppend": false
+   }
+  },
+  {
+   "id": "d40",
+   "q": "عميل عصبي وبيزعق في الفرع اعمل ايه",
+   "ctxIn": null,
+   "answer": {
+    "chips": [
+     {
+      "label": "🎭 اتدرب على الموقف",
+      "send": "__roleplay:angry-customer"
+     },
+     {
+      "label": "🎓 مواقف تانية",
+      "send": "مساعدة موظف المبيعات"
+     }
+    ],
+    "ctx": {},
+    "html": "😤 <b>عميل عصبي وبيزعق في الفرع</b><br><span class=\"muted\">الهدف: تهدئة العميل وتحويل الغضب لثقة، من غير ما تخسر كرامتك أو تبيع غلط.</span><div class=\"chat-item\"><b>اعمل كده:</b><br>1. اسمعه للآخر من غير مقاطعة — العميل الغاضب محتاج يحس إنه اتسمع قبل أي حل.<br>2. سمِّ شعوره واعتذر عن التجربة (مش عن خطأ مش بتاعك): الاعتذار عن الإزعاج بيهدي فورًا.<br>3. اسأل سؤال واحد محدد لفهم المشكلة: «إيه آخر حاجة حصلت ضايقت حضرتك؟»<br>4. لخّص المشكلة بصوتك عشان يتأكد إنك فهمته، وبعدين اعرض خطوة حل واحدة واضحة بوقت محدد.<br>5. لو الصوت عالي أو فيه إهانة: انقل الحوار لمكان أهدى أو اطلب المشرف بهدوء — ده مش ضعف، ده احتراف.<br>6. لو محتاج تصعيد: قدّم المشرف كضمان إضافي مش كتهرب: «حضرتك على راسي، هنده لحضرتك مدير الفرع بنفسي عشان يراجع معانا ويأكد الحل»، ولخّص المشكلة قدامه في 20 ثانية عشان العميل ميعيدش حكايته.</div><div class=\"chat-item\"><b>قول كده:</b><br>«حقك عليا يا فندم، ثواني وهراجع تفاصيل خط حضرتك وهنحل المشكلة فورًا.»<br>«حقك عليّا يا فندم، أنا سامع حضرتك وهنحلها مع بعض خطوة خطوة.»<br>«أنا مقدّر إن الموضوع ده مضايق حضرتك، وده آخر حاجة نحبها. خليني أشوف بنفسي إيه اللي حصل.»<br>«اللي فهمته إن المشكلة في كذا، صح كده؟ طيب أنا هعمل كذا دلوقتي وهتابع مع حضرتك بنفسي.»</div><div class=\"chat-item\"><b>تجنب:</b><br>✖ متقولش «اهدى» أو «انت غلطان» أو «دي مش مشكلتي».<br>✖ متبررش كتير ومتحملش العميل الذنب.<br>✖ متوعدهوش بحاجة مش في إيدك — الوعد الكداب بيصنع غضب أكبر.</div><div class=\"chat-actions\"><button class=\"btn sm\" data-goto=\"coach\">كل المواقف 🎓</button></div><div class=\"muted small\">المصدر: خفض التصعيد وخدمة العملاء: CloudTalk بالعربية، مدونات خمسات، ونموذج فروع e&amp; مصر (Egyincs) — العبارة الأولى من نموذج تدريبي مصري موثق.</div>",
+    "llm": false,
+    "weak": false,
+    "webAppend": false
+   }
+  },
+  {
+   "id": "d41",
+   "q": "العميل عايز يلغي ويروح فودافون اقنعه ازاي",
+   "ctxIn": null,
+   "answer": {
+    "chips": [
+     {
+      "label": "🎭 اتدرب على الموقف",
+      "send": "__roleplay:competitor"
+     },
+     {
+      "label": "🎓 مواقف تانية",
+      "send": "مساعدة موظف المبيعات"
+     }
+    ],
+    "ctx": {},
+    "html": "عروض المنافسين التفصيلية مش عندي في البيانات — اللي جاي موقف بيعي من دليل مساعدة موظف المبيعات، ولو عايز بديل WE قولي استخدام العميل وأرشحلك باقة بسعرها<br>⚔️ <b>«الشركة التانية أرخص / أحسن»</b><br><span class=\"muted\">الهدف: إقناع هادئ بمزايا WE الحقيقية من غير ما تغلط في المنافس.</span><div class=\"chat-item\"><b>اعمل كده:</b><br>1. اعترف بحقيقة المنافس بصدق أولًا — الاعتراف بيكسبك مصداقية لحقائقك انت: «فودافون فعلًا أكبر شبكة موبايل في مصر من حيث عدد العملاء، وده واضح في الأرقام».<br>2. حدد معيار القرار عند العميل: «الأهم لحضرتك: التغطية في البيت والشغل، ولا سعر الباقة، ولا إن النت ما يقطعش؟»<br>3. قارن على الورق بعدل: نفس الجيجا والدقائق، شامل الضريبة، سعر العرض مقابل سعر التجديد، والتكنولوجيا المتاحة في عنوانه بالذات.<br>4. قدّم دليلًا محليًا: فحص فايبر/خط العنوان، تجربة تغطية، ونقل الرقم بنفس رقمه لو قرر يحوّل.<br>5. احترم قراره لو المنافس أنسب فعلًا لاستخدامه — سيب كارتك وواتسابك بإذنه وادعوه يعيد الفحص لاحقًا؛ الخسارة الصادقة النهاردة إحالة بكرة.<br>6. نقطة حاسمة بصدق: الشبكة الأرضية ملك WE والمنافسين بيشتغلوا عليها، فلو العطل في السلك أو الكابينة تغيير الشركة مش هيصلحه؛ ولو المشكلة تطبيق أو دعم أو عرض سعر فدي منافسة حقيقية قارنها قدام العميل. معدل شكاوى النت الثابت المصعدة عند WE الأقل (269 لكل 100 ألف في النصف الأول 2026 مقابل 515 فودافون و879 أورنج و599 e&amp; حسب ملخصات NTRA المنشورة).</div><div class=\"chat-item\"><b>قول كده:</b><br>«ممكن تكون باقة الشركة التانية أرخص في العنوان، خلينا نحسبها بنفس الجيجا وبالضريبة وبعد العرض ما يخلص، ونشوف بيت حضرتك هيصرف كام فعليًا في الشهر.»<br>«التغطية بتفرق من شارع لشارع. تقارير الربع التاني 2026 حاطة WE الأولى في متوسط السرعة على مستوى مصر، لكن اللي يهمني تغطية بيت وشغل حضرتك — نجرب ونتأكد قبل ما تقرر.»<br>«في الـ5G تحديدًا فودافون متقدمة في الانتشار وe&amp; متقدمة في تجربة الـ5G حسب قياسات 2026. لو استخدام حضرتك الأساسي نت بيت ثابت للأسرة، قوة WE هنا هي الفايبر وخط البيت نفسه — خلينا نقارن على أساس استخدامك الفعلي.»</div><div class=\"chat-item\"><b>تجنب:</b><br>✖ متقولش «الشركة التانية شبكتها وحشة/بتسرق الجيجا/هتقفل».<br>✖ متدعيش «إحنا الأسرع في مصر» من غير تقرير وربع سنة محددين.<br>✖ متدعيش إننا الأرخص — أسعار النت الأرضي الأساسية متقاربة بين الشركات (100 جيجا بـ171 ج عند الكل في ديسمبر 2026).</div><div class=\"chat-actions\"><button class=\"btn sm\" data-goto=\"coach\">كل المواقف 🎓</button><button class=\"btn secondary sm\" data-chat-send=\"رشحلي باقة\">رشّح باقة للعميل 🧭</button></div><div class=\"muted small\">المصدر: منهج الاعتراف ثم التمايز على الاحتياج ثم الإثبات المحلي (Getting to Yes: معايير موضوعية). الأرقام: NTRA الربع الثاني 2026 وOpensignal 2026 عبر ملخصات موثقة — راجع الأصول قبل طباعة كروت للعملاء.</div>",
+    "llm": false,
+    "weak": false,
+    "webAppend": false
+   }
+  },
+  {
+   "id": "d42",
+   "q": "سعرها كام دي",
+   "ctxIn": {
+    "lastPackages": [
+     "gold-home-600"
+    ],
+    "lastSystem": "we-gold"
+   },
+   "answer": {
+    "chips": null,
+    "ctx": {
+     "lastPackages": [
+      "gold-home-600"
+     ],
+     "lastSystem": "we-gold"
+    },
+    "html": "<b>WE Gold Home 600</b> <span class=\"badge\">WE Gold — باقات جولد الفاتورة الشاملة</span><br>💰 السعر قبل الخصم: 751.86 ج/شهر شامل الضريبة — 📦 150 جيجا — 📞 3,700 دقيقة — 5.01 ج/جيجا — 👔 بعد خصم الموظفين 50%: 452.41 ج<br>🌐 te.eg للمراجعة فقط: الأساسي 600.00 ج قبل الضريبة (×1.14 ≈ 684.00 ج حسابيًا) — مش سعر البيع؛ سعر البيع الشامل المؤكد هو 751.86 ج المعروض عندنا<br>🧾 أول فاتورة (مع رسوم التفعيل): <b>751.86 ج</b> — على السعر قبل الخصم<br>📅 إجمالي 12 شهر: 9,022.32 ج (على السعر قبل الخصم)<br>👔 السعر بعد خصم الموظفين 50%: <b>452.41 ج</b>/شهر شامل الضريبة — أول فاتورة بعد الخصم: 452.41 ج، والمستحق عند التعاقد بعد الخصم مع التأمين تقريبًا 1,052.41 ج<br>🔒 المبلغ التأميني: 600.00 ج (يساوي قيمة الباقة الاسمية (300–2300 جنيه) ما لم يقدم العميل Strong ATP) — يضاف عند التعاقد، فيكون المستحق تقريبًا 1,351.86 ج على السعر قبل الخصم<br><span class=\"muted small\">✅ سعر البيع مؤكد من جدول WE Gold الرسمي 2026-12-04.</span><div class=\"chat-ok\">✅ سعر البيع مؤكد من جدول WE Gold الرسمي 2026-12-04.</div><div class=\"chat-actions\"><button class=\"btn sm\" data-detail=\"gold-home-600\">التفاصيل الكاملة</button><button class=\"btn secondary sm\" data-chat-send=\"قارن WE Gold Home 600 مع بديل\">⚖️ قارنها</button><button class=\"btn ghost sm\" data-sys=\"we-gold\">صفحة النظام</button></div>",
+    "llm": false,
+    "weak": false,
+    "webAppend": false
+   }
+  },
+  {
+   "id": "d43",
+   "q": "طب والاكبر منها بكام",
+   "ctxIn": {
+    "lastPackages": [
+     "space-super-250"
+    ],
+    "lastSystem": "we-space"
+   },
+   "answer": {
+    "chips": null,
+    "ctx": {
+     "lastPackages": [
+      "space-super-300",
+      "space-super-250"
+     ],
+     "lastSystem": "we-space"
+    },
+    "html": "🔼 الفئة اللي بعد <b>SUPER 250GB</b> في WE Space — الإنترنت المنزلي هي:<br><b>SUPER 300GB</b> <span class=\"badge\">WE Space — الإنترنت المنزلي</span><br>💰 524.40 ج/شهر شامل الضريبة — 📦 300 جيجا — 🚀 30 ميجا — 1.75 ج/جيجا<br>قبل الضريبة: 460.00 ج<br>🧾 أول فاتورة (مع رسوم التفعيل): <b>524.40 ج</b><br>📅 إجمالي 12 شهر: 6,292.80 ج<br><span class=\"muted small\">✅ سعر البيع مؤكد من جدول الويكي الرسمي 2026-12-05.</span><div class=\"chat-ok\">✅ سعر البيع مؤكد من جدول الويكي الرسمي 2026-12-05.</div><div class=\"chat-actions\"><button class=\"btn sm\" data-detail=\"space-super-300\">التفاصيل الكاملة</button><button class=\"btn secondary sm\" data-chat-send=\"قارن SUPER 300GB مع بديل\">⚖️ قارنها</button><button class=\"btn ghost sm\" data-sys=\"we-space\">صفحة النظام</button></div>",
+    "llm": false,
+    "weak": false,
+    "webAppend": false
+   }
+  },
+  {
+   "id": "d44",
+   "q": "قارنها مع ميجا 500",
+   "ctxIn": {
+    "lastPackages": [
+     "space-super-250"
+    ],
+    "lastSystem": "we-space"
+   },
+   "answer": {
+    "chips": null,
+    "ctx": {
+     "lastPackages": [
+      "space-super-250",
+      "space-mega-500"
+     ],
+     "lastSystem": "we-space"
+    },
+    "html": "⚖️ <b>مقارنة سريعة</b><table class=\"chat-table\"><tr><th></th><th>SUPER 250GB</th><th>MEGA 500GB</th></tr><tr><td>السعر شامل</td><td>450.30 ج/شهر</td><td>1,026.00 ج/شهر</td></tr><tr><td>السعة</td><td>250 جيجا</td><td>500 جيجا</td></tr><tr><td>السرعة</td><td>30 ميجا</td><td>70 ميجا</td></tr><tr><td>ج/جيجا</td><td>1.80 ج/جيجا</td><td>2.05 ج/جيجا</td></tr><tr><td>أول فاتورة</td><td>450.30 ج</td><td>1,026.00 ج</td></tr></table>🏆 الخلاصة: SUPER 250GB أرخص بـ575.70 ج، MEGA 500GB سعتها أكبر، SUPER 250GB أفضل قيمة للجيجا.<div class=\"chat-ok\">✅ سعر البيع مؤكد من جدول الويكي الرسمي 2026-12-05.</div><div class=\"chat-ok\">✅ سعر البيع مؤكد من جدول الويكي الرسمي 2026-12-05.</div><div class=\"chat-actions\"><button class=\"btn sm\" data-detail=\"space-super-250\">SUPER 250GB</button><button class=\"btn secondary sm\" data-detail=\"space-mega-500\">MEGA 500GB</button></div>",
+    "llm": false,
+    "weak": false,
+    "webAppend": false
+   }
+  },
+  {
+   "id": "d45",
+   "q": "اول فاتوره لجولد 600 هتبقى كام",
+   "ctxIn": null,
+   "answer": {
+    "chips": null,
+    "ctx": {
+     "lastPackages": [
+      "gold-home-600",
+      "gold-standalone-600"
+     ],
+     "lastSystem": "we-gold"
+    },
+    "html": "الباقة دي موجودة بشكلين في WE Gold — باقات جولد الفاتورة الشاملة:<br><div class=\"chat-item\"><b>WE Gold Home 600</b> <span class=\"badge\">WE Gold — باقات جولد الفاتورة الشاملة</span><br>💰 السعر قبل الخصم: 751.86 ج/شهر شامل الضريبة — 📦 150 جيجا — 📞 3,700 دقيقة — 5.01 ج/جيجا — 👔 بعد خصم الموظفين 50%: 452.41 ج<br>🌐 te.eg للمراجعة فقط: الأساسي 600.00 ج قبل الضريبة (×1.14 ≈ 684.00 ج حسابيًا) — مش سعر البيع؛ سعر البيع الشامل المؤكد هو 751.86 ج المعروض عندنا</div><div class=\"chat-item\"><b>WE Gold Standalone 600</b> <span class=\"badge\">WE Gold — باقات جولد الفاتورة الشاملة</span><br>💰 السعر قبل الخصم: 752.40 ج/شهر شامل الضريبة — 📦 30 جيجا — 📞 3,700 دقيقة — 25.08 ج/جيجا — 👔 بعد خصم الموظفين 50%: 452.41 ج<br>🌐 te.eg للمراجعة فقط: الأساسي 600.00 ج قبل الضريبة (×1.14 ≈ 684.00 ج حسابيًا) — مش سعر البيع؛ سعر البيع الشامل المؤكد هو 752.40 ج المعروض عندنا</div><div class=\"chat-ok\">✅ سعر البيع مؤكد من جدول WE Gold الرسمي 2026-12-04.</div><div class=\"chat-ok\">✅ سعر البيع مؤكد من جدول WE Gold الرسمي 2026-12-04.</div><div class=\"chat-actions\"><button class=\"btn sm\" data-detail=\"gold-home-600\">WE Gold Home 600</button><button class=\"btn secondary sm\" data-detail=\"gold-standalone-600\">WE Gold Standalone 600</button></div>",
+    "llm": false,
+    "weak": false,
+    "webAppend": false
+   }
+  },
+  {
+   "id": "d46",
+   "q": "العميل هيدفع كام اول مره في سوبر 250",
+   "ctxIn": null,
+   "answer": {
+    "chips": null,
+    "ctx": {
+     "lastPackages": [
+      "space-super-250"
+     ],
+     "lastSystem": "we-space"
+    },
+    "html": "<b>SUPER 250GB</b> <span class=\"badge\">WE Space — الإنترنت المنزلي</span><br>💰 450.30 ج/شهر شامل الضريبة — 📦 250 جيجا — 🚀 30 ميجا — 1.80 ج/جيجا<br>قبل الضريبة: 395.00 ج<br>🧾 أول فاتورة (مع رسوم التفعيل): <b>450.30 ج</b><br>📅 إجمالي 12 شهر: 5,403.60 ج<br><span class=\"muted small\">✅ سعر البيع مؤكد من جدول الويكي الرسمي 2026-12-05.</span><div class=\"chat-ok\">✅ سعر البيع مؤكد من جدول الويكي الرسمي 2026-12-05.</div><div class=\"chat-actions\"><button class=\"btn sm\" data-detail=\"space-super-250\">التفاصيل الكاملة</button><button class=\"btn secondary sm\" data-chat-send=\"قارن SUPER 250GB مع بديل\">⚖️ قارنها</button><button class=\"btn ghost sm\" data-sys=\"we-space\">صفحة النظام</button></div>",
+    "llm": false,
+    "weak": false,
+    "webAppend": false
+   }
+  },
+  {
+   "id": "d47",
+   "q": "تكلفه سنه كامله لسوبر 250 كام",
+   "ctxIn": null,
+   "answer": {
+    "chips": null,
+    "ctx": {
+     "lastPackages": [
+      "space-super-250"
+     ],
+     "lastSystem": "we-space"
+    },
+    "html": "<b>SUPER 250GB</b> <span class=\"badge\">WE Space — الإنترنت المنزلي</span><br>💰 450.30 ج/شهر شامل الضريبة — 📦 250 جيجا — 🚀 30 ميجا — 1.80 ج/جيجا<br>قبل الضريبة: 395.00 ج<br>🧾 أول فاتورة (مع رسوم التفعيل): <b>450.30 ج</b><br>📅 إجمالي 12 شهر: 5,403.60 ج<br><span class=\"muted small\">✅ سعر البيع مؤكد من جدول الويكي الرسمي 2026-12-05.</span><div class=\"chat-ok\">✅ سعر البيع مؤكد من جدول الويكي الرسمي 2026-12-05.</div><div class=\"chat-actions\"><button class=\"btn sm\" data-detail=\"space-super-250\">التفاصيل الكاملة</button><button class=\"btn secondary sm\" data-chat-send=\"قارن SUPER 250GB مع بديل\">⚖️ قارنها</button><button class=\"btn ghost sm\" data-sys=\"we-space\">صفحة النظام</button></div>",
+    "llm": false,
+    "weak": false,
+    "webAppend": false
+   }
+  },
+  {
+   "id": "d48",
+   "q": "راوتر ب 3000 على 12 شهر القسط كام",
+   "ctxIn": null,
+   "answer": {
+    "chips": null,
+    "ctx": {},
+    "html": "🧮 تقسيط 3,000.00 ج على 12 شهر = <b>250.00 ج/شهر</b> (حساب بدون فوائد — شروط التقسيط الفعلية والمقدم تُؤكد من الفرع حسب نظام الباقة).",
+    "llm": false,
+    "weak": false,
+    "webAppend": false
+   }
+  },
+  {
+   "id": "d49",
+   "q": "سعر النيترو ٢٩ بالارقام العربي",
+   "ctxIn": null,
+   "answer": {
+    "chips": null,
+    "ctx": {
+     "lastPackages": [
+      "nitro-29"
+     ],
+     "lastSystem": "nitro"
+    },
+    "html": "<b>Nitro 29</b> <span class=\"badge\">Nitro — باقات إنترنت الموبايل</span><br>💰 41.43 ج/شهر شامل الضريبة — 📦 1,375 ميجا — 30.13 ج/1000 ميجا<br>🌐 الرسمي على te.eg: 29.00 ج قبل الضريبة (×1.14 ≈ 33.06 ج حسابيًا) — مختلف عن سعرنا الشامل، أكّد من السيستم الحي قبل البيع<br>🧾 أول فاتورة (مع رسوم التفعيل): <b>41.43 ج</b><br>📅 إجمالي 12 شهر: 497.16 ج<br><span class=\"muted small\">المعلومات المعروضة قد لا تكون دقيقة بالكامل — يُرجى مراجعة المواقع الرسمية للشركة مثل WE Wiki للتأكد من المعلومة قبل التعاقد.</span><div class=\"chat-actions\"><button class=\"btn sm\" data-detail=\"nitro-29\">التفاصيل الكاملة</button><button class=\"btn secondary sm\" data-chat-send=\"قارن Nitro 29 مع بديل\">⚖️ قارنها</button><button class=\"btn ghost sm\" data-sys=\"nitro\">صفحة النظام</button></div>",
+    "llm": false,
+    "weak": false,
+    "webAppend": false
+   }
+  },
+  {
+   "id": "d50",
+   "q": "bkam el gold 600",
+   "ctxIn": null,
+   "answer": {
+    "chips": null,
+    "ctx": {
+     "lastPackages": [
+      "gold-home-300",
+      "gold-standalone-300",
+      "gold-home-600"
+     ],
+     "lastSystem": "we-gold"
+    },
+    "html": "🗂️ <b>باقات WE Gold — باقات جولد الفاتورة الشاملة</b> — 12 باقة، من 383.00 ج لحد 2,847.00 ج شامل الضريبة:<br>نظام الفاتورة الأعلى في WE للموبايل، وله صورتان مختلفتان تمامًا: WE Gold Home يجمع الموبايل مع إنترنت منزلي Super (أو WE Air) وخط أرضي، وWE Gold Standalone للموبايل فقط بسعات موبايل إنترنت أكبر. الست فئات (300 إلى 2300) تشترك في الدقائق والرسائل المحلية والمكالمات الدولية وإنترنت التجوال ونقاط WE Bo<br><b>شهري:</b><div class=\"chat-item\"><b>WE Gold Home 300</b> — 150 جيجا — 📞 1,200 دقيقة/وحدة — <b>383.00 ج/شهر</b> شامل الضريبة</div><div class=\"chat-item\"><b>WE Gold Standalone 300</b> — 15 جيجا — 📞 1,200 دقيقة/وحدة — <b>383.00 ج/شهر</b> شامل الضريبة</div><div class=\"chat-item\"><b>WE Gold Home 600</b> — 150 جيجا — 📞 3,700 دقيقة/وحدة — <b>751.86 ج/شهر</b> شامل الضريبة</div><div class=\"chat-item\"><b>WE Gold Standalone 600</b> — 30 جيجا — 📞 3,700 دقيقة/وحدة — <b>752.40 ج/شهر</b> شامل الضريبة</div><div class=\"chat-item\"><b>WE Gold Home 890</b> — 250 جيجا — 📞 6,000 دقيقة/وحدة — <b>1,108.90 ج/شهر</b> شامل الضريبة</div><div class=\"chat-item\"><b>WE Gold Standalone 890</b> — 60 جيجا — 📞 6,000 دقيقة/وحدة — <b>1,110.00 ج/شهر</b> شامل الضريبة</div><div class=\"chat-item\"><b>WE Gold Home 1200</b> — 250 جيجا — 📞 8,000 دقيقة/وحدة — <b>1,490.58 ج/شهر</b> شامل الضريبة</div><div class=\"chat-item\"><b>WE Gold Standalone 1200</b> — 90 جيجا — 📞 8,000 دقيقة/وحدة — <b>1,492.00 ج/شهر</b> شامل الضريبة</div><div class=\"chat-item\"><b>WE Gold Home 1500</b> — 400 جيجا — 📞 9,000 دقيقة/وحدة — <b>1,859.94 ج/شهر</b> شامل الضريبة</div><div class=\"chat-item\"><b>WE Gold Standalone 1500</b> — 110 جيجا — 📞 9,000 دقيقة/وحدة — <b>1,861.30 ج/شهر</b> شامل الضريبة</div><div class=\"chat-item\"><b>WE Gold Home 2300</b> — 750 جيجا — 📞 10,000 دقيقة/وحدة — <b>2,844.90 ج/شهر</b> شامل الضريبة</div><div class=\"chat-item\"><b>WE Gold Standalone 2300</b> — 200 جيجا — 📞 10,000 دقيقة/وحدة — <b>2,847.00 ج/شهر</b> شامل الضريبة</div><div style=\"margin-top:6px\"><a href=\"https://www.te.eg/web/guest/personal/mobile/we-gold\" target=\"_blank\" rel=\"noopener\">🔗 المصدر الرسمي على te.eg</a></div><div class=\"chat-actions\"><button class=\"btn sm\" data-sys=\"we-gold\">صفحة النظام</button><button class=\"btn secondary sm\" data-chat-send=\"أرخص باقة في WE Gold — باقات جولد الفاتورة الشاملة\">الأرخص</button><button class=\"btn secondary sm\" data-chat-send=\"رشحلي باقة\">رشّحلي باقة</button></div>",
+    "llm": false,
+    "weak": false,
+    "webAppend": false
+   }
+  },
+  {
+   "id": "d51",
+   "q": "سعر باقة النيترو تسعه وخمسين",
+   "ctxIn": null,
+   "answer": {
+    "chips": null,
+    "ctx": {
+     "lastPackages": [
+      "nitro-58"
+     ],
+     "lastSystem": "nitro"
+    },
+    "html": "⚠️ ملحوظة: الرقم اللي كتبته (50) مش مطابق لاسم باقة موجودة بالظبط — دي أقرب باقة لطلبك، اتأكد من الرقم قبل البيع:<br><b>Nitro 58</b> <span class=\"badge\">Nitro — باقات إنترنت الموبايل</span><br>💰 82.86 ج/شهر شامل الضريبة — 📦 3,250 ميجا — 25.50 ج/1000 ميجا<br>🌐 الرسمي على te.eg: 58.00 ج قبل الضريبة (×1.14 ≈ 66.12 ج حسابيًا) — مختلف عن سعرنا الشامل، أكّد من السيستم الحي قبل البيع<br>🧾 أول فاتورة (مع رسوم التفعيل): <b>82.86 ج</b><br>📅 إجمالي 12 شهر: 994.32 ج<br><span class=\"muted small\">المعلومات المعروضة قد لا تكون دقيقة بالكامل — يُرجى مراجعة المواقع الرسمية للشركة مثل WE Wiki للتأكد من المعلومة قبل التعاقد.</span><div class=\"chat-actions\"><button class=\"btn sm\" data-detail=\"nitro-58\">التفاصيل الكاملة</button><button class=\"btn secondary sm\" data-chat-send=\"قارن Nitro 58 مع بديل\">⚖️ قارنها</button><button class=\"btn ghost sm\" data-sys=\"nitro\">صفحة النظام</button></div>",
+    "llm": false,
+    "weak": false,
+    "webAppend": false
+   }
+  },
+  {
+   "id": "d52",
+   "q": "عايز اعرف باقات السبيس كلها",
+   "ctxIn": null,
+   "answer": {
+    "chips": null,
+    "ctx": {
+     "lastPackages": [
+      "space-super-100",
+      "space-super-150",
+      "space-super-200"
+     ],
+     "lastSystem": "we-space"
+    },
+    "html": "🗂️ <b>باقات WE Space — الإنترنت المنزلي</b> — 36 باقة، من 171.00 ج لحد 26,790.00 ج شامل الضريبة:<br><b>شهري:</b><div class=\"chat-item\"><b>SUPER 100GB</b> — 100 جيجا — 30 ميجا — <b>171.00 ج/شهر</b> شامل الضريبة</div><div class=\"chat-item\"><b>SUPER 150GB</b> — 150 جيجا — 30 ميجا — <b>296.40 ج/شهر</b> شامل الضريبة</div><div class=\"chat-item\"><b>SUPER 200GB</b> — 200 جيجا — 30 ميجا — <b>376.20 ج/شهر</b> شامل الضريبة</div><div class=\"chat-item\"><b>SUPER 250GB</b> — 250 جيجا — 30 ميجا — <b>450.30 ج/شهر</b> شامل الضريبة</div><div class=\"chat-item\"><b>SUPER 300GB</b> — 300 جيجا — 30 ميجا — <b>524.40 ج/شهر</b> شامل الضريبة</div><div class=\"chat-item\"><b>SUPER 400GB</b> — 400 جيجا — 30 ميجا — <b>661.20 ج/شهر</b> شامل الضريبة</div><div class=\"chat-item\"><b>MEGA 250GB</b> — 250 جيجا — 70 ميجا — <b>672.60 ج/شهر</b> شامل الضريبة</div><div class=\"chat-item\"><b>SUPER 500GB</b> — 500 جيجا — 30 ميجا — <b>752.40 ج/شهر</b> شامل الضريبة</div><div class=\"chat-item\"><b>ULTRA 250GB</b> — 250 جيجا — 100 ميجا — <b>894.90 ج/شهر</b> شامل الضريبة</div><div class=\"chat-item\"><b>MEGA 500GB</b> — 500 جيجا — 70 ميجا — <b>1,026.00 ج/شهر</b> شامل الضريبة</div><div class=\"chat-item\"><b>SUPER 750GB</b> — 750 جيجا — 30 ميجا — <b>1,054.50 ج/شهر</b> شامل الضريبة</div><div class=\"chat-item\"><b>ULTRA 500GB</b> — 500 جيجا — 100 ميجا — <b>1,311.00 ج/شهر</b> شامل الضريبة</div><div class=\"chat-item\"><b>MEGA 750GB</b> — 750 جيجا — 70 ميجا — <b>1,339.50 ج/شهر</b> شامل الضريبة</div><div class=\"chat-item\"><b>ULTRA 750GB</b> — 750 جيجا — 100 ميجا — <b>1,624.50 ج/شهر</b> شامل الضريبة</div><div class=\"chat-item\"><b>WE Space Sa7el 1TB</b> — 1000 جيجا — 30 ميجا — <b>1,710.00 ج/شهر</b> شامل الضريبة</div><div class=\"chat-item\"><b>SUPER 1500GB</b> — 1500 جيجا — 30 ميجا — <b>1,881.00 ج/شهر</b> شامل الضريبة</div><div class=\"chat-item\"><b>MEGA 1500GB</b> — 1500 جيجا — 70 ميجا — <b>2,280.00 ج/شهر</b> شامل الضريبة</div><div class=\"chat-item\"><b>MAX 1500GB</b> — 1500 جيجا — 200 ميجا — <b>2,679.00 ج/شهر</b> شامل الضريبة</div><div class=\"chat-item\"><b>MAX+ 1500GB</b> — 1500 جيجا — 500 ميجا — <b>3,078.00 ج/شهر</b> شامل الضريبة</div><div class=\"chat-item\"><b>ELITE 3TB</b> — 3000 جيجا — 1000 ميجا — <b>3,990.00 ج/شهر</b> شامل الضريبة</div><br><b>سنوي:</b><div class=\"chat-item\"><b>SUPER 1800GB سنوي</b> — 1800 جيجا — 30 ميجا — <b>3,556.80 ج/سنة</b> (≈296.40 ج/شهر) شامل الضريبة</div><div class=\"chat-item\"><b>SUPER 2400GB سنوي</b> — 2400 جيجا — 30 ميجا — <b>4,514.40 ج/سنة</b> (≈376.20 ج/شهر) شامل الضريبة</div><div class=\"chat-item\"><b>SUPER 3000GB سنوي</b> — 3000 جيجا — 30 ميجا — <b>4,953.30 ج/سنة</b> (≈412.78 ج/شهر) شامل الضريبة</div><div class=\"chat-item\"><b>SUPER 3600GB سنوي</b> — 3600 جيجا — 30 ميجا — <b>5,768.40 ج/سنة</b> (≈480.70 ج/شهر) شامل الضريبة</div><div class=\"chat-item\"><b>SUPER 4800GB سنوي</b> — 4800 جيجا — 30 ميجا — <b>7,273.20 ج/سنة</b> (≈606.10 ج/شهر) شامل الضريبة</div><div class=\"chat-item\"><b>MEGA 3000GB سنوي</b> — 3000 جيجا — 70 ميجا — <b>7,398.60 ج/سنة</b> (≈616.55 ج/شهر) شامل الضريبة</div><div class=\"chat-item\"><b>SUPER 6000GB سنوي</b> — 6000 جيجا — 30 ميجا — <b>7,900.20 ج/سنة</b> (≈658.35 ج/شهر) شامل الضريبة</div><div class=\"chat-item\"><b>MAX 3000GB سنوي</b> — 3000 جيجا — 200 ميجا — <b>9,843.90 ج/سنة</b> (≈820.33 ج/شهر) شامل الضريبة</div><div class=\"chat-item\"><b>MEGA 6000GB سنوي</b> — 6000 جيجا — 70 ميجا — <b>10,773.00 ج/سنة</b> (≈897.75 ج/شهر) شامل الضريبة</div><div class=\"chat-item\"><b>SUPER 9000GB سنوي</b> — 9000 جيجا — 30 ميجا — <b>11,075.10 ج/سنة</b> (≈922.93 ج/شهر) شامل الضريبة</div><div class=\"chat-item\"><b>MAX 6000GB سنوي</b> — 6000 جيجا — 200 ميجا — <b>13,765.50 ج/سنة</b> (≈1,147.13 ج/شهر) شامل الضريبة</div><div class=\"chat-item\"><b>MEGA 9000GB سنوي</b> — 9000 جيجا — 70 ميجا — <b>14,067.60 ج/سنة</b> (≈1,172.30 ج/شهر) شامل الضريبة</div><div class=\"chat-item\"><b>MAX 9000GB سنوي</b> — 9000 جيجا — 200 ميجا — <b>17,060.10 ج/سنة</b> (≈1,421.68 ج/شهر) شامل الضريبة</div><div class=\"chat-item\"><b>SUPER 18000GB سنوي</b> — 18000 جيجا — 30 ميجا — <b>18,810.00 ج/سنة</b> (≈1,567.50 ج/شهر) شامل الضريبة</div><div class=\"chat-item\"><b>MEGA 18000GB سنوي</b> — 18000 جيجا — 70 ميجا — <b>22,800.00 ج/سنة</b> (≈1,900.00 ج/شهر) شامل الضريبة</div><div class=\"chat-item\"><b>ULTRA 18000GB سنوي</b> — 18000 جيجا — 100 ميجا — <b>26,790.00 ج/سنة</b> (≈2,232.50 ج/شهر) شامل الضريبة</div><div style=\"margin-top:6px\"><a href=\"https://www.te.eg/personal/home/we-internet/we-space/super?filterBy=we-internet-space-super#we-internet-space-super\" target=\"_blank\" rel=\"noopener\">🔗 المصدر الرسمي على te.eg</a></div><div class=\"chat-actions\"><button class=\"btn sm\" data-sys=\"we-space\">صفحة النظام</button><button class=\"btn secondary sm\" data-chat-send=\"أرخص باقة في WE Space — الإنترنت المنزلي\">الأرخص</button><button class=\"btn secondary sm\" data-chat-send=\"رشحلي باقة\">رشّحلي باقة</button></div>",
+    "llm": false,
+    "weak": false,
+    "webAppend": false
+   }
+  },
+  {
+   "id": "d53",
+   "q": "قولي باقات الجولد الهوم بس",
+   "ctxIn": null,
+   "answer": {
+    "chips": null,
+    "ctx": {
+     "lastPackages": [
+      "gold-home-300",
+      "gold-standalone-300",
+      "gold-home-600"
+     ],
+     "lastSystem": "we-gold"
+    },
+    "html": "🗂️ <b>باقات WE Gold — باقات جولد الفاتورة الشاملة</b> — 12 باقة، من 383.00 ج لحد 2,847.00 ج شامل الضريبة:<br><b>شهري:</b><div class=\"chat-item\"><b>WE Gold Home 300</b> — 150 جيجا — 📞 1,200 دقيقة/وحدة — <b>383.00 ج/شهر</b> شامل الضريبة</div><div class=\"chat-item\"><b>WE Gold Standalone 300</b> — 15 جيجا — 📞 1,200 دقيقة/وحدة — <b>383.00 ج/شهر</b> شامل الضريبة</div><div class=\"chat-item\"><b>WE Gold Home 600</b> — 150 جيجا — 📞 3,700 دقيقة/وحدة — <b>751.86 ج/شهر</b> شامل الضريبة</div><div class=\"chat-item\"><b>WE Gold Standalone 600</b> — 30 جيجا — 📞 3,700 دقيقة/وحدة — <b>752.40 ج/شهر</b> شامل الضريبة</div><div class=\"chat-item\"><b>WE Gold Home 890</b> — 250 جيجا — 📞 6,000 دقيقة/وحدة — <b>1,108.90 ج/شهر</b> شامل الضريبة</div><div class=\"chat-item\"><b>WE Gold Standalone 890</b> — 60 جيجا — 📞 6,000 دقيقة/وحدة — <b>1,110.00 ج/شهر</b> شامل الضريبة</div><div class=\"chat-item\"><b>WE Gold Home 1200</b> — 250 جيجا — 📞 8,000 دقيقة/وحدة — <b>1,490.58 ج/شهر</b> شامل الضريبة</div><div class=\"chat-item\"><b>WE Gold Standalone 1200</b> — 90 جيجا — 📞 8,000 دقيقة/وحدة — <b>1,492.00 ج/شهر</b> شامل الضريبة</div><div class=\"chat-item\"><b>WE Gold Home 1500</b> — 400 جيجا — 📞 9,000 دقيقة/وحدة — <b>1,859.94 ج/شهر</b> شامل الضريبة</div><div class=\"chat-item\"><b>WE Gold Standalone 1500</b> — 110 جيجا — 📞 9,000 دقيقة/وحدة — <b>1,861.30 ج/شهر</b> شامل الضريبة</div><div class=\"chat-item\"><b>WE Gold Home 2300</b> — 750 جيجا — 📞 10,000 دقيقة/وحدة — <b>2,844.90 ج/شهر</b> شامل الضريبة</div><div class=\"chat-item\"><b>WE Gold Standalone 2300</b> — 200 جيجا — 📞 10,000 دقيقة/وحدة — <b>2,847.00 ج/شهر</b> شامل الضريبة</div><div style=\"margin-top:6px\"><a href=\"https://www.te.eg/web/guest/personal/mobile/we-gold\" target=\"_blank\" rel=\"noopener\">🔗 المصدر الرسمي على te.eg</a></div><div class=\"chat-actions\"><button class=\"btn sm\" data-sys=\"we-gold\">صفحة النظام</button><button class=\"btn secondary sm\" data-chat-send=\"أرخص باقة في WE Gold — باقات جولد الفاتورة الشاملة\">الأرخص</button><button class=\"btn secondary sm\" data-chat-send=\"رشحلي باقة\">رشّحلي باقة</button></div>",
+    "llm": false,
+    "weak": false,
+    "webAppend": false
+   }
+  },
+  {
+   "id": "d54",
+   "q": "ايه باقات الكارت للموبايل",
+   "ctxIn": null,
+   "answer": {
+    "chips": null,
+    "ctx": {
+     "lastPackages": [
+      "nitro-15",
+      "nitro-29",
+      "nitro-58"
+     ],
+     "lastSystem": "nitro"
+    },
+    "html": "🗂️ <b>باقات Nitro — باقات إنترنت الموبايل</b> — 7 باقة، من 21.43 ج لحد 964.29 ج شامل الضريبة:<br>دي باقات إنترنت الموبايل الشهرية (بيانات فقط). وفيه كمان نظام Nitro X للسوشيال والداتا — قولي «باقات نيترو إكس» لو عايزها.<br><b>شهري:</b><div class=\"chat-item\"><b>Nitro 15</b> — 625 ميجا — <b>21.43 ج/شهر</b> شامل الضريبة</div><div class=\"chat-item\"><b>Nitro 29</b> — 1,375 ميجا — <b>41.43 ج/شهر</b> شامل الضريبة</div><div class=\"chat-item\"><b>Nitro 58</b> — 3,250 ميجا — <b>82.86 ج/شهر</b> شامل الضريبة</div><div class=\"chat-item\"><b>Nitro 105</b> — 6,250 ميجا — <b>150.00 ج/شهر</b> شامل الضريبة</div><div class=\"chat-item\"><b>Nitro 150</b> — 10,000 ميجا — <b>214.29 ج/شهر</b> شامل الضريبة</div><div class=\"chat-item\"><b>Nitro 300</b> — 23,500 ميجا — <b>428.58 ج/شهر</b> شامل الضريبة</div><div class=\"chat-item\"><b>Nitro 675</b> — 50,000 ميجا — <b>964.29 ج/شهر</b> شامل الضريبة</div><div style=\"margin-top:6px\"><a href=\"https://www.te.eg/web/guest/personal/mobile/nitro-mobile-internet/prime\" target=\"_blank\" rel=\"noopener\">🔗 المصدر الرسمي على te.eg</a></div><div class=\"chat-actions\"><button class=\"btn sm\" data-sys=\"nitro\">صفحة النظام</button><button class=\"btn secondary sm\" data-chat-send=\"أرخص باقة في Nitro — باقات إنترنت الموبايل\">الأرخص</button><button class=\"btn secondary sm\" data-chat-send=\"رشحلي باقة\">رشّحلي باقة</button></div>",
+    "llm": false,
+    "weak": false,
+    "webAppend": false
+   }
+  },
+  {
+   "id": "d55",
+   "q": "العميل اجنبي وعايز خط ايه الاوراق",
+   "ctxIn": null,
+   "answer": {
+    "chips": null,
+    "ctx": {},
+    "html": "<div class=\"chat-item\">🧭 <b>تغيير الخط من منزلي إلى تجاري — بطلب العميل</b> <span class=\"badge\">خدمات ورسوم الخط الأرضي (نقل وتغيير وتحويل فئة)</span><br>📋 الأوراق: أوراق إثبات القدرة على الدفع عند التعاقد آجل الدفع<br>الخطوات: 1) إن مرت سنة أو أكثر على تركيب الخط: لا تُحصّل مصاريف تركيب 2) إن لم تمر سنة: يُحصّل فرق مصاريف التركيب 506 جنيه شامل الضريبة (Add-on على BSS باسم Business installation costs difference) 3) في الحالتين يسدد العميل مصاريف الباقة الجديدة وتتم إضافة Add-on مباشرة دون الحاجة لتسليم أوراق جديدة؛ وفي التعاقد آجل الدفع (Postpaid) تُقدَّم أوراق إثبات القدرة على الدفع<div class=\"chat-actions\"><button class=\"btn sm\" data-proc=\"تغيير الخط من منزلي إلى تجاري — بطلب العميل\" data-procsys=\"fv-line-services\">كل الخطوات والأوراق</button></div></div><div class=\"chat-item\">🧭 <b>تعاقد العميل الأجنبي</b> <span class=\"badge\">Mobile Egypt — موبايل مصر للأجانب</span><br>الخطوات: 1) جواز سفر ساري وصورة ملونة واضحة ومقروءة منه تُرفع على السيستم كمستند إثبات قدرة على الدفع (Strong ATP) 2) اتباع دليل إتقان التعامل مع مستندات العملاء الأجانب لاختيار المستند الصحيح (جوازات/تأشيرات/بطاقات إقامة)<div class=\"chat-actions\"><button class=\"btn sm\" data-proc=\"تعاقد العميل الأجنبي\" data-procsys=\"mobile-egypt\">كل الخطوات والأوراق</button></div></div><div class=\"chat-item\">💰 أسعار المكالمات خارج الباقة: <b>حسب الشروط</b></div><div class=\"chat-item\">💰 رسم مقايسة: <b>حسب الشروط</b></div><div class=\"chat-item\">💰 نقل الخط داخل العقار: <b>115.65 ج</b></div><div class=\"chat-item\">💰 فرق مصاريف تركيب منزلي→تجاري: <b>506.00 ج</b> شامل الضريبة</div><div class=\"chat-item\">💰 تغيير الخط من منزلي لتجاري (فرق مصاريف التركيب شامل الضريبة): <b>506.00 ج</b> شامل الضريبة</div><div class=\"chat-item\">📄 نموذج: طلب تقديم خط أرضي جديد <button class=\"btn ghost sm\" data-form=\"form-01\">تنزيل</button></div><div class=\"chat-item\">📄 نموذج: نموذج تنازل عن ملكية خط تليفون ارضي <button class=\"btn ghost sm\" data-form=\"form-11\">تنزيل</button></div>",
+    "llm": false,
+    "weak": false,
+    "webAppend": false
+   }
+  },
+  {
+   "id": "d56",
+   "q": "ازاي افتح محفظة وي باي",
+   "ctxIn": null,
+   "answer": {
+    "chips": [
+     {
+      "label": "كود رصيد المحفظة",
+      "send": "كود رصيد المحفظة"
+     },
+     {
+      "label": "اكواد المحفظة",
+      "send": "اكواد المحفظة"
+     },
+     {
+      "label": "ازاي اعادة تفعيل المحفظة",
+      "send": "ازاي اعادة تفعيل المحفظة"
+     }
+    ],
+    "ctx": {
+     "lastSystem": "we-pay"
+    },
+    "html": "👛 <b>محفظة WE Pay</b><br>محفظة إلكترونية تُدار بالكود المختصر *7# لإدارة الحساب والرصيد وتحويل الأموال والسحب والإيداع (فروع وفوري وATM) وسداد فواتير وشحن WE وشراء باقات إنترنت إضافية والتبرعات وسداد مرافق المياه. بيانات الشركة تذكر الأكواد فقط دون رسوم أو حدود.<br>✨ <b>أهم خدماتها:</b> إدارة الحساب ومعلومات الرصيد وتحويل الأموال، سحب وإيداع من فروع WE وفوري وATM، سداد فاتورة WE موبايل وشحن موبايل (الخاص وآخر)، سداد فاتورة أرضي WE والإنترنت المنزلي وسداد مبلغ آخر لحساب الإنترنت المنزلي، شحن باقات إضافية للإنترنت المنزلي 20G/50G/100G.<br>📟 المحفظة بتتدار بالكود المختصر <span class=\"bigcode\" dir=\"ltr\">*7#</span> — كود إدارة الحساب: <span class=\"bigcode\" dir=\"ltr\">*7*1*1*1*الرقم السري#</span> — ومعلومات الرصيد: <span class=\"bigcode\" dir=\"ltr\">*7*1*2*الرقم السري#</span>.<br>📌 خطوات فتح محفظة جديدة لأول مرة مش موجودة في بياناتي الحالية (الموجود عندي إجراءات إغلاق المحفظة وإعادة تفعيلها بس) — الفتح بيتم من الفرع، وتأكد من المستندات المطلوبة هناك قبل ما تروح.<br><span class=\"muted small\">المعلومات المعروضة قد لا تكون دقيقة بالكامل — يُرجى مراجعة المواقع الرسمية للشركة مثل WE Wiki للتأكد من المعلومة قبل التعاقد. <a href=\"https://www.te.eg/web/guest/personal/we-pay\" target=\"_blank\" rel=\"noopener\">المصدر الرسمي te.eg</a> (الأسعار شاملة الضريبة).</span>",
+    "llm": false,
+    "weak": false,
+    "webAppend": false
+   }
+  },
+  {
+   "id": "d57",
+   "q": "رسوم الاي سيم كام",
+   "ctxIn": null,
+   "answer": {
+    "chips": null,
+    "ctx": {
+     "lastPackages": [],
+     "lastSystem": "mobile-sim-services"
+    },
+    "html": "<div class=\"chat-warn\">💰 رسوم الشريحة الإلكترونية (eSIM) مش مسجلة عندي في البيانات الحالية — تأكد من الرسوم في الفرع قبل التنفيذ.</div>🗂️ <b>خدمات الشريحة وeSIM</b><br>استبدال الشريحة وتفعيل eSIM وقواعد الاستخدام.<br><b>إجراءات النظام:</b><br>🧭 استبدال شريحة<div style=\"margin-top:6px\"><a href=\"https://te.eg/w/e-sim\" target=\"_blank\" rel=\"noopener\">🔗 المصدر الرسمي على te.eg</a></div><div class=\"chat-actions\"><button class=\"btn sm\" data-sys=\"mobile-sim-services\">افتح صفحة النظام</button><button class=\"btn secondary sm\" data-chat-send=\"أرخص باقة في خدمات الشريحة وeSIM\">الأرخص</button></div>",
+    "llm": false,
+    "weak": false,
+    "webAppend": false
+   }
+  },
+  {
+   "id": "d58",
+   "q": "كود الغاء سوبر كيكس ايه",
+   "ctxIn": null,
+   "answer": {
+    "chips": null,
+    "ctx": {},
+    "html": "<div class=\"chat-warn\">📌 مفيش كود إلغاء مستقل مسجل لنظام <b>Super Kix — سوبر كيكس</b> في البيانات الحالية، ومفيش عندي خطوات إلغاء مؤكدة من الكود الرئيسي — الإلغاء يُؤكد من الفرع/خدمة العملاء قبل التنفيذ. دي أكواد النظام المسجلة:</div><div class=\"chat-item\">📟 الاستعلام عن الباقة / المتبقي <span class=\"badge\">Super Kix — سوبر كيكس</span><br><span class=\"bigcode\" dir=\"ltr\">*414#</span> <button class=\"btn ghost sm\" data-copycode=\"*414#\">📋 انسخ</button></div><div class=\"chat-item\">📟 الاستفسار عن الرصيد <span class=\"badge\">Super Kix — سوبر كيكس</span><br><span class=\"bigcode\" dir=\"ltr\">*550#</span> <button class=\"btn ghost sm\" data-copycode=\"*550#\">📋 انسخ</button></div><div class=\"chat-item\">📟 ماستر كود Super Kix <span class=\"badge\">Super Kix — سوبر كيكس</span><br><span class=\"bigcode\" dir=\"ltr\">*707#</span> <button class=\"btn ghost sm\" data-copycode=\"*707#\">📋 انسخ</button></div><div class=\"chat-item\">📟 اشتراك Super Kix 29 <span class=\"badge\">Super Kix — سوبر كيكس</span><br><span class=\"bigcode\" dir=\"ltr\">*707*29#</span> <button class=\"btn ghost sm\" data-copycode=\"*707*29#\">📋 انسخ</button></div><div class=\"chat-item\">📟 اشتراك Super Kix 37 <span class=\"badge\">Super Kix — سوبر كيكس</span><br><span class=\"bigcode\" dir=\"ltr\">*707*37#</span> <button class=\"btn ghost sm\" data-copycode=\"*707*37#\">📋 انسخ</button></div><div class=\"chat-item\">📟 اشتراك Super Kix 52 <span class=\"badge\">Super Kix — سوبر كيكس</span><br><span class=\"bigcode\" dir=\"ltr\">*707*52#</span> <button class=\"btn ghost sm\" data-copycode=\"*707*52#\">📋 انسخ</button></div><div class=\"chat-item\">📟 اشتراك Super Kix 69 <span class=\"badge\">Super Kix — سوبر كيكس</span><br><span class=\"bigcode\" dir=\"ltr\">*707*69#</span> <button class=\"btn ghost sm\" data-copycode=\"*707*69#\">📋 انسخ</button></div><div class=\"chat-item\">📟 اشتراك Super Kix 98 <span class=\"badge\">Super Kix — سوبر كيكس</span><br><span class=\"bigcode\" dir=\"ltr\">*707*98#</span> <button class=\"btn ghost sm\" data-copycode=\"*707*98#\">📋 انسخ</button></div>",
+    "llm": false,
+    "weak": false,
+    "webAppend": false
+   }
+  },
+  {
+   "id": "d59",
+   "q": "الجو عامل ايه النهارده",
+   "ctxIn": null,
+   "answer": {
+    "chips": [
+     {
+      "label": "أيوه، Grandfather Control — كنترول الجد",
+      "send": "Grandfather Control — كنترول الجد"
+     }
+    ],
+    "ctx": {},
+    "html": "المعلومة دي مش موجودة عندي في المصادر المتاحة حاليًا، ومش هقدر أأكدها لك — هل تقصد «<b>Grandfather Control — كنترول الجد</b>»؟.<br>أنا مساعدك الذكي 🤖 اسألني عن أي حاجة في الأنظمة والأسعار، مثال:<br>• «سعر WE Gold 600»<br>• «جولد 890 مع سوبر 400 بكام»<br>• «قارن بين سوبر 200 و250»<br>• «أرخص باقة إنترنت للبيت»<br>• «معايا 300 جنيه عايز نت»<br>• «أوراق نقل ملكية خط»<br>• «كود الاستعلام عن الرصيد»<br>• «فاضلي كام في التارجت»<br>• «رشحلي باقة لعيلة»",
+    "llm": false,
+    "weak": true,
+    "webAppend": false
+   }
+  },
+  {
+   "id": "d60",
+   "q": "مين كسب الماتش امبارح",
+   "ctxIn": null,
+   "answer": {
+    "chips": [
+     {
+      "label": "أيوه، التعاقد التجاري — المستندات حسب الجهة",
+      "send": "التعاقد التجاري — المستندات حسب الجهة"
+     }
+    ],
+    "ctx": {},
+    "html": "المعلومة دي مش موجودة عندي في المصادر المتاحة حاليًا، ومش هقدر أأكدها لك — هل تقصد «<b>التعاقد التجاري — المستندات حسب الجهة</b>»؟.<br>أنا مساعدك الذكي 🤖 اسألني عن أي حاجة في الأنظمة والأسعار، مثال:<br>• «سعر WE Gold 600»<br>• «جولد 890 مع سوبر 400 بكام»<br>• «قارن بين سوبر 200 و250»<br>• «أرخص باقة إنترنت للبيت»<br>• «معايا 300 جنيه عايز نت»<br>• «أوراق نقل ملكية خط»<br>• «كود الاستعلام عن الرصيد»<br>• «فاضلي كام في التارجت»<br>• «رشحلي باقة لعيلة»",
+    "llm": false,
+    "weak": true,
+    "webAppend": false
+   }
+  },
+  {
+   "id": "d61",
+   "q": "سعر WE Ardy 40 (مسبق ربع سنوي) كام؟",
+   "ctxIn": null,
+   "answer": {
+    "chips": null,
+    "ctx": {
+     "lastPackages": [
+      "ardy-q-40"
+     ],
+     "lastSystem": "we-ardy-home"
+    },
+    "html": "<b>WE Ardy 40 (مسبق ربع سنوي)</b> <span class=\"badge\">WE أرضي منزلي</span><br>💰 136.80 ج/3 شهور شامل الضريبة — 📞 1,800 دقيقة<br>قبل الضريبة: 120.00 ج<br>🧾 أول فاتورة (مع رسوم التفعيل): <b>507.03 ج</b> — منها تفعيل 370.23 ج<br>📅 إجمالي 12 شهر: 917.43 ج<br><span class=\"muted small\">المعلومات المعروضة قد لا تكون دقيقة بالكامل — يُرجى مراجعة المواقع الرسمية للشركة مثل WE Wiki للتأكد من المعلومة قبل التعاقد.</span><div class=\"chat-actions\"><button class=\"btn sm\" data-detail=\"ardy-q-40\">التفاصيل الكاملة</button><button class=\"btn secondary sm\" data-chat-send=\"قارن WE Ardy 40 (مسبق ربع سنوي) مع بديل\">⚖️ قارنها</button><button class=\"btn ghost sm\" data-sys=\"we-ardy-home\">صفحة النظام</button></div>",
+    "llm": false,
+    "weak": false,
+    "webAppend": false
+   }
+  },
+  {
+   "id": "d62",
+   "q": "رسوم نقل الخط داخل العقار كام؟",
+   "ctxIn": null,
+   "answer": {
+    "chips": null,
+    "ctx": {
+     "lastSystem": "fv-line-services"
+    },
+    "html": "💰 <b>الرسوم</b> (شاملة الضريبة):<br><div class=\"chat-item\">نقل الخط داخل العقار <span class=\"badge\">خدمات ورسوم الخط الأرضي (نقل وتغيير وتحويل فئة)</span>: <b>115.65 ج</b></div><div class=\"chat-item\">نقل الخط خارج العقار <span class=\"badge\">خدمات ورسوم الخط الأرضي (نقل وتغيير وتحويل فئة)</span>: <b>231.31 ج</b></div><br><span class=\"muted small\">المعلومات المعروضة قد لا تكون دقيقة بالكامل — يُرجى مراجعة المواقع الرسمية للشركة مثل WE Wiki للتأكد من المعلومة قبل التعاقد. <a href=\"https://www.te.eg/web/guest/personal/services/fixed-voice-services\" target=\"_blank\" rel=\"noopener\">المصدر الرسمي te.eg</a> (الأسعار شاملة الضريبة).</span><br>🧭 <b>وللتنفيذ:</b> ملء طلب نقل تليفون مع اختيار الاحتفاظ بالخواص أو إلغائها، وسداد رسم النقل شامل الضريبة — بمستند تحقيق شخصية.",
+    "llm": false,
+    "weak": false,
+    "webAppend": false
+   }
+  },
+  {
+   "id": "d63",
+   "q": "رسم نقل الخط جوه العقار كام",
+   "ctxIn": null,
+   "answer": {
+    "chips": null,
+    "ctx": {
+     "lastSystem": "fv-line-services"
+    },
+    "html": "💰 <b>الرسوم</b> (شاملة الضريبة):<br><div class=\"chat-item\">نقل الخط داخل العقار <span class=\"badge\">خدمات ورسوم الخط الأرضي (نقل وتغيير وتحويل فئة)</span>: <b>115.65 ج</b></div><div class=\"chat-item\">نقل الخط خارج العقار <span class=\"badge\">خدمات ورسوم الخط الأرضي (نقل وتغيير وتحويل فئة)</span>: <b>231.31 ج</b></div><br><span class=\"muted small\">المعلومات المعروضة قد لا تكون دقيقة بالكامل — يُرجى مراجعة المواقع الرسمية للشركة مثل WE Wiki للتأكد من المعلومة قبل التعاقد. <a href=\"https://www.te.eg/web/guest/personal/services/fixed-voice-services\" target=\"_blank\" rel=\"noopener\">المصدر الرسمي te.eg</a> (الأسعار شاملة الضريبة).</span><br>🧭 <b>وللتنفيذ:</b> ملء طلب نقل تليفون مع اختيار الاحتفاظ بالخواص أو إلغائها، وسداد رسم النقل شامل الضريبة — بمستند تحقيق شخصية.",
+    "llm": false,
+    "weak": false,
+    "webAppend": false
+   }
+  },
+  {
+   "id": "d64",
+   "q": "نقل الخط داخل العقار بكام",
+   "ctxIn": null,
+   "answer": {
+    "chips": null,
+    "ctx": {
+     "lastSystem": "fv-line-services"
+    },
+    "html": "💰 <b>الرسوم</b> (شاملة الضريبة):<br><div class=\"chat-item\">نقل الخط داخل العقار <span class=\"badge\">خدمات ورسوم الخط الأرضي (نقل وتغيير وتحويل فئة)</span>: <b>115.65 ج</b></div><div class=\"chat-item\">نقل الخط خارج العقار <span class=\"badge\">خدمات ورسوم الخط الأرضي (نقل وتغيير وتحويل فئة)</span>: <b>231.31 ج</b></div><br><span class=\"muted small\">المعلومات المعروضة قد لا تكون دقيقة بالكامل — يُرجى مراجعة المواقع الرسمية للشركة مثل WE Wiki للتأكد من المعلومة قبل التعاقد. <a href=\"https://www.te.eg/web/guest/personal/services/fixed-voice-services\" target=\"_blank\" rel=\"noopener\">المصدر الرسمي te.eg</a> (الأسعار شاملة الضريبة).</span><br>🧭 <b>وللتنفيذ:</b> ملء طلب نقل تليفون مع اختيار الاحتفاظ بالخواص أو إلغائها، وسداد رسم النقل شامل الضريبة — بمستند تحقيق شخصية.",
+    "llm": false,
+    "weak": false,
+    "webAppend": false
+   }
+  },
+  {
+   "id": "d65",
+   "q": "رسوم تغيير الرقم كام",
+   "ctxIn": null,
+   "answer": {
+    "chips": null,
+    "ctx": {
+     "lastSystem": "fv-line-services"
+    },
+    "html": "💰 <b>الرسوم</b> (شاملة الضريبة):<br><div class=\"chat-item\">تغيير الرقم الأرضي <span class=\"badge\">خدمات ورسوم الخط الأرضي (نقل وتغيير وتحويل فئة)</span>: <b>60.31 ج</b></div><br><span class=\"muted small\">المعلومات المعروضة قد لا تكون دقيقة بالكامل — يُرجى مراجعة المواقع الرسمية للشركة مثل WE Wiki للتأكد من المعلومة قبل التعاقد. <a href=\"https://www.te.eg/web/guest/personal/services/fixed-voice-services\" target=\"_blank\" rel=\"noopener\">المصدر الرسمي te.eg</a> (الأسعار شاملة الضريبة).</span>",
+    "llm": false,
+    "weak": false,
+    "webAppend": false
+   }
+  },
+  {
+   "id": "d66",
+   "q": "رسوم نقل الخط خارج العقار كام",
+   "ctxIn": null,
+   "answer": {
+    "chips": null,
+    "ctx": {
+     "lastSystem": "fv-line-services"
+    },
+    "html": "💰 <b>الرسوم</b> (شاملة الضريبة):<br><div class=\"chat-item\">نقل الخط خارج العقار <span class=\"badge\">خدمات ورسوم الخط الأرضي (نقل وتغيير وتحويل فئة)</span>: <b>231.31 ج</b></div><div class=\"chat-item\">نقل الخط داخل العقار <span class=\"badge\">خدمات ورسوم الخط الأرضي (نقل وتغيير وتحويل فئة)</span>: <b>115.65 ج</b></div><br><span class=\"muted small\">المعلومات المعروضة قد لا تكون دقيقة بالكامل — يُرجى مراجعة المواقع الرسمية للشركة مثل WE Wiki للتأكد من المعلومة قبل التعاقد. <a href=\"https://www.te.eg/web/guest/personal/services/fixed-voice-services\" target=\"_blank\" rel=\"noopener\">المصدر الرسمي te.eg</a> (الأسعار شاملة الضريبة).</span><br>🧭 <b>وللتنفيذ:</b> ملء طلب نقل تليفون مع اختيار الاحتفاظ بالخواص أو إلغائها، وسداد رسم النقل شامل الضريبة — بمستند تحقيق شخصية.",
+    "llm": false,
+    "weak": false,
+    "webAppend": false
+   }
+  },
+  {
+   "id": "d67",
+   "q": "ازاي انقل الخط لعنوان جديد",
+   "ctxIn": null,
+   "answer": {
+    "chips": null,
+    "ctx": {
+     "lastSystem": "fv-line-services"
+    },
+    "html": "🧭 <b>نقل الخط (داخل/خارج العقار)</b> — نقل الخط الأرضي لعنوان جديد (نقل مسلسل):<br>الخطوات: ملء طلب نقل تليفون مع اختيار الاحتفاظ بالخواص أو إلغائها • سداد رسم النقل شامل الضريبة<br>📄 الأوراق: مستند تحقيق الشخصية (رقم قومي / رخصة قيادة / جواز سفر / رخصة سلاح)<br>💰 <b>الرسوم</b> (شاملة الضريبة): نقل الخط داخل العقار: <b>115.65 ج</b> • نقل الخط خارج العقار: <b>231.31 ج</b><div class=\"chat-item\">📄 النموذج: طلب نقل تليفون <button class=\"btn ghost sm\" data-form=\"form-04\">تنزيل</button></div><br><span class=\"muted small\">المعلومات المعروضة قد لا تكون دقيقة بالكامل — يُرجى مراجعة المواقع الرسمية للشركة مثل WE Wiki للتأكد من المعلومة قبل التعاقد. <a href=\"https://www.te.eg/web/guest/personal/services/fixed-voice-services\" target=\"_blank\" rel=\"noopener\">المصدر الرسمي te.eg</a> (الأسعار شاملة الضريبة).</span>",
+    "llm": false,
+    "weak": false,
+    "webAppend": false
+   }
+  },
+  {
+   "id": "d68",
+   "q": "خطوات نقل الخط خارج العقار والرسوم كام",
+   "ctxIn": null,
+   "answer": {
+    "chips": null,
+    "ctx": {
+     "lastSystem": "fv-line-services"
+    },
+    "html": "🧭 <b>نقل الخط (داخل/خارج العقار)</b> — نقل الخط الأرضي لعنوان جديد (نقل مسلسل):<br>الخطوات: ملء طلب نقل تليفون مع اختيار الاحتفاظ بالخواص أو إلغائها • سداد رسم النقل شامل الضريبة<br>📄 الأوراق: مستند تحقيق الشخصية (رقم قومي / رخصة قيادة / جواز سفر / رخصة سلاح)<br>💰 <b>الرسوم</b> (شاملة الضريبة): نقل الخط خارج العقار: <b>231.31 ج</b> • نقل الخط داخل العقار: <b>115.65 ج</b><div class=\"chat-item\">📄 النموذج: طلب نقل تليفون <button class=\"btn ghost sm\" data-form=\"form-04\">تنزيل</button></div><br><span class=\"muted small\">المعلومات المعروضة قد لا تكون دقيقة بالكامل — يُرجى مراجعة المواقع الرسمية للشركة مثل WE Wiki للتأكد من المعلومة قبل التعاقد. <a href=\"https://www.te.eg/web/guest/personal/services/fixed-voice-services\" target=\"_blank\" rel=\"noopener\">المصدر الرسمي te.eg</a> (الأسعار شاملة الضريبة).</span>",
+    "llm": false,
+    "weak": false,
+    "webAppend": false
+   }
+  },
+  {
+   "id": "d69",
+   "q": "ازاي اغير الرقم الارضي",
+   "ctxIn": null,
+   "answer": {
+    "chips": null,
+    "ctx": {},
+    "html": "<div class=\"chat-item\">🧭 <b>تغيير الرقم الأرضي</b> <span class=\"badge\">خدمات ورسوم الخط الأرضي (نقل وتغيير وتحويل فئة)</span><br>📋 الأوراق: مستند تحقيق الشخصية<br>الخطوات: 1) تقديم الطلب وسداد الرسم شامل الضريبة<div class=\"chat-actions\"><button class=\"btn sm\" data-proc=\"تغيير الرقم الأرضي\" data-procsys=\"fv-line-services\">كل الخطوات والأوراق</button></div></div><div class=\"chat-item\">🧭 <b>تعديل رقم موبايل التواصل لعميل الأرضي</b> <span class=\"badge\">خدمات ورسوم الخط الأرضي (نقل وتغيير وتحويل فئة)</span><br>الخطوات: 1) الرقم الجديد هو رقم التعامل الوحيد؛ التغيير اللاحق بنموذج مماثل بتوقيع شخصي في أي فرع<div class=\"chat-actions\"><button class=\"btn sm\" data-proc=\"تعديل رقم موبايل التواصل لعميل الأرضي\" data-procsys=\"fv-line-services\">كل الخطوات والأوراق</button></div></div><div class=\"chat-item\">💰 تغيير الرقم الأرضي: <b>60.31 ج</b></div><div class=\"chat-item\">💰 نقل الخط داخل العقار: <b>115.65 ج</b></div><div class=\"chat-item\">📄 نموذج: استمارة حجز الخط الأرضي - خدمة الإنترنت الأرضي <button class=\"btn ghost sm\" data-form=\"form-05\">تنزيل</button></div>",
+    "llm": false,
+    "weak": false,
+    "webAppend": false
+   }
+  },
+  {
+   "id": "d70",
+   "q": "عايز انقل ملكية الخط لابني اعمل ايه",
+   "ctxIn": null,
+   "answer": {
+    "chips": null,
+    "ctx": {},
+    "html": "🧭 <b>نقل ملكية الخط (التنازل لشخص آخر)</b> — دي إجراءات نقل الملكية حسب نوع الخط:<br><div class=\"chat-item\">🧭 <b>نقل ملكية خط موبايل</b> <span class=\"badge\">دورة حياة خط الموبايل</span><br>الخطوات: 1) حضور الطرفين أو توكيل خاص عند غياب المالك<br>2) إثباتات شخصية سارية<br>3) توقيع نموذج نقل الملكية<br>4) سداد أي مستحقات قائمة</div><div class=\"chat-item\">🧭 <b>نقل ملكية الخط (تنازل)</b> <span class=\"badge\">خدمات ورسوم الخط الأرضي (نقل وتغيير وتحويل فئة)</span><br>الخطوات: 1) ملء نموذج تنازل عن ملكية خط تليفون أرضي بتوقيع المتنازل والمتنازل إليه<br>2) سداد رسم نقل الملكية شامل الضريبة<br>📋 الأوراق: مستند تحقيق الشخصية للطرفين (رقم قومي / جواز سفر)، السجل التجاري والبطاقة الضريبية في حالة الخط التجاري</div><div class=\"chat-item\">💰 نقل ملكية الخط (أرضي): <b>60.31 ج</b> شامل الضريبة</div><div class=\"chat-item\">📄 النموذج: نموذج تنازل عن ملكية خط تليفون ارضي <button class=\"btn ghost sm\" data-form=\"form-11\">تنزيل</button></div><div class=\"chat-item\">📄 النموذج: استمارة نقل ملكية خط الشركة المصرية للاتصالات <button class=\"btn ghost sm\" data-form=\"form-42\">تنزيل</button></div><br>📌 لو مالك الخط متوفى، الإجراءات مختلفة: الخط بيقف مؤقتًا 55 يوم من تاريخ إخطار الشركة بالوفاة (NTRA_Death_Suspension) لحد ما الورثة يكملوا نقل الملكية — اسألني «نقل ملكية خط متوفى» وأعرضلك الأوراق والخطوات كاملة.<br><span class=\"muted small\">المعلومات المعروضة قد لا تكون دقيقة بالكامل — يُرجى مراجعة المواقع الرسمية للشركة مثل WE Wiki للتأكد من المعلومة قبل التعاقد. <a href=\"https://www.te.eg/search?q=%D8%AF%D9%88%D8%B1%D8%A9%20%D8%AD%D9%8A%D8%A7%D8%A9%20%D8%AE%D8%B7%20%D8%A7%D9%84%D9%85%D9%88%D8%A8%D8%A7%D9%8A%D9%84\" target=\"_blank\" rel=\"noopener\">المصدر الرسمي te.eg</a> (الأسعار شاملة الضريبة).</span>",
+    "llm": false,
+    "weak": false,
+    "webAppend": false
+   }
+  },
+  {
+   "id": "d71",
+   "q": "انقل ملكية الخط لمراتي",
+   "ctxIn": null,
+   "answer": {
+    "chips": null,
+    "ctx": {},
+    "html": "🧭 <b>نقل ملكية الخط (التنازل لشخص آخر)</b> — دي إجراءات نقل الملكية حسب نوع الخط:<br><div class=\"chat-item\">🧭 <b>نقل ملكية خط موبايل</b> <span class=\"badge\">دورة حياة خط الموبايل</span><br>الخطوات: 1) حضور الطرفين أو توكيل خاص عند غياب المالك<br>2) إثباتات شخصية سارية<br>3) توقيع نموذج نقل الملكية<br>4) سداد أي مستحقات قائمة</div><div class=\"chat-item\">🧭 <b>نقل ملكية الخط (تنازل)</b> <span class=\"badge\">خدمات ورسوم الخط الأرضي (نقل وتغيير وتحويل فئة)</span><br>الخطوات: 1) ملء نموذج تنازل عن ملكية خط تليفون أرضي بتوقيع المتنازل والمتنازل إليه<br>2) سداد رسم نقل الملكية شامل الضريبة<br>📋 الأوراق: مستند تحقيق الشخصية للطرفين (رقم قومي / جواز سفر)، السجل التجاري والبطاقة الضريبية في حالة الخط التجاري</div><div class=\"chat-item\">💰 نقل ملكية الخط (أرضي): <b>60.31 ج</b> شامل الضريبة</div><div class=\"chat-item\">📄 النموذج: نموذج تنازل عن ملكية خط تليفون ارضي <button class=\"btn ghost sm\" data-form=\"form-11\">تنزيل</button></div><div class=\"chat-item\">📄 النموذج: استمارة نقل ملكية خط الشركة المصرية للاتصالات <button class=\"btn ghost sm\" data-form=\"form-42\">تنزيل</button></div><br>📌 لو مالك الخط متوفى، الإجراءات مختلفة: الخط بيقف مؤقتًا 55 يوم من تاريخ إخطار الشركة بالوفاة (NTRA_Death_Suspension) لحد ما الورثة يكملوا نقل الملكية — اسألني «نقل ملكية خط متوفى» وأعرضلك الأوراق والخطوات كاملة.<br><span class=\"muted small\">المعلومات المعروضة قد لا تكون دقيقة بالكامل — يُرجى مراجعة المواقع الرسمية للشركة مثل WE Wiki للتأكد من المعلومة قبل التعاقد. <a href=\"https://www.te.eg/search?q=%D8%AF%D9%88%D8%B1%D8%A9%20%D8%AD%D9%8A%D8%A7%D8%A9%20%D8%AE%D8%B7%20%D8%A7%D9%84%D9%85%D9%88%D8%A8%D8%A7%D9%8A%D9%84\" target=\"_blank\" rel=\"noopener\">المصدر الرسمي te.eg</a> (الأسعار شاملة الضريبة).</span>",
+    "llm": false,
+    "weak": false,
+    "webAppend": false
+   }
+  },
+  {
+   "id": "d72",
+   "q": "عايز خط لابني الصغير",
+   "ctxIn": null,
+   "answer": {
+    "chips": [
+     {
+      "label": "قولي باقات النيترو",
+      "send": "قولي باقات النيترو"
+     },
+     {
+      "label": "رشحلي باقة نت للبيت",
+      "send": "رشحلي باقة نت للبيت"
+     }
+    ],
+    "ctx": {
+     "lastSystem": "child-parental-control"
+    },
+    "html": "🧒 <b>باقة الطفل — التحكم الأبوي</b><br>خدمة تحكم أبوي على باقات إنترنت خطوط التليفون المحمول: حجب أو تقليل الوصول إلى فئات محددة من المواقع والمنصات والمحتوى غير الملائم، مع إقرار ولي الأمر (نموذج).<br>✨ <b>الخدمة بتعمل إيه:</b><br>• حجب/تقليل الوصول لفئات محددة من المواقع والمنصات والمحتوى غير الملائم أو الضار<br>• التحكم من رقم هاتف ولي الأمر، والتعديل أو الإلغاء عبر التطبيق<br>• لا تغني عن المتابعة أو الرقابة الأبوية المباشرة (نص الإقرار)<br>📝 <b>إزاي تشترك (الاشتراك في باقة الطفل):</b><br>1. ملء نموذج خدمة التحكم الأبوي ببيانات العميل ورقم الخط المطلوب تشغيل الخدمة عليه ورقم هاتف المتحكم في الخدمة<br>2. اختيار نوع الطلب: اشتراك جديد / تعديل اشتراك / إلغاء اشتراك<br>3. توقيع إقرارات الشروط العامة للخدمة وتوقيعات أطراف الاستمارة<br>📄 <b>المستندات:</b> الرقم القومي / جواز السفر، نموذج التحكم الأبوي موقّعًا.<br>📌 الاشتراك والتعديل والإلغاء بإقرار ولي الأمر على النموذج الرسمي — عند إلغاء الخدمة أو توقفها يُتاح الوصول الكامل للمحتوى المحجوب سابقًا — الأسعار والرسوم وفق الأسعار المعلنة من الشركة.<br>💰 سعر الخدمة مش مسجل عندي في البيانات الحالية — الأسعار والرسوم وفق الأسعار المعلنة من الشركة، تأكد من الفرع قبل الاشتراك.<br><span class=\"muted small\">المعلومات المعروضة قد لا تكون دقيقة بالكامل — يُرجى مراجعة المواقع الرسمية للشركة مثل WE Wiki للتأكد من المعلومة قبل التعاقد. <a href=\"https://te.eg/personal/parental-control\" target=\"_blank\" rel=\"noopener\">المصدر الرسمي te.eg</a> (الأسعار شاملة الضريبة).</span><div class=\"chat-actions\"><button class=\"btn sm\" data-sys=\"child-parental-control\">صفحة النظام</button></div>",
+    "llm": false,
+    "weak": false,
+    "webAppend": false
+   }
+  },
+  {
+   "id": "d73",
+   "q": "باقة الطفل بكام",
+   "ctxIn": null,
+   "answer": {
+    "chips": [
+     {
+      "label": "قولي باقات النيترو",
+      "send": "قولي باقات النيترو"
+     },
+     {
+      "label": "رشحلي باقة نت للبيت",
+      "send": "رشحلي باقة نت للبيت"
+     }
+    ],
+    "ctx": {
+     "lastSystem": "child-parental-control"
+    },
+    "html": "🧒 <b>باقة الطفل — التحكم الأبوي</b><br>خدمة تحكم أبوي على باقات إنترنت خطوط التليفون المحمول: حجب أو تقليل الوصول إلى فئات محددة من المواقع والمنصات والمحتوى غير الملائم، مع إقرار ولي الأمر (نموذج).<br>✨ <b>الخدمة بتعمل إيه:</b><br>• حجب/تقليل الوصول لفئات محددة من المواقع والمنصات والمحتوى غير الملائم أو الضار<br>• التحكم من رقم هاتف ولي الأمر، والتعديل أو الإلغاء عبر التطبيق<br>• لا تغني عن المتابعة أو الرقابة الأبوية المباشرة (نص الإقرار)<br>📝 <b>إزاي تشترك (الاشتراك في باقة الطفل):</b><br>1. ملء نموذج خدمة التحكم الأبوي ببيانات العميل ورقم الخط المطلوب تشغيل الخدمة عليه ورقم هاتف المتحكم في الخدمة<br>2. اختيار نوع الطلب: اشتراك جديد / تعديل اشتراك / إلغاء اشتراك<br>3. توقيع إقرارات الشروط العامة للخدمة وتوقيعات أطراف الاستمارة<br>📄 <b>المستندات:</b> الرقم القومي / جواز السفر، نموذج التحكم الأبوي موقّعًا.<br>📌 الاشتراك والتعديل والإلغاء بإقرار ولي الأمر على النموذج الرسمي — عند إلغاء الخدمة أو توقفها يُتاح الوصول الكامل للمحتوى المحجوب سابقًا — الأسعار والرسوم وفق الأسعار المعلنة من الشركة.<br>💰 سعر الخدمة مش مسجل عندي في البيانات الحالية — الأسعار والرسوم وفق الأسعار المعلنة من الشركة، تأكد من الفرع قبل الاشتراك.<br><span class=\"muted small\">المعلومات المعروضة قد لا تكون دقيقة بالكامل — يُرجى مراجعة المواقع الرسمية للشركة مثل WE Wiki للتأكد من المعلومة قبل التعاقد. <a href=\"https://te.eg/personal/parental-control\" target=\"_blank\" rel=\"noopener\">المصدر الرسمي te.eg</a> (الأسعار شاملة الضريبة).</span><div class=\"chat-actions\"><button class=\"btn sm\" data-sys=\"child-parental-control\">صفحة النظام</button></div>",
+    "llm": false,
+    "weak": false,
+    "webAppend": false
+   }
+  },
+  {
+   "id": "d74",
+   "q": "الخط باسم والدي المتوفى عايز انقله ليا",
+   "ctxIn": null,
+   "answer": {
+    "chips": null,
+    "ctx": {},
+    "html": "<div class=\"chat-item\">🧭 <b>نقل ملكية خط متوفى وإيقاف الخط (وفاة المالك)</b><br>📋 الأوراق: شهادة الوفاة (أصل للاطلاع)، إعلام وراثة أو قرار وصاية/حصر ورثة، بطاقة الرقم القومي للوارث أو القريب المتقدم، إقرار حيازة مؤقتة يُحرر في أي فرع WE لأقارب المتوفى من الدرجة الأولى، توكيل خاص فقط إذا لم يحضر الوارث بنفسه إلى الفرع<br>الخطوات: 1) عند إخطار الشركة بالوفاة يُوقف الخط إيقافًا مؤقتًا لمدة 55 يومًا من تاريخ الإخطار (حسب تعليمات الجهاز القومي لتنظيم الاتصالات كما أوضحتها WE)، ويُسجل الإيقاف على النظام NTRA_Death_Suspension. 2) يُرسل للخط إشعار SMS بالإيقاف وإمكانية الحصول على مزيد من المعلومات أو إعادة تفعيل الخط ومعرفة الإجراءات والمستندات المطلوبة. 3) للحيازة المؤقتة: يتوجه أحد أقارب المتوفى من الدرجة الأولى إلى أي فرع WE لتحرير إقرار الحيازة المؤقتة.…<div class=\"chat-actions\"><button class=\"btn sm\" data-proc=\"نقل ملكية خط متوفى وإيقاف الخط (وفاة المالك)\" data-procsys=\"\">كل الخطوات والأوراق</button></div></div><div class=\"chat-item\">🧭 <b>نقل الخط (داخل/خارج العقار)</b> <span class=\"badge\">خدمات ورسوم الخط الأرضي (نقل وتغيير وتحويل فئة)</span><br>📋 الأوراق: مستند تحقيق الشخصية (رقم قومي / رخصة قيادة / جواز سفر / رخصة سلاح)<br>الخطوات: 1) ملء طلب نقل تليفون مع اختيار الاحتفاظ بالخواص أو إلغائها 2) سداد رسم النقل شامل الضريبة<div class=\"chat-actions\"><button class=\"btn sm\" data-proc=\"نقل الخط (داخل/خارج العقار)\" data-procsys=\"fv-line-services\">كل الخطوات والأوراق</button></div></div><div class=\"chat-item\">💰 نقل الخط داخل العقار: <b>115.65 ج</b></div><div class=\"chat-item\">💰 نقل الخط خارج العقار: <b>231.31 ج</b></div><div class=\"chat-item\">💰 تغيير الرقم الأرضي: <b>60.31 ج</b></div><div class=\"chat-item\">💰 نقل ملكية الخط: <b>60.31 ج</b> شامل الضريبة</div>",
+    "llm": false,
+    "weak": false,
+    "webAppend": false
+   }
+  },
+  {
+   "id": "d75",
+   "q": "نقل الخط باسم ابني",
+   "ctxIn": null,
+   "answer": {
+    "chips": null,
+    "ctx": {},
+    "html": "🧭 <b>نقل ملكية الخط (التنازل لشخص آخر)</b> — دي إجراءات نقل الملكية حسب نوع الخط:<br><div class=\"chat-item\">🧭 <b>نقل ملكية خط موبايل</b> <span class=\"badge\">دورة حياة خط الموبايل</span><br>الخطوات: 1) حضور الطرفين أو توكيل خاص عند غياب المالك<br>2) إثباتات شخصية سارية<br>3) توقيع نموذج نقل الملكية<br>4) سداد أي مستحقات قائمة</div><div class=\"chat-item\">🧭 <b>نقل ملكية الخط (تنازل)</b> <span class=\"badge\">خدمات ورسوم الخط الأرضي (نقل وتغيير وتحويل فئة)</span><br>الخطوات: 1) ملء نموذج تنازل عن ملكية خط تليفون أرضي بتوقيع المتنازل والمتنازل إليه<br>2) سداد رسم نقل الملكية شامل الضريبة<br>📋 الأوراق: مستند تحقيق الشخصية للطرفين (رقم قومي / جواز سفر)، السجل التجاري والبطاقة الضريبية في حالة الخط التجاري</div><div class=\"chat-item\">💰 نقل ملكية الخط (أرضي): <b>60.31 ج</b> شامل الضريبة</div><div class=\"chat-item\">📄 النموذج: نموذج تنازل عن ملكية خط تليفون ارضي <button class=\"btn ghost sm\" data-form=\"form-11\">تنزيل</button></div><div class=\"chat-item\">📄 النموذج: استمارة نقل ملكية خط الشركة المصرية للاتصالات <button class=\"btn ghost sm\" data-form=\"form-42\">تنزيل</button></div><br>📌 لو مالك الخط متوفى، الإجراءات مختلفة: الخط بيقف مؤقتًا 55 يوم من تاريخ إخطار الشركة بالوفاة (NTRA_Death_Suspension) لحد ما الورثة يكملوا نقل الملكية — اسألني «نقل ملكية خط متوفى» وأعرضلك الأوراق والخطوات كاملة.<br><span class=\"muted small\">المعلومات المعروضة قد لا تكون دقيقة بالكامل — يُرجى مراجعة المواقع الرسمية للشركة مثل WE Wiki للتأكد من المعلومة قبل التعاقد. <a href=\"https://www.te.eg/search?q=%D8%AF%D9%88%D8%B1%D8%A9%20%D8%AD%D9%8A%D8%A7%D8%A9%20%D8%AE%D8%B7%20%D8%A7%D9%84%D9%85%D9%88%D8%A8%D8%A7%D9%8A%D9%84\" target=\"_blank\" rel=\"noopener\">المصدر الرسمي te.eg</a> (الأسعار شاملة الضريبة).</span>",
+    "llm": false,
+    "weak": false,
+    "webAppend": false
+   }
+  },
+  {
+   "id": "d76",
+   "q": "تنازل عن الخط لاخويا",
+   "ctxIn": null,
+   "answer": {
+    "chips": null,
+    "ctx": {},
+    "html": "🧭 <b>نقل ملكية الخط (التنازل لشخص آخر)</b> — دي إجراءات نقل الملكية حسب نوع الخط:<br><div class=\"chat-item\">🧭 <b>نقل ملكية خط موبايل</b> <span class=\"badge\">دورة حياة خط الموبايل</span><br>الخطوات: 1) حضور الطرفين أو توكيل خاص عند غياب المالك<br>2) إثباتات شخصية سارية<br>3) توقيع نموذج نقل الملكية<br>4) سداد أي مستحقات قائمة</div><div class=\"chat-item\">🧭 <b>نقل ملكية الخط (تنازل)</b> <span class=\"badge\">خدمات ورسوم الخط الأرضي (نقل وتغيير وتحويل فئة)</span><br>الخطوات: 1) ملء نموذج تنازل عن ملكية خط تليفون أرضي بتوقيع المتنازل والمتنازل إليه<br>2) سداد رسم نقل الملكية شامل الضريبة<br>📋 الأوراق: مستند تحقيق الشخصية للطرفين (رقم قومي / جواز سفر)، السجل التجاري والبطاقة الضريبية في حالة الخط التجاري</div><div class=\"chat-item\">💰 نقل ملكية الخط (أرضي): <b>60.31 ج</b> شامل الضريبة</div><div class=\"chat-item\">📄 النموذج: نموذج تنازل عن ملكية خط تليفون ارضي <button class=\"btn ghost sm\" data-form=\"form-11\">تنزيل</button></div><div class=\"chat-item\">📄 النموذج: استمارة نقل ملكية خط الشركة المصرية للاتصالات <button class=\"btn ghost sm\" data-form=\"form-42\">تنزيل</button></div><br>📌 لو مالك الخط متوفى، الإجراءات مختلفة: الخط بيقف مؤقتًا 55 يوم من تاريخ إخطار الشركة بالوفاة (NTRA_Death_Suspension) لحد ما الورثة يكملوا نقل الملكية — اسألني «نقل ملكية خط متوفى» وأعرضلك الأوراق والخطوات كاملة.<br><span class=\"muted small\">المعلومات المعروضة قد لا تكون دقيقة بالكامل — يُرجى مراجعة المواقع الرسمية للشركة مثل WE Wiki للتأكد من المعلومة قبل التعاقد. <a href=\"https://www.te.eg/search?q=%D8%AF%D9%88%D8%B1%D8%A9%20%D8%AD%D9%8A%D8%A7%D8%A9%20%D8%AE%D8%B7%20%D8%A7%D9%84%D9%85%D9%88%D8%A8%D8%A7%D9%8A%D9%84\" target=\"_blank\" rel=\"noopener\">المصدر الرسمي te.eg</a> (الأسعار شاملة الضريبة).</span>",
+    "llm": false,
+    "weak": false,
+    "webAppend": false
+   }
+  },
+  {
+   "id": "d77",
+   "q": "والدي مات عايز انقل الخط ليا",
+   "ctxIn": null,
+   "answer": {
+    "chips": null,
+    "ctx": {},
+    "html": "<div class=\"chat-item\">🧭 <b>نقل ملكية خط متوفى وإيقاف الخط (وفاة المالك)</b><br>📋 الأوراق: شهادة الوفاة (أصل للاطلاع)، إعلام وراثة أو قرار وصاية/حصر ورثة، بطاقة الرقم القومي للوارث أو القريب المتقدم، إقرار حيازة مؤقتة يُحرر في أي فرع WE لأقارب المتوفى من الدرجة الأولى، توكيل خاص فقط إذا لم يحضر الوارث بنفسه إلى الفرع<br>الخطوات: 1) عند إخطار الشركة بالوفاة يُوقف الخط إيقافًا مؤقتًا لمدة 55 يومًا من تاريخ الإخطار (حسب تعليمات الجهاز القومي لتنظيم الاتصالات كما أوضحتها WE)، ويُسجل الإيقاف على النظام NTRA_Death_Suspension. 2) يُرسل للخط إشعار SMS بالإيقاف وإمكانية الحصول على مزيد من المعلومات أو إعادة تفعيل الخط ومعرفة الإجراءات والمستندات المطلوبة. 3) للحيازة المؤقتة: يتوجه أحد أقارب المتوفى من الدرجة الأولى إلى أي فرع WE لتحرير إقرار الحيازة المؤقتة.…<div class=\"chat-actions\"><button class=\"btn sm\" data-proc=\"نقل ملكية خط متوفى وإيقاف الخط (وفاة المالك)\" data-procsys=\"\">كل الخطوات والأوراق</button></div></div><div class=\"chat-item\">🧭 <b>نقل الخط (داخل/خارج العقار)</b> <span class=\"badge\">خدمات ورسوم الخط الأرضي (نقل وتغيير وتحويل فئة)</span><br>📋 الأوراق: مستند تحقيق الشخصية (رقم قومي / رخصة قيادة / جواز سفر / رخصة سلاح)<br>الخطوات: 1) ملء طلب نقل تليفون مع اختيار الاحتفاظ بالخواص أو إلغائها 2) سداد رسم النقل شامل الضريبة<div class=\"chat-actions\"><button class=\"btn sm\" data-proc=\"نقل الخط (داخل/خارج العقار)\" data-procsys=\"fv-line-services\">كل الخطوات والأوراق</button></div></div><div class=\"chat-item\">💰 نقل الخط داخل العقار: <b>115.65 ج</b></div><div class=\"chat-item\">💰 نقل الخط خارج العقار: <b>231.31 ج</b></div><div class=\"chat-item\">💰 تغيير الرقم الأرضي: <b>60.31 ج</b></div><div class=\"chat-item\">💰 نقل ملكية الخط: <b>60.31 ج</b> شامل الضريبة</div>",
+    "llm": false,
+    "weak": false,
+    "webAppend": false
+   }
+  }
+ ],
+ "sample": [
+  {
+   "id": "s01",
+   "cat": "price",
+   "q": "سعر WE Gold 600",
+   "answer": {
+    "chips": null,
+    "ctx": {
+     "lastPackages": [
+      "gold-home-600",
+      "gold-standalone-600"
+     ],
+     "lastSystem": "we-gold"
+    },
+    "html": "الباقة دي موجودة بشكلين في WE Gold — باقات جولد الفاتورة الشاملة:<br><div class=\"chat-item\"><b>WE Gold Home 600</b> <span class=\"badge\">WE Gold — باقات جولد الفاتورة الشاملة</span><br>💰 السعر قبل الخصم: 751.86 ج/شهر شامل الضريبة — 📦 150 جيجا — 📞 3,700 دقيقة — 5.01 ج/جيجا — 👔 بعد خصم الموظفين 50%: 452.41 ج<br>🌐 te.eg للمراجعة فقط: الأساسي 600.00 ج قبل الضريبة (×1.14 ≈ 684.00 ج حسابيًا) — مش سعر البيع؛ سعر البيع الشامل المؤكد هو 751.86 ج المعروض عندنا</div><div class=\"chat-item\"><b>WE Gold Standalone 600</b> <span class=\"badge\">WE Gold — باقات جولد الفاتورة الشاملة</span><br>💰 السعر قبل الخصم: 752.40 ج/شهر شامل الضريبة — 📦 30 جيجا — 📞 3,700 دقيقة — 25.08 ج/جيجا — 👔 بعد خصم الموظفين 50%: 452.41 ج<br>🌐 te.eg للمراجعة فقط: الأساسي 600.00 ج قبل الضريبة (×1.14 ≈ 684.00 ج حسابيًا) — مش سعر البيع؛ سعر البيع الشامل المؤكد هو 752.40 ج المعروض عندنا</div><div class=\"chat-ok\">✅ سعر البيع مؤكد من جدول WE Gold الرسمي 2026-12-04.</div><div class=\"chat-ok\">✅ سعر البيع مؤكد من جدول WE Gold الرسمي 2026-12-04.</div><div class=\"chat-actions\"><button class=\"btn sm\" data-detail=\"gold-home-600\">WE Gold Home 600</button><button class=\"btn secondary sm\" data-detail=\"gold-standalone-600\">WE Gold Standalone 600</button></div>",
+    "llm": false,
+    "weak": false,
+    "webAppend": false
+   }
+  },
+  {
+   "id": "s02",
+   "cat": "price",
+   "q": "سعر WE Space SUPER 250",
+   "answer": {
+    "chips": null,
+    "ctx": {
+     "lastPackages": [
+      "space-super-250"
+     ],
+     "lastSystem": "we-space"
+    },
+    "html": "<b>SUPER 250GB</b> <span class=\"badge\">WE Space — الإنترنت المنزلي</span><br>💰 450.30 ج/شهر شامل الضريبة — 📦 250 جيجا — 🚀 30 ميجا — 1.80 ج/جيجا<br>قبل الضريبة: 395.00 ج<br>🧾 أول فاتورة (مع رسوم التفعيل): <b>450.30 ج</b><br>📅 إجمالي 12 شهر: 5,403.60 ج<br><span class=\"muted small\">✅ سعر البيع مؤكد من جدول الويكي الرسمي 2026-12-05.</span><div class=\"chat-ok\">✅ سعر البيع مؤكد من جدول الويكي الرسمي 2026-12-05.</div><div class=\"chat-actions\"><button class=\"btn sm\" data-detail=\"space-super-250\">التفاصيل الكاملة</button><button class=\"btn secondary sm\" data-chat-send=\"قارن SUPER 250GB مع بديل\">⚖️ قارنها</button><button class=\"btn ghost sm\" data-sys=\"we-space\">صفحة النظام</button></div>",
+    "llm": false,
+    "weak": false,
+    "webAppend": false
+   }
+  },
+  {
+   "id": "s03",
+   "cat": "price",
+   "q": "سعر باقة سوبر كيكس 69",
+   "answer": {
+    "chips": null,
+    "ctx": {
+     "lastPackages": [
+      "superkix-69"
+     ],
+     "lastSystem": "super-kix"
+    },
+    "html": "<b>Super Kix 69</b> <span class=\"badge\">Super Kix — سوبر كيكس</span><br>💰 99.20 ج/شهر شامل الضريبة — 📞 2,800 دقيقة<br>قبل الضريبة: 69.00 ج<br>🧾 أول فاتورة (مع رسوم التفعيل): <b>99.20 ج</b><br>📅 إجمالي 12 شهر: 1,190.40 ج<br><span class=\"muted small\">المعلومات المعروضة قد لا تكون دقيقة بالكامل — يُرجى مراجعة المواقع الرسمية للشركة مثل WE Wiki للتأكد من المعلومة قبل التعاقد.</span><div class=\"chat-actions\"><button class=\"btn sm\" data-detail=\"superkix-69\">التفاصيل الكاملة</button><button class=\"btn secondary sm\" data-chat-send=\"قارن Super Kix 69 مع بديل\">⚖️ قارنها</button><button class=\"btn ghost sm\" data-sys=\"super-kix\">صفحة النظام</button></div>",
+    "llm": false,
+    "weak": false,
+    "webAppend": false
+   }
+  },
+  {
+   "id": "s04",
+   "cat": "price",
+   "q": "سعر الموظفين جولد 890",
+   "answer": {
+    "chips": null,
+    "ctx": {
+     "lastPackages": [
+      "gold-home-890",
+      "gold-standalone-890"
+     ],
+     "lastSystem": "we-gold"
+    },
+    "html": "الباقة دي موجودة بشكلين في WE Gold — باقات جولد الفاتورة الشاملة:<br><div class=\"chat-item\"><b>WE Gold Home 890</b> <span class=\"badge\">WE Gold — باقات جولد الفاتورة الشاملة</span><br>💰 السعر قبل الخصم: 1,108.90 ج/شهر شامل الضريبة — 📦 250 جيجا — 📞 6,000 دقيقة — 4.44 ج/جيجا — 👔 بعد خصم الموظفين 50%: 664.72 ج<br>🌐 te.eg للمراجعة فقط: الأساسي 890.00 ج قبل الضريبة (×1.14 ≈ 1,014.60 ج حسابيًا) — مش سعر البيع؛ سعر البيع الشامل المؤكد هو 1,108.90 ج المعروض عندنا</div><div class=\"chat-item\"><b>WE Gold Standalone 890</b> <span class=\"badge\">WE Gold — باقات جولد الفاتورة الشاملة</span><br>💰 السعر قبل الخصم: 1,110.00 ج/شهر شامل الضريبة — 📦 60 جيجا — 📞 6,000 دقيقة — 18.50 ج/جيجا — 👔 بعد خصم الموظفين 50%: 664.72 ج<br>🌐 te.eg للمراجعة فقط: الأساسي 890.00 ج قبل الضريبة (×1.14 ≈ 1,014.60 ج حسابيًا) — مش سعر البيع؛ سعر البيع الشامل المؤكد هو 1,110.00 ج المعروض عندنا</div><div class=\"chat-ok\">✅ سعر البيع مؤكد من جدول WE Gold الرسمي 2026-12-04.</div><div class=\"chat-ok\">✅ سعر البيع مؤكد من جدول WE Gold الرسمي 2026-12-04.</div><div class=\"chat-actions\"><button class=\"btn sm\" data-detail=\"gold-home-890\">WE Gold Home 890</button><button class=\"btn secondary sm\" data-detail=\"gold-standalone-890\">WE Gold Standalone 890</button></div>",
+    "llm": false,
+    "weak": false,
+    "webAppend": false
+   }
+  },
+  {
+   "id": "s05",
+   "cat": "price",
+   "q": "سعر WE Life 375",
+   "answer": {
+    "chips": null,
+    "ctx": {
+     "lastPackages": [
+      "life-375"
+     ],
+     "lastSystem": "we-life"
+    },
+    "html": "<b>WE Life 375</b> <span class=\"badge\">WE Life — إنترنت وتلفزيون</span><br>💰 428.00 ج/شهر شامل الضريبة — 📦 220 جيجا — 🚀 30 ميجا — 1.95 ج/جيجا<br>قبل الضريبة: 375.00 ج<br>🧾 أول فاتورة (مع رسوم التفعيل): <b>428.00 ج</b><br>📅 إجمالي 12 شهر: 5,136.00 ج<br><span class=\"muted small\">المعلومات المعروضة قد لا تكون دقيقة بالكامل — يُرجى مراجعة المواقع الرسمية للشركة مثل WE Wiki للتأكد من المعلومة قبل التعاقد.</span><div class=\"chat-warn\">⚠️ ملاحظة على السعر: السعة الإجمالية 220 جيجا (200 أساسي + 20 ستريمنج) — الملخص والموقع الرسمي te.eg يؤكدان الإجمالي، والجدول يذكر الأساسي 200. العرض للعميل: 220 إجمالًا.</div><div class=\"chat-actions\"><button class=\"btn sm\" data-detail=\"life-375\">التفاصيل الكاملة</button><button class=\"btn secondary sm\" data-chat-send=\"قارن WE Life 375 مع بديل\">⚖️ قارنها</button><button class=\"btn ghost sm\" data-sys=\"we-life\">صفحة النظام</button></div>",
+    "llm": false,
+    "weak": false,
+    "webAppend": false
+   }
+  },
+  {
+   "id": "s06",
+   "cat": "compare",
+   "q": "قارن بين WE Gold 600 و WE Gold 890",
+   "answer": {
+    "chips": null,
+    "ctx": {
+     "lastPackages": [
+      "gold-home-600",
+      "gold-home-890"
+     ],
+     "lastSystem": "we-gold"
+    },
+    "html": "⚖️ <b>مقارنة سريعة</b><table class=\"chat-table\"><tr><th></th><th>WE Gold Home 600</th><th>WE Gold Home 890</th></tr><tr><td>السعر قبل الخصم شامل</td><td>751.86 ج/شهر</td><td>1,108.90 ج/شهر</td></tr><tr><td>بعد خصم الموظفين 50%</td><td>452.41 ج/شهر</td><td>664.72 ج/شهر</td></tr><tr><td>السعة</td><td>150 جيجا</td><td>250 جيجا</td></tr><tr><td>السرعة</td><td>—</td><td>—</td></tr><tr><td>ج/جيجا</td><td>5.01 ج/جيجا</td><td>4.44 ج/جيجا</td></tr><tr><td>أول فاتورة</td><td>751.86 ج</td><td>1,108.90 ج</td></tr></table>🏆 الخلاصة: WE Gold Home 600 أرخص بـ357.04 ج، WE Gold Home 890 سعتها أكبر، WE Gold Home 890 أفضل قيمة للجيجا.<div class=\"chat-ok\">✅ سعر البيع مؤكد من جدول WE Gold الرسمي 2026-12-04.</div><div class=\"chat-ok\">✅ سعر البيع مؤكد من جدول WE Gold الرسمي 2026-12-04.</div><div class=\"chat-actions\"><button class=\"btn sm\" data-detail=\"gold-home-600\">WE Gold Home 600</button><button class=\"btn secondary sm\" data-detail=\"gold-home-890\">WE Gold Home 890</button></div>",
+    "llm": false,
+    "weak": false,
+    "webAppend": false
+   }
+  },
+  {
+   "id": "s07",
+   "cat": "compare",
+   "q": "قارن بين سوبر 250 وميجا 250",
+   "answer": {
+    "chips": null,
+    "ctx": {
+     "lastPackages": [
+      "space-super-250",
+      "space-mega-250"
+     ],
+     "lastSystem": "we-space"
+    },
+    "html": "⚖️ <b>مقارنة سريعة</b><table class=\"chat-table\"><tr><th></th><th>SUPER 250GB</th><th>MEGA 250GB</th></tr><tr><td>السعر شامل</td><td>450.30 ج/شهر</td><td>672.60 ج/شهر</td></tr><tr><td>السعة</td><td>250 جيجا</td><td>250 جيجا</td></tr><tr><td>السرعة</td><td>30 ميجا</td><td>70 ميجا</td></tr><tr><td>ج/جيجا</td><td>1.80 ج/جيجا</td><td>2.69 ج/جيجا</td></tr><tr><td>أول فاتورة</td><td>450.30 ج</td><td>672.60 ج</td></tr></table>🏆 الخلاصة: SUPER 250GB أرخص بـ222.30 ج، SUPER 250GB أفضل قيمة للجيجا.<div class=\"chat-ok\">✅ سعر البيع مؤكد من جدول الويكي الرسمي 2026-12-05.</div><div class=\"chat-ok\">✅ سعر البيع مؤكد من جدول الويكي الرسمي 2026-12-05.</div><div class=\"chat-actions\"><button class=\"btn sm\" data-detail=\"space-super-250\">SUPER 250GB</button><button class=\"btn secondary sm\" data-detail=\"space-mega-250\">MEGA 250GB</button></div>",
+    "llm": false,
+    "weak": false,
+    "webAppend": false
+   }
+  },
+  {
+   "id": "s08",
+   "cat": "compare",
+   "q": "الفرق بين النيترو 29 وسوبر كيكس 29",
+   "answer": {
+    "chips": null,
+    "ctx": {
+     "lastPackages": [
+      "nitro-29",
+      "superkix-29"
+     ],
+     "lastSystem": "nitro"
+    },
+    "html": "⚖️ <b>مقارنة سريعة</b><table class=\"chat-table\"><tr><th></th><th>Nitro 29</th><th>Super Kix 29</th></tr><tr><td>السعر شامل</td><td>41.43 ج/شهر</td><td>42.05 ج/شهر</td></tr><tr><td>السعة</td><td>1,375 ميجا</td><td>—</td></tr><tr><td>السرعة</td><td>—</td><td>—</td></tr><tr><td>سعر الوحدة</td><td>30.13 ج/1000 ميجا</td><td>—</td></tr><tr><td>أول فاتورة</td><td>41.43 ج</td><td>42.05 ج</td></tr></table>🏆 الخلاصة: Nitro 29 أرخص بـ0.62 ج.<div class=\"chat-actions\"><button class=\"btn sm\" data-detail=\"nitro-29\">Nitro 29</button><button class=\"btn secondary sm\" data-detail=\"superkix-29\">Super Kix 29</button></div>",
+    "llm": false,
+    "weak": false,
+    "webAppend": false
+   }
+  },
+  {
+   "id": "s09",
+   "cat": "compare",
+   "q": "قارن بين WE Space SUPER 100 و WE Space SUPER 250",
+   "answer": {
+    "chips": null,
+    "ctx": {
+     "lastPackages": [
+      "space-super-100",
+      "space-super-250"
+     ],
+     "lastSystem": "we-space"
+    },
+    "html": "⚖️ <b>مقارنة سريعة</b><table class=\"chat-table\"><tr><th></th><th>SUPER 100GB</th><th>SUPER 250GB</th></tr><tr><td>السعر شامل</td><td>171.00 ج/شهر</td><td>450.30 ج/شهر</td></tr><tr><td>السعة</td><td>100 جيجا</td><td>250 جيجا</td></tr><tr><td>السرعة</td><td>30 ميجا</td><td>30 ميجا</td></tr><tr><td>ج/جيجا</td><td>1.71 ج/جيجا</td><td>1.80 ج/جيجا</td></tr><tr><td>أول فاتورة</td><td>171.00 ج</td><td>450.30 ج</td></tr></table>🏆 الخلاصة: SUPER 100GB أرخص بـ279.30 ج، SUPER 250GB سعتها أكبر، SUPER 100GB أفضل قيمة للجيجا.<div class=\"chat-ok\">✅ سعر البيع مؤكد من جدول الويكي الرسمي 2026-12-05.</div><div class=\"chat-ok\">✅ سعر البيع مؤكد من جدول الويكي الرسمي 2026-12-05.</div><div class=\"chat-actions\"><button class=\"btn sm\" data-detail=\"space-super-100\">SUPER 100GB</button><button class=\"btn secondary sm\" data-detail=\"space-super-250\">SUPER 250GB</button></div>",
+    "llm": false,
+    "weak": false,
+    "webAppend": false
+   }
+  },
+  {
+   "id": "s10",
+   "cat": "budget",
+   "q": "معايا 300 جنيه عايز نت للبيت",
+   "answer": {
+    "chips": null,
+    "ctx": {
+     "lastPackages": [
+      "space-super-150",
+      "space-super-100"
+     ],
+     "lastSystem": "we-space"
+    },
+    "html": "🏆 أكبر سعة جوه ميزانية 300 جنيه:<br><div class=\"chat-item\">🏆 <b>SUPER 150GB</b> <span class=\"badge\">WE Space — الإنترنت المنزلي</span><br>💰 296.40 ج/شهر شامل الضريبة — 📦 150 جيجا — 🚀 30 ميجا — 1.98 ج/جيجا</div><div class=\"chat-item\"><b>SUPER 100GB</b> <span class=\"badge\">WE Space — الإنترنت المنزلي</span><br>💰 171.00 ج/شهر شامل الضريبة — 📦 100 جيجا — 🚀 30 ميجا — 1.71 ج/جيجا</div><div class=\"chat-actions\"><button class=\"btn secondary sm\" data-detail=\"space-super-150\">SUPER 150GB</button><button class=\"btn secondary sm\" data-detail=\"space-super-100\">SUPER 100GB</button></div><div style=\"margin-top:6px\"><a href=\"https://www.te.eg/personal/home/we-internet/we-space/super?filterBy=we-internet-space-super#we-internet-space-super\" target=\"_blank\" rel=\"noopener\">🔗 المصدر الرسمي على te.eg</a></div>",
+    "llm": false,
+    "weak": false,
+    "webAppend": false
+   }
+  },
+  {
+   "id": "s11",
+   "cat": "budget",
+   "q": "ميزانيتي 500 جنيه وعايز نت يكفي 480 جيجا",
+   "answer": {
+    "chips": null,
+    "ctx": {
+     "lastPackages": [
+      "space-super-500"
+     ],
+     "lastSystem": "we-space"
+    },
+    "html": "⚠️ بصراحة: ميزانية 500 جنيه مش هتغطي 480 جيجا بالكامل.<br>أكبر سعة جوه الميزانية: <b>SUPER 250GB</b> <span class=\"badge\">WE Space — الإنترنت المنزلي</span><br>💰 450.30 ج/شهر شامل الضريبة — 📦 250 جيجا — 🚀 30 ميجا — 1.80 ج/جيجا (250 جيجا).<br>أقرب باقة للاحتياج: <b>SUPER 500GB</b> <span class=\"badge\">WE Space — الإنترنت المنزلي</span><br>💰 752.40 ج/شهر شامل الضريبة — 📦 500 جيجا — 🚀 30 ميجا — 1.50 ج/جيجا — فوق الميزانية بـ252.40 ج بس.<br>العميل يختار: يزود الميزانية أو يقبل سعة أقل مع باقة إضافية عند الحاجة.",
+    "llm": false,
+    "weak": false,
+    "webAppend": false
+   }
+  },
+  {
+   "id": "s12",
+   "cat": "budget",
+   "q": "عايز باقة فيها 250 جيجا على الأقل",
+   "answer": {
+    "chips": null,
+    "ctx": {
+     "lastPackages": [
+      "space-super-250",
+      "onehome-super-250",
+      "onehome50-super-250"
+     ]
+    },
+    "html": "💰 الأرخص:<br><div class=\"chat-item\">🏆 <b>SUPER 250GB</b> <span class=\"badge\">WE Space — الإنترنت المنزلي</span><br>💰 450.30 ج/شهر شامل الضريبة — 📦 250 جيجا — 🚀 30 ميجا — 1.80 ج/جيجا</div><div class=\"chat-item\"><b>WE OneHome SUPER 30 250GB</b> <span class=\"badge\">WE OneHome — خطك الأرضي وإنترنت البيت في اشتراك واحد</span><br>💰 495.90 ج/شهر شامل الضريبة — 📦 250 جيجا — 🚀 30 ميجا — 📞 600 دقيقة — 1.98 ج/جيجا</div><div class=\"chat-item\"><b>WE OneHome SUPER 30 250GB (صوت 50)</b> <span class=\"badge\">WE OneHome — خطك الأرضي وإنترنت البيت في اشتراك واحد</span><br>💰 508.00 ج/شهر شامل الضريبة — 📦 250 جيجا — 🚀 30 ميجا — 📞 3,750 دقيقة — 2.03 ج/جيجا</div><div class=\"chat-actions\"><button class=\"btn secondary sm\" data-detail=\"space-super-250\">SUPER 250GB</button><button class=\"btn secondary sm\" data-detail=\"onehome-super-250\">WE OneHome SUPER 30 250GB</button><button class=\"btn secondary sm\" data-detail=\"onehome50-super-250\">WE OneHome SUPER 30 250GB (صوت 50)</button></div><div style=\"margin-top:6px\"><a href=\"https://www.te.eg/personal/home/we-internet/we-space/super?filterBy=we-internet-space-super#we-internet-space-super\" target=\"_blank\" rel=\"noopener\">🔗 المصدر الرسمي على te.eg</a></div><div style=\"margin-top:6px\"><a href=\"https://www.te.eg/web/guest/personal/home/one-home\" target=\"_blank\" rel=\"noopener\">🔗 المصدر الرسمي على te.eg</a></div>",
+    "llm": false,
+    "weak": false,
+    "webAppend": false
+   }
+  },
+  {
+   "id": "s13",
+   "cat": "fee",
+   "q": "رسوم نقل الخط داخل العقار كام؟",
+   "answer": {
+    "chips": null,
+    "ctx": {
+     "lastSystem": "fv-line-services"
+    },
+    "html": "💰 <b>الرسوم</b> (شاملة الضريبة):<br><div class=\"chat-item\">نقل الخط داخل العقار <span class=\"badge\">خدمات ورسوم الخط الأرضي (نقل وتغيير وتحويل فئة)</span>: <b>115.65 ج</b></div><div class=\"chat-item\">نقل الخط خارج العقار <span class=\"badge\">خدمات ورسوم الخط الأرضي (نقل وتغيير وتحويل فئة)</span>: <b>231.31 ج</b></div><br><span class=\"muted small\">المعلومات المعروضة قد لا تكون دقيقة بالكامل — يُرجى مراجعة المواقع الرسمية للشركة مثل WE Wiki للتأكد من المعلومة قبل التعاقد. <a href=\"https://www.te.eg/web/guest/personal/services/fixed-voice-services\" target=\"_blank\" rel=\"noopener\">المصدر الرسمي te.eg</a> (الأسعار شاملة الضريبة).</span><br>🧭 <b>وللتنفيذ:</b> ملء طلب نقل تليفون مع اختيار الاحتفاظ بالخواص أو إلغائها، وسداد رسم النقل شامل الضريبة — بمستند تحقيق شخصية.",
+    "llm": false,
+    "weak": false,
+    "webAppend": false
+   }
+  },
+  {
+   "id": "s14",
+   "cat": "fee",
+   "q": "رسوم تغيير الرقم الأرضي كام؟",
+   "answer": {
+    "chips": null,
+    "ctx": {
+     "lastSystem": "fv-line-services"
+    },
+    "html": "💰 <b>الرسوم</b> (شاملة الضريبة):<br><div class=\"chat-item\">تغيير الرقم الأرضي <span class=\"badge\">خدمات ورسوم الخط الأرضي (نقل وتغيير وتحويل فئة)</span>: <b>60.31 ج</b></div><br>مثال عملي: أول فاتورة على <b>WE Ardy 40</b> = <b>279.03 ج</b> (منها رسوم تعاقد/تفعيل 233.43 ج + اشتراك الشهر 45.60 ج).<br><span class=\"muted small\">المعلومات المعروضة قد لا تكون دقيقة بالكامل — يُرجى مراجعة المواقع الرسمية للشركة مثل WE Wiki للتأكد من المعلومة قبل التعاقد. <a href=\"https://www.te.eg/web/guest/personal/services/fixed-voice-services\" target=\"_blank\" rel=\"noopener\">المصدر الرسمي te.eg</a> (الأسعار شاملة الضريبة).</span>",
+    "llm": false,
+    "weak": false,
+    "webAppend": false
+   }
+  },
+  {
+   "id": "s15",
+   "cat": "fee",
+   "q": "رسوم نقل ملكية الخط كام؟",
+   "answer": {
+    "chips": null,
+    "ctx": {},
+    "html": "🧭 <b>نقل ملكية الخط (التنازل لشخص آخر)</b> — دي إجراءات نقل الملكية حسب نوع الخط:<br><div class=\"chat-item\">🧭 <b>نقل ملكية خط موبايل</b> <span class=\"badge\">دورة حياة خط الموبايل</span><br>الخطوات: 1) حضور الطرفين أو توكيل خاص عند غياب المالك<br>2) إثباتات شخصية سارية<br>3) توقيع نموذج نقل الملكية<br>4) سداد أي مستحقات قائمة</div><div class=\"chat-item\">🧭 <b>نقل ملكية الخط (تنازل)</b> <span class=\"badge\">خدمات ورسوم الخط الأرضي (نقل وتغيير وتحويل فئة)</span><br>الخطوات: 1) ملء نموذج تنازل عن ملكية خط تليفون أرضي بتوقيع المتنازل والمتنازل إليه<br>2) سداد رسم نقل الملكية شامل الضريبة<br>📋 الأوراق: مستند تحقيق الشخصية للطرفين (رقم قومي / جواز سفر)، السجل التجاري والبطاقة الضريبية في حالة الخط التجاري</div><div class=\"chat-item\">💰 نقل ملكية الخط (أرضي): <b>60.31 ج</b> شامل الضريبة</div><div class=\"chat-item\">📄 النموذج: نموذج تنازل عن ملكية خط تليفون ارضي <button class=\"btn ghost sm\" data-form=\"form-11\">تنزيل</button></div><div class=\"chat-item\">📄 النموذج: استمارة نقل ملكية خط الشركة المصرية للاتصالات <button class=\"btn ghost sm\" data-form=\"form-42\">تنزيل</button></div><br>📌 لو مالك الخط متوفى، الإجراءات مختلفة: الخط بيقف مؤقتًا 55 يوم من تاريخ إخطار الشركة بالوفاة (NTRA_Death_Suspension) لحد ما الورثة يكملوا نقل الملكية — اسألني «نقل ملكية خط متوفى» وأعرضلك الأوراق والخطوات كاملة.<br><span class=\"muted small\">المعلومات المعروضة قد لا تكون دقيقة بالكامل — يُرجى مراجعة المواقع الرسمية للشركة مثل WE Wiki للتأكد من المعلومة قبل التعاقد. <a href=\"https://www.te.eg/search?q=%D8%AF%D9%88%D8%B1%D8%A9%20%D8%AD%D9%8A%D8%A7%D8%A9%20%D8%AE%D8%B7%20%D8%A7%D9%84%D9%85%D9%88%D8%A8%D8%A7%D9%8A%D9%84\" target=\"_blank\" rel=\"noopener\">المصدر الرسمي te.eg</a> (الأسعار شاملة الضريبة).</span>",
+    "llm": false,
+    "weak": false,
+    "webAppend": false
+   }
+  },
+  {
+   "id": "s16",
+   "cat": "code",
+   "q": "كود الاستعلام عن الرصيد",
+   "answer": {
+    "chips": null,
+    "ctx": {},
+    "html": "<div class=\"chat-item\">📟 استعلام عن الرصيد <span class=\"badge\">الشحن وخدمات الرصيد وصلاحية الخط</span><br><span class=\"bigcode\" dir=\"ltr\">*322#</span> <button class=\"btn ghost sm\" data-copycode=\"*322#\">📋 انسخ</button></div><div class=\"chat-item\">📟 معرفة الرقم <span class=\"badge\">الشحن وخدمات الرصيد وصلاحية الخط</span><br><span class=\"bigcode\" dir=\"ltr\">*688#</span> <button class=\"btn ghost sm\" data-copycode=\"*688#\">📋 انسخ</button></div><div class=\"chat-item\">📟 كود استعلامي <span class=\"badge\">الشحن وخدمات الرصيد وصلاحية الخط</span><br><span class=\"bigcode\" dir=\"ltr\">*511#</span> <button class=\"btn ghost sm\" data-copycode=\"*511#\">📋 انسخ</button></div><div class=\"chat-item\">📟 الاستعلام عن الباقة / المتبقي <span class=\"badge\">الشحن وخدمات الرصيد وصلاحية الخط</span><br><span class=\"bigcode\" dir=\"ltr\">*414#</span> <button class=\"btn ghost sm\" data-copycode=\"*414#\">📋 انسخ</button></div><div class=\"chat-item\">📟 الاستعلام عن الباقة <span class=\"badge\">الشحن وخدمات الرصيد وصلاحية الخط</span><br><span class=\"bigcode\" dir=\"ltr\">*882#</span> <button class=\"btn ghost sm\" data-copycode=\"*882#\">📋 انسخ</button></div><div class=\"chat-item\">📟 معرفة ميعاد تجديد الباقة <span class=\"badge\">الشحن وخدمات الرصيد وصلاحية الخط</span><br><span class=\"bigcode\" dir=\"ltr\">*660*3#</span> <button class=\"btn ghost sm\" data-copycode=\"*660*3#\">📋 انسخ</button></div><div class=\"chat-item\">📟 الاستفسار عن الرصيد <span class=\"badge\">Super Kix — سوبر كيكس</span><br><span class=\"bigcode\" dir=\"ltr\">*550#</span> <button class=\"btn ghost sm\" data-copycode=\"*550#\">📋 انسخ</button></div>",
+    "llm": false,
+    "weak": false,
+    "webAppend": false
+   }
+  },
+  {
+   "id": "s17",
+   "cat": "code",
+   "q": "كود تحويل الرصيد ايه",
+   "answer": {
+    "chips": null,
+    "ctx": {},
+    "html": "<div class=\"chat-item\">📟 تحويل رصيد <span class=\"badge\">الشحن وخدمات الرصيد وصلاحية الخط</span><br><span class=\"bigcode\" dir=\"ltr\">*551*الرقم*المبلغ#</span> <button class=\"btn ghost sm\" data-copycode=\"*551*الرقم*المبلغ#\">📋 انسخ</button></div><div class=\"chat-item\">📟 تحويل رصيد <span class=\"badge\">الشحن وخدمات الرصيد وصلاحية الخط</span><br><span class=\"bigcode\" dir=\"ltr\">*323*المبلغ*الرقم#</span> <button class=\"btn ghost sm\" data-copycode=\"*323*المبلغ*الرقم#\">📋 انسخ</button></div><div class=\"chat-item\">📟 تحويل رصيد<br><span class=\"bigcode\" dir=\"ltr\">*551*المبلغ*الرقم#</span> <button class=\"btn ghost sm\" data-copycode=\"*551*المبلغ*الرقم#\">📋 انسخ</button></div><div class=\"chat-item\">📟 تحويل رصيد (بديل)<br><span class=\"bigcode\" dir=\"ltr\">*323*المبلغ*الرقم#</span> <button class=\"btn ghost sm\" data-copycode=\"*323*المبلغ*الرقم#\">📋 انسخ</button></div>",
+    "llm": false,
+    "weak": false,
+    "webAppend": false
+   }
+  },
+  {
+   "id": "s18",
+   "cat": "code",
+   "q": "ازاي الغي تحويل المكالمات",
+   "answer": {
+    "chips": null,
+    "ctx": {},
+    "html": "<div class=\"chat-item\">📟 إلغاء تحويل المكالمات <span class=\"badge\">خدمات الموبايل الإضافية وأكواد المكالمات</span><br><span class=\"bigcode\" dir=\"ltr\">##21#</span> <button class=\"btn ghost sm\" data-copycode=\"##21#\">📋 انسخ</button></div><div class=\"chat-item\">📟 إلغاء التحويل عند عدم الرد <span class=\"badge\">خدمات الموبايل الإضافية وأكواد المكالمات</span><br><span class=\"bigcode\" dir=\"ltr\">##61#</span> <button class=\"btn ghost sm\" data-copycode=\"##61#\">📋 انسخ</button></div><div class=\"chat-item\">📟 إلغاء التحويل عند عدم الإتاحة <span class=\"badge\">خدمات الموبايل الإضافية وأكواد المكالمات</span><br><span class=\"bigcode\" dir=\"ltr\">##62#</span> <button class=\"btn ghost sm\" data-copycode=\"##62#\">📋 انسخ</button></div><div class=\"chat-item\">📟 إلغاء التحويل عند الانشغال <span class=\"badge\">خدمات الموبايل الإضافية وأكواد المكالمات</span><br><span class=\"bigcode\" dir=\"ltr\">##67#</span> <button class=\"btn ghost sm\" data-copycode=\"##67#\">📋 انسخ</button></div><div class=\"chat-item\">📟 إلغاء التحويل المشروط <span class=\"badge\">خدمات الموبايل الإضافية وأكواد المكالمات</span><br><span class=\"bigcode\" dir=\"ltr\">##004#</span> <button class=\"btn ghost sm\" data-copycode=\"##004#\">📋 انسخ</button></div><div class=\"chat-item\">📟 إلغاء كل تحويلات المكالمات <span class=\"badge\">خدمات الموبايل الإضافية وأكواد المكالمات</span><br><span class=\"bigcode\" dir=\"ltr\">##002#</span> <button class=\"btn ghost sm\" data-copycode=\"##002#\">📋 انسخ</button></div><div class=\"chat-item\">📟 إلغاء البريد الصوتي <span class=\"badge\">خدمات الموبايل الإضافية وأكواد المكالمات</span><br><span class=\"bigcode\" dir=\"ltr\">*505*2*2#</span> <button class=\"btn ghost sm\" data-copycode=\"*505*2*2#\">📋 انسخ</button></div><div class=\"chat-item\">📟 إلغاء الاحتفاظ بالمكالمات <span class=\"badge\">خدمات الموبايل الإضافية وأكواد المكالمات</span><br><span class=\"bigcode\" dir=\"ltr\">*066*0#</span> <button class=\"btn ghost sm\" data-copycode=\"*066*0#\">📋 انسخ</button></div>",
+    "llm": false,
+    "weak": false,
+    "webAppend": false
+   }
+  },
+  {
+   "id": "s19",
+   "cat": "procedure",
+   "q": "أوراق نقل ملكية خط",
+   "answer": {
+    "chips": null,
+    "ctx": {},
+    "html": "🧭 <b>نقل ملكية الخط (التنازل لشخص آخر)</b> — دي إجراءات نقل الملكية حسب نوع الخط:<br><div class=\"chat-item\">🧭 <b>نقل ملكية خط موبايل</b> <span class=\"badge\">دورة حياة خط الموبايل</span><br>الخطوات: 1) حضور الطرفين أو توكيل خاص عند غياب المالك<br>2) إثباتات شخصية سارية<br>3) توقيع نموذج نقل الملكية<br>4) سداد أي مستحقات قائمة</div><div class=\"chat-item\">🧭 <b>نقل ملكية الخط (تنازل)</b> <span class=\"badge\">خدمات ورسوم الخط الأرضي (نقل وتغيير وتحويل فئة)</span><br>الخطوات: 1) ملء نموذج تنازل عن ملكية خط تليفون أرضي بتوقيع المتنازل والمتنازل إليه<br>2) سداد رسم نقل الملكية شامل الضريبة<br>📋 الأوراق: مستند تحقيق الشخصية للطرفين (رقم قومي / جواز سفر)، السجل التجاري والبطاقة الضريبية في حالة الخط التجاري</div><div class=\"chat-item\">💰 نقل ملكية الخط (أرضي): <b>60.31 ج</b> شامل الضريبة</div><div class=\"chat-item\">📄 النموذج: نموذج تنازل عن ملكية خط تليفون ارضي <button class=\"btn ghost sm\" data-form=\"form-11\">تنزيل</button></div><div class=\"chat-item\">📄 النموذج: استمارة نقل ملكية خط الشركة المصرية للاتصالات <button class=\"btn ghost sm\" data-form=\"form-42\">تنزيل</button></div><br>📌 لو مالك الخط متوفى، الإجراءات مختلفة: الخط بيقف مؤقتًا 55 يوم من تاريخ إخطار الشركة بالوفاة (NTRA_Death_Suspension) لحد ما الورثة يكملوا نقل الملكية — اسألني «نقل ملكية خط متوفى» وأعرضلك الأوراق والخطوات كاملة.<br><span class=\"muted small\">المعلومات المعروضة قد لا تكون دقيقة بالكامل — يُرجى مراجعة المواقع الرسمية للشركة مثل WE Wiki للتأكد من المعلومة قبل التعاقد. <a href=\"https://www.te.eg/search?q=%D8%AF%D9%88%D8%B1%D8%A9%20%D8%AD%D9%8A%D8%A7%D8%A9%20%D8%AE%D8%B7%20%D8%A7%D9%84%D9%85%D9%88%D8%A8%D8%A7%D9%8A%D9%84\" target=\"_blank\" rel=\"noopener\">المصدر الرسمي te.eg</a> (الأسعار شاملة الضريبة).</span>",
+    "llm": false,
+    "weak": false,
+    "webAppend": false
+   }
+  },
+  {
+   "id": "s20",
+   "cat": "procedure",
+   "q": "الخط باسم والدي المتوفى عايز انقله ليا",
+   "answer": {
+    "chips": null,
+    "ctx": {},
+    "html": "<div class=\"chat-item\">🧭 <b>نقل ملكية خط متوفى وإيقاف الخط (وفاة المالك)</b><br>📋 الأوراق: شهادة الوفاة (أصل للاطلاع)، إعلام وراثة أو قرار وصاية/حصر ورثة، بطاقة الرقم القومي للوارث أو القريب المتقدم، إقرار حيازة مؤقتة يُحرر في أي فرع WE لأقارب المتوفى من الدرجة الأولى، توكيل خاص فقط إذا لم يحضر الوارث بنفسه إلى الفرع<br>الخطوات: 1) عند إخطار الشركة بالوفاة يُوقف الخط إيقافًا مؤقتًا لمدة 55 يومًا من تاريخ الإخطار (حسب تعليمات الجهاز القومي لتنظيم الاتصالات كما أوضحتها WE)، ويُسجل الإيقاف على النظام NTRA_Death_Suspension. 2) يُرسل للخط إشعار SMS بالإيقاف وإمكانية الحصول على مزيد من المعلومات أو إعادة تفعيل الخط ومعرفة الإجراءات والمستندات المطلوبة. 3) للحيازة المؤقتة: يتوجه أحد أقارب المتوفى من الدرجة الأولى إلى أي فرع WE لتحرير إقرار الحيازة المؤقتة.…<div class=\"chat-actions\"><button class=\"btn sm\" data-proc=\"نقل ملكية خط متوفى وإيقاف الخط (وفاة المالك)\" data-procsys=\"\">كل الخطوات والأوراق</button></div></div><div class=\"chat-item\">🧭 <b>نقل الخط (داخل/خارج العقار)</b> <span class=\"badge\">خدمات ورسوم الخط الأرضي (نقل وتغيير وتحويل فئة)</span><br>📋 الأوراق: مستند تحقيق الشخصية (رقم قومي / رخصة قيادة / جواز سفر / رخصة سلاح)<br>الخطوات: 1) ملء طلب نقل تليفون مع اختيار الاحتفاظ بالخواص أو إلغائها 2) سداد رسم النقل شامل الضريبة<div class=\"chat-actions\"><button class=\"btn sm\" data-proc=\"نقل الخط (داخل/خارج العقار)\" data-procsys=\"fv-line-services\">كل الخطوات والأوراق</button></div></div><div class=\"chat-item\">💰 نقل الخط داخل العقار: <b>115.65 ج</b></div><div class=\"chat-item\">💰 نقل الخط خارج العقار: <b>231.31 ج</b></div><div class=\"chat-item\">💰 تغيير الرقم الأرضي: <b>60.31 ج</b></div><div class=\"chat-item\">💰 نقل ملكية الخط: <b>60.31 ج</b> شامل الضريبة</div>",
+    "llm": false,
+    "weak": false,
+    "webAppend": false
+   }
+  },
+  {
+   "id": "s21",
+   "cat": "procedure",
+   "q": "أوراق إنهاء الخط الأرضي",
+   "answer": {
+    "chips": null,
+    "ctx": {},
+    "html": "<div class=\"chat-item\">🧭 <b>إنهاء الخط الأرضي</b> <span class=\"badge\">WE أرضي منزلي</span><br>الخطوات: 1) ONT: سداد قيمتها نقداً ولا تُقبل إعادتها. ONU: تسليمها بحالة جيدة صالحة للاستخدام أو سداد قيمتها نقداً عند عدم الصلاحية — قبل تفعيل الطلب وإلا يحق للشركة رفضه. تفعيل الطلب يوقف خدمة الإنترنت على الخط، ويحق للشركة رفضه إذا كانت الإنترنت باسم عميل آخر وفق سجلاتها<div class=\"chat-actions\"><button class=\"btn sm\" data-proc=\"إنهاء الخط الأرضي\" data-procsys=\"we-ardy-home\">كل الخطوات والأوراق</button></div></div><div class=\"chat-item\">🧭 <b>تغيير الخط من منزلي إلى تجاري — بطلب العميل</b> <span class=\"badge\">خدمات ورسوم الخط الأرضي (نقل وتغيير وتحويل فئة)</span><br>📋 الأوراق: أوراق إثبات القدرة على الدفع عند التعاقد آجل الدفع<br>الخطوات: 1) إن مرت سنة أو أكثر على تركيب الخط: لا تُحصّل مصاريف تركيب 2) إن لم تمر سنة: يُحصّل فرق مصاريف التركيب 506 جنيه شامل الضريبة (Add-on على BSS باسم Business installation costs difference) 3) في الحالتين يسدد العميل مصاريف الباقة الجديدة وتتم إضافة Add-on مباشرة دون الحاجة لتسليم أوراق جديدة؛ وفي التعاقد آجل الدفع (Postpaid) تُقدَّم أوراق إثبات القدرة على الدفع<div class=\"chat-actions\"><button class=\"btn sm\" data-proc=\"تغيير الخط من منزلي إلى تجاري — بطلب العميل\" data-procsys=\"fv-line-services\">كل الخطوات والأوراق</button></div></div><div class=\"chat-item\">💰 رسم مقايسة: <b>حسب الشروط</b></div><div class=\"chat-item\">💰 تأمين مكالمات دولية: <b>حسب الشروط</b></div><div class=\"chat-item\">💰 نقل الخط داخل العقار: <b>115.65 ج</b></div>",
+    "llm": false,
+    "weak": false,
+    "webAppend": false
+   }
+  },
+  {
+   "id": "s22",
+   "cat": "grandfather",
+   "q": "سعر باقة تليفونت",
+   "answer": {
+    "chips": null,
+    "ctx": {
+     "lastPackages": [
+      "telephonet-250"
+     ],
+     "lastSystem": "telephonet"
+    },
+    "html": "<b>تليفونت 250</b> <span class=\"badge\">تليفونت — إنترنت وصوت</span><br>💰 102.60 ج/شهر شامل الضريبة — 📦 30 جيجا — 3.42 ج/جيجا — <span class=\"badge amber\">🕰️ Grandfather — غير متاحة للاشتراك الجديد</span><br>قبل الضريبة: 90.00 ج<br>🧾 أول فاتورة (مع رسوم التفعيل): <b>102.60 ج</b><br>📅 إجمالي 12 شهر: 1,231.20 ج<br><span class=\"muted small\">المعلومات المعروضة قد لا تكون دقيقة بالكامل — يُرجى مراجعة المواقع الرسمية للشركة مثل WE Wiki للتأكد من المعلومة قبل التعاقد.</span><div class=\"chat-warn\">🕰️ <b>باقة Grandfather موقوفة — مش متاحة للبيع للعملاء الجدد ولا للتحويل إليها للعملاء الحاليين. المعلومات دي مرجع للعملاء المشتركين فيها فعليًا بس.</b><br>الدليل: مصنف ضمن باقات Grandfather القديمة في بيانات الشركة — غير متاح للاشتراك الجديد أو التحويل إليه.<br>البديل الحالي: <b>WE OneHome — خطك الأرضي وإنترنت البيت في اشتراك واحد</b> (يبدأ من WE OneHome SUPER 30 150GB بـ342.00 ج) — اسألني «سعر WE OneHome SUPER 30 150GB» أو افتح صفحة النظام.</div><div class=\"chat-actions\"><button class=\"btn sm\" data-detail=\"telephonet-250\">التفاصيل الكاملة</button><button class=\"btn secondary sm\" data-chat-send=\"قارن تليفونت 250 مع بديل\">⚖️ قارنها</button><button class=\"btn ghost sm\" data-sys=\"telephonet\">صفحة النظام</button></div>",
+    "llm": false,
+    "weak": false,
+    "webAppend": false
+   }
+  },
+  {
+   "id": "s23",
+   "cat": "grandfather",
+   "q": "عايز اشترك في نظام Indigo",
+   "answer": {
+    "chips": null,
+    "ctx": {
+     "lastSystem": "we-gold"
+    },
+    "html": "<div class=\"chat-warn\">🕰️ نظام <b>Indigo Open — فاتورة مفتوحة</b> من باقات Grandfather <b>الموقوفة</b> — مش متاح للبيع للعملاء الجدد ولا للاشتراك أو التحويل إليه للعملاء الحاليين، فمش هقدر أشترك العميل فيه. المعلومات عنه مرجع للمشتركين فيه فعليًا بس.</div>✅ البديل الحالي للبيع: <b>WE Gold — باقات جولد الفاتورة الشاملة</b> — يبدأ من <b>WE Gold Home 300</b> <span class=\"badge\">WE Gold — باقات جولد الفاتورة الشاملة</span><br>💰 383.00 ج/شهر شامل الضريبة — 📦 150 جيجا — 📞 1,200 دقيقة — 2.55 ج/جيجا<br>🌐 te.eg للمراجعة فقط: الأساسي 300.00 ج قبل الضريبة (×1.14 ≈ 342.00 ج حسابيًا) — مش سعر البيع؛ سعر البيع الشامل المؤكد هو 383.00 ج المعروض عندنا اسألني «قولي باقات WE Gold — باقات جولد الفاتورة الشاملة» وأعرضلك المتاح كله.",
+    "llm": false,
+    "weak": false,
+    "webAppend": false
+   }
+  },
+  {
+   "id": "s24",
+   "cat": "grandfather",
+   "q": "الباقات القديمة ايه هي",
+   "answer": {
+    "chips": null,
+    "ctx": {},
+    "html": "🕰️ <b>باقات Grandfather القديمة</b> — أنظمة وباقات موقوفة: مش متاحة للبيع للعملاء الجدد ولا للتحويل إليها للعملاء الحاليين، وبتخدم المشتركين فيها فعليًا بس. المساعد مش بيعرضها ولا بيرشحها أبدًا:<br><div class=\"chat-item\">🕰️ <b>تليفونت — إنترنت وصوت</b> — 3 باقة (تبدأ 102.60 ج) ← البديل الحالي: <b>WE OneHome — خطك الأرضي وإنترنت البيت في اشتراك واحد</b></div><div class=\"chat-item\">🕰️ <b>Indigo Open — فاتورة مفتوحة</b> — 5 باقة (تبدأ 77.22 ج) ← البديل الحالي: <b>WE Gold — باقات جولد الفاتورة الشاملة</b></div><div class=\"chat-item\">🕰️ <b>Indigo CL — فاتورة محددة</b> — 2 باقة (تبدأ 77.21 ج) ← البديل الحالي: <b>WE Gold — باقات جولد الفاتورة الشاملة</b></div><div class=\"chat-item\">🕰️ <b>Indigo Plus — موبايل وإنترنت وأرضي في نظام واحد</b> — 5 باقة (تبدأ 376.62 ج) ← البديل الحالي: <b>WE Gold — باقات جولد الفاتورة الشاملة</b></div><div class=\"chat-item\">🕰️ <b>Indigo Home (ADSL) — موبايل وإنترنت منزلي</b> — 5 باقة (تبدأ 333.50 ج) ← البديل الحالي: <b>WE OneHome — خطك الأرضي وإنترنت البيت في اشتراك واحد</b></div><div class=\"chat-item\">🕰️ <b>New Kix — كيكس الجديد</b> — 5 باقة (تبدأ 35.71 ج) ← البديل الحالي: <b>Super Kix — سوبر كيكس</b></div><div class=\"chat-item\">🕰️ <b>Old Kix — كيكس القديم (Grandfather)</b> — 5 باقة (تبدأ 24.28 ج) ← البديل الحالي: <b>Super Kix — سوبر كيكس</b></div><div class=\"chat-item\">🕰️ <b>Old Control Kix — كيكس كنترول القديم</b> — 0 باقة ← البديل الحالي: <b>New Tazbeet — تظبيط الجديد</b></div><div class=\"chat-item\">🕰️ <b>Grandfather Control — كنترول الجد</b> — 0 باقة ← البديل الحالي: <b>New Tazbeet — تظبيط الجديد</b></div><div class=\"chat-item\">🕰️ <b>Old Tazbeet — تظبيط القديم</b> — 8 باقة (تبدأ 52.85 ج) ← البديل الحالي: <b>New Tazbeet — تظبيط الجديد</b></div><div class=\"chat-item\">🕰️ <b>Ahlawy — خط أهلاوي</b> — 2 باقة (تبدأ 65.71 ج) ← البديل الحالي: <b>Super Kix — سوبر كيكس</b></div><div class=\"chat-item\">🕰️ <b>نظام 12 قرش</b> — 0 باقة ← البديل الحالي: <b>Super Kix — سوبر كيكس</b></div><br>اسألني عن أي نظام منها بالاسم (مثلًا «قولي باقات Indigo Open») أو عن بديله الحالي.",
+    "llm": false,
+    "weak": false,
+    "webAppend": false
+   }
+  },
+  {
+   "id": "s25",
+   "cat": "unknown-package",
+   "q": "سعر باقة زينو",
+   "answer": {
+    "chips": [
+     {
+      "label": "📱 باقات النت الموبايل",
+      "send": "قولي كل باقات النت الموبايل وأسعارها"
+     },
+     {
+      "label": "🌐 باقات نت البيت",
+      "send": "قولي كل باقات نت البيت وأسعارها"
+     },
+     {
+      "label": "⭐ باقات جولد",
+      "send": "قولي كل باقات جولد وأسعارها"
+     }
+    ],
+    "ctx": {},
+    "html": "مش لاقي باقة بالاسم ده في بيانات الأنظمة — اتأكد من الاسم أو قولي النظام (جولد، سبيس، لايف، نيترو…) وأنا أجيبلك أسعارها كلها.",
+    "llm": false,
+    "weak": false,
+    "webAppend": false
+   }
+  },
+  {
+   "id": "s26",
+   "cat": "unknown-package",
+   "q": "سعر باقة الكوكب المريخي",
+   "answer": {
+    "chips": [
+     {
+      "label": "📱 باقات النت الموبايل",
+      "send": "قولي كل باقات النت الموبايل وأسعارها"
+     },
+     {
+      "label": "🌐 باقات نت البيت",
+      "send": "قولي كل باقات نت البيت وأسعارها"
+     },
+     {
+      "label": "⭐ باقات جولد",
+      "send": "قولي كل باقات جولد وأسعارها"
+     }
+    ],
+    "ctx": {},
+    "html": "مش لاقي باقة بالاسم ده في بيانات الأنظمة — اتأكد من الاسم أو قولي النظام (جولد، سبيس، لايف، نيترو…) وأنا أجيبلك أسعارها كلها.",
+    "llm": false,
+    "weak": false,
+    "webAppend": false
+   }
+  },
+  {
+   "id": "s27",
+   "cat": "scenario",
+   "q": "عميل عصبي بيزعق أعمل إيه",
+   "answer": {
+    "chips": [
+     {
+      "label": "🎭 اتدرب على الموقف",
+      "send": "__roleplay:angry-customer"
+     },
+     {
+      "label": "🎓 مواقف تانية",
+      "send": "مساعدة موظف المبيعات"
+     }
+    ],
+    "ctx": {},
+    "html": "😤 <b>عميل عصبي وبيزعق في الفرع</b><br><span class=\"muted\">الهدف: تهدئة العميل وتحويل الغضب لثقة، من غير ما تخسر كرامتك أو تبيع غلط.</span><div class=\"chat-item\"><b>اعمل كده:</b><br>1. اسمعه للآخر من غير مقاطعة — العميل الغاضب محتاج يحس إنه اتسمع قبل أي حل.<br>2. سمِّ شعوره واعتذر عن التجربة (مش عن خطأ مش بتاعك): الاعتذار عن الإزعاج بيهدي فورًا.<br>3. اسأل سؤال واحد محدد لفهم المشكلة: «إيه آخر حاجة حصلت ضايقت حضرتك؟»<br>4. لخّص المشكلة بصوتك عشان يتأكد إنك فهمته، وبعدين اعرض خطوة حل واحدة واضحة بوقت محدد.<br>5. لو الصوت عالي أو فيه إهانة: انقل الحوار لمكان أهدى أو اطلب المشرف بهدوء — ده مش ضعف، ده احتراف.<br>6. لو محتاج تصعيد: قدّم المشرف كضمان إضافي مش كتهرب: «حضرتك على راسي، هنده لحضرتك مدير الفرع بنفسي عشان يراجع معانا ويأكد الحل»، ولخّص المشكلة قدامه في 20 ثانية عشان العميل ميعيدش حكايته.</div><div class=\"chat-item\"><b>قول كده:</b><br>«حقك عليا يا فندم، ثواني وهراجع تفاصيل خط حضرتك وهنحل المشكلة فورًا.»<br>«حقك عليّا يا فندم، أنا سامع حضرتك وهنحلها مع بعض خطوة خطوة.»<br>«أنا مقدّر إن الموضوع ده مضايق حضرتك، وده آخر حاجة نحبها. خليني أشوف بنفسي إيه اللي حصل.»<br>«اللي فهمته إن المشكلة في كذا، صح كده؟ طيب أنا هعمل كذا دلوقتي وهتابع مع حضرتك بنفسي.»</div><div class=\"chat-item\"><b>تجنب:</b><br>✖ متقولش «اهدى» أو «انت غلطان» أو «دي مش مشكلتي».<br>✖ متبررش كتير ومتحملش العميل الذنب.<br>✖ متوعدهوش بحاجة مش في إيدك — الوعد الكداب بيصنع غضب أكبر.</div><div class=\"chat-actions\"><button class=\"btn sm\" data-goto=\"coach\">كل المواقف 🎓</button></div><div class=\"muted small\">المصدر: خفض التصعيد وخدمة العملاء: CloudTalk بالعربية، مدونات خمسات، ونموذج فروع e&amp; مصر (Egyincs) — العبارة الأولى من نموذج تدريبي مصري موثق.</div>",
+    "llm": false,
+    "weak": false,
+    "webAppend": false
+   }
+  },
+  {
+   "id": "s28",
+   "cat": "scenario",
+   "q": "العميل بيقول إنتو بتسرقوا الجيجات",
+   "answer": {
+    "chips": [
+     {
+      "label": "🎭 اتدرب على الموقف",
+      "send": "__roleplay:quota-theft"
+     },
+     {
+      "label": "🎓 مواقف تانية",
+      "send": "مساعدة موظف المبيعات"
+     }
+    ],
+    "ctx": {},
+    "html": "🕵️ <b>«إنتو بتسرقوا الجيجات» — اتهام سرقة السعة</b><br><span class=\"muted\">الهدف: تحويل الاتهام لتشخيص مشترك قدام العميل: نراجع الاستهلاك يوم بيوم ونحدد السبب الحقيقي، من غير ما نؤكد سرقة غير مثبتة ولا ننكر بغرور.</span><div class=\"chat-item\"><b>اعمل كده:</b><br>1. اعترف بتجربته الأول: الباقة خلصت بسرعة فعلًا، وده بيحصل لناس كتير — متبدأش بالدفاع عن الشركة.<br>2. افتح سجل الاستهلاك من My WE أو my.te.eg قدام العميل وحدد أيام الذروة: يوم قفز فيه الاستهلاك فجأة؟ (تحديث لعبة/ويندوز، نسخ احتياطي، تحميل).<br>3. عد الأجهزة المتصلة من صفحة الراوتر؛ لو في أجهزة غريبة غيّر كلمة سر الواي فاي واخفي اسم الشبكة.<br>4. اشرح الاستهلاك الخفي بأرقام: فيديو 1080p بيستهلك حوالي 1.5–3 جيجا في الساعة، والسرعات العالية بترفع جودة اليوتيوب تلقائيًا، والتحديثات التلقائية بتسحب في الخلفية.<br>5. ظبط معاه: جودة يوتيوب/نتفليكس على 720p في التلفزيونات، وقف التحديث التلقائي والتشغيل التلقائي.<br>6. لو الاستهلاك الحقيقي أكبر من الباقة: احسب معاه إن الترقية أوفر من شحنتين إضافيتين، أو باقة سنوية بسعة مجمعة. ولو في قفزة مش مفسرة: سجل طلب مراجعة استهلاك برقم وتاريخ، واديله حق التصعيد لجهاز تنظيم الاتصالات 155 لو مفيش رد في الميعاد.</div><div class=\"chat-item\"><b>قول كده:</b><br>أنا مصدقك إن الباقة خلصت بسرعة، ومش هقولك «استهلاكك» وخلاص. تعالى نشوف مع بعض يوم بيوم إمتى خلصت وإيه أعلى يوم، ونقفل الاحتمالات واحد واحد.<br>بص يا فندم، اليوم ده الاستهلاك قفز — ده شكله تحديث أو تحميل كبير. حصل تحميل لعبة أو تحديث في اليوم ده؟<br>لو بعد المراجعة لقينا حاجة مش مفسرة، هسجلها مراجعة استهلاك برقم كذا، وهتابعها بنفسي وأكلمك يوم كذا.</div><div class=\"chat-item\"><b>تجنب:</b><br>✖ متقولش «الشركة بتسرق» — مفيش تدقيق رسمي من NTRA أثبت سرقة منهجية، والاتهام ده مش مثبت.<br>✖ متقولش «مستحيل يكون في غلط عندنا» — الغرور بيقفل العميل وبرضه مش مثبت.<br>✖ متخليش الحل الوحيد «كبّر الباقة» من غير التشخيص — العملاء بيكرهوا الرد ده صراحة.<br>✖ متوعدش بجيجات مجانية أو تعويض مش في صلاحيتك.</div><div class=\"chat-actions\"><button class=\"btn sm\" data-goto=\"coach\">كل المواقف 🎓</button><button class=\"btn secondary sm\" data-chat-send=\"رشحلي باقة\">رشّح باقة للعميل 🧭</button></div><div class=\"muted small\">المصدر: بحث اعتراضات عملاء WE (ديسمبر 2026): شكاوى سوشيال ميديا وتقييمات + تقارير NTRA المنشورة + شروط WE الرسمية على te.eg — ملحوظة: لا يوجد تدقيق NTRA منشور يثبت نسبة خطأ في القياس؛ السرقة غير مثبتة والشفافية هي المشكلة المؤكدة.</div>",
+    "llm": false,
+    "weak": false,
+    "webAppend": false
+   }
+  },
+  {
+   "id": "s29",
+   "cat": "household",
+   "q": "إحنا 4 في البيت بنتفرج فيديوهات كتير وبنلعب أونلاين عايزين نت بيت",
+   "answer": {
+    "chips": [
+     {
+      "label": "شخصين بس",
+      "send": "احنا شخصين بنستخدم النت"
+     },
+     {
+      "label": "٤ أشخاص",
+      "send": "احنا اربع اشخاص بنستخدم النت"
+     },
+     {
+      "label": "ميزانيتي ٥٠٠ جنيه",
+      "send": "ميزانيتي ٥٠٠ جنيه"
+     },
+     {
+      "label": "📱 على الموبايل بس",
+      "send": "على الموبايل بس"
+     }
+    ],
+    "ctx": {
+     "lastPackages": [
+      "sonic-plus"
+     ],
+     "lastSystem": "we-sonic",
+     "scenario": {
+      "acts": [
+       "video",
+       "gaming"
+      ],
+      "budget": null,
+      "people": 4
+     }
+    },
+    "html": "🧮 حسب حالتك: <b>4 أشخاص</b> × (مشاهدة فيديو + لعب أونلاين) ≈ <b>192 جيجا للفرد</b> + 150 جيجا تحميلات ألعاب = احتياج حوالي <b>918 جيجا/شهر</b> وسرعة مناسبة 70 ميجا عشان الاستخدام المتزامن.<br>🏆 الترشيح: <b>WE Sonic PLUS</b> — 1,596.00 ج/شهر شامل الضريبة — 📦 1000 جيجا — 🚀 150 ميجا — بيغطي احتياجكم بهامش أمان (109%).<br>🔼 لو الاستخدام هيزيد: <b>SUPER 1500GB</b> — 1,881.00 ج/شهر — 📦 1500 جيجا.<br>📺 ولو عاوزين قنوات تلفزيون (beIN/OSN) مع النت، WE Life فيها سعة Streaming إضافية — اسألني «قولي باقات WE Life».<br>⚖️ مقارنة سريعة: الترشيح أوفر بـ285.00 ج كل شهر، والبديل بيدي +500 جيجا زيادة — اختار حسب أولوية العميل (توفير ولا سعة).<br>📌 الشروط: النت الأرضي بيحتاج خط أرضي WE شغال (أو اشتراك أرضي جديد لو مفيش خط).<br><span class=\"muted small\">المعلومات المعروضة قد لا تكون دقيقة بالكامل — يُرجى مراجعة المواقع الرسمية للشركة مثل WE Wiki للتأكد من المعلومة قبل التعاقد. <a href=\"https://www.te.eg/personal/home/we-internet/we-sonic\" target=\"_blank\" rel=\"noopener\">المصدر الرسمي te.eg</a> (الأسعار شاملة الضريبة).</span><div class=\"chat-actions\"><button class=\"btn sm\" data-detail=\"sonic-plus\">التفاصيل الكاملة</button><button class=\"btn secondary sm\" data-chat-send=\"قارن WE Sonic PLUS مع بديل\">⚖️ قارنها</button></div>",
+    "llm": false,
+    "weak": false,
+    "webAppend": false
+   }
+  },
+  {
+   "id": "s30",
+   "cat": "household",
+   "q": "بيت فيه 6 أفراد وميزانية 500 عايزين نت",
+   "answer": {
+    "chips": [
+     {
+      "label": "شخصين بس",
+      "send": "احنا شخصين بنستخدم النت"
+     },
+     {
+      "label": "٤ أشخاص",
+      "send": "احنا اربع اشخاص بنستخدم النت"
+     },
+     {
+      "label": "ميزانيتي ٥٠٠ جنيه",
+      "send": "ميزانيتي ٥٠٠ جنيه"
+     },
+     {
+      "label": "📱 على الموبايل بس",
+      "send": "على الموبايل بس"
+     }
+    ],
+    "ctx": {
+     "lastPackages": [
+      "space-super-250"
+     ],
+     "lastSystem": "we-space",
+     "scenario": {
+      "acts": [
+       "video"
+      ],
+      "budget": 500,
+      "people": 6
+     }
+    },
+    "html": "🧮 حسب حالتك: <b>6 أشخاص</b> × (مشاهدة فيديو) ≈ <b>180 جيجا للفرد</b> = احتياج حوالي <b>1080 جيجا/شهر</b> وسرعة مناسبة 70 ميجا عشان الاستخدام المتزامن.<br>⚠️ مفيش باقة في الميزانية دي (500 جنيه) بتغطي الاحتياج بالكامل — أكبر سعة متاحة جوه ميزانيتك هي <b>SUPER 250GB</b> (250 جيجا بـ450.30 ج/شهر) — هتغطي جزء من الاحتياج (23%)، فزوّد الميزانية أو قلل الجودة.",
+    "llm": false,
+    "weak": false,
+    "webAppend": false
+   }
+  }
+ ]
+}

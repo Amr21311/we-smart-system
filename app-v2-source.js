@@ -84,7 +84,10 @@
     tag: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12V4a1 1 0 0 1 1-1h8l9 9-8 8-9-9Z"></path><circle cx="8" cy="8" r="1.6"></circle></svg>',
     book: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h13a1 1 0 0 1 1 1v17H6a2 2 0 0 1-2-2V4a1 1 0 0 1 1-1Z"></path><path d="M4 19a2 2 0 0 1 2-2h13"></path></svg>',
     wallet: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h13a1 1 0 0 1 1 1v2"></path><path d="M3 7v10a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1H5a2 2 0 0 1-2-2Z"></path><path d="M16.5 14h.01"></path></svg>',
-    grid: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="2"></rect><rect x="13" y="3" width="8" height="8" rx="2"></rect><rect x="3" y="13" width="8" height="8" rx="2"></rect><rect x="13" y="13" width="8" height="8" rx="2"></rect></svg>'
+    grid: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="2"></rect><rect x="13" y="3" width="8" height="8" rx="2"></rect><rect x="3" y="13" width="8" height="8" rx="2"></rect><rect x="13" y="13" width="8" height="8" rx="2"></rect></svg>',
+    robot: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8V4"></path><circle cx="12" cy="3" r="1"></circle><rect x="5" y="8" width="14" height="11" rx="3"></rect><path d="M5 13H3M21 13h-2"></path><path d="M9.5 13.5h.01M14.5 13.5h.01"></path><path d="M9.5 16.5h5"></path></svg>',
+    send: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 3 10.5 13.5"></path><path d="M21 3l-6.8 18-3.7-7.5L3 9.8 21 3Z"></path></svg>',
+    refresh: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.6-6.3"></path><path d="M21 3v6h-6"></path></svg>'
   };
   function weIcon(name, cls) {
     return '<span class="we-icon ' + esc(cls || '') + '" aria-hidden="true">' + (weIcons[name] || weIcons.doc) + '</span>';
@@ -2170,34 +2173,108 @@
     renderChat(el);
   }
   function saveChat() { S.LS.set('chat', chatMsgs.slice(-60)); }
+  /* Phase 5 (AI Workspace, presentation only): bubble chrome — robot/persona
+     avatar, sender name, timestamp (new messages only; stored messages from
+     before Phase 5 have no ts and render without one), copy-answer action,
+     and a retry action on the existing catch-error bubble. Answer html
+     (m.html) is rendered verbatim; nothing here reads or rewrites it. */
+  function chatTime(ts) {
+    if (!ts) return '';
+    var d = new Date(ts); if (isNaN(d.getTime())) return '';
+    var p = function (n) { return String(n).padStart(2, '0'); };
+    return '<time class="msg-time" datetime="' + d.toISOString() + '">' + p(d.getHours()) + ':' + p(d.getMinutes()) + '</time>';
+  }
   function chatBubble(m) {
-    return '<div class="msg we-msg ' + esc(m.role) + '">' + (m.role === 'bot' ? '<div class="msg-av">' + weIcon('chat') + '</div>' : '') + '<div class="msg-body">' + m.html + '</div></div>';
+    var isBot = m.role === 'bot';
+    var persona = isBot && /^\s*🎭/.test(String(m.html || ''));
+    var av = isBot ? '<div class="msg-av' + (persona ? ' persona-av' : '') + '" aria-hidden="true">' + weIcon(persona ? 'user' : 'robot') + '</div>' : '';
+    var name = isBot ? '<div class="msg-name">' + (persona ? 'عميل افتراضي — تدريب' : 'المساعد الذكي') + '</div>' : '';
+    var foot = '<div class="msg-foot">' + chatTime(m.ts) +
+      (isBot ? '<button class="msg-copy" data-copy-answer="1" aria-label="نسخ الإجابة">' + weIcon('copy') + 'نسخ الإجابة</button>' : '') +
+      (m.err && m._q ? '<button class="msg-retry" data-retry="' + esc(m._q) + '">' + weIcon('refresh') + 'حاول تاني</button>' : '') +
+      '</div>';
+    return '<div class="msg we-msg ' + esc(m.role) + (persona ? ' persona' : '') + (m.err ? ' is-error' : '') + '">' + av + '<div class="msg-main">' + name + '<div class="msg-body">' + m.html + '</div>' + foot + '</div></div>';
+  }
+  function chatTypingHtml(persona) {
+    return '<div class="msg we-msg bot is-typing' + (persona ? ' persona' : '') + '" role="status"><div class="msg-av' + (persona ? ' persona-av' : '') + '" aria-hidden="true">' + weIcon(persona ? 'user' : 'robot') + '</div><div class="msg-main"><div class="msg-name">' + (persona ? 'عميل افتراضي — تدريب' : 'المساعد الذكي') + '</div><div class="msg-body ai-typing-body"><span class="ai-thinking">' + (persona ? 'العميل بيرد…' : 'جارٍ التفكير…') + '</span><span class="typing" aria-hidden="true"><i></i><i></i><i></i></span></div></div></div>';
+  }
+  /* Context label reads chatCtx (lastSystem/lastPackages) read-only; the
+     section stays hidden until the engine actually sets a system/package. */
+  function updateChatPanel() {
+    var sec = $('#chatCtxSec'); if (!sec) return;
+    var sys = (chatCtx && chatCtx.lastSystem) ? S.getSystem(chatCtx.lastSystem) : null;
+    var pkg = null;
+    if (chatCtx && chatCtx.lastPackages && chatCtx.lastPackages.length) { try { pkg = S.getPackage(chatCtx.lastPackages[0]); } catch (e) { pkg = null; } }
+    if (!sys && !pkg) { sec.style.display = 'none'; return; }
+    sec.style.display = '';
+    var sr = $('#chatCtxSysRow'), sn = $('#chatCtxName');
+    if (sr) sr.style.display = sys ? '' : 'none';
+    if (sn && sys) sn.textContent = sys.name_ar;
+    var pr = $('#chatCtxPkgRow'), pv = $('#chatCtxPkg');
+    if (pr) pr.style.display = pkg ? '' : 'none';
+    if (pv && pkg) pv.textContent = S.effectivePackage(pkg).name;
+  }
+  function copyAnswerText(btn) {
+    var n = btn;
+    while (n && !(n.className && (' ' + n.className + ' ').indexOf(' msg ') !== -1)) n = n.parentNode;
+    var body = n && n.querySelector ? n.querySelector('.msg-body') : null;
+    if (!body || !body.cloneNode) return;
+    var clone = body.cloneNode(true);
+    clone.querySelectorAll('button').forEach(function (b) { b.remove(); });
+    clone.querySelectorAll('br').forEach(function (br) { br.replaceWith(document.createTextNode('\n')); });
+    clone.querySelectorAll('div,p,li,tr,h1,h2,h3,h4').forEach(function (el) { el.appendChild(document.createTextNode('\n')); });
+    var txt = clone.textContent.replace(/[ \t]+/g, ' ').replace(/\n{3,}/g, '\n\n').trim();
+    if (txt) copyText(txt, 'اتنسخت الإجابة ✅');
   }
   function renderChat(el) {
     if (!chatMsgs.length) {
-      chatMsgs.push({ role: 'bot', html: 'أهلًا بيك 👋 أنا المساعد الذكي، اسألني عن أي سعر أو باقة أو كود أو إجراء وهرد عليك على طول من بيانات الأنظمة. جرّب: «سعر WE Gold 600» أو «أرخص باقة إنترنت للبيت».' });
+      chatMsgs.push({ role: 'bot', html: 'أهلًا بيك 👋 أنا المساعد الذكي، اسألني عن أي سعر أو باقة أو كود أو إجراء وهرد عليك على طول من بيانات الأنظمة. جرّب: «سعر WE Gold 600» أو «أرخص باقة إنترنت للبيت».', ts: Date.now() });
       saveChat();
     }
+    /* Phase 5 AI Workspace layout (presentation only): conversation column +
+       desktop context panel (mirrored suggested questions, quick actions,
+       ctx label from chatCtx, honest local-history note). Same ids and
+       handlers as before; panel buttons reuse the same actions. */
     el.innerHTML = '<h1 class="view-title">💬 المساعد الذكي</h1>' +
-      '<div class="card chat-card"><div class="chat-head"><span class="chat-head-t">' + weIcon('chat') + ' المساعد الذكي</span><span class="chat-head-btns"><button class="btn ghost sm" id="chatHome" title="الرجوع للرئيسية" aria-label="الرجوع للرئيسية">' + weIcon('home') + '</button><button class="btn ghost sm" id="chatCoach" title="مساعدة المبيعات" aria-label="مساعدة المبيعات">' + weIcon('star') + '</button><button class="btn ghost sm" id="chatWizard" title="ترشيح خطوة بخطوة" aria-label="ترشيح خطوة بخطوة">' + weIcon('layers') + '</button><button class="btn ghost sm" id="chatClear" title="محادثة جديدة" aria-label="محادثة جديدة">' + weIcon('trash') + '</button></span></div>' +
-      '<div id="chatBox" class="chat-box">' + chatMsgs.map(chatBubble).join('') + '</div>' +
-      '<div id="chatChips" class="chips"></div>' +
+      '<div class="ai-workspace">' +
+      '<section class="card chat-card ai-main" aria-label="مساحة عمل المساعد الذكي">' +
+      '<div class="chat-head"><div class="chat-head-id"><span class="chat-head-av" aria-hidden="true">' + weIcon('robot') + '</span><div class="chat-head-txt"><span class="chat-head-t">المساعد الذكي</span><span class="chat-head-sub">إجابات من بيانات الشركة الرسمية المدققة — كل إجابة بتوضح مصدرها</span></div></div><span class="chat-head-btns"><button class="btn ghost sm" id="chatHome" title="الرجوع للرئيسية" aria-label="الرجوع للرئيسية">' + weIcon('home') + '</button><button class="btn ghost sm" id="chatCoach" title="مساعدة المبيعات" aria-label="مساعدة المبيعات">' + weIcon('star') + '</button><button class="btn ghost sm" id="chatWizard" title="ترشيح خطوة بخطوة" aria-label="ترشيح خطوة بخطوة">' + weIcon('layers') + '</button><button class="btn ghost sm" id="chatClear" title="محادثة جديدة" aria-label="محادثة جديدة">' + weIcon('trash') + '</button></span></div>' +
+      '<div id="chatBox" class="chat-box" role="log" aria-live="polite" aria-label="المحادثة مع المساعد الذكي">' + chatMsgs.map(chatBubble).join('') + '</div>' +
+      '<div id="chatChips" class="chips ai-chips" aria-label="أسئلة مقترحة"></div>' +
       '<div class="chat-inputwrap"><div id="chatSuggest" class="suggest-box" style="display:none"></div>' +
-      '<div class="chat-inputrow"><input id="chatInput" placeholder="اسألني عن سعر، باقة، كود، أوراق، تارجت…" autocomplete="off"><button class="btn" id="chatSend">ابعت ➤</button></div></div></div>';
+      '<div class="chat-inputrow"><input id="chatInput" aria-label="اسأل المساعد الذكي" placeholder="اسألني عن سعر، باقة، كود، أوراق، تارجت…" autocomplete="off"><button class="btn" id="chatSend">' + weIcon('send') + 'ابعت</button></div>' +
+      '<p class="chat-hint">المحادثة محفوظة على جهازك بس (آخر 60 رسالة) — أكّد السعر من BSS قبل البيع.</p></div></section>' +
+      '<aside class="ai-panel" aria-label="سياق المحادثة وإجراءات سريعة">' +
+      '<div class="ai-panel-sec"><h2>أسئلة مقترحة</h2><div id="chatPanelChips" class="ai-panel-chips"></div></div>' +
+      '<div class="ai-panel-sec"><h2>إجراءات سريعة</h2><div class="ai-panel-actions">' +
+      '<button class="ai-panel-action" id="chatWizardP">' + weIcon('layers') + 'معالج الأسئلة — ترشيح خطوة بخطوة</button>' +
+      '<button class="ai-panel-action" id="chatCoachP">' + weIcon('star') + 'مساعدة المبيعات — مواقف وعبارات جاهزة</button>' +
+      '<button class="ai-panel-action" id="chatClearP">' + weIcon('trash') + 'محادثة جديدة</button></div></div>' +
+      '<div class="ai-panel-sec" id="chatCtxSec" style="display:none"><h2>سياق المحادثة</h2>' +
+      '<p class="ai-ctx-row" id="chatCtxSysRow">آخر نظام: <b class="ai-ctx-name" id="chatCtxName"></b></p>' +
+      '<p class="ai-ctx-row" id="chatCtxPkgRow" style="display:none">آخر باقة: <b class="ai-ctx-pkg" id="chatCtxPkg"></b></p></div>' +
+      '<div class="ai-panel-sec"><h2>مصادر الإجابات</h2><p>الإجابات مبنية على بيانات الشركة الرسمية المدققة، وكل إجابة بتوضح مصدرها وحالة تأكيدها. لو المعلومة مش موجودة في المصادر المتاحة، المساعد بيقول كده بصراحة بدل ما يخترع إجابة.</p><p class="ai-panel-note">المحادثة محفوظة على جهازك (آخر 60 رسالة) — مفيش سجل محفوظ على الخادم.</p></div>' +
+      '</aside></div>';
     var box = $('#chatBox'); box.scrollTop = box.scrollHeight;
     bindChatActions(el);
     renderChatChips(null);
-    $('#chatWizard').onclick = function () { advMode = 'wizard'; renderAdvisor(el); };
+    updateChatPanel();
+    var openWizard = function () { advMode = 'wizard'; renderAdvisor(el); };
+    $('#chatWizard').onclick = openWizard;
+    var wp = $('#chatWizardP'); if (wp) wp.onclick = openWizard;
     var cc = $('#chatCoach'); if (cc) cc.onclick = function () { go('coach'); };
+    var cp = $('#chatCoachP'); if (cp) cp.onclick = function () { go('coach'); };
     var ch = $('#chatHome'); if (ch) ch.onclick = function () { go('dashboard'); };
     var hb = $('#homeBtn'); if (hb) hb.onclick = function () { go('dashboard'); };
     var lb = $('#logoBtn'); if (lb) lb.onclick = function () { go('dashboard'); };
-    $('#chatClear').onclick = function () {
+    var doClear = function () {
       confirmModal('بدء محادثة جديدة؟ المحادثة الحالية هتتمسح.', { title: 'محادثة جديدة', okLabel: 'ابدأ من جديد', danger: true }).then(function (ok) {
         if (!ok) return;
         chatMsgs = []; chatCtx = {}; roleplay = null; saveChat(); renderChat(el);
       });
     };
+    $('#chatClear').onclick = doClear;
+    var clp = $('#chatClearP'); if (clp) clp.onclick = doClear;
     $('#chatSend').onclick = function () { sendChat($('#chatInput').value); };
     var inp = $('#chatInput');
     inp.addEventListener('keydown', function (e) {
@@ -2208,18 +2285,19 @@
     setTimeout(function () { inp.focus(); }, 50);
   }
   function renderChatChips(chips) {
-    var c = $('#chatChips'); if (!c) return;
     var def = [{ label: '💰 أرخص إنترنت بيت', send: 'أرخص باقة إنترنت للبيت' }, { label: '⭐ أسعار Gold', send: 'جولد 890 مع سوبر 400 بكام' }, { label: '🎯 التارجت', send: 'فاضلي كام في التارجت' }, { label: '🧭 رشحلي باقة', send: 'رشحلي باقة' }, { label: '📟 أكواد', send: 'كود الاستعلام عن الرصيد' }, { label: '🎓 مساعدة المبيعات', send: 'مساعدة موظف المبيعات' }, { label: '🎭 تدريب تمثيلي', send: '__roleplay' }];
     var list = (chips && chips.length) ? chips : def;
-    c.innerHTML = list.map(function (x) { return '<button class="chip" data-chat-send="' + esc(x.send) + '">' + esc(x.label) + '</button>'; }).join('');
-    bindChatActions(c);
+    var html = list.map(function (x) { return '<button class="chip" data-chat-send="' + esc(x.send) + '">' + esc(x.label) + '</button>'; }).join('');
+    var c = $('#chatChips'); if (c) { c.innerHTML = html; bindChatActions(c); }
+    var p = $('#chatPanelChips'); if (p) { p.innerHTML = html; bindChatActions(p); }
   }
 
-  function rpPush(html, role) { chatMsgs.push({ role: role || 'bot', html: html }); saveChat(); var b = $('#chatBox'); if (b) { b.innerHTML = chatMsgs.map(chatBubble).join(''); b.scrollTop = b.scrollHeight; bindChatActions(b); } }
+  function rpPush(html, role) { chatMsgs.push({ role: role || 'bot', html: html, ts: Date.now() }); saveChat(); var b = $('#chatBox'); if (b) { b.innerHTML = chatMsgs.map(chatBubble).join(''); b.scrollTop = b.scrollHeight; bindChatActions(b); } }
   function rpTyping(on) {
     var b = $('#chatBox'); if (!b) return;
-    b.innerHTML = chatMsgs.map(chatBubble).join('') + (on ? '<div class="msg bot"><div class="msg-av">🎭</div><div class="msg-body"><span class="typing"><i></i><i></i><i></i></span></div></div>' : '');
+    b.innerHTML = chatMsgs.map(chatBubble).join('') + (on ? chatTypingHtml(true) : '');
     b.scrollTop = b.scrollHeight;
+    if (!on) bindChatActions(b);
   }
   function handleRoleplay(text) {
     var inp = $('#chatInput'); if (inp) inp.value = '';
@@ -2253,7 +2331,7 @@
     }
     if (roleplay) {
       if (/انهاء التدريب|إنهاء التدريب|اخرج|خلاص كده/.test(text)) { handleRoleplay('__roleplay-exit'); return; }
-      chatMsgs.push({ role: 'user', html: esc(text) }); saveChat(); rpTyping(true);
+      chatMsgs.push({ role: 'user', html: esc(text), ts: Date.now() }); saveChat(); rpTyping(true);
       roleplay.history.push({ role: 'employee', text: text });
       rpTurn(text);
     }
@@ -2325,15 +2403,17 @@
     if (text.indexOf('__roleplay') === 0 || roleplay) { handleRoleplay(text); return; }
     var inp = $('#chatInput'); if (inp) inp.value = '';
     var shown = text.indexOf('__') === 0 ? '' : text;
-    if (shown) chatMsgs.push({ role: 'user', html: esc(shown) });
+    if (shown) chatMsgs.push({ role: 'user', html: esc(shown), ts: Date.now() });
     var box = $('#chatBox');
-    if (box) { box.innerHTML = chatMsgs.map(chatBubble).join('') + '<div class="msg bot"><div class="msg-av">🤖</div><div class="msg-body"><span class="typing"><i></i><i></i><i></i></span></div></div>'; box.scrollTop = box.scrollHeight; }
+    if (box) { box.innerHTML = chatMsgs.map(chatBubble).join('') + chatTypingHtml(false); box.scrollTop = box.scrollHeight; }
     setTimeout(function () {
-      var r;
-      try { r = window.WEChat.answer(S, text, chatCtx); } catch (e) { r = { html: 'حصلت مشكلة لحظية في الرد، جرّب تاني.', ctx: chatCtx }; }
+      var r, _ansErr = false;
+      try { r = window.WEChat.answer(S, text, chatCtx); } catch (e) { _ansErr = true; r = { html: 'حصلت مشكلة لحظية في الرد، جرّب تاني.', ctx: chatCtx }; }
       chatCtx = r.ctx || chatCtx;
       var myId = 'm' + Date.now() + '-' + Math.floor(Math.random() * 1e6);
-      chatMsgs.push({ role: 'bot', html: r.html, _id: myId }); saveChat();
+      var _botMsg = { role: 'bot', html: r.html, _id: myId, ts: Date.now() };
+      if (_ansErr) { _botMsg.err = true; _botMsg._q = text; }
+      chatMsgs.push(_botMsg); saveChat();
       if (r.weak) {
         /* LLM intent router: when rules are unsure, let Gemini understand the question, then execute with grounded data */
         fetch('api/chat', { method: 'POST', headers: apiHeaders(), body: JSON.stringify({ mode: 'route', q: text }) })
@@ -2356,12 +2436,12 @@
             chatMsgs[idx].html = r2.html; saveChat();
             var b3 = $('#chatBox'); if (!b3) return;
             b3.innerHTML = chatMsgs.map(chatBubble).join(''); b3.scrollTop = b3.scrollHeight;
-            bindChatActions(b3); renderChatChips(r2.chips);
+            bindChatActions(b3); renderChatChips(r2.chips); updateChatPanel();
           }).catch(function () {});
       }
       var b2 = $('#chatBox'); if (!b2) return;
       b2.innerHTML = chatMsgs.map(chatBubble).join(''); b2.scrollTop = b2.scrollHeight;
-      bindChatActions(b2); renderChatChips(r.chips);
+      bindChatActions(b2); renderChatChips(r.chips); updateChatPanel();
       if (r.llm) {
         var _fm = window.WEChat.factsMeta(S, text);
         var factsTxt = _fm.text;
@@ -2386,7 +2466,7 @@
           var myIdx = -1;
           for (var _i = 0; _i < chatMsgs.length; _i++) { if (chatMsgs[_i]._id === myId) { myIdx = _i; break; } }
           if (myIdx === -1) return true;
-          chatMsgs[myIdx] = { role: 'bot', _id: myId, html: (r.webAppend && didSearch) ? (r.html + '<hr style="border:none;border-top:1px dashed #cbb8e8;margin:10px 0"><b>🌐 أحدث المعلومات من الإنترنت:</b><br>' + webBlock) : webBlock };
+          chatMsgs[myIdx] = { role: 'bot', _id: myId, ts: chatMsgs[myIdx].ts, html: (r.webAppend && didSearch) ? (r.html + '<hr style="border:none;border-top:1px dashed #cbb8e8;margin:10px 0"><b>🌐 أحدث المعلومات من الإنترنت:</b><br>' + webBlock) : webBlock };
           saveChat();
           var b3 = $('#chatBox'); if (!b3) return true;
           b3.innerHTML = chatMsgs.map(chatBubble).join(''); b3.scrollTop = b3.scrollHeight; bindChatActions(b3);
@@ -2425,6 +2505,8 @@
   }
   function bindChatActions(root) {
     $all('[data-chat-send]', root).forEach(function (b) { b.onclick = function () { sendChat(b.dataset.chatSend); }; });
+    $all('[data-copy-answer]', root).forEach(function (b) { b.onclick = function () { copyAnswerText(b); }; });
+    $all('[data-retry]', root).forEach(function (b) { b.onclick = function () { sendChat(b.dataset.retry); }; });
     $all('[data-detail]', root).forEach(function (b) { b.onclick = function () { openDetail(b.dataset.detail); }; });
     $all('[data-sys]', root).forEach(function (b) { b.onclick = function () { goSystem(b.dataset.sys); }; });
     $all('[data-proc]', root).forEach(function (b) { b.onclick = function () { openProcedure(b.dataset.proc, b.dataset.procsys); }; });

@@ -468,6 +468,46 @@ function clickStub(stub, what) { check('clickable: ' + what, !!stub && typeof st
   await sleep(30);
   check('amr-wiz: back on dashboard after wizard', viewHtml().includes('we-hero'));
 
+  /* ---- phase 5: AI Workspace (presentation only; logic untouched) ---- */
+  clickStub(findStub('[data-nav]', b => b.dataset.nav === 'advisor'), 'nav advisor (phase5)');
+  await sleep(30);
+  html = viewHtml();
+  check('p5-ws: workspace + panel markup', html.includes('ai-workspace') && html.includes('ai-panel') && html.includes('id="chatPanelChips"') && html.includes('id="chatCtxSec"'));
+  check('p5-ws: panel quick actions present', ['chatWizardP', 'chatCoachP', 'chatClearP'].every(id => html.includes('id="' + id + '"')));
+  check('p5-ws: honest local-history note (panel + hint)', html.includes('المحادثة محفوظة على جهازك') && html.includes('مفيش سجل محفوظ على الخادم'));
+  check('p5-ws: header subtitle states audited sources', html.includes('إجابات من بيانات الشركة الرسمية المدققة'));
+  check('p5-a11y: chatBox role=log aria-live=polite', html.includes('role="log" aria-live="polite"'));
+  check('p5-a11y: input aria-label', html.includes('id="chatInput" aria-label="اسأل المساعد الذكي"'));
+  check('p5-ws: robot SVG avatar (chrome = SVG)', html.includes('chat-head-av') && html.includes('msg-av'));
+  check('p5-ws: panel chips mirror main chips', (() => {
+    const main = (registry.chatChips.innerHTML.match(/data-chat-send=/g) || []).length;
+    const panel = (registry.chatPanelChips.innerHTML.match(/data-chat-send=/g) || []).length;
+    return main >= 4 && panel === main;
+  })(), 'main=' + (registry.chatChips.innerHTML.match(/data-chat-send=/g) || []).length + ' panel=' + (registry.chatPanelChips.innerHTML.match(/data-chat-send=/g) || []).length);
+  registry.chatInput.value = 'سعر WE Space SUPER 250';
+  clickStub(registry.chatSend, 'chat send (phase5)');
+  await sleep(900);
+  const p5chat = registry.chatBox ? registry.chatBox.innerHTML : '';
+  check('p5-ws: answer intact (450.30 + source chips)', p5chat.includes('450.30') && p5chat.includes('chat-ok') && p5chat.includes('muted small'), p5chat.slice(-300));
+  check('p5-ws: bot bubble chrome (name + copy + timestamp)', p5chat.includes('msg-name') && p5chat.includes('data-copy-answer') && p5chat.includes('aria-label="نسخ الإجابة"') && /msg-time" datetime="[^"]+">\d{2}:\d{2}</.test(p5chat), p5chat.slice(-300));
+  check('p5-ws: user bubble timestamped, no copy on user', /we-msg user[\s\S]*?msg-time/.test(p5chat) && (p5chat.match(/data-copy-answer/g) || []).length >= 1);
+  check('p5-ws: context label from ctx.lastSystem', (registry.chatCtxName.textContent || '').includes('WE Space'), registry.chatCtxName.textContent);
+  check('p5-ws: context section revealed only with ctx', registry.chatCtxSec.style.display === '', String(registry.chatCtxSec.style.display));
+  clickStub(findStub('[data-copy-answer]'), 'copy answer binding');
+  clickStub(registry.chatWizardP, 'panel wizard');
+  await sleep(30);
+  check('p5-ws: panel wizard opens wizard', viewHtml().includes('id="wizChat"') && viewHtml().includes('الترشيح خطوة بخطوة'), viewHtml().slice(0, 160));
+  clickStub(registry.wizChat, 'wizard back to chat (phase5)');
+  await sleep(30);
+  clickStub(registry.chatCoachP, 'panel coach');
+  await sleep(30);
+  check('p5-ws: panel coach opens coach', viewHtml().includes('coach-hero'));
+  clickStub(findStub('[data-nav]', b => b.dataset.nav === 'advisor'), 'nav advisor (phase5 back)');
+  await sleep(30);
+  clickStub(registry.chatHome, 'chat home (phase5)');
+  await sleep(30);
+  check('p5-ws: back on dashboard after workspace', viewHtml().includes('we-hero'));
+
   /* ---- Amr phone review: login page never prints credentials ---- */
   check('amr-login: no printed viewer credentials in source', !appSrc.includes('للموظفين (عرض فقط)') && !/dir="ltr">WE<\/b>/.test(appSrc));
   check('amr-login: neutral employee hint instead', appSrc.includes('الموظفون يدخلون ببيانات العرض الخاصة بهم'));
@@ -1184,4 +1224,53 @@ function clickStub(stub, what) { check('clickable: ' + what, !!stub && typeof st
   check('p2r: breadcrumbs root/section/system/package', src.includes('data-crumb-root') && src.includes('crumb-cur') && src.includes('aria-label="مسار التنقل"'));
   check('p2r: no 899/900 shell breakpoints remain', !/899px/.test(css) && !/900px/.test(css) && /max-width:1023px/.test(css) && /min-width:1024px/.test(css));
   check('p2r: grids switch at 768', /@media\(min-width:768px\)\{\s*\.pkggrid/.test(css) && /@media\(min-width:768px\)\{\s*\.we-sys-grid/.test(css));
+})();
+
+/* Redesign Phase 5 (2026-12-07): AI Workspace — presentation only.
+   Logic guards: answer calls, fetch modes, roleplay fetch, wizard/coach
+   internals and the honest admission text must be byte-present as before. */
+(function redesignPhase5Check() {
+  var fs = require('fs');
+  var src = fs.readFileSync(__dirname + '/../app-v2-source.js', 'utf8');
+  var css = fs.readFileSync(__dirname + '/../vercel-site/css/style.css', 'utf8');
+  var chatSrc = fs.readFileSync(__dirname + '/../vercel-site/js/chat.js', 'utf8');
+  function lum(hex) { var c = hex.replace('#', ''); var f = function (x) { x = parseInt(x, 16) / 255; return x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4); }; return 0.2126 * f(c.slice(0, 2)) + 0.7152 * f(c.slice(2, 4)) + 0.0722 * f(c.slice(4, 6)); }
+  function ratio(a, b) { var l1 = lum(a), l2 = lum(b); return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05); }
+  var p5 = css.slice(css.indexOf('redesign phase 5: AI Workspace'));
+  check('p5-css: phase 5 block in pages layer', p5.length > 2000 && css.indexOf('redesign phase 5: AI Workspace') > css.indexOf('@layer pages') && css.indexOf('redesign phase 5: AI Workspace') < css.indexOf('@layer utilities'));
+  check('p5-css: desktop workspace row + 320px panel', /\.ai-workspace\{flex-direction:row;gap:var\(--sp-4\);padding:var\(--sp-4\)\}/.test(p5) && /\.ai-panel\{display:flex;flex-direction:column;gap:var\(--sp-5\);width:320px;flex:0 0 320px/.test(p5));
+  check('p5-css: panel hidden below desktop', /\.ai-panel\{display:none\}/.test(p5));
+  check('p5-css: reading column cap 820px', /\.ai-main \.chat-box>\*\{width:100%;max-width:820px;margin-inline:auto\}/.test(p5));
+  check('p5-css: copy/retry 44px pill targets', /\.ai-main \.msg-copy,\.ai-main \.msg-retry\{display:inline-flex;align-items:center;gap:6px;min-height:44px/.test(p5));
+  check('p5-css: timestamp meta token (>=11px)', /\.ai-main \.msg-time\{font-size:var\(--fs-meta\);color:var\(--text-secondary\)/.test(p5));
+  check('p5-css: typing reduced-motion safe', /@media \(prefers-reduced-motion:reduce\)\{\s*\.ai-main \.typing i\{animation:none;opacity:\.6\}/.test(p5));
+  check('p5-css: source lines become chips via CSS only', /\.ai-main \.msg-body \.muted\.small\{display:block;margin-top:8px;padding:8px 10px;background:var\(--surface-muted\)/.test(p5) && /\.ai-main \.msg-body \.chat-ok\{background:var\(--we-ok-bg\);color:var\(--we-ok-text\)/.test(p5) && /\.ai-main \.msg-body \.chat-warn\{background:var\(--we-warn-bg\);color:var\(--we-warn-text\)/.test(p5));
+  check('p5-css: fallback label styled as pill (text untouched)', /\.ai-main \.msg-body \.chat-meta\{display:inline-block/.test(p5) && src.includes('وضع تدريب احتياطي (Gemini مشغول لحظيًا) — التدريب مكمل عادي.'));
+  check('p5-css: keyboard-up compaction keeps composer visible', /@media\(max-height:520px\)\{[\s\S]*?\.ai-main \.chat-hint\{display:none\}/.test(p5) && /\.ai-main \.chat-inputwrap\{padding-bottom:calc\(12px \+ env\(safe-area-inset-bottom\)\)\}/.test(p5));
+  check('p5-css: desktop chat-mode hides duplicate page title', /@media\(min-width:1024px\)\{\s*body\.chat-mode \.view-title\{display:none\}/.test(p5));
+  check('p5-css: no font below 11 in phase-5 CSS', !/font-size:(6|7|8|9|10)(\.\d+)?px/.test(p5));
+  check('p5-css: no hex literals in phase-5 CSS (tokens only)', !/#[0-9a-fA-F]{3,8}\b/.test(p5.replace(/\/\*[\s\S]*?\*\//g, '')));
+  [['msg-time light (secondary on bg)', '#696673', '#F7F7FA'], ['msg-time dark', '#BDB8CC', '#12101A'],
+   ['source chip light (secondary on muted)', '#696673', '#F1EFF6'], ['source chip dark', '#BDB8CC', '#272436'],
+   ['copy light (primary-text on surface)', '#5125A8', '#FFFFFF'], ['copy dark', '#C4B0FF', '#1D1B29'],
+   ['retry light (danger-text on surface)', '#C23E3E', '#FFFFFF'], ['retry dark', '#FF9B9B', '#1D1B29'],
+   ['user bubble (white on primary)', '#FFFFFF', '#5125A8'],
+   ['ok chip light', '#14532D', '#DFF5E9'], ['ok chip dark', '#A7F3C9', '#123524'],
+   ['warn chip light', '#6B4300', '#FFF1CF'], ['warn chip dark', '#FFE1A1', '#3D2F10'],
+   ['badge light (primary-text on muted)', '#5125A8', '#F1EFF6'], ['badge dark', '#C4B0FF', '#272436']
+  ].forEach(function (pr) { check('p5-contrast >=4.5: ' + pr[0] + ' (' + ratio(pr[1], pr[2]).toFixed(2) + ')', ratio(pr[1], pr[2]) >= 4.5); });
+  check('p5-src: robot/send/refresh icons additive', src.includes("robot: '<svg") && src.includes("send: '<svg") && src.includes("refresh: '<svg"));
+  check('p5-src: typing = robot + جارٍ التفكير + role=status (no fake streaming)', src.includes('جارٍ التفكير…') && src.includes('role="status"') && src.includes('function chatTypingHtml(persona)'));
+  check('p5-src: error retry additive flag, catch text preserved', src.includes("r = { html: 'حصلت مشكلة لحظية في الرد، جرّب تاني.', ctx: chatCtx }") && src.includes('_botMsg.err = true') && src.includes('data-retry=') && src.includes('حاول تاني'));
+  check('p5-src: timestamps additive, old messages render without', src.includes('function chatTime(ts)') && src.includes('if (!ts) return') && src.includes('ts: Date.now()'));
+  check('p5-src: copy via clone textContent + toast', src.includes('function copyAnswerText(btn)') && src.includes('cloneNode(true)') && src.includes("copyText(txt, 'اتنسخت الإجابة ✅')"));
+  check('p5-src: persona bubbles distinct, fallback verbatim', src.includes("persona ? 'عميل افتراضي — تدريب'") && src.includes("msg-av' + (persona ? ' persona-av' : '')"));
+  check('p5-src: ctx label reads chatCtx read-only', src.includes('function updateChatPanel()') && src.includes('S.getSystem(chatCtx.lastSystem)') && src.includes('S.getPackage(chatCtx.lastPackages[0])'));
+  check('p5-logic: answer calls unchanged', src.includes('r = window.WEChat.answer(S, text, chatCtx)') && src.includes('r2 = window.WEChat.answer(S, text, pctx)') && src.includes('r2 = window.WEChat.answer(S, rt.query, chatCtx)'));
+  check('p5-logic: fetch modes unchanged', src.includes("mode: 'roleplay'") && src.includes("mode: 'route'") && src.includes('var WEB_SEARCH_ENABLED = false;') && src.includes('window.WEChat.verifyReply'));
+  check('p5-logic: honest admission unchanged in engine', chatSrc.includes('المعلومة دي مش موجودة عندي في المصادر المتاحة حاليًا، ومش هقدر أأكدها لك'));
+  check('p5-logic: saveChat slice behavior unchanged', src.includes("function saveChat() { S.LS.set('chat', chatMsgs.slice(-60)); }"));
+  check('p5-logic: chips logic preserved (def + context sets)', src.includes("send: 'أرخص باقة إنترنت للبيت'") && src.includes("send: '__roleplay'") && src.includes('var list = (chips && chips.length) ? chips : def;'));
+  check('p5-logic: wizard/coach entries preserved', src.includes('id="chatWizard"') && src.includes('id="chatCoach"') && src.includes('id="chatHome"') && src.includes('id="chatClear"'));
+  check('p5-honest: no regenerate/attachments invented', !src.includes('data-regenerate') && !src.includes('إعادة توليد') && !src.includes('chatAttach'));
 })();
