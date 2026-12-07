@@ -17,7 +17,15 @@ let pass = 0, fail = 0; const failures = [];
 (async () => {
   await S.loadKnowledge();
   for (const item of QS) {
-    const r = Chat.answer(S, item.q, item.ctx || {});
+    /* seq items (context-leak fix 2026-12-07): chain ctx through the turns,
+       assert on the last answer — multi-turn regressions live here permanently */
+    let r;
+    if (item.seq) {
+      let c = item.ctx || {};
+      for (const qq of item.seq) { r = Chat.answer(S, qq, c); c = (r && r.ctx) || {}; }
+    } else {
+      r = Chat.answer(S, item.q, item.ctx || {});
+    }
     const txt = ((r && r.html) || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
     let ok = true, why = '';
     for (const c of (item.inc || [])) {
@@ -31,7 +39,7 @@ let pass = 0, fail = 0; const failures = [];
        (labeled computations exempt: ≈ monthly equivalents of annual prices, installment math) */
     if (ok && !/تقسيط/.test(txt)) {
       const prices = new Set();
-      S.allPackages(true).forEach(p => { const v = S.priceOf(p); if (v != null) { prices.add(String(v)); prices.add(S.fmtMoney(v)); } });
+      S.allPackages(true).forEach(p => { const v = S.priceOf(p); if (v != null) { prices.add(String(v)); prices.add(S.fmtMoney(v)); } const st = (p.extra && (p.extra.staff50_price_incl ?? p.extra.discount50_incl)) ?? p.staff50_price_incl; if (st != null) { prices.add(String(st)); prices.add(S.fmtMoney(st)); } const mx = (p.extra && p.extra.home_super_prices) || {}; ['regular', 'staff50'].forEach(k => Object.values(mx[k] || {}).forEach(c => { if (c != null) { prices.add(String(c)); prices.add(S.fmtMoney(c)); } })); });
       const m = txt.match(/([\d,]+\.\d{2})\s*ج\/شهر/g) || [];
       for (const x of m) {
         const at = txt.indexOf(x);

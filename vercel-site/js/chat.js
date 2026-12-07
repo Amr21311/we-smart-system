@@ -1585,7 +1585,8 @@
         if (_ca2) { var _car = priceAnswer(S, { p: _ca2, sys: _cs0 }); _car.html += '<br>ولو عايزها شهري: ' + pkgLine(S, { p: _cp0, sys: _cs0 }); _car.ctx = { lastSystem: _cs0.id, lastPackages: [_ca2.id, _cp0.id] }; return _car; }
       }
     }
-    var _hq = xCmp ? null : homeQuotaAnswer(S, raw, q); if (_hq) return _hq;
+    /* quota oracle must not silently substitute a real package for a named unknown one («باقة زينو 250 جيجا») */
+    var _hq = xCmp ? null : (unknownNameAsk(S, q, findPackages(S, raw, 1)[0] || null) ? null : homeQuotaAnswer(S, raw, q)); if (_hq) return _hq;
     if (!xCmp && /(موبايل|نيترو|nitro)/.test(q) && (/(\d{2,4})\s*(جيجا|gb)/.test(q) || /(\d{3,6})\s*ميجا/.test(q)) && /(بكام|سعر|باقه|عاوز|عايز|محتاج|ارخص)/.test(q)) return mobileQuotaAnswer(S, raw, q);
     if (!xCmp && /(سنوي|سنويه)/.test(q) && /(اوفر|توفير|ارخص|للبيت|نت البيت|باقه)/.test(q) && !/(سعر|بكام)[^.]{0,25}\d/.test(q)) return annualAnswer(S);
     if (!xCmp && /(هواي|\bair\b|اير)/.test(q) && /(راوتر|جهاز|اجهزه)/.test(q) && /(سعر|بكام|تكلفه|اشتري|شراء|اسعار)/.test(q) && !/(شركات|بيزنس|business)/.test(q)) return airRouterAnswer(S);
@@ -2070,6 +2071,63 @@
      hasUnknownTok = the side text names something unexplained; unknown = that token has no explained
      distinctive support for the matched candidate. */
   var _brandChips = [{ label: '📱 باقات النت الموبايل', send: 'قولي كل باقات النت الموبايل وأسعارها' }, { label: '🌐 باقات نت البيت', send: 'قولي كل باقات نت البيت وأسعارها' }, { label: '⭐ باقات جولد', send: 'قولي كل باقات جولد وأسعارها' }];
+  /* unknown-name gate (2026-12-07 context-leak defect): a price/list/explain ask naming a
+     package or system that exists nowhere in the knowledge («سعر باقة زينو») must get the
+     honest not-found — never the context system's list, a digit impostor, or a variant-word
+     match («زينو هوم» is not Indigo Home). A token counts as explained only by exact
+     knowledge (package/system name token, alias, generic or function word); the loose
+     edit-distance scan in brandExplained must not explain «النسر» via «مصر». A typo'd real
+     name is rescued only when the candidate distinctively supports that very token
+     («اردي»→Ardy, «سبيسس»→Space, «Clubb»→Club). */
+  var _UNK_STOP = { 'فيها': 1, 'فيه': 1, 'منه': 1, 'منها': 1, 'عليه': 1, 'عليها': 1, 'ليه': 1, 'ليها': 1, 'بيه': 1, 'بيها': 1, 'معاه': 1, 'معاها': 1, 'عنده': 1, 'عندها': 1, 'عندي': 1, 'عندك': 1, 'عندكم': 1, 'عندنا': 1, 'عنها': 1, 'عنه': 1, 'عنهم': 1, 'دلوقتي': 1, 'حاليا': 1, 'حالا': 1, 'فورا': 1, 'لسه': 1, 'لسا': 1, 'فعلا': 1, 'بجد': 1, 'اوي': 1, 'خالص': 1, 'جدا': 1, 'قوي': 1, 'تمام': 1, 'تماما': 1, 'اصلا': 1, 'عموما': 1, 'يعني': 1, 'قصدي': 1, 'اقصد': 1, 'مقصود': 1, 'خلاص': 1, 'كده': 1, 'كدا': 1, 'فقط': 1, 'لما': 1, 'اذا': 1, 'دول': 1, 'دولا': 1, 'بتاع': 1, 'بتاعه': 1, 'بتاعتها': 1, 'بتاعته': 1, 'بتاعهم': 1, 'ربع': 1, 'يومي': 1, 'يوميه': 1, 'اسبوعي': 1, 'اسبوعيه': 1, 'طالب': 1, 'طلبه': 1, 'طلاب': 1, 'شباب': 1, 'بنات': 1, 'سفر': 1, 'تشغل': 1, 'يشتغل': 1, 'تشتغل': 1, 'شغال': 1, 'شغاله': 1, 'تنفع': 1, 'ينفع': 1, 'تكفي': 1, 'يكفي': 1, 'تغطي': 1, 'يغطي': 1, 'تشمل': 1, 'يشمل': 1, 'تحتوي': 1, 'يحتوي': 1, 'تناسب': 1, 'يناسب': 1, 'مناسبه': 1, 'مناسب': 1, 'واتساب': 1, 'فيسبوك': 1, 'انستجرام': 1, 'تليجرام': 1, 'سناب': 1, 'زووم': 1, 'شاهد': 1, 'سبوتيفاي': 1, 'دهبي': 1, 'ذهبي': 1, 'دهبيه': 1, 'ذهبيه': 1, 'همزات': 1, 'همزه': 1, 'نقط': 1, 'نقطه': 1, 'تشكيل': 1, 'حروف': 1, 'ارقام': 1, 'عربي': 1, 'عربيه': 1, 'انجليزي': 1, 'لاتيني': 1, 'موجود': 1, 'موجوده': 1, 'ممكن': 1, 'ممكنه': 1, 'هتبقي': 1, 'هيبقي': 1, 'تبقي': 1, 'يبقي': 1, 'هتكون': 1, 'هيكون': 1, 'تكون': 1, 'يكون': 1, 'كان': 1, 'كانت': 1, 'بقي': 1, 'مره': 1, 'مرتين': 1, 'مرات': 1, 'كلها': 1, 'كله': 1, 'كلهم': 1, 'كلنا': 1, 'جميع': 1, 'جميعا': 1, 'موظف': 1, 'موظفين': 1, 'خصم': 1, 'تخفيض': 1, 'عرض': 1, 'عروض': 1, 'اعرف': 1, 'تعرف': 1, 'يعرف': 1, 'عارف': 1, 'عارفه': 1, 'اشوف': 1, 'شوف': 1, 'وريني': 1, 'ورينا': 1, 'احكي': 1, 'احكيلي': 1, 'وضح': 1, 'وضحلي': 1, 'فهمني': 1, 'تفصيل': 1, 'ظبط': 1, 'صراحه': 1, 'قايمه': 1, 'اذكر': 1, 'وان': 1, 'كاش': 1, 'نفس': 1, 'نفسها': 1, 'نفسه': 1, 'نفسي': 1, 'ذات': 1, 'اللي': 1, 'صاحبي': 1, 'صحبي': 1, 'صاحبك': 1, 'صاحبه': 1, 'صحاب': 1, 'ميزانيته': 1, 'ميزانيتها': 1, 'ميزانيتك': 1, 'ميزانيتهم': 1, 'بوست': 1, 'بيد': 1, 'بري': 1, 'فلوس': 1, 'الفلوس': 1, 'بيقول': 1, 'بيقولوا': 1, 'اعتراض': 1, 'اعتراضات': 1, 'اتعامل': 1, 'يتعامل': 1, 'تعامل': 1, 'اقنع': 1, 'اقناع': 1, 'يقنع': 1, 'تقنع': 1, 'زعلان': 1, 'متضايق': 1, 'غضبان': 1, 'شكوي': 1, 'بيشتكي': 1, 'يشتكي': 1, 'اشتكي': 1, 'يقول': 1, 'تقول': 1, 'قاله': 1, 'قال': 1, 'رده': 1, 'رد': 1, 'اجابه': 1, 'اجاوب': 1, 'يرد': 1, 'ترد': 1, 'فودافون': 1, 'اورنج': 1, 'اورانج': 1, 'اتصالات': 1, 'ريد': 1, 'واحد': 1, 'اتنين': 1, 'تلاته': 1, 'اربعه': 1, 'خمسه': 1, 'سته': 1, 'سبعه': 1, 'تمنيه': 1, 'تسعه': 1, 'عشره': 1, 'حداشر': 1, 'اتناشر': 1, 'تلتاشر': 1, 'اربعتاشر': 1, 'خمستاشر': 1, 'ستاشر': 1, 'سبعتاشر': 1, 'تمنتاشر': 1, 'تسعتاشر': 1, 'عشرين': 1, 'تلاتين': 1, 'اربعين': 1, 'خمسين': 1, 'ستين': 1, 'سبعين': 1, 'تمانين': 1, 'تسعين': 1, 'ميه': 1, 'ميتين': 1, 'تلتميه': 1, 'اربعميه': 1, 'خمسميه': 1, 'ستميه': 1, 'سبعميه': 1, 'تمنميه': 1, 'تسعميه': 1, 'الف': 1, 'الفين': 1, 'مليون': 1, 'صفر': 1, 'تلت': 1, 'خمس': 1 };
+  var _UNK_LATIN_OK = { 'we': 1, 'gold': 1, 'nitro': 1, 'space': 1, 'life': 1, 'super': 1, 'onehome': 1, 'air': 1, 'mix': 1, 'kix': 1, 'club': 1, 'indigo': 1, 'sonic': 1, 'ultra': 1, 'mega': 1, 'fmc': 1, 'esim': 1, 'mnp': 1, 'postpaid': 1, 'prepaid': 1, 'streaming': 1, 'osn': 1, 'bein': 1, 'connect': 1, 'pay': 1, 'home': 1, 'standalone': 1, 'gamerz': 1, 'streamerz': 1, 'control': 1, 'tazbeet': 1, 'ardy': 1, 'telephonet': 1, 'ahlawy': 1, 'mifi': 1, 'plus': 1, 'open': 1, 'cl': 1, 'x': 1, 'gb': 1, 'mb': 1, 'price': 1, 'of': 1, 'the': 1, 'what': 1, 'is': 1, 'how': 1, 'much': 1, 'cost': 1, 'for': 1, 'and': 1, 'compare': 1, 'vs': 1, 'between': 1, 'best': 1, 'cheapest': 1, 'package': 1, 'packages': 1, 'internet': 1, 'mobile': 1, 'monthly': 1, 'per': 1, 'month': 1 };
+  function _unkForms(t) {
+    var out = brandTokForms(t);
+    [t.replace(/^لل/, ''), t.replace(/^ل/, ''), t.replace(/^ب/, '')].forEach(function (f) {
+      if (f && f !== t && out.indexOf(f) === -1) { out.push(f); var sf = stripAl(f); if (sf && sf !== f && out.indexOf(sf) === -1) out.push(sf); }
+    });
+    return out;
+  }
+  function _unkExplained(set, f) {
+    if (!f || f.length < 3 || /^\d+$/.test(f)) return true;
+    var sf = stripAl(f);
+    /* a token that is only ال/و + a 2-letter function word («اللي»→لي) is never a brand */
+    if (sf.length < 3) return true;
+    if (_BRAND_GENERIC[f] || _BRAND_GENERIC[sf] || _UNK_STOP[f] || _UNK_STOP[sf]) return true;
+    if (set[f] || set[sf] || ALIAS[f] || ALIAS[sf]) return true;
+    var gk = Object.keys(_BRAND_GENERIC);
+    for (var i = 0; i < gk.length; i++) { if (gk[i].length >= 3 && f.indexOf(gk[i]) === 0) return true; }
+    return false;
+  }
+  /* a glued Latin token («On40GB»→ongb) is explained when its letters split
+   * into known parts (on + gb) — the glued-name spelling is still the known name */
+  function _unkLatinKnown(set, alpha) {
+    if (_UNK_LATIN_OK[alpha] || set[alpha]) return true;
+    for (var i = 2; i < alpha.length - 1; i++) {
+      var a = alpha.slice(0, i), b = alpha.slice(i);
+      if ((_UNK_LATIN_OK[a] || set[a]) && (_UNK_LATIN_OK[b] || set[b])) return true;
+    }
+    return false;
+  }
+  function unknownNameAsk(S, q, cand) {
+    var set = brandKnownSet(S), unknown = [];
+    WS.tokens(q).forEach(function (t) {
+      if (/[\u0600-\u06FF]/.test(t)) {
+        var fs = _unkForms(t);
+        /* digits glued to a letter («ب170») never make the token a name — judge the letters only */
+        var af = fs.map(function (f) { return f.replace(/\d+/g, ''); }).filter(function (f) { return /[\u0600-\u06FF]/.test(f) && f.length >= 3; });
+        if (af.length && !af.some(function (f) { return _unkExplained(set, f); })) unknown.push(fs);
+      } else if (/[a-z]/.test(t)) {
+        var alpha = t.replace(/[0-9]+/g, '');
+        if (alpha.length >= 2 && !_UNK_LATIN_OK[t] && !set[t] && !_unkLatinKnown(set, alpha)) unknown.push([t]);
+      }
+    });
+    if (!unknown.length) return false;
+    return unknown.some(function (fs) { return !(cand && brandSupports(cand, fs)); });
+  }
+  function unknownNameAnswer() {
+    return { html: 'مش لاقي باقة بالاسم ده في بيانات الأنظمة — اتأكد من الاسم أو قولي النظام (جولد، سبيس، لايف، نيترو…) وأنا أجيبلك أسعارها كلها.', ctx: {}, chips: _brandChips };
+  }
   function brandSideInfo(S, txt, cand) {
     var set = brandKnownSet(S);
     var toks = WS.tokens(spellNums(N(txt || '')));
@@ -2429,7 +2487,7 @@
       if (_sc) return _sc;
       var _ua = usageAnswer(S, raw, q, ctx);
       if (_ua) return _ua;
-      var _dq = directQuotaBudget(S, raw, q);
+      var _dq = unknownNameAsk(S, q, findPackages(S, raw, 1)[0] || null) ? null : directQuotaBudget(S, raw, q);
       if (_dq) return _dq;
       /* explicit budget/quota requests fall through to the budget oracles below instead of the wizard */
       var _intR = WS.parseIntent(raw);
@@ -2446,7 +2504,8 @@
     /* a budget follow-up («طب لو ميزانيتي 400؟») is a budget ask — its number is money, never a tier */
     if (!_xCmp && ctx.lastSystem && /\d/.test(q) && !/(باقات|كل الباقات|قولي كل|اسعارها|قارن|الفرق|مقارنه|بديل|انهي|ايهما|احسن|افضل|ميزانيتي|ميزانيه|معايا|جنيه)/.test(q)) {
       var _fuFound = findPackages(S, raw, 3);
-      if (_fuFound.length && _fuFound[0].score >= 10 && _fuFound[0].sys.id === ctx.lastSystem) {
+      /* an unknown name + tier digit («زينو 400») is not a tier follow-up — the price gate below answers it */
+      if (_fuFound.length && _fuFound[0].score >= 10 && _fuFound[0].sys.id === ctx.lastSystem && !unknownNameAsk(S, q, _fuFound[0])) {
         /* a named quota price ask headlines the cheapest exact-quota tier even when a faster twin sits in ctx */
         var _qeFu = quotaExactAnswer(S, raw, q, _fuFound[0]); if (_qeFu) return _qeFu;
         return priceAnswerFlagged(S, _fuFound[0], raw);
@@ -2459,6 +2518,8 @@
     var _qDigits = q.match(/\d+/g) || [];
     var _topDigits = _topPkg ? (WS.tokens(_topPkg.p.name).join(' ').match(/\d+/g) || []) : [];
     var _namedTier = !!(_topPkg && _topPkg.score >= 14 && _qDigits.some(function (d) { return _topDigits.indexOf(d) !== -1; }));
+    /* unknown-name list ask («قولي باقات زينو»): never list the context system (2026-12-07 context-leak defect) */
+    if (!_xCmp && (_explicitList || /(باقات|اسعار)/.test(q)) && !/(كود|اكواد|اوراق|خطوات|رسوم|اجراءات|مستندات)/.test(q) && unknownNameAsk(S, q, _topPkg || null)) return unknownNameAnswer();
     if (!_xCmp && (_explicitList || (/(باقات|اسعار)/.test(q) && _listSys && !/(كود|اكواد|اوراق|خطوات|رسوم|اجراءات|مستندات)/.test(q) && !_namedTier))) {
       if (_listSys) {
         var _intro = '';
@@ -2470,6 +2531,8 @@
     /* explain a system/category -> structured answer with its packages (exact numbers, no prose guessing) */
     var _fsStrong = (function () { var _f = findSystem(S, raw); return _f && _f.score >= 20; })();
     if (!_xCmp && /(اشرح|كلمني عن|ايه هو|ايه هي|معلومات عن|عرفني)/.test(q) && _listSys && (!/(كود|اكواد|اوراق|خطوات|رسوم|اجراءات)/.test(q) || _fsStrong)) {
+      /* unknown-name explain ask («كلمني عن باقة زينو»): the context system must not stand in for it */
+      if (unknownNameAsk(S, q, _topPkg || null)) return unknownNameAnswer();
       return listSystemPackages(S, _listSys, esc((_listSys.description || '').slice(0, 300)));
     }
     if (!_xCmp && _fsStrong && _listSys && !/(سعر|اسعار|بكام|كود|اكواد|قارن|الفرق|ارخص|اكبر|مقارنه|اوراق|خطوات|اجراءات|نموذج|رسوم|وثيقه|اقرار|فحص|قائمه|طلبات|طلب|ترقيه|تعاقد|اشتراك|تقسيط|قسط|عرض|فاتوره|دفعه|هيدفع|تكلفه|اول|سع |سوبر|super|موظف|تامين|تأمين|خصم|مبلغ|تغطيه|الغي|الغاء|ازاي|انقل|نقل|تغيير|عايز|عاوز|محتاج|رشح|اقترح)/.test(q) && (WS.tokens(raw).length <= 5 || /(ايه|عن|معلومات|كلمني|اشرح|عرفني)/.test(q))) {
@@ -2529,7 +2592,8 @@
         return _acA;
       }
     }
-    if (!_xCmp && /(الارخص|ارخص واحده|اوفر)/.test(q) && ctx.lastSystem && (!found.length || /(نفس النظام|فيه|فيها)/.test(q))) {
+    /* «أرخص باقة زينو» names an unknown package — the context system's cheapest must not stand in for it */
+    if (!_xCmp && /(الارخص|ارخص واحده|اوفر)/.test(q) && ctx.lastSystem && (!found.length || /(نفس النظام|فيه|فيها)/.test(q)) && !unknownNameAsk(S, q, found[0] || null)) {
       var sys0 = S.getSystem(ctx.lastSystem);
       if (sys0) {
         var cheap = S.visiblePackages(sys0).map(function (p) { return { p: p, sys: sys0 }; }).filter(function (x) { return S.priceOf(x.p) != null; })
@@ -2613,7 +2677,7 @@
       }
     }
     /* explicit quota+budget asks get the budget oracle, never a same-number package price */
-    var _dqEarly = directQuotaBudget(S, raw, q);
+    var _dqEarly = unknownNameAsk(S, q, found[0] || null) ? null : directQuotaBudget(S, raw, q);
     if (_dqEarly) return _dqEarly;
     /* strong fee match wins before price-not-found («تغيير الرقم الأرضي بيكلف كام» is a fee, not a package) —
        but never over a NAMED package tier: a digit from the question appearing in the top package's name
@@ -2625,6 +2689,10 @@
     if (/(سنه كامله|12 شهر|في السنه|سنويا|اجمالي.*سنه|تكلفه.*سنه)/.test(q)) { var _tw = findPackages(S, raw, 1); if (_tw.length && _tw[0].score >= 8) return priceAnswer(S, _tw[0]); }
     // price / first payment (cheapest/biggest/fastest intents win over the bare word «سعر»)
     if ((intent.type === 'price' || /(بكام|سعر|اول فاتوره|هيدفع|تكلفه)/.test(q)) && intent.type !== 'cheapest' && intent.type !== 'biggest' && intent.type !== 'fastest') {
+      /* unknown-name price ask wins over context, twins and anaphoric shortcuts
+         («سعر باقة زينو» / «اول فاتورة باقة زينو» after any context — 2026-12-07 context-leak defect);
+         anaphoric asks («سعرها كام؟») name nothing unknown and pass through untouched */
+      if (unknownNameAsk(S, q, found[0] || null)) return unknownNameAnswer();
       if (ctx.lastPackages && ctx.lastPackages.length && /(اول فاتوره|الفاتوره الاولى|اول دفعه|سعرها|سعرهم|هيدفع كام اول)/.test(q) && !(found.length && found[0].score >= 14) && !(found.length && found[0].score >= 8 && quotaExactHead(S, raw, q, found[0]))) {
         var _clp = S.getPackage(ctx.lastPackages[0]); var _cls = _clp && S.systemOfPackage(_clp.id);
         if (_clp && _cls) return priceAnswer(S, { p: _clp, sys: _cls });
@@ -2669,7 +2737,7 @@
       var _hasDistinct = found.length && _distinctExp.some(function (t) { return !/^\d+$/.test(t) && t.length >= 3 && !_genTok[t] && (WS.tokens(found[0].p.name).indexOf(t) !== -1 || N(found[0].p.name).indexOf(t) !== -1 || WS.tokens(found[0].sys.name_ar + ' ' + (found[0].sys.name_en || '')).indexOf(t) !== -1 || WS.tokens(found[0].p.name).some(function (nt) { return nt.length >= 3 && lev(t, nt) <= 1; })); });
       /* unknown Arabic brand words (برو/ميني/لايت) that no matched package carries → honest not-found */
       if (found.length && /(^|\s)(برو|ميني|لايت)(\s|$)/.test(q) && !/(pro|mini|lite)/i.test(found[0].p.name)) {
-        return { html: 'مش لاقي باقة بالاسم ده في بيانات الأنظمة — اتأكد من الاسم أو قولي النظام (جولد، سبيس، لايف، نيترو…) وأنا أجيبلك أسعارها كلها.', ctx: ctx, chips: [{ label: '📱 باقات النت الموبايل', send: 'قولي كل باقات النت الموبايل وأسعارها' }, { label: '🌐 باقات نت البيت', send: 'قولي كل باقات نت البيت وأسعارها' }, { label: '⭐ باقات جولد', send: 'قولي كل باقات جولد وأسعارها' }] };
+        return unknownNameAnswer(); /* unknown-name answer clears context: the prior system must not silently stand in for the named unknown package */
       }
       /* quota-aware guard: a GB question must never price the foreigners-only Mobile Egypt pack by its name digit */
       if (found.length && found[0].sys.id === 'mobile-egypt' && !/(اجانب|اجنبي|foreign|mobile egypt|موبايل مصر)/.test(q) && /(\d{2,4})\s*(جيجا|gb)/.test(q)) { var _mq = mobileQuotaAnswer(S, raw, q); if (_mq) return _mq; }
@@ -2784,7 +2852,7 @@
       if (!_hasDistinct && _listSys && !/\d/.test(q)) return listSystemPackages(S, _listSys);
       if (found.length && found[0].score >= 8 && !_hasDistinct && _distinct.length) {
         var _th9 = tierHonesty(S, raw, found); if (_th9) return _th9;
-        return { html: 'مش لاقي باقة بالاسم ده في بيانات الأنظمة — اتأكد من الاسم أو قولي النظام (جولد، سبيس، لايف، نيترو…) وأنا أجيبلك أسعارها كلها.', ctx: ctx, chips: [{ label: '📱 باقات النت الموبايل', send: 'قولي كل باقات النت الموبايل وأسعارها' }, { label: '🌐 باقات نت البيت', send: 'قولي كل باقات نت البيت وأسعارها' }, { label: '⭐ باقات جولد', send: 'قولي كل باقات جولد وأسعارها' }] };
+        return unknownNameAnswer(); /* unknown-name answer clears context: the prior system must not silently stand in for the named unknown package */
       }
       if (ctx.lastPackages && ctx.lastPackages.length && /(سعرها|سعرهم|بكام|كام سعر)/.test(q) && !found.length) {
         var _lp = S.getPackage(ctx.lastPackages[0]); var _ls = _lp && S.systemOfPackage(_lp.id);
@@ -2795,7 +2863,7 @@
       }
       if (_distinct.length && !_hasDistinct) {
         if (_listSys && !/\d/.test(q)) return listSystemPackages(S, _listSys);
-        return { html: 'مش لاقي باقة بالاسم ده في بيانات الأنظمة — اتأكد من الاسم أو قولي النظام (جولد، سبيس، لايف، نيترو…) وأنا أجيبلك أسعارها كلها.', ctx: ctx, chips: [{ label: '📱 باقات النت الموبايل', send: 'قولي كل باقات النت الموبايل وأسعارها' }, { label: '🌐 باقات نت البيت', send: 'قولي كل باقات نت البيت وأسعارها' }, { label: '⭐ باقات جولد', send: 'قولي كل باقات جولد وأسعارها' }] };
+        return unknownNameAnswer(); /* unknown-name answer clears context: the prior system must not silently stand in for the named unknown package */
       }
       if (found.length) { var _th3 = tierHonesty(S, raw, found); if (_th3) return _th3; }
       if (res.direct && res.direct.type === 'packages' && res.direct.items.length) return priceAnswer(S, { p: res.direct.items[0].item, sys: res.direct.items[0].system });
@@ -2828,6 +2896,9 @@
     var qmMB = !qm && q.match(/(\d{3,6})\s*ميجا/); if (qmMB) quotaNeed = +qmMB[1] / 1024;
     if (!intent.budget) { var _bm2 = q.match(/(?:ميزانيتي|ميزانيه|بميزانيه|معايا)\s*(\d{2,6})/) || q.match(/(?:^|\s)ب?(\d{2,6})\s*(جنيه|جم|egp)/); if (_bm2) intent.budget = +_bm2[1]; }
     if (intent.type === 'cheapest' || intent.type === 'biggest' || intent.type === 'fastest' || intent.budget || quotaNeed) {
+      /* a named unknown package («أرخص باقة زينو» / «معايا 300 عايز باقة زينو») gets the honest
+         not-found — budget/quota oracles must not silently substitute a real package for it */
+      if (unknownNameAsk(S, q, found[0] || null)) return unknownNameAnswer();
       var pool = allPackages(S).filter(function (x) { if (S.isGrandfather(x.p)) return false; var pr = effPrice(S, x.p); return pr != null && pr > 0 && (S.priceOf(x.p) != null || S.quotaGB(x.p) != null); });
       if (/(موبايل|شريحه)/.test(q) && !/(بيت|منزل|ارضي)/.test(q)) intent.divisionHint = 'Mobile';
       /* budget follow-up («طب لو ميزانيتي 400؟») inherits division + quota from the package under discussion */
@@ -2910,10 +2981,10 @@
       /* a 1-edit Latin typo of a matched name token («Clubb»→«Club») is the same brand, not an unknown one */
       return t.length >= 3 && _hay.split(/[^a-z]+/).some(function (nt) { return nt.length >= 3 && lev(t, nt) <= 1; });
     });
-    if (_latin.length && !_latinInMatch) return { html: 'مش لاقي باقة بالاسم ده في بيانات الأنظمة — اتأكد من الاسم أو قولي النظام (جولد، سبيس، لايف، نيترو…) وأنا أجيبلك أسعارها كلها.', ctx: ctx, chips: [{ label: '📱 باقات النت الموبايل', send: 'قولي كل باقات النت الموبايل وأسعارها' }, { label: '🌐 باقات نت البيت', send: 'قولي كل باقات نت البيت وأسعارها' }, { label: '⭐ باقات جولد', send: 'قولي كل باقات جولد وأسعارها' }] };
+    if (_latin.length && !_latinInMatch) return unknownNameAnswer(); /* unknown-name answer clears context: the prior system must not silently stand in for the named unknown package */
     /* unknown Arabic brand token (e.g. كوكاكولا) whose match rests on a bare digit -> honest not-found, never price a wrong package */
     var _brandCand = (found.length && found[0].score >= 10) ? found[0] : (res.packages.length && (res.packages[0].score || 0) >= 8 ? { p: res.packages[0].item, sys: res.packages[0].system } : null);
-    if (_brandCand && unknownArabicBrand(S, q, _brandCand)) return { html: 'مش لاقي باقة بالاسم ده في بيانات الأنظمة — اتأكد من الاسم أو قولي النظام (جولد، سبيس، لايف، نيترو…) وأنا أجيبلك أسعارها كلها.', ctx: ctx, chips: [{ label: '📱 باقات النت الموبايل', send: 'قولي كل باقات النت الموبايل وأسعارها' }, { label: '🌐 باقات نت البيت', send: 'قولي كل باقات نت البيت وأسعارها' }, { label: '⭐ باقات جولد', send: 'قولي كل باقات جولد وأسعارها' }] };
+    if (_brandCand && unknownArabicBrand(S, q, _brandCand)) return unknownNameAnswer(); /* unknown-name answer clears context: the prior system must not silently stand in for the named unknown package */
     // generic: best package match with decent score → price-style answer
     if (found.length && found[0].score >= 10) return priceAnswerFlagged(S, found[0], raw);
     // generic search summary

@@ -16,7 +16,7 @@ S.coach = () => coachData;
 const KB = require(path.join(ROOT, 'vercel-site/api/_kb.js'));
 let pass = 0, fail = 0; const failures = [];
 function t(name, cond, extra) { if (cond) pass++; else { fail++; failures.push(name + (extra ? ' :: ' + extra : '')); } }
-const QS = JSON.parse(fs.readFileSync(path.join(__dirname, 'dialect-questions.json'), 'utf8')).map(x => x.q).concat([
+const QS = JSON.parse(fs.readFileSync(path.join(__dirname, 'dialect-questions.json'), 'utf8')).map(x => x.q || (x.seq && x.seq[x.seq.length - 1])).concat([
   'سعر WE Gold 600', 'قارن Nitro 29 مع Nitro 58', 'باقات WE Space', 'كود تحويل الرصيد',
   'العميل بيقول الباقة بتخلص بسرعة', 'عايز نت للبيت يوتيوب كتير', 'سعر باقة XYZ 999',
   'إجراءات نقل ملكية الخط', 'رسوم تركيب الخط الأرضي', 'سعر WE Life 375', 'بكام انديجو هوم',

@@ -111,6 +111,33 @@ function strip(h) { return String(h || '').replace(/<[^>]+>/g, ' '); }
   let s3 = Chat.suggest(S, 'كود ال', 7);
   check('suggest كود has codes', s3.some(x => x.kind === 'كود'), JSON.stringify(s3.map(x => x.label)));
 
+  // context-leak regression (Amr live find 2026-12-07): an explicit unknown package
+  // name must win over active context — never the context system's list
+  let lk1 = ask('رسوم نقل الخط داخل العقار كام؟');
+  check('ctx-leak setup: fee leads 115.65', strip(lk1.html).includes('115.65'), strip(lk1.html).slice(0, 160));
+  let lk2 = Chat.answer(S, 'سعر باقة زينو', lk1.ctx);
+  check('ctx-leak: fee→زينو honest not-found', strip(lk2.html).includes('مش لاقي باقة بالاسم ده') && !strip(lk2.html).includes('115.65'), strip(lk2.html).slice(0, 200));
+  check('ctx-leak: unknown-name answer clears ctx', !lk2.ctx.lastSystem && !(lk2.ctx.lastPackages || []).length, JSON.stringify(lk2.ctx));
+  let lk3 = Chat.answer(S, 'سعرها كام؟', lk2.ctx);
+  check('ctx-leak: سعرها after زينو does not price old system', !strip(lk3.html).includes('115.65') && !strip(lk3.html).includes('751.86'), strip(lk3.html).slice(0, 200));
+  let lk4 = ask('كلمني عن نظام WE Gold');
+  let lk5 = Chat.answer(S, 'سعر باقة النسر', lk4.ctx);
+  check('ctx-leak: gold→النسر honest not-found', strip(lk5.html).includes('مش لاقي باقة بالاسم ده') && !strip(lk5.html).includes('باقات WE Gold'), strip(lk5.html).slice(0, 200));
+  let lk6 = Chat.answer(S, 'سعر باقة سوبر كيكس', lk1.ctx);
+  check('ctx-leak: known name after fee ctx still prices', strip(lk6.html).includes('42.05'), strip(lk6.html).slice(0, 200));
+  let lk7 = ask('سعر WE Gold 600');
+  let lk8 = Chat.answer(S, 'قارنها مع جولد 890', lk7.ctx);
+  check('ctx-leak: قارنها follow-up still compares', lk8.html.includes('مقارنة') && strip(lk8.html).includes('1,108.90'), strip(lk8.html).slice(0, 200));
+  let lk9 = Chat.answer(S, 'سعرها كام؟', lk7.ctx);
+  check('ctx-leak: سعرها follow-up still prices ctx pkg', strip(lk9.html).includes('751.86'), strip(lk9.html).slice(0, 200));
+  let lk10 = Chat.answer(S, 'والأرخص؟', lk7.ctx);
+  check('ctx-leak: الأرخص follow-up still uses ctx system', strip(lk10.html).includes('أرخص') && strip(lk10.html).includes('383'), strip(lk10.html).slice(0, 200));
+  let lk11 = ask('كلمني عن نظام WE Space');
+  let lk12 = Chat.answer(S, 'زينو 400', lk11.ctx);
+  check('ctx-leak: unknown name+tier digit not a tier follow-up', strip(lk12.html).includes('مش لاقي باقة بالاسم ده') && !strip(lk12.html).includes('SUPER 400GB'), strip(lk12.html).slice(0, 200));
+  let lk13 = Chat.answer(S, 'اول فاتورة باقة زينو', lk7.ctx);
+  check('ctx-leak: اول فاتورة زينو not ctx first payment', strip(lk13.html).includes('مش لاقي باقة بالاسم ده') && !strip(lk13.html).includes('751.86'), strip(lk13.html).slice(0, 200));
+
   // did-you-mean
   let d1 = Chat.didYouMean(S, 'سعر جولد 30');
   check('dym returns something or null-safe', d1 === null || typeof d1 === 'string', String(d1));
