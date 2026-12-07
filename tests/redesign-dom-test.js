@@ -175,6 +175,8 @@ function clickStub(stub, what) { check('clickable: ' + what, !!stub && typeof st
   check('dashboard: 4 division tiles + GF entry', JSON.stringify(divTiles) === JSON.stringify(['FV', 'FBB', 'Mobile', 'GEN', 'GF']), divTiles.join(','));
   check('dashboard: GF entry separated (dashed)', html.includes('we-gf-entry'));
   check('dashboard: quick-start picks include gold-home-300', html.includes('data-pkgcard="gold-home-300"'));
+  check('dashboard: gold banner states staff discount starts at 600', html.includes('خصم الموظفين 50% يبدأ من باقة 600: من 452.41 ج/شهر'), html.slice(html.indexOf('gold-banner'), html.indexOf('gold-banner') + 220));
+  check('dashboard: Gold 300 compact card carries starts-at-600 note', (html.match(/يبدأ من باقة 600/g) || []).length >= 2, 'banner + compact card');
   check('dashboard: FBB cheapest pick space-super-100', html.includes('data-pkgcard="space-super-100"'));
   const cardStart = html.indexOf('we-pkg');
   const cardSlice = html.slice(cardStart, cardStart + 3000);
@@ -191,7 +193,7 @@ function clickStub(stub, what) { check('clickable: ' + what, !!stub && typeof st
   check('system: status strip present', html.includes('we-status'));
   check('system: full trust pill exactly once', (html.match(/class="we-trust /g) || []).length === 1, String((html.match(/class="we-trust /g) || []).length));
   check('system: cards use trust dots', (html.match(/we-trust-dot/g) || []).length >= 6);
-  check('system: Gold trust = te.eg reference-only (not a diff)', html.includes('سعر te.eg للمراجعة فقط'));
+  check('system: Gold trust = table-confirmed (Amr 2026-12-07), te.eg review-only in cards', html.includes('أسعار مؤكدة') && html.includes('مش سعر البيع'));
   check('system: Gold 300 price 383 in card', html.includes('383'));
   check('system: no 282.5 anywhere', !html.includes('282.5') && !html.includes('282.50'));
   check('system: capacity chips x4', (html.match(/data-fcapacity=/g) || []).length === 4);
@@ -215,8 +217,9 @@ function clickStub(stub, what) { check('clickable: ' + what, !!stub && typeof st
   const modal = modalHtml();
   check('detail: full trust pill present', modal.includes('class="we-trust ok"'));
   check('detail: BSS confirmation shown', modal.includes('BSS'));
-  check('detail: single merged te.eg line (computation + status)', modal.includes('سعر te.eg الرسمي') && modal.includes('بدون ضريبة') && modal.includes('× 1.14') && !modal.includes('سعر الموقع الرسمي te.eg') && (modal.match(/× 1\.14/g) || []).length === 1, modal.slice(modal.indexOf('te.eg') - 60, modal.indexOf('te.eg') + 200));
+  check('detail: single merged te.eg line (computation + status)', modal.includes('سعر te.eg الأساسي') && modal.includes('بدون ضريبة') && modal.includes('× 1.14') && modal.includes('مش سعر البيع') && modal.includes('سعر البيع الشامل المؤكد') && !modal.includes('سعر الموقع الرسمي te.eg') && (modal.match(/× 1\.14/g) || []).length === 1, modal.slice(modal.indexOf('te.eg') - 60, modal.indexOf('te.eg') + 200));
   check('detail: price 383', modal.includes('383'));
+  check('detail: Gold 300 note خصم الموظفين 50% يبدأ من باقة 600', modal.includes('خصم الموظفين 50%') && modal.includes('يبدأ من باقة 600'), modal.slice(modal.indexOf('v8-strip'), modal.indexOf('v8-strip') + 300));
 
   /* ---- deep link #pkg ---- */
   sandbox.location.hash = '#pkg/space-super-250';
@@ -490,6 +493,9 @@ function clickStub(stub, what) { check('clickable: ' + what, !!stub && typeof st
   await sleep(30);
   clickStub(findStub('[data-sys]', b => b.dataset.sys === 'we-gold', registry.view), 'gold sys p2');
   await sleep(30);
+  html = viewHtml();
+  check('gold page: Home 300 full card carries starts-at-600 note', html.includes('يبدأ من باقة 600'), html.slice(html.indexOf('gold-home-300'), html.indexOf('gold-home-300') + 300));
+  check('gold page: tier 600 still shows both labeled prices', html.includes('بعد خصم الموظفين 50%') && html.includes('452.41') && html.includes('751.86'));
   check('phase2: system filter clear present', !!registry.sysQClear);
   registry.sysQ.value = '600';
   clickStub(registry.sysQClear, 'sys clear');

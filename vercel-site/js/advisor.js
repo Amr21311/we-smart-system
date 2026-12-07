@@ -209,6 +209,8 @@
       lines.push('سعتها ' + S.quotaLabel(p) + (p.speed_mbps ? ' بسرعة ' + p.speed_mbps + ' ميجا' : '') + _covTxt);
     }
     lines.push('أول دفعة عند التعاقد ' + S.fmtMoney(rec.first) + ' جنيه، وبعد كده ' + S.fmtMoney(rec.price) + ' جنيه كل شهر.');
+    if (p.staff50_price_incl) lines.push('ملحوظة للموظف (مش للعميل): السعر المعروض قبل الخصم، وبعد خصم الموظفين 50% بيكون ' + S.fmtMoney(p.staff50_price_incl) + ' جنيه شامل الضريبة.');
+    else if (rec.system && rec.system.id === 'we-gold') lines.push('ملحوظة للموظف (مش للعميل): خصم الموظفين 50% يبدأ من باقة 600 — الباقة دي بسعر واحد مفيهوش خصم موظفين.');
     if (rec.savingVsSeparate > 0) lines.push('وكمان هتوفر ' + S.fmtMoney(rec.savingVsSeparate) + ' جنيه شهريًا مقارنة بشراء الخدمات منفصلة.');
     lines.push('تحب أبدأ إجراءات التعاقد دلوقتي؟');
     return lines.join(' ');
@@ -230,9 +232,11 @@
     L.push('النظام: ' + rec.system.name_ar);
     L.push('الباقة: ' + p.name);
     if (rec.quota) L.push('السعة: ' + S.quotaLabel(p) + (p.speed_mbps ? ' — سرعة ' + p.speed_mbps + ' ميجا' : ''));
-    L.push('السعر الشهري شامل الضريبة: ' + S.fmtMoney(rec.price) + ' جنيه');
+    L.push('السعر الشهري شامل الضريبة: ' + S.fmtMoney(rec.price) + ' جنيه' + (p.staff50_price_incl ? ' (قبل الخصم)' : ''));
+    if (p.staff50_price_incl) L.push('👔 السعر بعد خصم الموظفين 50%: ' + S.fmtMoney(p.staff50_price_incl) + ' جنيه شامل الضريبة');
+    else if (rec.system && rec.system.id === 'we-gold') L.push('👔 خصم الموظفين 50% يبدأ من باقة 600');
     if (a && a.budget && rec.price > a.budget) L.push('⚠️ فوق الميزانية (' + a.budget + ' جنيه) بـ' + S.fmtMoney(Math.round((rec.price - a.budget) * 100) / 100) + ' جنيه (' + Math.round((rec.price / a.budget - 1) * 100) + '%) — أقرب اختيار بيغطي الاحتياج، مش ترشيح جوه الميزانية');
-    L.push('أول دفعة عند التعاقد: ' + S.fmtMoney(rec.first) + ' جنيه');
+    L.push('أول دفعة عند التعاقد: ' + S.fmtMoney(rec.first) + ' جنيه' + (p.staff50_price_incl ? ' (على السعر قبل الخصم)' : ''));
     if (math) L.push('حساب الاحتياج: ' + math);
     rec.reasons.slice(0, 3).forEach(function (r) { L.push('• ' + r); });
     if (p.code) L.push('كود الاشتراك: ' + p.code);

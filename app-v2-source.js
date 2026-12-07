@@ -227,6 +227,7 @@
     }
     var per = e.period === 'once' ? 'مرة واحدة' : S.periodLabel(e);
     return '<div class="we-price"><span class="we-price-num">' + S.fmtMoney(shown.value) + '</span><span class="we-price-per">ج' + esc(per) + '</span>' + trust +
+      (e.staff50_price_incl ? '<span class="we-price-derived">السعر قبل الخصم</span>' : '') +
       (shown.derived ? '<span class="we-price-derived">محسوب من قبل الضريبة ×1.14</span>' : '') +
       (e.period === 'annual' ? '<span class="we-price-derived">≈ ' + S.fmtMoney(Math.round(shown.value / 12 * 100) / 100) + ' ج/شهر</span>' : '') + '</div>';
   }
@@ -645,7 +646,7 @@
       divs.map(divisionTile).join('') + '</div>' +
       '<button class="we-gf-entry" data-div="GF">' + weIcon('clock') + '<span><b>الأنظمة القديمة (Grandfather)</b><span class="we-gf-sub">للعملاء الحاليين فقط — كل نظام معروض مع بديله الحالي</span></span></button></section>' +
       (picks.pkgs.length ? '<section class="we-sec"><h2 class="sec-title">' + esc(picks.title) + '</h2><p class="muted small we-sec-sub">' + esc(picks.sub) + '</p><div class="pkggrid">' + picks.pkgs.map(function (p) { return pkgCard(p, null, { showSys: true }); }).join('') + '</div></section>' : '') +
-      '<section class="we-sec"><button class="gold-banner" data-gold="1"><span class="gb-txt"><b>⭐ WE Gold</b><span>باقات شاملة تبدأ من 383 ج — وخصم 50% للموظفين من باقة 600</span></span><span class="gb-cta">اعرف أكتر ‹</span></button></section>' +
+      '<section class="we-sec"><button class="gold-banner" data-gold="1"><span class="gb-txt"><b>⭐ WE Gold</b><span>باقات شاملة تبدأ من 383 ج — خصم الموظفين 50% يبدأ من باقة 600: من 452.41 ج/شهر</span></span><span class="gb-cta">اعرف أكتر ‹</span></button></section>' +
       '<section class="we-sec"><h2 class="sec-title">خدمات سريعة</h2><div class="we-svc-grid">' +
       '<button class="svc" data-act="advisor"><span class="svc-ic">' + weIcon('chat') + '</span><b>المساعد الذكي</b></button>' +
       '<button class="svc" data-act="compare"><span class="svc-ic">' + weIcon('compare') + '</span><b>مقارنة الباقات</b></button>' +
@@ -814,18 +815,26 @@
   var pendingPkgHighlight = null;
   function pkgDeposit(p) { var e = S.effectivePackage(p); return e.deposit_egp || e.deposit || 0; }
   function pkgFirstDue(p) { return Math.round((S.firstPayment(p) + pkgDeposit(p)) * 100) / 100; }
+  /* WE Gold tier 300 has no staff price (the 50% staff discount starts at
+     tier 600) — every Gold 300 surface states that plainly next to its
+     single price so the both-prices presentation stays complete */
+  function goldNoStaff(p, e) {
+    var s = S.systemOfPackage(p.id);
+    return !!(s && s.id === 'we-gold' && !(e || S.effectivePackage(p)).staff50_price_incl);
+  }
   /* secondary price facts under the main priceBlock: first payment, staff price, monthly equivalent, official fallback */
   function priceStrip(p) {
     var e = S.effectivePackage(p), price = S.priceOf(p), boxes = [];
     var isDevice = e.category === 'device' || e.period === 'once';
     if (price == null) {
-      if (p.official) boxes.push({ label: 'رسمي te.eg شامل الضريبة', value: S.fmtMoney(p.official.incl) + ' ج' });
+      if (p.official) boxes.push({ label: 'te.eg للمراجعة (أساسي ×1.14)', value: S.fmtMoney(p.official.incl) + ' ج', sub: 'سعرنا الشامل غير مسجل' });
     } else if (price > 0) {
       if (e.period === 'annual') boxes.push({ label: 'المكافئ الشهري', value: '≈ ' + S.fmtMoney(Math.round(price / 12 * 100) / 100) + ' ج/شهر' });
       var dep = pkgDeposit(p), setup = S.setupOf(p);
-      if (setup || dep) boxes.push({ label: 'أول دفعة', value: S.fmtMoney(pkgFirstDue(p)) + ' ج', sub: [setup ? 'تعاقد ' + S.fmtMoney(setup) : '', dep ? 'تأمين ' + S.fmtMoney(dep) : ''].filter(Boolean).join(' + '), cls: 'first' });
-      else if (!isDevice && e.period !== 'annual') boxes.push({ label: 'أول دفعة', value: S.fmtMoney(S.firstPayment(p)) + ' ج', cls: 'first' });
-      if (e.staff50_price_incl) boxes.push({ label: 'موظفين −50%', value: S.fmtMoney(e.staff50_price_incl) + ' ج', cls: 'staff' });
+      if (setup || dep) boxes.push({ label: 'أول دفعة', value: S.fmtMoney(pkgFirstDue(p)) + ' ج', sub: [setup ? 'تعاقد ' + S.fmtMoney(setup) : '', dep ? 'تأمين ' + S.fmtMoney(dep) : '', e.staff50_price_incl ? 'على السعر قبل الخصم' : ''].filter(Boolean).join(' + '), cls: 'first' });
+      else if (!isDevice && e.period !== 'annual') boxes.push({ label: 'أول دفعة', value: S.fmtMoney(S.firstPayment(p)) + ' ج', sub: e.staff50_price_incl ? 'على السعر قبل الخصم' : '', cls: 'first' });
+      if (e.staff50_price_incl) boxes.push({ label: 'بعد خصم الموظفين 50%', value: S.fmtMoney(e.staff50_price_incl) + ' ج', sub: 'أول دفعة بعد الخصم: ' + S.fmtMoney(Math.round((e.staff50_price_incl + (S.setupOf(p) || 0) + pkgDeposit(p)) * 100) / 100) + ' ج', cls: 'staff' });
+      else if (goldNoStaff(p, e)) boxes.push({ label: 'خصم الموظفين 50%', value: 'يبدأ من باقة 600', cls: 'staff' });
     }
     if (!boxes.length) return '';
     return '<div class="v8-strip">' + boxes.map(function (b) {
@@ -869,7 +878,7 @@
           .map(function (gb) { return dottedLine('سوبر ' + gb + ' جيجا', S.fmtMoney(m.rows_super_gb[gb][tier]) + ' ج'); });
         return lines.length ? '<div class="v8-dsec"><div class="v8-dsec-t">' + esc(title) + '</div>' + lines.join('') + '</div>' : '';
       }
-      matrixHtml = matrixLines(sys.matrices.gold_home_regular_price_incl, '--سعة الباقة المنزلية--') + matrixLines(sys.matrices.gold_home_staff50_price_incl, '--سعرها بعد خصم الموظفين 50% بالضريبة--');
+      matrixHtml = matrixLines(sys.matrices.gold_home_regular_price_incl, 'السعر قبل الخصم حسب سعة الإنترنت المنزلي') + matrixLines(sys.matrices.gold_home_staff50_price_incl, 'السعر بعد خصم الموظفين 50% حسب سعة الإنترنت المنزلي');
     }
     var featHtml = '';
     if ((e.features || []).length) {
@@ -906,7 +915,7 @@
       : S.fmtMoney(off.incl) + ' ج شامل الضريبة';
     var chk = off.checked ? ' (فحص ' + esc(off.checked) + ')' : '';
     if (price == null) return '<div class="v8-note warn">⚠️ سعرنا غير مسجل في البيانات — سعر te.eg الرسمي: ' + comp + chk + '، أكّد من السيستم الحي قبل البيع.</div>';
-    if (p.price_confirmed) return '<div class="v8-note ok">🌐 سعر te.eg الرسمي: ' + comp + ' — للمراجعة، وسعر البيع المؤكد هو المعروض عندنا.</div>';
+    if (p.price_confirmed) return '<div class="v8-note ok">🌐 سعر te.eg الأساسي: ' + comp + ' — للمراجعة فقط ومش سعر البيع؛ سعر البيع الشامل المؤكد هو المعروض عندنا (' + S.fmtMoney(price) + ' ج).</div>';
     if (officialIsReferenceOnly(off)) return '<div class="v8-note ok">🌐 سعر te.eg الأساسي: ' + comp + ' — للمراجعة فقط ولا يُقارن مباشرة بسعرنا الشامل المعروض' + chk + '.</div>';
     if (Math.abs(price - off.incl) > 1) return '<div class="v8-note warn">⚠️ فرق عن te.eg: السعر الرسمي ' + comp + chk + ' — أكّد من السيستم الحي قبل البيع.</div>';
     return '<div class="v8-note ok">✅ مطابق لـ te.eg: السعر الرسمي ' + comp + chk + '.</div>';
@@ -988,7 +997,7 @@
     }
     var firstLine = '';
     if (!full && price != null && price > 0 && e.period !== 'once') {
-      firstLine = '<div class="we-pkg-first">أول دفعة: <b>' + S.fmtMoney(pkgFirstDue(p)) + ' ج</b>' + (e.staff50_price_incl ? ' · موظفين −50%: <b>' + S.fmtMoney(e.staff50_price_incl) + ' ج</b>' : '') + '</div>';
+      firstLine = '<div class="we-pkg-first">أول دفعة' + (e.staff50_price_incl ? ' (قبل الخصم)' : '') + ': <b>' + S.fmtMoney(pkgFirstDue(p)) + ' ج</b>' + (e.staff50_price_incl ? ' · بعد خصم الموظفين 50%: <b>' + S.fmtMoney(e.staff50_price_incl) + ' ج</b>' : (goldNoStaff(p, e) ? ' · خصم الموظفين 50% يبدأ من باقة 600' : '')) + '</div>';
     }
     return '<article class="we-pkg v8-card' + (full ? '' : ' compact') + (hidden ? ' dimmed' : '') + '" id="' + (opts.cardId || 'pkgcard-' + esc(p.id)) + '" data-pkgcard="' + esc(p.id) + '">' +
       '<div class="we-pkg-head"><div class="we-pkg-head-main"><h3 class="we-pkg-name">' + esc(e.name) + '</h3>' +
@@ -1177,7 +1186,7 @@
       '<select id="sysSort" style="flex:1;min-width:140px"><option value="price">الأرخص</option><option value="egpgb">الأفضل قيمة</option><option value="quota">السعة الأكبر</option><option value="speed">الأسرع</option></select>' +
       '<button class="btn secondary sm" id="sysCompareGo">⚖️ المقارنة (' + compareSet.length + ')</button></div></div>' +
       (groups.length ? groups.map(function (g) { return (g.label ? '<h3 class="grouphead">' + esc(g.label) + '</h3>' : '') + pkgCardsGrid(g.items, sys); }).join('') : emptyState('لا توجد باقات مطابقة للفلاتر.', '<div class="actions" style="justify-content:center"><button class="btn secondary sm" data-freset="1">إعادة تعيين الفلاتر</button></div>')) +
-      (sys.matrices ? '<div class="card">' + matrixTable(sys.matrices.gold_home_regular_price_incl, '💰 أسعار WE Gold Home حسب سعة Super') + matrixTable(sys.matrices.gold_home_staff50_price_incl, '🎓 أسعار الموظفين (خصم 50%)') + '</div>' : '') +
+      (sys.matrices ? '<div class="card">' + matrixTable(sys.matrices.gold_home_regular_price_incl, '💰 أسعار WE Gold Home قبل الخصم حسب سعة Super') + matrixTable(sys.matrices.gold_home_staff50_price_incl, '🎓 أسعار WE Gold Home بعد خصم الموظفين 50% حسب سعة Super') + '</div>' : '') +
       (sys.devices && sys.devices.length ? '<h3 class="grouphead">🖥️ الأجهزة</h3><div class="pkggrid">' + sys.devices.map(function (p) { return fullPkgCard(p, sys, null); }).join('') + '</div>' +
         (sys.installments && sys.installments.length ? '<div class="card"><h3>💳 التقسيط (12 شهر)</h3><div class="tblwrap"><table class="tbl inst-tbl"><tr><th>الجهاز</th><th>كاش</th><th>مقدم 20%</th><th>قسط شهري</th><th>مقدم 50%</th><th>قسط شهري</th></tr>' +
           sys.installments.map(function (x) { return '<tr><td>' + esc(x.device) + '</td><td>' + S.fmtMoney(x.cash_incl) + '</td><td>' + S.fmtMoney(x.down20) + '</td><td>' + S.fmtMoney(x.monthly12_down20) + '</td><td>' + S.fmtMoney(x.down50) + '</td><td>' + S.fmtMoney(x.monthly12_down50) + (x.note ? '<br><span class="muted small">' + esc(x.note) + '</span>' : '') + '</td></tr>'; }).join('') + '</table></div>' +
@@ -1264,10 +1273,11 @@
     var price = S.priceOf(p);
     var L = ['🟣 *WE — المصرية للاتصالات*', '📌 *' + e.name + '*' + (sys ? ' (' + sys.name_ar + ')' : '')];
     if (price != null) {
-      L.push('💰 السعر: ' + S.fmtMoney(price) + ' ج ' + (e.period === 'annual' ? 'سنويًا' : e.period === 'once' ? '(مرة واحدة)' : 'شهريًا') + ' شامل الضريبة');
+      L.push('💰 السعر' + (e.staff50_price_incl ? ' قبل الخصم' : '') + ': ' + S.fmtMoney(price) + ' ج ' + (e.period === 'annual' ? 'سنويًا' : e.period === 'once' ? '(مرة واحدة)' : 'شهريًا') + ' شامل الضريبة');
       if (e.period === 'annual') L.push('📅 المكافئ الشهري: ≈ ' + S.fmtMoney(Math.round(price / 12 * 100) / 100) + ' ج/شهر');
-      if (e.period !== 'once') L.push('📝 أول دفعة: ' + S.fmtMoney(pkgFirstDue(p)) + ' ج' + (pkgDeposit(p) ? ' (تشمل مبلغ التأمين ' + S.fmtMoney(pkgDeposit(p)) + ' ج)' : ''));
-      if (e.staff50_price_incl) L.push('👔 سعر الموظفين (−50%): ' + S.fmtMoney(e.staff50_price_incl) + ' ج');
+      if (e.period !== 'once') L.push('📝 أول دفعة: ' + S.fmtMoney(pkgFirstDue(p)) + ' ج' + (pkgDeposit(p) ? ' (تشمل مبلغ التأمين ' + S.fmtMoney(pkgDeposit(p)) + ' ج)' : '') + (e.staff50_price_incl ? ' — على السعر قبل الخصم' : ''));
+      if (e.staff50_price_incl) L.push('👔 السعر بعد خصم الموظفين 50%: ' + S.fmtMoney(e.staff50_price_incl) + ' ج شهريًا شامل الضريبة — أول دفعة بعد الخصم: ' + S.fmtMoney(Math.round((e.staff50_price_incl + (S.setupOf(p) || 0) + pkgDeposit(p)) * 100) / 100) + ' ج');
+      else if (goldNoStaff(p, e)) L.push('👔 خصم الموظفين 50% يبدأ من باقة 600');
     } else L.push('💰 السعر: بدون رسوم');
     var rows = S.specRows(p).filter(function (r) { return !DETAIL_SKIP[r.key] && r.key !== 'quota_gb' && r.key !== 'quota_mb' && r.key !== 'quota_total_gb'; });
     var detail = [];
@@ -1535,12 +1545,13 @@
     var years = ps.map(function (p) { return S.twelveMonth(p); });
     return '<div class="tblwrap"><table class="tbl we-compare cmp-n' + ps.length + '"><colgroup><col class="cmp-label">' + ps.map(function () { return '<col class="cmp-data">'; }).join('') + '</colgroup><tr><th></th>' +
       ps.map(function (p) { var sys = S.systemOfPackage(p.id); return '<th><span class="we-cmp-name">' + S.effectivePackage(p).name.split(' ').map(function (w) { return '<span class="we-namew">' + esc(w) + '</span>'; }).join(' ') + '</span><br><span class="badge">' + esc(sys ? sys.name_ar : '') + '</span><br><button class="btn ghost sm" data-rm="' + esc(p.id) + '">إزالة</button> <button class="btn ghost sm" data-detail="' + esc(p.id) + '">التفاصيل</button></th>'; }).join('') + '</tr>' +
-      row('السعر شامل الضريبة', prices.map(function (v, i) {
+      row(ps.some(function (p) { return !!S.effectivePackage(p).staff50_price_incl; }) ? 'السعر قبل الخصم شامل الضريبة' : 'السعر شامل الضريبة', prices.map(function (v, i) {
         var shown = displayPrice(ps[i]);
         if (shown.value == null) return '<span class="we-cmp-price">' + esc(shown.exclOnly ? 'الشامل غير مسجل' : 'السعر غير مسجل') + '</span>';
         if (shown.value === 0) return '<span class="we-cmp-price">بدون رسوم</span>';
         return '<span class="we-cmp-price we-moneyline' + moneyCls(shown.value) + '">' + money(shown.value) + ' ج</span>' + (ps[i].period === 'annual' ? ' <span class="muted small">(≈ ' + money(Math.round(monthlyEq[i] * 100) / 100) + '/شهر)</span>' : ps[i].period === 'quarterly' ? ' <span class="muted small">(≈ ' + money(Math.round(monthlyEq[i] * 100) / 100) + '/شهر)</span>' : '') + (shown.derived ? ' <span class="muted small">(محسوب ×1.14)</span>' : '');
       }), bestOf(monthlyEq, 'min')) +
+      (ps.some(function (p) { return !!S.effectivePackage(p).staff50_price_incl; }) ? row('بعد خصم الموظفين 50%', ps.map(function (p) { var st = S.effectivePackage(p).staff50_price_incl; return st ? moneyLine(st) : (goldNoStaff(p) ? 'يبدأ من باقة 600' : '—'); }), bestOf(ps.map(function (p) { return S.effectivePackage(p).staff50_price_incl || null; }), 'min')) : '') +
       row('السعة', ps.map(function (p) { return S.quotaGB(p) != null ? cmpVal(S.quotaLabel(p)) : '—'; }), bestOf(quotas, 'max')) +
       row('السرعة', speeds.map(function (v) { return v ? cmpVal(v + ' ميجا') : '—'; }), bestOf(speeds, 'max')) +
       row('سعر الوحدة', ps.map(function (p) { var u = S.unitPriceLabel(p, S.priceOf(p)); return u ? cmpVal(u) : '—'; }), bestOf(egps, 'min')) +
