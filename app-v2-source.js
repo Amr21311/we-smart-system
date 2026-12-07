@@ -76,6 +76,7 @@
     moon: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 13.5A8.5 8.5 0 1 1 10.5 4 6.8 6.8 0 0 0 20 13.5Z"></path></svg>',
     logout: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 21H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3"></path><path d="m16 17 5-5-5-5M21 12H9"></path></svg>',
     eye: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6Z"></path><circle cx="12" cy="12" r="3"></circle></svg>',
+    shield: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 8.5-7 10-4-1.5-7-5.5-7-10V6l7-3Z"></path><path d="m9 12 2 2 4-4"></path></svg>',
     user: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c0-4 3.5-6 8-6s8 2 8 6"></path></svg>',
     chevD: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg>',
     chevL: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6"></path></svg>',
@@ -866,15 +867,41 @@
       if (b.tagName !== 'BUTTON') b.onkeydown = function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); goSystem(b.dataset.sys); } };
     });
   }
-  /* most-used selection from existing state only: favorites first; otherwise a labeled quick-start set of real packages */
+  /* quick-start set of real packages (favorites have their own dashboard section since phase 3) */
   function dashboardPicks() {
-    var favs = state.favorites.map(function (id) { return S.getPackage(id); }).filter(Boolean).slice(0, 4);
-    if (favs.length) return { title: '⭐ المفضلة', sub: 'باقاتك المفضلة — اضغط «تفاصيل الباقة» للتفاصيل الكاملة', pkgs: favs };
     var picks = [], seen = {};
     [divisionCheapest('FBB'), S.getPackage('gold-home-300'), divisionCheapest('Mobile'), divisionCheapest('FV')].forEach(function (p) {
       if (p && !seen[p.id]) { seen[p.id] = 1; picks.push(p); }
     });
     return { title: 'للبدء السريع', sub: 'أرخص باقة شهرية في كل قسم + WE Gold 300 المؤكدة من BSS', pkgs: picks.slice(0, 4) };
+  }
+  /* phase 3: real updates items shared by dashboard + updates view (real sources only) */
+  function updatesItems() {
+    var items = [];
+    var lastChecked = '';
+    (state.K.systems || []).forEach(function (s) {
+      (s.packages || []).forEach(function (p) {
+        if (p.official && p.official.checked && p.official.checked > lastChecked) lastChecked = p.official.checked;
+      });
+    });
+    var diffs = reviewDiffsCount();
+    if (lastChecked) {
+      items.push({ icon: 'search', title: 'فحص الأسعار الرسمية على te.eg', date: lastChecked, body: diffs > 0 ? ('في ' + diffs + ' فرق سعر أكبر من جنيه واحد بانتظار المراجعة' + (isAdmin() ? ' — راجعها من الإعدادات واعتمد الصح.' : '.')) : 'لا توجد فروقات أكبر من جنيه واحد عن أسعارنا الحالية.', act: isAdmin() && diffs > 0 ? 'settings' : '', actLabel: 'مراجعة الأسعار' });
+    }
+    var conflicts = state.K.conflicts || [];
+    conflicts.filter(function (c) { return c.status === 'resolved'; }).forEach(function (c) {
+      items.push({ icon: 'check', title: 'تعارض اتحسم: ' + (c.topic || ''), date: '', body: c.adopted ? ('المعتمد: ' + c.adopted) : 'اتحسم لصالح القيم المعروضة في النظام.' });
+    });
+    var openCount = conflicts.filter(function (c) { return c.status !== 'resolved'; }).length;
+    if (openCount) items.push({ icon: 'alert', title: 'تعارضات قيد التأكيد', date: '', body: openCount + ' تعارض لسه بانتظار تأكيد من نظام البيع — الباقات المتأثرة معلّمة بتنبيه في صفحاتها.' });
+    var meta = state.K.meta || {};
+    var kbDate = (/(\d{4}-\d{2}-\d{2})/.exec(String(meta.cleaned || '')) || [])[1] || '';
+    items.push({ icon: 'doc2', title: 'قاعدة المعرفة', date: kbDate, body: 'بيانات الأنظمة والباقات مدققة نظامًا نظامًا من مصادر الشركة الرسمية.' });
+    return { items: items, lastChecked: lastChecked };
+  }
+  function updateItemHtml(it) {
+    return '<div class="upd-item"><span class="upd-ic">' + weIcon(it.icon) + '</span><div style="flex:1;min-width:0"><b>' + esc(it.title) + '</b>' + (it.date ? ' <span class="upd-date">' + esc(S.fmtDate(it.date)) + '</span>' : '') + '<p>' + esc(it.body) + '</p>' +
+      (it.act ? '<div class="actions"><button class="btn secondary sm" data-upd-act="' + esc(it.act) + '">' + esc(it.actLabel) + '</button></div>' : '') + '</div></div>';
   }
   function renderDashboard(el) {
     var mk = monthKey(new Date());
@@ -883,42 +910,76 @@
     var recent = state.events.slice().sort(function (a, b) { return (b.date + (b.time || '')).localeCompare(a.date + (a.time || '')); }).slice(0, 5);
     var divs = (state.K.divisions || []).filter(function (d) { return d.id !== 'GF'; });
     var picks = dashboardPicks();
+    var favPkgs = state.favorites.map(function (id) { return S.getPackage(id); }).filter(Boolean);
+    var recents = recentViews();
+    var recentSys = recents.filter(function (x) { return x.k === 'sys'; }).map(function (x) { return S.getSystem(x.id); }).filter(Boolean).slice(0, 4);
+    var recentPkgs = recents.filter(function (x) { return x.k === 'pkg'; }).map(function (x) { return S.getPackage(x.id); }).filter(Boolean).slice(0, 4);
+    var upd = updatesItems();
+    var goldSys = S.getSystem('we-gold'), paySys = S.getSystem('we-pay');
+    var recentChips = state.recentSearches.length ? '<div class="chips dash-recent-chips">' + state.recentSearches.slice(0, 4).map(function (q) { return '<button class="chip" data-q="' + esc(q) + '">🕘 ' + esc(q) + '</button>'; }).join('') + '</div>' : '';
     el.innerHTML =
+      /* 1) welcome header */
+      '<section class="dash-welcome"><div class="dash-welcome-txt"><h1 class="dash-title">أهلاً بك في WE Smart System</h1>' +
+      '<p class="dash-sub">كل أنظمة وخدمات WE ومعلومات المبيعات في مكان واحد.</p></div>' +
+      '<span class="dash-role">' + weIcon(isAdmin() ? 'shield' : 'eye') + (isAdmin() ? 'عمرو — مدير النظام' : 'عرض فقط') + '</span></section>' +
+      /* 2) global search hero */
       searchHero({
-        greeting: 'أهلًا' + (isAdmin() ? ' يا عمرو' : ' بيك') + ' 👋 — مبيعاتك. معرفتك. مكان واحد',
-        inputId: 'dashSearch', btnId: 'dashSearchBtn',
-        placeholder: 'دور على باقة، نظام، كود… مثال: سعر WE Gold 600',
+        inputId: 'dashSearch', btnId: 'dashSearchBtn', suggestId: 'dashSuggest',
+        placeholder: 'ابحث عن نظام، باقة، سعر، عرض، إجراء أو مستند...',
         chips: [
           { q: 'أرخص باقة إنترنت للبيت', label: 'أرخص إنترنت بيت' },
           { q: 'سعر WE Gold 600', label: 'WE Gold 600' },
           { q: 'قولي باقات النيترو', label: 'باقات النيترو' }
-        ]
+        ],
+        extra: recentChips
       }) +
-      '<nav class="we-quick" aria-label="اختصارات سريعة">' +
-      '<button class="we-quick-btn" data-act="advisor">' + weIcon('chat') + 'المساعد</button>' +
-      '<button class="we-quick-btn" data-act="compare">' + weIcon('compare') + 'مقارنة</button>' +
-      '<button class="we-quick-btn" data-act="forms">' + weIcon('doc') + 'النماذج</button>' +
-      '<button class="we-quick-btn" data-act="target">' + weIcon('target') + 'التارجت</button>' +
-      '<button class="we-quick-btn" data-act="coach">' + weIcon('star') + 'المبيعات</button></nav>' +
-      (behind.length ? '<div class="alert warn we-target-alert"><span>⚠️ فئات متأخرة عن المعدل: ' + behind.map(function (c) { return esc(c.label); }).join('، ') + '</span><button class="btn sm" data-act="target">مركز التارجت</button></div>' : '') +
-      '<section class="we-sec"><h2 class="sec-title">أقسام الأنظمة</h2><div class="we-div-grid">' +
-      divs.map(divisionTile).join('') + '</div>' +
+      /* 3) quick actions */
+      '<nav class="dash-actions" aria-label="إجراءات سريعة">' +
+      '<button class="dash-act" data-act="advisor"><span class="dash-act-ic">' + weIcon('chat') + '</span><b>المساعد الذكي</b></button>' +
+      '<button class="dash-act" data-act="systems"><span class="dash-act-ic">' + weIcon('layers') + '</span><b>الأنظمة</b></button>' +
+      '<button class="dash-act" data-act="compare"><span class="dash-act-ic">' + weIcon('compare') + '</span><b>مقارنة الباقات</b></button>' +
+      '<button class="dash-act" data-act="forms"><span class="dash-act-ic">' + weIcon('doc') + '</span><b>النماذج</b></button>' +
+      '<button class="dash-act" data-act="offers"><span class="dash-act-ic">' + weIcon('tag') + '</span><b>العروض</b></button>' +
+      '<button class="dash-act" data-act="calculators"><span class="dash-act-ic">' + weIcon('calc') + '</span><b>أدوات المبيعات</b></button></nav>' +
+      /* target status summary (real sales data) */
+      '<section class="we-sec"><div class="card dash-target"><div class="dash-sec-head"><h2 class="sec-title">🎯 حالة التارجت — ' + esc(mk) + '</h2><button class="btn secondary sm" data-act="target">مركز التارجت</button></div>' +
+      (behind.length ? '<div class="alert warn we-target-alert"><span>⚠️ فئات متأخرة عن المعدل: ' + behind.map(function (c) { return esc(c.label); }).join('، ') + '</span></div>' : '') +
+      '<div class="dash-target-grid">' + main5.map(function (c) {
+        var p = pace(mk, c.id);
+        return '<div class="dash-tcat"><div class="dash-tcat-head"><b>' + esc(c.icon) + ' ' + esc(c.label) + '</b>' + statusBadge(p.status) + '</div>' +
+          '<div class="dash-tcat-num">' + esc(p.achieved) + ' <span class="muted">/ ' + (p.target ? esc(p.target) : 'بدون تارجت') + '</span></div>' +
+          '<div class="progress"><i style="width:' + esc(Math.min(100, p.pct * 100)) + '%"></i></div>' +
+          '<div class="muted small">المتبقي ' + esc(p.remaining) + (p.target ? ' · المطلوب يوميًا ' + p.perDay.toFixed(2) : '') + '</div></div>';
+      }).join('') + '</div></div></section>' +
+      /* 4) main categories */
+      '<section class="we-sec"><h2 class="sec-title">الأقسام الرئيسية</h2><div class="we-div-grid big">' +
+      divs.map(function (d) { return divisionTile(d, { big: true }); }).join('') +
+      (goldSys ? '<button class="we-div-tile big" data-sys="we-gold"><span class="we-div-ic">' + weIcon('star') + '</span><b>WE Gold</b><span class="we-div-counts">' + esc(S.visiblePackages(goldSys).length) + ' باقة</span><span class="we-div-desc">باقات جولد الشاملة (إنترنت + دقائق) — قبل الخصم وبعد خصم الموظفين 50%</span><span class="we-div-cheap">من 383 ج/شهر</span></button>' : '') +
+      (paySys ? '<button class="we-div-tile big" data-sys="we-pay"><span class="we-div-ic">' + weIcon('wallet') + '</span><b>WE Pay — المحفظة</b><span class="we-div-counts">أكواد وإجراءات المحفظة</span><span class="we-div-desc">محفظة WE Pay: الأكواد والخدمات المتاحة في البيانات الحالية</span></button>' : '') +
+      '</div>' +
       '<button class="we-gf-entry" data-div="GF">' + weIcon('clock') + '<span><b>الأنظمة القديمة (Grandfather)</b><span class="we-gf-sub">للعملاء الحاليين فقط — كل نظام معروض مع بديله الحالي</span></span></button></section>' +
-      (picks.pkgs.length ? '<section class="we-sec"><h2 class="sec-title">' + esc(picks.title) + '</h2><p class="muted small we-sec-sub">' + esc(picks.sub) + '</p><div class="pkggrid">' + picks.pkgs.map(function (p) { return pkgCard(p, null, { showSys: true }); }).join('') + '</div></section>' : '') +
       '<section class="we-sec"><button class="gold-banner" data-gold="1"><span class="gb-txt"><b>⭐ WE Gold</b><span>باقات شاملة تبدأ من 383 ج — خصم الموظفين 50% يبدأ من باقة 600: من 452.41 ج/شهر</span></span><span class="gb-cta">اعرف أكتر ‹</span></button></section>' +
-      '<section class="we-sec"><h2 class="sec-title">خدمات سريعة</h2><div class="we-svc-grid">' +
-      '<button class="svc" data-act="advisor"><span class="svc-ic">' + weIcon('chat') + '</span><b>المساعد الذكي</b></button>' +
-      '<button class="svc" data-act="compare"><span class="svc-ic">' + weIcon('compare') + '</span><b>مقارنة الباقات</b></button>' +
-      '<button class="svc" data-act="forms"><span class="svc-ic">' + weIcon('doc') + '</span><b>النماذج</b></button>' +
-      '<button class="svc" data-act="target"><span class="svc-ic">' + weIcon('target') + '</span><b>التارجت</b></button>' +
-      '<button class="svc" data-act="calculators"><span class="svc-ic">' + weIcon('calc') + '</span><b>حاسبات</b></button>' +
-      '<button class="svc" data-act="coach"><span class="svc-ic">' + weIcon('star') + '</span><b>مساعدة المبيعات</b></button>' +
+      /* quick-start picks */
+      (picks.pkgs.length ? '<section class="we-sec"><h2 class="sec-title">' + esc(picks.title) + '</h2><p class="muted small we-sec-sub">' + esc(picks.sub) + '</p><div class="pkggrid">' + picks.pkgs.map(function (p) { return pkgCard(p, null, { showSys: true }); }).join('') + '</div></section>' : '') +
+      /* 5) recent updates (real sources only) */
+      '<section class="we-sec"><div class="dash-sec-head"><h2 class="sec-title">آخر تحديثات البيانات</h2><button class="btn ghost sm" data-act="updates">كل التحديثات</button></div><div class="card">' +
+      (upd.items.length ? upd.items.slice(0, 3).map(updateItemHtml).join('') : '<p class="muted">مفيش تحديثات جديدة' + (upd.lastChecked ? ' — آخر فحص أسعار رسمية: ' + esc(S.fmtDate(upd.lastChecked)) : '') + '.</p>') +
       '</div></section>' +
+      /* 6) favorites & recently viewed */
+      '<section class="we-sec"><div class="dash-sec-head"><h2 class="sec-title">⭐ المفضلة وآخر ما شفته</h2><button class="btn ghost sm" data-act="favorites">صفحة المفضلة</button></div>' +
+      (favPkgs.length ? '<div class="pkggrid">' + favPkgs.slice(0, 4).map(function (p) { return pkgCard(p, null, { showSys: true }); }).join('') + '</div>' : '<div class="card"><p class="muted">لسه مفيش باقات مفضلة — دوس نجمة أي باقة عشان تظهر هنا.</p><div class="actions"><button class="btn secondary" data-act="offers">تصفح العروض والباقات</button></div></div>') +
+      (recentSys.length ? '<h3 class="dash-sub-title">أنظمة شفتها قريبًا</h3><div class="we-sys-grid">' + recentSys.map(function (s) { return systemCard(s); }).join('') + '</div>' : '') +
+      (recentPkgs.length ? '<h3 class="dash-sub-title">باقات شفتها قريبًا</h3><div class="ia-tiles">' + recentPkgs.map(function (p) { var sys = S.systemOfPackage(p.id); return '<button class="ia-tile" data-detail="' + esc(p.id) + '"><span class="ia-tile-ic">' + weIcon('tag') + '</span><span><b>' + esc(S.effectivePackage(p).name) + '</b><span class="ia-tile-sub">' + esc(sys ? sys.name_ar : '') + '</span></span></button>'; }).join('') + '</div>' : '') +
+      '</section>' +
       (S.coach() ? '<section class="we-sec"><div class="card coach-hero"><h3>🎓 مساعدة موظف المبيعات — نصيحة اليوم</h3><p>' + esc(coachTip()) + '</p><div class="actions"><button class="btn sm" data-act="coach">افتح الدليل</button><button class="btn secondary sm" data-act="roleplay">🎭 تدريب تمثيلي</button></div></div></section>' : '') +
       (recent.length ? '<section class="we-sec"><h2 class="sec-title">🧾 آخر المبيعات</h2><div class="card">' + recent.map(eventRow).join('') + '</div></section>' : '<section class="we-sec"><div class="card"><p class="muted">لسه مفيش مبيعات مسجلة. ' + (isAdmin() ? 'استورد شيت BSS من مركز التارجت أو ضيف بيع يدوي.' : '') + '</p></div></section>');
-    $('#dashSearchBtn').onclick = function () { var q = $('#dashSearch').value; go('search'); setTimeout(function () { var si = $('#searchInput'); if (si) si.value = q; runSearch(q); }, 30); };
-    $('#dashSearch').addEventListener('keydown', function (e) { if (e.key === 'Enter') $('#dashSearchBtn').click(); });
-    bindClear('dashSearch');
+    function dashGoSearch(q) { pendingSearchQ = q; go('search'); }
+    $('#dashSearchBtn').onclick = function () { hideSuggest('#dashSuggest'); dashGoSearch($('#dashSearch').value); };
+    $('#dashSearch').addEventListener('keydown', function (e) { if (e.key === 'Enter') $('#dashSearchBtn').click(); if (e.key === 'Escape') hideSuggest('#dashSuggest'); });
+    $('#dashSearch').addEventListener('input', function (e) { showSuggest('#dashSuggest', e.target.value, function (s) { hideSuggest('#dashSuggest'); dashGoSearch(s.send); }); });
+    bindClear('dashSearch', function () { hideSuggest('#dashSuggest'); });
+    $all('[data-upd-act]', el).forEach(function (b) { b.onclick = function () { go(b.dataset.updAct); }; });
+    bindSysCards(el);
     $all('[data-div]').forEach(function (b) { b.onclick = function () { goDivision(b.dataset.div); }; });
     $all('[data-act]').forEach(function (b) {
       if (b.dataset.act === 'coach') { b.onclick = function () { go('coach'); }; return; }
@@ -926,6 +987,10 @@
       b.onclick = function () {
         var a = b.dataset.act;
         if (a === 'advisor') go('advisor');
+        else if (a === 'systems') go('systems');
+        else if (a === 'offers') go('offers');
+        else if (a === 'updates') go('updates');
+        else if (a === 'favorites') go('favorites');
         else if (a === 'forms') go('forms');
         else if (a === 'compare') go('compare');
         else if (a === 'calculators') go('calculators');
@@ -3130,32 +3195,11 @@
 
   /* ---------- announcements: آخر تحديثات البيانات (real sources only) ---------- */
   function renderUpdates(el) {
-    var items = [];
-    var lastChecked = '';
-    (state.K.systems || []).forEach(function (s) {
-      (s.packages || []).forEach(function (p) {
-        if (p.official && p.official.checked && p.official.checked > lastChecked) lastChecked = p.official.checked;
-      });
-    });
-    var diffs = reviewDiffsCount();
-    if (lastChecked) {
-      items.push({ icon: 'search', title: 'فحص الأسعار الرسمية على te.eg', date: lastChecked, body: diffs > 0 ? ('في ' + diffs + ' فرق سعر أكبر من جنيه واحد بانتظار المراجعة' + (isAdmin() ? ' — راجعها من الإعدادات واعتمد الصح.' : '.')) : 'لا توجد فروقات أكبر من جنيه واحد عن أسعارنا الحالية.', act: isAdmin() && diffs > 0 ? 'settings' : '', actLabel: 'مراجعة الأسعار' });
-    }
-    var conflicts = state.K.conflicts || [];
-    conflicts.filter(function (c) { return c.status === 'resolved'; }).forEach(function (c) {
-      items.push({ icon: 'check', title: 'تعارض اتحسم: ' + (c.topic || ''), date: '', body: c.adopted ? ('المعتمد: ' + c.adopted) : 'اتحسم لصالح القيم المعروضة في النظام.' });
-    });
-    var openCount = conflicts.filter(function (c) { return c.status !== 'resolved'; }).length;
-    if (openCount) items.push({ icon: 'alert', title: 'تعارضات قيد التأكيد', date: '', body: openCount + ' تعارض لسه بانتظار تأكيد من نظام البيع — الباقات المتأثرة معلّمة بتنبيه في صفحاتها.' });
-    var meta = state.K.meta || {};
-    var kbDate = (/(\d{4}-\d{2}-\d{2})/.exec(String(meta.cleaned || '')) || [])[1] || '';
-    items.push({ icon: 'doc2', title: 'قاعدة المعرفة', date: kbDate, body: 'بيانات الأنظمة والباقات مدققة نظامًا نظامًا من مصادر الشركة الرسمية.' });
+    var upd = updatesItems();
+    var items = upd.items, lastChecked = upd.lastChecked;
     el.innerHTML = '<h1 class="view-title">آخر تحديثات البيانات</h1><p class="muted">تحديثات حقيقية من مصادر البيانات نفسها — فحص الأسعار الرسمية، التعارضات المحسومة، والنماذج الجديدة.</p>' +
       '<div class="card" id="updatesList">' +
-      (items.length ? items.map(function (it) {
-        return '<div class="upd-item"><span class="upd-ic">' + weIcon(it.icon) + '</span><div style="flex:1;min-width:0"><b>' + esc(it.title) + '</b>' + (it.date ? ' <span class="upd-date">' + esc(S.fmtDate(it.date)) + '</span>' : '') + '<p>' + esc(it.body) + '</p>' +
-          (it.act ? '<div class="actions"><button class="btn secondary sm" data-upd-act="' + esc(it.act) + '">' + esc(it.actLabel) + '</button></div>' : '') + '</div></div>';
-      }).join('') : '<p class="muted">مفيش تحديثات جديدة' + (lastChecked ? ' — آخر فحص أسعار رسمية: ' + esc(S.fmtDate(lastChecked)) : '') + '.</p>') +
+      (items.length ? items.map(updateItemHtml).join('') : '<p class="muted">مفيش تحديثات جديدة' + (lastChecked ? ' — آخر فحص أسعار رسمية: ' + esc(S.fmtDate(lastChecked)) : '') + '.</p>') +
       '</div><div id="updatesForms"></div>';
     $all('[data-upd-act]', el).forEach(function (b) { b.onclick = function () { go(b.dataset.updAct); }; });
     if (typeof fetch === 'function') {

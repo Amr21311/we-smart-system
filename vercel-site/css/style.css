@@ -1517,6 +1517,35 @@ html[data-theme="dark"] .grouphead{color:var(--we-text)}
 .we-quick{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 0}
 .we-quick-btn{flex:1 1 30%;min-height:48px;display:inline-flex;align-items:center;justify-content:center;gap:7px;background:var(--we-soft-bg);color:var(--we-soft-text);border:1px solid var(--we-border);border-radius:999px;font-family:inherit;font-size:13px;font-weight:800;cursor:pointer;padding:8px 10px}
 .we-quick-btn .we-icon svg{width:19px;height:19px}
+/* --- redesign phase 3: dashboard --- */
+.dash-welcome{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+.dash-title{font-size:22px;font-weight:800;color:var(--we-text);margin:0;line-height:1.35}
+.dash-sub{font-size:13.5px;color:var(--we-muted);margin:4px 0 0;line-height:1.6}
+.dash-role{display:inline-flex;align-items:center;gap:6px;min-height:32px;padding:4px 12px;border:1px solid var(--we-border);border-radius:999px;background:var(--we-card);color:var(--we-soft-text);font-size:12.5px;font-weight:700;white-space:nowrap}
+.dash-role .we-icon svg{width:16px;height:16px}
+.dash-recent-chips{margin-top:10px}
+.we-hero .we-search input::placeholder{font-size:13px}
+.dash-actions{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+.dash-act{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:72px;padding:12px 6px;background:var(--we-card);border:1px solid var(--we-border);border-radius:var(--we-radius);color:var(--we-text);font-family:inherit;font-size:13px;font-weight:800;cursor:pointer;text-align:center}
+.dash-act:hover{border-color:var(--we-primary)}
+.dash-act-ic{display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:12px;background:var(--we-soft-bg);color:var(--we-soft-text)}
+.dash-act-ic .we-icon svg{width:22px;height:22px}
+.dash-sec-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.dash-sec-head .sec-title{margin:0}
+.dash-target-grid{display:grid;grid-template-columns:1fr;gap:12px;margin-top:10px}
+.dash-tcat{border:1px solid var(--we-border);border-radius:12px;padding:12px;background:var(--we-card)}
+.dash-tcat-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.dash-tcat-head b{font-size:14px}
+.dash-tcat-num{font-size:20px;font-weight:800;margin:6px 0 4px}
+.dash-sub-title{font-size:15px;font-weight:800;margin:16px 0 8px;color:var(--we-text)}
+@media (min-width:768px){
+.dash-actions{grid-template-columns:repeat(6,1fr)}
+.dash-target-grid{grid-template-columns:repeat(2,1fr)}
+.dash-title{font-size:26px}
+}
+@media (min-width:1024px){
+.dash-target-grid{grid-template-columns:repeat(3,1fr)}
+}
 /* --- login glow stays inside the viewport (decorative, clipped) --- */
 /* --- navigation speed: containment + lighter mobile shadows --- */
 .we-pkg,.we-sys-card,.we-div-tile,.we-more-item,.svc,.we-sys-row{contain:layout paint}

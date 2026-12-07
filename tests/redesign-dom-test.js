@@ -181,7 +181,7 @@ function clickStub(stub, what) { check('clickable: ' + what, !!stub && typeof st
   /* ---- dashboard ---- */
   let html = viewHtml();
   check('dashboard: search hero present', html.includes('we-hero') && html.includes('id="dashSearch"'));
-  check('dashboard: search is first block', html.indexOf('we-hero') < html.indexOf('we-div-grid') && html.indexOf('we-hero') < 400);
+  check('dashboard: welcome then search hero before categories', html.indexOf('dash-welcome') < html.indexOf('we-hero') && html.indexOf('we-hero') < html.indexOf('we-div-grid'));
   const divTiles = [...html.matchAll(/data-div="([^"]+)"/g)].map(m => m[1]);
   check('dashboard: 4 division tiles + GF entry', JSON.stringify(divTiles) === JSON.stringify(['FV', 'FBB', 'Mobile', 'GEN', 'GF']), divTiles.join(','));
   check('dashboard: GF entry separated (dashed)', html.includes('we-gf-entry'));
@@ -477,19 +477,41 @@ function clickStub(stub, what) { check('clickable: ' + what, !!stub && typeof st
   check('offline: searchAll returns packages without network', (off.packages || []).length > 0);
   check('offline: no external fetch URLs', fetchCalls.every(u => !/^https?:\/\//.test(u)), fetchCalls.slice(0, 5).join(','));
 
-  /* ---- phase 2: quick shortcuts, clear-search, aria (presentation only) ---- */
+  /* ---- phase 3: dashboard (welcome/search/actions/categories/updates/favorites) ---- */
   html = viewHtml();
-  const quickActs = [...html.matchAll(/we-quick-btn" data-act="([^"]+)"/g)].map(m => m[1]);
-  check('phase2: quick row reuses existing actions', JSON.stringify(quickActs) === JSON.stringify(['advisor', 'compare', 'forms', 'target', 'coach']), quickActs.join(','));
-  check('phase2: quick row labeled', html.includes('aria-label="اختصارات سريعة"'));
+  const quickActs = [...html.matchAll(/dash-act" data-act="([^"]+)"/g)].map(m => m[1]);
+  check('phase3: quick actions are the brief six', JSON.stringify(quickActs) === JSON.stringify(['advisor', 'systems', 'compare', 'forms', 'offers', 'calculators']), quickActs.join(','));
+  check('phase3: quick actions labeled', html.includes('aria-label="إجراءات سريعة"'));
+  check('phase3: welcome title + subtitle', html.includes('أهلاً بك في WE Smart System') && html.includes('كل أنظمة وخدمات WE ومعلومات المبيعات في مكان واحد'));
+  check('phase3: role chip present', html.includes('dash-role'));
+  check('phase3: search placeholder per brief', html.includes('placeholder="ابحث عن نظام، باقة، سعر، عرض، إجراء أو مستند..."'));
+  check('phase3: dashboard suggestions box present', html.includes('id="dashSuggest"'));
+  check('phase3: target summary has 5 categories', (html.match(/dash-tcat"/g) || []).length === 5);
+  check('phase3: categories grid big tiles with descriptions', html.includes('we-div-grid big') && (html.match(/we-div-desc/g) || []).length >= 4);
+  check('phase3: gold + pay category tiles', html.includes('data-sys="we-gold"') && html.includes('data-sys="we-pay"'));
+  check('phase3: grandfather entry separate', html.includes('data-div="GF"') && html.includes('الأنظمة القديمة (Grandfather)'));
+  check('phase3: updates section with real dated items', html.includes('آخر تحديثات البيانات') && html.includes('upd-date') && html.includes('فحص الأسعار الرسمية على te.eg'));
+  check('phase3: favorites section present', html.includes('المفضلة وآخر ما شفته'));
+  check('phase3: gold banner both-prices wording preserved', html.includes('خصم الموظفين 50% يبدأ من باقة 600: من 452.41'));
+  check('phase3: coach tip kept', html.includes('نصيحة اليوم'));
+  check('phase3: division counts present', /نظام • \d+ باقة/.test(html));
   check('phase2: header icon buttons have aria-labels', !!(registry.themeBtn && registry.themeBtn.getAttribute('aria-label')) && !!registry.logoutBtn && registry.logoutBtn.getAttribute('aria-label') === 'تسجيل الخروج');
   check('phase2: dashboard clear button present + hidden', !!registry.dashSearchClear && registry.dashSearchClear.style.display === 'none');
   registry.dashSearch.value = 'نيترو';
   clickStub(registry.dashSearchClear, 'dash clear');
   check('phase2: dashboard clear empties input', registry.dashSearch.value === '' && registry.dashSearchClear.style.display === 'none');
-  clickStub(findStub('[data-act]', b => b.dataset.act === 'compare' && (b.className || '').includes('we-quick-btn'), registry.view), 'quick compare');
+  clickStub(findStub('[data-act]', b => b.dataset.act === 'compare' && (b.className || '').includes('dash-act'), registry.view), 'quick compare');
   await sleep(30);
-  check('phase2: quick compare opens compare view', viewHtml().includes('مقارنة الباقات'));
+  check('phase3: quick compare opens compare view', viewHtml().includes('مقارنة الباقات'));
+  /* phase3: offers quick action + updates/favorites navigation */
+  clickStub(registry.homeBtn, 'home back'); await sleep(30);
+  clickStub(findStub('[data-act]', b => b.dataset.act === 'offers' && (b.className || '').includes('dash-act'), registry.view), 'quick offers');
+  await sleep(30);
+  check('phase3: offers action opens offers view', viewHtml().includes('العروض'));
+  clickStub(registry.homeBtn, 'home back 2'); await sleep(30);
+  clickStub(findStub('[data-act]', b => b.dataset.act === 'updates', registry.view), 'dash updates');
+  await sleep(30);
+  check('phase3: updates action opens updates view', viewHtml().includes('آخر تحديثات البيانات') && viewHtml().includes('updatesList'));
   clickStub(registry.hdrSearchBtn, 'header search p2');
   await sleep(30);
   check('phase2: search clear button present', !!registry.searchInputClear);
@@ -1025,9 +1047,12 @@ function clickStub(stub, what) { check('clickable: ' + what, !!stub && typeof st
   check('p2-aria: coach copy + head semantics', src.includes('aria-label="نسخ العبارة"') && src.includes('role="button" tabindex="0" aria-expanded="'));
   check('p2-aria: sys cards keyboard-safe binding', src.includes("if (b.tagName !== 'BUTTON') b.onkeydown") && src.includes('bindSysCards(box)') && src.includes('bindSysCards(el)'));
   /* dashboard + search presentation wiring */
-  check('p2-dash: quick row markup reuses data-act', src.includes('class="we-quick" aria-label="اختصارات سريعة"') && ['advisor','compare','forms','target','coach'].every(function(a){ return src.includes('class="we-quick-btn" data-act="' + a + '"'); }));
+  check('p3-dash: quick actions markup reuses data-act', src.includes('class="dash-actions" aria-label="إجراءات سريعة"') && ['advisor','systems','compare','forms','offers','calculators'].every(function(a){ return src.includes('class="dash-act" data-act="' + a + '"'); }));
+  check('p3-dash: dashboard suggestions wired', src.includes("suggestId: 'dashSuggest'") && src.includes("showSuggest('#dashSuggest'"));
+  check('p3-dash: updates shared helper', src.includes('function updatesItems()') && src.includes('function updateItemHtml(it)'));
+  check('p3-touch: dash actions 72px + role chip', /\.dash-act\{[^}]*min-height:72px/.test(css) && /\.dash-actions\{display:grid;grid-template-columns:repeat\(3,1fr\)/.test(css));
   check('p2-search: clear helper + hero clear button', src.includes('function bindClear(inputId, onClear)') && src.includes('class="we-clear" id="\' + esc(opts.inputId) + \'Clear" aria-label="مسح البحث"'));
-  check('p2-search: clear bound on dashboard/search/system/coach', src.includes("bindClear('dashSearch')") && src.includes("bindClear('searchInput'") && src.includes('id="sysQClear"') && src.includes('id="coachClear"'));
+  check('p2-search: clear bound on dashboard/search/system/coach', src.includes("bindClear('dashSearch',") && src.includes("bindClear('searchInput'") && src.includes('id="sysQClear"') && src.includes('id="coachClear"'));
   check('p2-search: clear resets results to initial hint', src.includes("rb.innerHTML = emptyState('اكتب أي سؤال عن باقة أو كود أو إجراء"));
   /* navigation speed */
   check('p2-speed: containment on cards', /\.we-pkg,\.we-sys-card,\.we-div-tile,\.we-more-item,\.svc,\.we-sys-row\{contain:layout paint\}/.test(p2) && /\.card\{contain:layout\}/.test(p2));
