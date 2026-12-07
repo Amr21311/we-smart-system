@@ -12,7 +12,7 @@
   var targetMonth = monthKey(new Date());
   var logFilter = { q: '', cat: 'all' };
   var sysFilters = { period: 'all', billing: 'all', sort: 'price', q: '', capacity: 'all' };
-  var formsFilter = { div: 'all', q: '' };
+  var formsFilter = { div: 'all', q: '', src: 'all' };
   var generalTab = 'codes', generalQ = '';
   var adv = null;
   var advMode = 'chat';
@@ -420,6 +420,7 @@
     if (view === 'division') return iaSectionOf({ division: viewParam }).key;
     if (view === 'system') { var s = S.getSystem ? S.getSystem(viewParam) : null; return iaSectionOf(s).key; }
     if (view === 'offers') return 'offers';
+    if (view === 'sales-tools') return 'sales-tools';
     if (view === 'compare') return 'compare';
     if (view === 'calculators') return 'calculators';
     if (view === 'target') return 'targets';
@@ -457,6 +458,7 @@
       iaItemHtml('sys-other', 'doc2', 'خدمات أخرى', { sub: true, go: 'systems' }) +
       iaItemHtml('sys-gf', 'clock', 'الأنظمة القديمة (Grandfather)', { sub: true, gf: true, badge: 'موقوفة', go: 'systems' });
     var toolSubs =
+      iaItemHtml('sales-tools', 'calc', 'مساحة المبيعات', { sub: true }) +
       iaItemHtml('compare', 'compare', 'مقارنة الباقات', { sub: true }) +
       iaItemHtml('calculators', 'calc', 'الحاسبات', { sub: true }) +
       iaItemHtml('targets', 'target', 'متابعة التارجت', { sub: true, go: 'target' }) +
@@ -466,7 +468,7 @@
       iaItemHtml('knowledge', 'search', 'مركز المعرفة') +
       iaGroupHtml('systems', 'layers', 'الأنظمة والخدمات', sysSubs, ['systems', 'sys-mobile', 'sys-fbb', 'sys-fv', 'sys-pay', 'sys-gold', 'sys-other', 'sys-gf']) +
       iaItemHtml('offers', 'tag', 'العروض والباقات') +
-      iaGroupHtml('tools', 'calc', 'أدوات البيع', toolSubs, ['compare', 'calculators', 'targets', 'support']) +
+      iaGroupHtml('tools', 'calc', 'أدوات البيع', toolSubs, ['sales-tools', 'compare', 'calculators', 'targets', 'support']) +
       iaItemHtml('forms', 'doc', 'النماذج والمستندات') +
       iaItemHtml('academy', 'book', 'أكاديمية المبيعات', { go: 'coach' }) +
       iaItemHtml('updates', 'bell', 'آخر تحديثات البيانات', { badge: diffs > 0 ? String(diffs) : '' }) +
@@ -490,6 +492,7 @@
     else if (key === 'sys-pay') goSystem('we-pay');
     else if (key === 'sys-gold') goSystem('we-gold');
     else if (key === 'offers') go('offers');
+    else if (key === 'sales-tools') go('sales-tools');
     else if (key === 'compare') go('compare');
     else if (key === 'calculators') go('calculators');
     else if (key === 'targets') go('target');
@@ -590,7 +593,7 @@
     if (view === 'division') return '#div/' + viewParam;
     if (view === 'system') return '#sys/' + viewParam;
     if (view === 'advisor') return advMode === 'wizard' ? '#support' : '#assistant';
-    var map = { dashboard: '#dashboard', search: '#search', systems: '#systems', offers: '#offers', knowledge: '#knowledge', general: '#general', compare: '#compare', calculators: '#calculators', target: '#targets', forms: '#forms', coach: '#coach', updates: '#updates', favorites: '#favorites', settings: '#settings', admin: '#admin', more: '#more' };
+    var map = { dashboard: '#dashboard', search: '#search', systems: '#systems', offers: '#offers', knowledge: '#knowledge', general: '#general', compare: '#compare', 'sales-tools': '#sales-tools', calculators: '#calculators', target: '#targets', forms: '#forms', coach: '#coach', updates: '#updates', favorites: '#favorites', settings: '#settings', admin: '#admin', more: '#more' };
     return map[view] || '#dashboard';
   }
   function pushHash(h) {
@@ -634,7 +637,7 @@
       openDetail(m[2], { fromHash: true }); return true;
     }
     var key = h.replace(/^#/, '');
-    var map = { dashboard: 'dashboard', assistant: 'advisor', support: 'advisor', search: 'search', systems: 'systems', offers: 'offers', knowledge: 'knowledge', general: 'general', compare: 'compare', calculators: 'calculators', targets: 'target', forms: 'forms', coach: 'coach', updates: 'updates', favorites: 'favorites', settings: 'settings', admin: 'admin', more: 'more' };
+    var map = { dashboard: 'dashboard', assistant: 'advisor', support: 'advisor', search: 'search', systems: 'systems', offers: 'offers', knowledge: 'knowledge', general: 'general', compare: 'compare', 'sales-tools': 'sales-tools', calculators: 'calculators', targets: 'target', forms: 'forms', coach: 'coach', updates: 'updates', favorites: 'favorites', settings: 'settings', admin: 'admin', more: 'more' };
     if (map[key]) {
       closeModal(true);
       if (key === 'assistant') advMode = 'chat';
@@ -716,6 +719,7 @@
     else if (view === 'division') renderDivision(el);
     else if (view === 'system') renderSystem(el);
     else if (view === 'search') renderSearch(el);
+    else if (view === 'sales-tools') renderSalesTools(el);
     else if (view === 'compare') renderCompare(el);
     else if (view === 'advisor') renderAdvisor(el);
     else if (view === 'target') renderTarget(el);
@@ -1007,7 +1011,7 @@
         else if (a === 'favorites') go('favorites');
         else if (a === 'forms') go('forms');
         else if (a === 'compare') go('compare');
-        else if (a === 'calculators') go('calculators');
+        else if (a === 'calculators') go('sales-tools');
         else { go('target'); setTimeout(function () { if (a === 'import') { var f = $('#importFile'); if (f) f.click(); } if (a === 'add') openManualAdd(); }, 60); }
       };
     });
@@ -2008,11 +2012,59 @@
     };
   }
 
+  /* ---------- Phase 6: Sales Workspace (presentation only) ---------- */
+  var SALES_WS = [
+    ['overview', 'نظرة عامة'], ['targets', 'التارجت'], ['recommend', 'الترشيح'],
+    ['compare', 'المقارنة'], ['calc', 'الحاسبات'], ['help', 'المساعدة'], ['forms', 'النماذج']
+  ];
+  function salesWsHead(active, title, sub) {
+    return '<header class="ws-head"><p class="ws-eyebrow">مساحة المبيعات</p><h1 class="view-title ws-title">' + esc(title) + '</h1>' +
+      (sub ? '<p class="ws-sub">' + esc(sub) + '</p>' : '') +
+      '<nav class="ws-subnav" aria-label="أدوات مساحة المبيعات">' + SALES_WS.map(function (t) {
+        var on = t[0] === active;
+        return '<button class="ws-tab' + (on ? ' active' : '') + '" data-ws="' + esc(t[0]) + '"' + (on ? ' aria-current="page"' : '') + '>' + esc(t[1]) + '</button>';
+      }).join('') + '</nav></header>';
+  }
+  function bindSalesWs(el) {
+    $all('[data-ws]', el).forEach(function (b) {
+      b.onclick = function () {
+        var k = b.dataset.ws;
+        if (k === 'overview') go('sales-tools');
+        else if (k === 'targets') go('target');
+        else if (k === 'recommend') { advMode = 'wizard'; go('advisor'); }
+        else if (k === 'compare') go('compare');
+        else if (k === 'calc') go('calculators');
+        else if (k === 'help') go('coach');
+        else if (k === 'forms') go('forms');
+      };
+    });
+  }
+  function renderSalesTools(el) {
+    var mk = monthKey(new Date());
+    var main5 = TARGET_CATS.slice(0, 5);
+    var behind = main5.filter(function (c) { return pace(mk, c.id).status === 'behind'; });
+    var formsN = (state.K.general.forms || []).length;
+    var coachN = S.coach() ? (S.coach().scenarios || []).length : 0;
+    var cards = [
+      ['targets', 'target', 'متابعة التارجت', 'تقدم الشهر لكل فئة، استيراد شيت BSS، وسجل المبيعات.', 'شهر ' + mk + (behind.length ? ' — فئات متأخرة عن المعدل: ' + behind.map(function (c) { return c.label; }).join('، ') : ' — المعدل سليم')],
+      ['recommend', 'layers', 'مرشّح الباقات', 'ترشيح خطوة بخطوة حسب احتياج العميل وميزانيته، مع كلام جاهز وردود على الاعتراضات.', ''],
+      ['compare', 'compare', 'مقارنة الباقات', 'قارن لحد 4 باقات جنب بعض: السعر والسعة والسرعة وأول دفعة وتكلفة 12 شهر.', compareSet.length ? compareSet.length + ' باقة مختارة للمقارنة دلوقتي' : ''],
+      ['calc', 'calc', 'الحاسبات', 'تكلفة التعاقد، مقدّر السعة، شهري مقابل سنوي، ومحوّل الضريبة — كل نتيجة قابلة للنسخ.', ''],
+      ['help', 'book', 'مساعدة موظف المبيعات', 'مواقف بيع واعتراضات بعبارات جاهزة، وتدريب تمثيلي مع عميل افتراضي.', coachN ? coachN + ' موقف' : ''],
+      ['forms', 'doc', 'النماذج والمستندات', 'نماذج الشركة القابلة للتنزيل مرتبة حسب القسم، مع بحث وفلاتر.', formsN + ' نموذج أساسي' + (cloudFormsCache.length ? ' + ' + cloudFormsCache.length + ' سحابي' : '')]
+    ];
+    el.innerHTML = salesWsHead('overview', 'مساحة المبيعات', 'كل أدوات البيع في مكان واحد: التارجت، الترشيح، المقارنة، الحاسبات، المساعدة، والنماذج.') +
+      '<div class="ws-grid">' + cards.map(function (c) {
+        return '<button class="ws-card" data-ws="' + esc(c[0]) + '"><span class="ws-card-ic">' + weIcon(c[1]) + '</span><span class="ws-card-txt"><b>' + esc(c[2]) + '</b><span>' + esc(c[3]) + '</span>' + (c[4] ? '<span class="ws-card-meta">' + esc(c[4]) + '</span>' : '') + '</span></button>';
+      }).join('') + '</div>';
+    bindSalesWs(el);
+  }
+
   /* ---------- compare ---------- */
   function compareTable(ps) {
     /* label is escaped here; vals are HTML by contract — callers pass esc()'d text, ussd() output, trustPill() output, or numeric-formatter output only */
     function row(label, vals, bestIdx, cls) {
-      return '<tr' + (cls ? ' class="' + esc(cls) + '"' : '') + '><th>' + esc(label) + '</th>' + vals.map(function (v, i) {
+      return '<tr' + (cls ? ' class="' + esc(cls) + '"' : '') + '><th scope="row">' + esc(label) + '</th>' + vals.map(function (v, i) {
         /* round-7: ✓ and its value share one inline-flex line — the mark is never detached */
         return '<td class="' + (i === bestIdx ? 'we-best' : '') + '">' + (i === bestIdx ? '<span class="we-best-wrap"><span class="we-best-mark" aria-hidden="true">✓</span>' + v + '</span>' : v) + '</td>';
       }).join('') + '</tr>';
@@ -2026,8 +2078,8 @@
     var egps = ps.map(function (p) { return S.egpPerGB(p, S.priceOf(p)); });
     var firsts = ps.map(function (p) { return S.firstPayment(p); });
     var years = ps.map(function (p) { return S.twelveMonth(p); });
-    return '<div class="tblwrap"><table class="tbl we-compare cmp-n' + ps.length + '"><colgroup><col class="cmp-label">' + ps.map(function () { return '<col class="cmp-data">'; }).join('') + '</colgroup><tr><th></th>' +
-      ps.map(function (p) { var sys = S.systemOfPackage(p.id); return '<th><span class="we-cmp-name">' + S.effectivePackage(p).name.split(' ').map(function (w) { return '<span class="we-namew">' + esc(w) + '</span>'; }).join(' ') + '</span><br><span class="badge">' + esc(sys ? sys.name_ar : '') + '</span><br><button class="btn ghost sm" data-rm="' + esc(p.id) + '">إزالة</button> <button class="btn ghost sm" data-detail="' + esc(p.id) + '">التفاصيل</button></th>'; }).join('') + '</tr>' +
+    return '<div class="tblwrap cmp-scroll"><table class="tbl we-compare cmp-n' + ps.length + '"><colgroup><col class="cmp-label">' + ps.map(function () { return '<col class="cmp-data">'; }).join('') + '</colgroup><thead><tr><th scope="col"><span class="ws-sr">وجه المقارنة</span></th>' +
+      ps.map(function (p) { var sys = S.systemOfPackage(p.id); return '<th scope="col"><span class="we-cmp-name">' + S.effectivePackage(p).name.split(' ').map(function (w) { return '<span class="we-namew">' + esc(w) + '</span>'; }).join(' ') + '</span><br><span class="badge">' + esc(sys ? sys.name_ar : '') + '</span><br><button class="btn ghost sm" data-rm="' + esc(p.id) + '">إزالة</button> <button class="btn ghost sm" data-detail="' + esc(p.id) + '">التفاصيل</button></th>'; }).join('') + '</tr></thead><tbody>' +
       row(ps.some(function (p) { return !!S.effectivePackage(p).staff50_price_incl; }) ? 'السعر قبل الخصم شامل الضريبة' : 'السعر شامل الضريبة', prices.map(function (v, i) {
         var shown = displayPrice(ps[i]);
         if (shown.value == null) return '<span class="we-cmp-price">' + esc(shown.exclOnly ? 'الشامل غير مسجل' : 'السعر غير مسجل') + '</span>';
@@ -2054,7 +2106,7 @@
       row('الكود', ps.map(function (p) { return p.code ? ussd(p.code) : '—'; }), -1) +
       row('المزايا', ps.map(function (p) { return (p.features || []).slice(0, 4).map(esc).join('، ') || '—'; }), -1) +
       row('قبل الضريبة (مرجعي)', ps.map(function (p) { var x = S.priceExclOf(p); return x == null ? '—' : moneyLine(x); }), -1, 'we-cmp-excl') +
-      '</table></div>';
+      '</tbody></table></div>';
   }
   function renderCompare(el) {
     var ps = compareSet.map(function (id) { return S.getPackage(id); }).filter(Boolean);
@@ -2067,10 +2119,11 @@
           suggestions = '<div class="card"><h3>اقتراحات من نفس النظام (' + esc(sys.name_ar) + ')</h3><div class="grid cols2">' + sibs.map(function (p) { return pkgCard(p, sys, { showSys: true }); }).join('') + '</div></div>';
         }
       }
-      el.innerHTML = '<h1 class="view-title">مقارنة الباقات</h1>' + emptyState('اختار باقات للمقارنة من صفحة أي نظام أو من البحث (لحد 4 باقات).') +
+      el.innerHTML = salesWsHead('compare', 'مقارنة الباقات', 'قارن لحد 4 باقات جنب بعض — السعر شامل الضريبة، والسعة، والسرعة، وأول دفعة.') + emptyState('اختار باقات للمقارنة من صفحة أي نظام أو من البحث (لحد 4 باقات).') +
         (ps.length === 1 ? '<div class="grid cols2" style="margin-top:12px">' + pkgCard(ps[0], null, { showSys: true }) + '</div>' : '') + suggestions +
         '<div class="actions"><button class="btn" id="cmpBrowse">تصفح الأنظمة</button></div>';
       bindPkgCards(el);
+      bindSalesWs(el);
       $('#cmpBrowse').onclick = function () { go('systems'); };
       return;
     }
@@ -2079,8 +2132,9 @@
     var speeds = ps.map(function (p) { return p.speed_mbps || null; });
     var firsts = ps.map(function (p) { return S.firstPayment(p); });
     var mixedPeriods = ps.some(function (p) { return p.period !== ps[0].period; });
-    el.innerHTML = '<h1 class="view-title">مقارنة الباقات</h1>' + (mixedPeriods ? '<div class="alert warn">⚠️ المقارنة فيها فترات دفع مختلفة (شهري/سنوي) — تمييز «الأفضل» في صف السعر محسوب على المكافئ الشهري، وراجع صف «تكلفة 12 شهر» للحكم النهائي.</div>' : '') +
+    el.innerHTML = salesWsHead('compare', 'مقارنة الباقات', 'قارن لحد 4 باقات جنب بعض — السعر شامل الضريبة، والسعة، والسرعة، وأول دفعة.') + (mixedPeriods ? '<div class="alert warn">⚠️ المقارنة فيها فترات دفع مختلفة (شهري/سنوي) — تمييز «الأفضل» في صف السعر محسوب على المكافئ الشهري، وراجع صف «تكلفة 12 شهر» للحكم النهائي.</div>' : '') +
       '<div class="card cmp-card">' + compareTable(ps) + '<div class="actions"><button class="btn secondary sm" id="cmpCopy">📋 انسخ المقارنة</button><button class="btn ghost sm" id="cmpBack">تصفح الأنظمة</button></div></div>';
+    bindSalesWs(el);
     $all('[data-rm]').forEach(function (b) { b.onclick = function () { compareSet = compareSet.filter(function (x) { return x !== b.dataset.rm; }); renderCompare(el); }; });
     $all('[data-detail]').forEach(function (b) { b.onclick = function () { openDetail(b.dataset.detail); }; });
     $('#cmpBack').onclick = function () { go('systems'); };
@@ -2108,14 +2162,14 @@
       if (coachQ) { var t = (sc.title + ' ' + sc.signs + ' ' + sc.steps.join(' ')).toLowerCase(); if (t.indexOf(coachQ.toLowerCase()) === -1) return false; }
       return true;
     });
-    var h = '<h1 class="view-title">🎓 مساعدة موظف المبيعات</h1>' +
+    var h = salesWsHead('help', '🎓 مساعدة موظف المبيعات', 'مواقف بيع واعتراضات مرتبة حسب النوع، بعبارات جاهزة وتدريب تمثيلي.') +
       '<div class="card coach-hero"><h3>💡 نصيحة اليوم</h3><p>' + esc(coachTip()) + '</p>' +
       '<div class="actions"><button class="btn sm" id="coachRoleplay">🎭 اتدرب مع عميل افتراضي</button><button class="btn secondary sm" id="coachAsk">💬 اسأل المساعد عن موقف</button></div></div>' +
       '<div class="card"><span class="we-clearwrap"><input id="coachSearch" placeholder="ابحث في المواقف… مثال: عصبي، بتخلص، غالية" value="' + esc(coachQ) + '" autocomplete="off">' +
       '<button type="button" class="we-clear" id="coachClear" aria-label="مسح البحث" style="display:' + (coachQ ? '' : 'none') + '">×</button></span>' +
       '<div class="chips" style="margin-top:10px"><button class="chip' + (coachCat === 'all' ? ' sel' : '') + '" data-ccat="all">الكل</button>' +
       (co.categories || []).map(function (c) { return '<button class="chip' + (coachCat === c.id ? ' sel' : '') + '" data-ccat="' + esc(c.id) + '">' + esc(c.icon) + ' ' + esc(c.name || c.label || c.id) + '</button>'; }).join('') + '</div></div>';
-    h += list.map(function (sc) {
+    function coachCard(sc) {
       var open = coachOpen === sc.id;
       var body = '';
       if (open) {
@@ -2130,10 +2184,21 @@
           '<p class="muted small">المصدر: ' + esc(sc.source) + '</p></div>';
       }
       return '<div class="card coach-card"><div class="coach-head" data-coachopen="' + esc(sc.id) + '" role="button" tabindex="0" aria-expanded="' + (open ? 'true' : 'false') + '"><span class="coach-ic">' + esc(sc.icon) + '</span><div><h3>' + esc(sc.title) + '</h3><p class="muted small">' + esc(sc.goal) + '</p></div><span class="coach-arrow">' + (open ? '▲' : '▼') + '</span></div>' + body + '</div>';
-    }).join('') || '<div class="card"><p class="muted">مفيش مواقف مطابقة لبحثك.</p></div>';
+    }
+    var coachCats = co.categories || [];
+    var coachGrouped = coachCats.map(function (c) {
+      var sub = list.filter(function (sc) { return sc.cat === c.id; });
+      if (!sub.length) return '';
+      return '<h2 class="coach-cat-head">' + esc(c.icon || '') + ' ' + esc(c.name || c.label || c.id) + ' <span class="coach-cat-n">(' + esc(sub.length) + ')</span></h2>' + sub.map(coachCard).join('');
+    }).join('');
+    var coachUncat = list.filter(function (sc) { return !coachCats.some(function (c) { return c.id === sc.cat; }); });
+    if (coachUncat.length) coachGrouped += '<h2 class="coach-cat-head">مواقف أخرى <span class="coach-cat-n">(' + esc(coachUncat.length) + ')</span></h2>' + coachUncat.map(coachCard).join('');
+    h += '<p class="muted small coach-count" role="status">' + esc(list.length) + ' موقف معروض' + (coachCat !== 'all' || coachQ ? ' بعد البحث والفلترة' : '') + '</p>' +
+      (coachGrouped || '<div class="card"><p class="muted">مفيش مواقف مطابقة لبحثك — جرّب كلمة تانية أو اختر «الكل».</p></div>');
     if (co.books && co.books.length) h += '<div class="card"><h3>📚 كتب هتفرق معاك كبائع</h3>' + co.books.map(function (b) { return '<div class="kv"><span><b>' + esc(b.title) + '</b><br><span class="muted small">' + esc(b.lesson) + '</span></span><b>' + esc(b.order) + '</b></div>'; }).join('') + '</div>';
     h += '<div class="card"><h3>📚 مصادر الدليل</h3><p class="muted">الدليل مبني على أساليب بيع احترافية مجربة (البيع الاستشاري، SPIN، خفض التصعيد، استرداد الخدمة) ومتكيف مع السوق المصري وسلوك العميل المصري. كل موقف مذكور مصدره تحته.</p></div>';
     el.innerHTML = h;
+    bindSalesWs(el);
     $('#coachSearch').addEventListener('input', function (e) { coachQ = e.target.value; var pos = e.target.selectionStart; keepScroll(function () { renderCoach(el); }); var inp = $('#coachSearch'); inp.focus(); inp.setSelectionRange(pos, pos); });
     var ccl = $('#coachClear'); if (ccl) ccl.onclick = function () { coachQ = ''; keepScroll(function () { renderCoach(el); }); var inp = $('#coachSearch'); if (inp) inp.focus(); };
     $all('[data-ccat]').forEach(function (b) { b.onclick = function () { coachCat = b.dataset.ccat; renderCoach(el); }; });
@@ -2528,47 +2593,49 @@
     var steps = ['العميل محتاج إيه؟', 'عدد المستخدمين والاستخدام', 'الخط الأرضي والتكنولوجيا', 'الميزانية والدفع', 'تفاصيل إضافية', 'الترشيح'];
     var body = '';
     if (adv.step === 0) {
-      body = '<h3>العميل محتاج إيه؟</h3><div class="wizopts">' +
+      body = '<div class="wiz-group"><h4 class="wiz-group-t">الاحتياج والاستخدام</h4><h3>العميل محتاج إيه؟</h3><div class="wizopts">' +
         [['home', '🌐', 'إنترنت بيت'], ['mobile', '📱', 'موبايل'], ['landline', '☎️', 'خط أرضي'], ['bundle', '🎁', 'باقة شاملة'], ['business', '💼', 'شركة/تجاري']].map(function (o) {
           return '<button class="wizopt' + (adv.need === o[0] ? ' sel' : '') + '" data-need="' + esc(o[0]) + '"><span class="ic">' + esc(o[1]) + '</span>' + esc(o[2]) + '</button>';
         }).join('') + '</div><h3>عميل جديد ولا حالي؟</h3><div class="wizopts">' +
         [['new', '🆕', 'جديد'], ['existing', '🔄', 'حالي (ترقية/تغيير)']].map(function (o) {
           return '<button class="wizopt' + (adv.customer === o[0] ? ' sel' : '') + '" data-cust="' + esc(o[0]) + '"><span class="ic">' + esc(o[1]) + '</span>' + esc(o[2]) + '</button>';
-        }).join('') + '</div>';
+        }).join('') + '</div></div>';
     } else if (adv.step === 1) {
-      body = '<h3>عدد المستخدمين</h3><div style="display:flex;gap:10px;align-items:center"><button class="btn secondary" id="uMinus" aria-label="تقليل عدد المستخدمين">−</button><div class="statnum" id="uVal">' + esc(adv.users) + '</div><button class="btn secondary" id="uPlus" aria-label="زيادة عدد المستخدمين">+</button></div>' +
-        '<h3 style="margin-top:14px">نوع الاستخدام</h3><div class="wizopts">' +
+      body = '<div class="wiz-group"><h4 class="wiz-group-t">الأسرة والخطوط</h4><h3>عدد المستخدمين</h3><div style="display:flex;gap:10px;align-items:center"><button class="btn secondary" id="uMinus" aria-label="تقليل عدد المستخدمين">−</button><div class="statnum" id="uVal">' + esc(adv.users) + '</div><button class="btn secondary" id="uPlus" aria-label="زيادة عدد المستخدمين">+</button></div>' +
+        '</div><div class="wiz-group"><h4 class="wiz-group-t">الاحتياج والاستخدام</h4><h3>نوع الاستخدام</h3><div class="wizopts">' +
         (state.K.usage_profiles || []).map(function (u) { return '<button class="wizopt' + (adv.profileId === u.id ? ' sel' : '') + '" data-prof="' + esc(u.id) + '"><span class="ic">📊</span>' + esc(u.label) + '<br><span class="muted small">' + esc(u.gb_per_user_month) + ' جيجا/مستخدم</span></button>'; }).join('') + '</div>';
       var prof = (state.K.usage_profiles || []).find(function (u) { return u.id === adv.profileId; });
       if (prof) body += '<div class="alert ok">الاحتياج التقديري: ' + esc(adv.users) + ' × ' + esc(prof.gb_per_user_month) + ' = <b>' + esc(adv.users * prof.gb_per_user_month) + ' جيجا/شهر</b></div>';
+      body += '</div>';
     } else if (adv.step === 2) {
-      body = '<h3>عنده خط أرضي؟</h3><div class="wizopts">' +
+      body = '<div class="wiz-group"><h4 class="wiz-group-t">الأسرة والخطوط</h4><h3>عنده خط أرضي؟</h3><div class="wizopts">' +
         [['yes', '☎️', 'أيوه عنده'], ['no', '🚫', 'لأ']].map(function (o) { return '<button class="wizopt' + (adv.hasLandline === o[0] ? ' sel' : '') + '" data-land="' + esc(o[0]) + '"><span class="ic">' + esc(o[1]) + '</span>' + esc(o[2]) + '</button>'; }).join('') + '</div>' +
         '<h3>التكنولوجيا المتاحة</h3><div class="wizopts">' +
-        [['vdsl', '🔌', 'VDSL'], ['ftth', '💡', 'FTTH فايبر'], ['unsure', '❓', 'مش متأكد'], ['none', '📡', 'مفيش إمكانية أرضي']].map(function (o) { return '<button class="wizopt' + (adv.tech === o[0] ? ' sel' : '') + '" data-tech="' + esc(o[0]) + '"><span class="ic">' + esc(o[1]) + '</span>' + esc(o[2]) + '</button>'; }).join('') + '</div>';
+        [['vdsl', '🔌', 'VDSL'], ['ftth', '💡', 'FTTH فايبر'], ['unsure', '❓', 'مش متأكد'], ['none', '📡', 'مفيش إمكانية أرضي']].map(function (o) { return '<button class="wizopt' + (adv.tech === o[0] ? ' sel' : '') + '" data-tech="' + esc(o[0]) + '"><span class="ic">' + esc(o[1]) + '</span>' + esc(o[2]) + '</button>'; }).join('') + '</div></div>';
     } else if (adv.step === 3) {
-      body = '<h3>الميزانية الشهرية: <span id="budVal">' + esc(adv.budget) + '</span> جنيه</h3><input type="range" id="budRange" min="100" max="3000" step="50" value="' + esc(adv.budget) + '">' +
+      body = '<div class="wiz-group"><h4 class="wiz-group-t">الميزانية والدفع</h4><h3>الميزانية الشهرية: <span id="budVal">' + esc(adv.budget) + '</span> جنيه</h3><input type="range" id="budRange" min="100" max="3000" step="50" value="' + esc(adv.budget) + '">' +
         '<h3 style="margin-top:14px">كارت ولا فاتورة؟</h3><div class="wizopts">' +
-        [['any', '🤷', 'مش فارق'], ['prepaid', '💳', 'كارت'], ['postpaid', '🧾', 'فاتورة']].map(function (o) { return '<button class="wizopt' + (adv.billing === o[0] ? ' sel' : '') + '" data-bill="' + esc(o[0]) + '"><span class="ic">' + esc(o[1]) + '</span>' + esc(o[2]) + '</button>'; }).join('') + '</div>';
+        [['any', '🤷', 'مش فارق'], ['prepaid', '💳', 'كارت'], ['postpaid', '🧾', 'فاتورة']].map(function (o) { return '<button class="wizopt' + (adv.billing === o[0] ? ' sel' : '') + '" data-bill="' + esc(o[0]) + '"><span class="ic">' + esc(o[1]) + '</span>' + esc(o[2]) + '</button>'; }).join('') + '</div></div>';
     } else if (adv.step === 4) {
-      body = '<h3>المكالمات</h3><div class="wizopts">' +
+      body = '<div class="wiz-group"><h4 class="wiz-group-t">الأسرة والخطوط</h4><h3>المكالمات</h3><div class="wizopts">' +
         [['low', '🔇', 'قليلة'], ['mid', '📞', 'متوسطة'], ['high', '📢', 'كتيرة']].map(function (o) { return '<button class="wizopt' + (adv.calls === o[0] ? ' sel' : '') + '" data-calls="' + esc(o[0]) + '"><span class="ic">' + esc(o[1]) + '</span>' + esc(o[2]) + '</button>'; }).join('') + '</div>' +
         '<h3>عدد خطوط العيلة للمشاركة</h3><div style="display:flex;gap:10px;align-items:center"><button class="btn secondary" id="fMinus" aria-label="تقليل عدد خطوط العيلة">−</button><div class="statnum" id="fVal">' + esc(adv.familyLines) + '</div><button class="btn secondary" id="fPlus" aria-label="زيادة عدد خطوط العيلة">+</button></div>' +
-        '<h3 style="margin-top:14px">اهتمامات</h3>' +
+        '</div><div class="wiz-group"><h4 class="wiz-group-t">تفاصيل إضافية</h4><h3>اهتمامات</h3>' +
         [['gaming', '🎮 جيمينج أونلاين'], ['tv', '📺 تلفزيون وكورة (beIN/OSN)'], ['intl', '🌍 مكالمات دولية']].map(function (o) {
           return '<label class="chk"><input type="checkbox" data-flag="' + esc(o[0]) + '"' + (adv[o[0]] ? ' checked' : '') + '> ' + esc(o[1]) + '</label>';
-        }).join('');
+        }).join('') + '</div>';
     } else if (adv.step === 5) {
       if (!adv.result) adv.result = window.WEAdvisor.recommend(S, adv);
       var r = adv.result;
-      body = '<div class="alert ok">🧮 حساب الاحتياج: ' + esc(r.math) + ' — السرعة المستهدفة ' + esc(r.neededSpeed) + ' ميجا</div>';
+      body = (r.budgetHeadline ? '<div class="alert warn wiz-budget-head" role="status">⚠️ <b>' + esc(r.budgetHeadline) + '</b></div>' : '') +
+        '<div class="alert ok">🧮 حساب الاحتياج: ' + esc(r.math) + ' — السرعة المستهدفة ' + esc(r.neededSpeed) + ' ميجا</div>';
       if (r.top || (r.overBudget && r.overBudget.length)) {
         /* BUDGET HONESTY (Amr 2026-12-07): when nothing in-budget covers the
            need, the budget reality is the FIRST thing on screen; over-budget
            options follow in their own labeled section — no trophy, no match
            framing — so a rushed employee never quotes them as the pick. */
         var _pitchRec = r.top || r.overBudget[0];
-        if (r.budgetHeadline) body += '<div class="alert warn" style="font-size:15px;line-height:1.7">⚠️ <b>' + esc(r.budgetHeadline) + '</b></div>';
+        /* headline already rendered first above (budget reality leads) */
         if (r.top) {
           body += recCard(r.top, r.budgetState === 'ok' || r.budgetState === 'nobudget', r) + r.alternatives.map(function (x) { return recCard(x, false, r); }).join('');
         }
@@ -2576,13 +2643,13 @@
           body += '<div class="card" style="border:2px dashed var(--amber,#b7791f)"><h3>💸 فوق الميزانية — للمقارنة بس، مش ترشيح</h3><p class="muted small">الاختيارات دي أغلى من ميزانية العميل (' + esc(adv.budget) + ' جنيه). متعرضهاش على العميل كترشيح إلا لو وافق يزوّد الميزانية.</p></div>' +
             r.overBudget.map(function (x) { return recCard(x, false, r); }).join('');
         }
-        body += '<div class="card"><h3>🎤 كلامك للعميل (30 ثانية)</h3><p>' + esc(window.WEAdvisor.pitchFor(S, _pitchRec, adv)) + '</p><div class="actions"><button class="btn sm" id="pitchCopy">📋 انسخ الكلام</button><button class="btn secondary sm" id="waCopy">💬 ملخص واتساب</button></div></div>';
-        body += '<div class="card"><h3>🛡️ ردود على الاعتراضات</h3>' + window.WEAdvisor.objectionsFor(S, _pitchRec).map(function (o) { return '<p><b>«' + esc(o.q) + '»</b><br>' + esc(o.a) + '</p>'; }).join('') + '</div>';
+        body += '<div class="card wiz-pitch"><h3>🎤 كلامك للعميل (30 ثانية)</h3><p>' + esc(window.WEAdvisor.pitchFor(S, _pitchRec, adv)) + '</p><div class="actions"><button class="btn sm" id="pitchCopy">📋 انسخ الكلام</button><button class="btn secondary sm" id="waCopy">💬 ملخص واتساب</button></div></div>';
+        body += '<div class="card wiz-objections"><h3>🛡️ ردود على الاعتراضات</h3>' + window.WEAdvisor.objectionsFor(S, _pitchRec).map(function (o) { return '<p><b>«' + esc(o.q) + '»</b><br>' + esc(o.a) + '</p>'; }).join('') + '</div>';
         body += '<div class="card"><h3>📋 الأوراق المطلوبة</h3>' + r.documents.map(function (d) { return '<label class="chk"><input type="checkbox"> ' + esc(d) + '</label>'; }).join('') +
           '<div class="actions"><button class="btn secondary sm" id="advRestart">🔄 ترشيح جديد</button></div></div>';
       } else body += '<div class="empty">مفيش باقة مطابقة. جرّب تعديل الميزانية أو الاستخدام.</div><div class="actions"><button class="btn secondary sm" id="advRestart">🔄 ترشيح جديد</button></div>';
     }
-    el.innerHTML = '<h1 class="view-title">🧭 الترشيح خطوة بخطوة</h1><div class="card"><div class="actions" style="margin-bottom:8px"><button class="btn ghost sm" id="wizChat">💬 ارجع للمساعد الذكي</button></div>' +
+    el.innerHTML = salesWsHead('recommend', '🧭 مرشّح الباقات — الترشيح خطوة بخطوة', 'جاوب على أسئلة العميل خطوة بخطوة، والترشيح بيطلع بصدق الميزانية: اللي جوه الميزانية الأول، واللي فوقها للمقارنة بس.') + '<div class="card"><div class="actions" style="margin-bottom:8px"><button class="btn ghost sm" id="wizChat">💬 ارجع للمساعد الذكي</button></div>' +
       '<div class="stepdots">' + steps.map(function (s, i) { return '<i class="' + (i <= adv.step ? 'on' : '') + '"></i>'; }).join('') + '</div>' +
       '<p class="muted small">خطوة ' + esc(adv.step + 1) + ' من ' + steps.length + ' — ' + esc(steps[adv.step]) + '</p>' + body +
       '<div class="actions" style="margin-top:14px">' + (adv.step > 0 ? '<button class="btn ghost" id="advBack">⬅️ رجوع</button>' : '') +
@@ -2614,6 +2681,7 @@
     var rs = $('#advRestart'); if (rs) rs.onclick = function () { adv = null; renderAdvisor(el); };
     var wch = $('#wizChat'); if (wch) wch.onclick = function () { advMode = 'chat'; renderAdvisor(el); };
     bindPkgButtons(el);
+    bindSalesWs(el);
     $all('[data-sys]', el).forEach(function (b) { b.onclick = function () { goSystem(b.dataset.sys); }; });
   }
 
@@ -2650,20 +2718,20 @@
     var incentiveTotal = TARGET_CATS.reduce(function (a, c) { return a + (state.settings.incentives[c.id] || 0) * (c.id === 'revenue' ? 0 : achieved(mk, c.id)); }, 0);
     var prevMk = prevTargetMonth(mk);
     var needCarry = prevMk && !Object.keys(tg).length;
-    el.innerHTML = '<h1 class="view-title">🎯 مركز التارجت' + (isAdmin() ? '' : ' <span class="badge">عرض فقط</span>') + '</h1>' +
+    el.innerHTML = salesWsHead('targets', '🎯 مركز التارجت', 'تقدم الشهر لكل فئة من مبيعاتك المسجلة — استورد شيت BSS أو ضيف بيع يدوي، والأرقام بتتحسب بالوحدات.') + (isAdmin() ? '' : '<p class="ws-viewonly"><span class="badge">عرض فقط</span></p>') +
       '<div class="card"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><button class="btn ghost sm" id="mPrev">الشهر اللي فات</button><input type="month" id="mPick" value="' + esc(mk) + '" style="max-width:190px"><button class="btn ghost sm" id="mNext">الشهر الجاي</button></div>' +
       (needCarry ? '<div class="alert warn" style="margin-top:10px">📋 الشهر ده (' + esc(mk) + ') لسه مفيهوش تارجت محدد. ' + (isAdmin() ? 'انسخ تارجت ' + esc(prevMk) + ' وعدّله لو حبيت: <button class="btn secondary sm" id="mCarry">انسخ تارجت ' + esc(prevMk) + '</button>' : 'اطلب من مدير النظام تحديد التارجت.') + '</div>' : '') +
-      (isAdmin() ? '<div class="fab-row" style="margin-top:10px"><label class="btn" style="cursor:pointer">📥 استيراد شيت BSS<input type="file" id="importFile" accept=".xls,.xlsx,.csv" style="display:none"></label>' +
+      (isAdmin() ? '<ol class="imp-steps" aria-label="خطوات استيراد شيت BSS"><li class="on" aria-current="step"><span class="imp-n">1</span>اختيار الشيت</li><li><span class="imp-n">2</span>معاينة ومراجعة</li><li><span class="imp-n">3</span>تأكيد الحفظ</li></ol><div class="fab-row" style="margin-top:10px"><label class="btn" style="cursor:pointer">📥 استيراد شيت BSS<input type="file" id="importFile" accept=".xls,.xlsx,.csv" style="display:none"></label>' +
         '<button class="btn secondary" id="manualAdd">➕ إضافة بيع يدوي</button><button class="btn ghost" id="editTargets">✏️ تعديل التارجت والحوافز</button></div>' : '') +
-      '<div id="importProgress"></div>' +
-      '<div class="grid cols3" style="margin-top:12px">' +
-      '<div><div class="muted small">إيراد المبيعات</div><div class="statnum">' + S.fmtMoney(salesRev) + ' ج</div></div>' +
-      '<div><div class="muted small">مدفوعات (شحن/سداد)</div><div class="statnum">' + S.fmtMoney(preRev) + ' ج</div></div>' +
-      '<div><div class="muted small">حافز تقديري (حسب معدلاتك)</div><div class="statnum">' + S.fmtMoney(incentiveTotal) + ' ج</div></div></div></div>' +
+      '<div id="importProgress" role="status" aria-live="polite"></div>' +
+      '<div class="we-kpi-grid">' +
+      '<div class="we-kpi"><div class="muted small">إيراد المبيعات</div><div class="statnum we-kpi-num">' + S.fmtMoney(salesRev) + ' ج</div></div>' +
+      '<div class="we-kpi"><div class="muted small">مدفوعات (شحن/سداد)</div><div class="statnum we-kpi-num">' + S.fmtMoney(preRev) + ' ج</div></div>' +
+      '<div class="we-kpi"><div class="muted small">حافز تقديري (حسب معدلاتك)</div><div class="statnum we-kpi-num">' + S.fmtMoney(incentiveTotal) + ' ج</div></div></div></div>' +
       '<div class="grid cols2">' + TARGET_CATS.map(function (c) {
         var p = pace(mk, c.id);
         return '<div class="card"><div style="display:flex;justify-content:space-between"><h3>' + esc(c.icon) + ' ' + esc(c.label) + '</h3>' + statusBadge(p.status) + '</div>' +
-          '<div class="statnum">' + (c.id === 'revenue' ? S.fmtMoney(p.achieved) : esc(p.achieved)) + ' <span class="muted" style="font-size:14px">/ ' + (p.target ? (c.id === 'revenue' ? S.fmtMoney(p.target) : esc(p.target)) : 'بدون تارجت') + '</span></div>' +
+          '<div class="statnum we-kpi-num">' + (c.id === 'revenue' ? S.fmtMoney(p.achieved) : esc(p.achieved)) + ' <span class="muted we-kpi-of">/ ' + (p.target ? (c.id === 'revenue' ? S.fmtMoney(p.target) : esc(p.target)) : 'بدون تارجت') + '</span></div>' +
           '<div class="progress"><i style="width:' + esc(Math.min(100, p.pct * 100)) + '%"></i></div>' +
           '<div class="kv"><span>المتبقي</span><b>' + (c.id === 'revenue' ? S.fmtMoney(p.remaining) + ' ج' : esc(p.remaining)) + '</b></div>' +
           '<div class="kv"><span>المطلوب يوميًا (أيام عمل متبقية: ' + esc(p.wd.remaining) + ')</span><b>' + (c.id === 'revenue' ? S.fmtMoney(p.perDay) + ' ج' : p.perDay.toFixed(2)) + '</b></div>' +
@@ -2678,6 +2746,7 @@
       '<div id="logBox" style="margin-top:10px"></div>' +
       '<div class="actions"><button class="btn secondary sm" id="expCsv">⬇️ تصدير CSV</button><button class="btn secondary sm" id="expWa">📋 ملخص واتساب للمشرف</button><button class="btn ghost sm" id="expPrint">🖨️ طباعة التقرير</button></div></div>' +
       '<div class="printonly" id="printReport"></div>';
+    bindSalesWs(el);
     $('#logCat').value = logFilter.cat;
     renderLog();
     drawTargetCharts(mk);
@@ -2709,14 +2778,14 @@
       }
       return true;
     }).sort(function (a, b) { return (b.date + (b.time || '')).localeCompare(a.date + (a.time || '')); });
-    box.innerHTML = list.length ? list.map(function (e) {
+    box.innerHTML = '<p class="muted small log-count" role="status">عرض ' + esc(list.length) + ' من ' + esc(monthEvents(targetMonth).length) + ' عملية في الشهر' + (logFilter.cat !== 'all' || logFilter.q ? ' (بعد البحث والفلترة)' : '') + '</p>' + (list.length ? list.map(function (e) {
       return '<div class="kv"><span>' + esc(S.fmtDate(e.date)) + ' — <b>' + esc(e.service_number || 'بدون رقم') + '</b> — ' + esc(e.subtype || CAT_LABEL[effCat(e)]) +
         (e.reversed ? ' <span class="badge amber">عكسية</span>' : '') + (e.device_attach ? ' <span class="badge">+ جهاز</span>' : '') + (e.attach_only ? ' <span class="badge">إيجار CPE</span>' : '') +
         (e.gold_candidate && !e.gold_confirmed ? (isAdmin() ? ' <button class="btn sm" data-gold="' + esc(e.id) + '">⭐ تأكيد Gold</button>' : ' <span class="badge amber">مرشح Gold</span>') : '') +
         (e.gold_confirmed ? ' <span class="badge green">Gold مؤكد</span>' : '') +
         '<br><span class="muted small">' + esc(e.note || '') + ' ' + (e.source === 'import' ? 'من الشيت' : 'يدوي') + '</span></span>' +
         '<b>' + S.fmtMoney(e.amount) + ' ج' + (isAdmin() ? '<br><button class="btn ghost sm" data-edit-ev="' + esc(e.id) + '">تعديل</button> <button class="btn ghost sm" data-del-ev="' + esc(e.id) + '">حذف</button>' : '') + '</b></div>';
-    }).join('') : '<p class="muted">لا توجد عمليات مطابقة.</p>';
+    }).join('') : '<div class="empty">لا توجد عمليات مطابقة للبحث أو الفلترة الحالية — جرّب مسح البحث أو تغيير الفئة.</div>');
     if (!isAdmin()) return;
     $all('[data-gold]', box).forEach(function (b) { b.onclick = function () { var e = state.events.find(function (x) { return x.id === b.dataset.gold; }); if (e) { e.gold_confirmed = true; S.saveAll(); toast('اتحسبت WE Gold ⭐'); renderTarget($('#view')); } }; });
     $all('[data-del-ev]', box).forEach(function (b) {
@@ -2826,16 +2895,16 @@
   var importState = null;
   function handleImport(file) {
     var prog = $('#importProgress');
-    prog.innerHTML = '<p>⏳ جارٍ قراءة الملف…</p><div class="progress"><i id="impBar" style="width:5%"></i></div>';
+    prog.innerHTML = '<ol class="imp-steps" aria-label="خطوات استيراد شيت BSS"><li class="done"><span class="imp-n">✓</span>اختيار الشيت</li><li class="on" aria-current="step"><span class="imp-n">2</span>معاينة ومراجعة</li><li><span class="imp-n">3</span>تأكيد الحفظ</li></ol><p class="imp-status">⏳ جارٍ قراءة الملف وتصنيف العمليات…</p><div class="progress"><i id="impBar" style="width:5%"></i></div>';
     var reader = new FileReader();
     reader.onload = function (e) {
       try {
-        if (typeof XLSX === 'undefined') { prog.innerHTML = '<div class="alert err">تعذر تحميل مكتبة قراءة ملفات Excel — اتأكد من اتصال الإنترنت وحدّث الصفحة.</div>'; return; }
+        if (typeof XLSX === 'undefined') { prog.innerHTML = '<div class="alert err" role="alert">تعذر تحميل مكتبة قراءة ملفات Excel — اتأكد من اتصال الإنترنت وحدّث الصفحة.</div>'; return; }
         var wb = XLSX.read(new Uint8Array(e.target.result), { type: 'array', cellDates: true });
         var ws = wb.Sheets[wb.SheetNames[0]];
         var aoa = XLSX.utils.sheet_to_json(ws, { header: 1, raw: true, defval: '' });
         var hi = window.WEParser.detectHeaderRow(aoa);
-        if (hi === -1) { prog.innerHTML = '<div class="alert err">مش لاقي صف العناوين في الشيت. تأكد إنه شيت معاملات BSS.</div>'; return; }
+        if (hi === -1) { prog.innerHTML = '<div class="alert err" role="alert">مش لاقي صف العناوين في الشيت. تأكد إنه شيت معاملات BSS.</div>'; return; }
         var rows = [], total = aoa.length - hi - 1, chunk = 800, start = hi + 1;
         function step() {
           var slice = [aoa[hi]].concat(aoa.slice(start, Math.min(start + chunk, aoa.length)));
@@ -2847,7 +2916,7 @@
           finishImport(file, rows);
         }
         step();
-      } catch (err) { prog.innerHTML = '<div class="alert err">حصلت مشكلة في قراءة الملف: ' + esc(err.message) + '</div>'; }
+      } catch (err) { prog.innerHTML = '<div class="alert err" role="alert">حصلت مشكلة في قراءة الملف: ' + esc(err.message) + '</div>'; }
     };
     reader.readAsArrayBuffer(file);
   }
@@ -2888,20 +2957,23 @@
     var unclByDesc = {};
     res.unclassified.forEach(function (u, i) { var k = u.descs.join(' + '); (unclByDesc[k] = unclByDesc[k] || []).push(i); });
     openModal('<h2>📥 معاينة الاستيراد — ' + esc(importState.file) + '</h2>' +
-      '<div class="grid cols3">' +
-      '<div><div class="muted small">صفوف الشيت</div><div class="statnum">' + esc(s.rowsTotal) + '</div></div>' +
-      '<div><div class="muted small">مكرر تم تخطيه</div><div class="statnum">' + esc(s.duplicatesSkipped) + '</div></div>' +
-      '<div><div class="muted small">إيراد كلي</div><div class="statnum">' + S.fmtMoney(s.totalRevenue) + ' ج</div></div></div>' +
+      '<ol class="imp-steps" aria-label="خطوات استيراد شيت BSS"><li class="done"><span class="imp-n">✓</span>اختيار الشيت</li><li class="on" aria-current="step"><span class="imp-n">2</span>معاينة ومراجعة</li><li><span class="imp-n">3</span>تأكيد الحفظ</li></ol>' +
+      '<div class="imp-chips" role="status">' +
+      '<span class="imp-chip">صفوف الشيت <b>' + esc(s.rowsTotal) + '</b></span>' +
+      '<span class="imp-chip">مكرر تم تخطيه <b>' + esc(s.duplicatesSkipped) + '</b></span>' +
+      '<span class="imp-chip">إيراد كلي <b>' + S.fmtMoney(s.totalRevenue) + ' ج</b></span>' +
+      '<span class="imp-chip">عمليات مكتشفة <b>' + esc(res.events.length) + '</b></span>' +
+      (res.unclassified.length ? '<span class="imp-chip warn">غير مصنفة <b>' + esc(res.unclassified.length) + '</b></span>' : '') + '</div>' +
       '<p>☎️ FV: <b>' + esc(c.fv) + '</b> — 🌐 FBB: <b>' + esc(c.fbb) + '</b> — 📱 موبايل: <b>' + esc(c.mobile) + '</b> (مرشح Gold: ' + esc(c.goldCandidates) + ') — 🖥️ أجهزة: <b>' + esc(c.device) + '</b> — 🧰 خدمات: <b>' + esc(c.service) + '</b> — بيع مشترك: <b>' + esc(s.crossSellPairs) + '</b>' + (c.reversed ? ' — <span class="badge amber">عمليات عكسية: ' + esc(c.reversed) + '</span>' : '') + '</p>' +
       '<p class="muted small">مبيعات: ' + S.fmtMoney(s.salesRevenue) + ' ج — مدفوعات: ' + S.fmtMoney(s.prepayRevenue) + ' ج. راجع العمليات وعدّل أو استبعد قبل الحفظ. أسماء العملاء لا تُحفظ أبدًا.</p>' +
-      '<h3>العمليات المكتشفة (' + res.events.length + ')</h3><div class="tblwrap"><table class="tbl import-tbl"><tr><th>حفظ</th><th>التاريخ</th><th>الرقم</th><th>الفئة</th><th>العملية</th><th>المبلغ</th></tr>' +
+      '<h3>العمليات المكتشفة (' + res.events.length + ')</h3><p class="muted small">راجع كل عملية: شيل علامة «حفظ» لاستبعادها، وعدّل الفئة أو أكّد Gold قبل الحفظ.</p><div class="tblwrap imp-scroll"><table class="tbl import-tbl"><thead><tr><th scope="col">حفظ</th><th scope="col">التاريخ</th><th scope="col">الرقم</th><th scope="col">الفئة</th><th scope="col">العملية</th><th scope="col">المبلغ</th></tr></thead><tbody>' +
       res.events.map(function (e, i) {
         return '<tr><td><label class="chk"><input type="checkbox" data-inc="' + esc(i) + '" checked></label></td><td>' + esc(S.fmtDate(e.date)) + '</td><td>' + esc(e.service_number) + '</td>' +
           '<td><select data-cat-sel="' + esc(i) + '">' + TARGET_CATS.filter(function (x) { return x.id !== 'revenue'; }).map(function (x) { return '<option value="' + esc(x.id) + '"' + (effCat(e) === x.id ? ' selected' : '') + '>' + esc(x.label) + '</option>'; }).join('') + '</select>' +
           (e.gold_candidate ? '<label class="chk"><input type="checkbox" data-goldchk="' + esc(i) + '"> ⭐ Gold مؤكد</label>' : '') + '</td>' +
           '<td>' + esc(e.subtype || '') + (e.reversed ? ' <span class="badge amber">عكسية</span>' : '') + (e.attach_only ? ' <span class="badge">CPE</span>' : '') + '<br><span class="muted small">' + e.components.map(function (x) { return esc(x.desc) + ' ' + esc(x.amount); }).join(' + ') + '</span></td>' +
           '<td>' + S.fmtMoney(e.amount) + '</td></tr>';
-      }).join('') + '</table></div>' +
+      }).join('') + '</tbody></table></div>' +
       (Object.keys(unclByDesc).length ? '<h3>⚠️ عمليات غير مصنفة (' + res.unclassified.length + ')</h3><p class="muted small">صنّف كل نوع مرة واحدة وسيتم تذكّره في الشيتات الجاية.</p>' +
         Object.keys(unclByDesc).map(function (k, gi) {
           return '<div class="card"><b>' + esc(k) + '</b> <span class="muted small">(' + unclByDesc[k].length + ' عملية)</span>' +
@@ -2913,7 +2985,7 @@
         }).join('') : '') +
       '<h3>💡 ملاحظات أسعار من الشيت</h3>' + observedNotes(res).map(function (n) { return '<div class="alert warn">' + esc(n) + '</div>'; }).join('') +
       '<p class="muted small">الملاحظات اقتراحات فقط — الأسعار لا تتغير تلقائيًا. عدّل أي سعر من صفحة الباقة.</p>' +
-      '<div class="actions"><button class="btn" id="impConfirm">✅ حفظ الاستيراد</button><button class="btn ghost" id="impCancel">إلغاء</button></div>');
+      '<p class="muted small imp-confirm-note">الخطوة 3 — تأكيد الحفظ: العمليات المعلّمة بس هي اللي هتتسجل في التارجت. الإلغاء مش بيحفظ أي حاجة.</p><div class="actions"><button class="btn" id="impConfirm">✅ حفظ الاستيراد</button><button class="btn ghost" id="impCancel">إلغاء</button></div>');
     importState.unclGroups = Object.keys(unclByDesc).map(function (k) { return { key: k, idxs: unclByDesc[k] }; });
     $('#impCancel').onclick = closeModal;
     $('#impConfirm').onclick = confirmImport;
@@ -3000,11 +3072,33 @@
   var cloudFormsCache = [];
   var cloudFormsError = false;
 
+  function formFileType(f, cloud) {
+    var src = String((cloud ? (f.url || f.pathname || '') : (f.file || '')) || '');
+    var m = /\.([a-z0-9]{2,5})(?:\?|#|$)/i.exec(src.split('/').pop() || '');
+    if (!m) return '';
+    var ext = m[1].toUpperCase();
+    return ext === 'JPEG' ? 'JPG' : ext;
+  }
+  function formPages(f) {
+    if (Array.isArray(f.pages)) return f.pages.length || null;
+    var n = Number(f.pages); return n > 0 ? n : null;
+  }
+  function formUpdated(f, cloud) {
+    if (!cloud || !f.uploadedAt) return '';
+    return S.fmtDate(String(f.uploadedAt).slice(0, 10));
+  }
+  function formMetaHtml(f, cloud) {
+    var type = formFileType(f, cloud), pages = formPages(f), upd = formUpdated(f, cloud);
+    return '<p class="form-meta"><span class="badge">' + esc(DIV_LABEL[f.division] || f.division) + '</span>' +
+      (type ? ' <span class="badge">' + esc(type) + '</span>' : '') +
+      ' <span class="badge">' + (f.size ? esc(window.WEForms.fmtSize(f.size)) : 'الحجم غير مسجل') + '</span>' +
+      (pages ? ' <span class="badge">' + esc(pages) + ' صفحة</span>' : '') + '</p>' +
+      '<p class="muted small form-src">المصدر: ' + (cloud ? 'سحابي — مرفوع من الإدارة' : 'رسمي مدمج في المنصة') + ' · آخر تحديث: ' + (upd ? esc(upd) : 'غير مسجل') + '</p>';
+  }
   function formCard(f, cloud) {
     var docs = (f.documents || []).slice(0, 3);
-    return '<div class="card form-card"><h3>' + esc(f.title) + (cloud ? ' <span class="badge blue">☁️ سحابي</span>' : '') + '</h3>' +
-      '<p><span class="badge">' + esc(DIV_LABEL[f.division] || f.division) + '</span>' +
-      ' <span class="badge">' + esc(window.WEForms.fmtSize(f.size)) + '</span></p>' +
+    return '<div class="card form-card"><h3>' + esc(f.title) + (cloud ? ' <span class="badge blue">☁️ سحابي</span>' : ' <span class="badge green">رسمي مدمج</span>') + '</h3>' +
+      formMetaHtml(f, cloud) +
       (f.purpose ? '<p class="small">' + esc(f.purpose.slice(0, 220)) + '</p>' : '') +
       (docs.length ? '<p class="muted small">المستندات: ' + docs.map(esc).join('، ') + ((f.documents || []).length > 3 ? '…' : '') + '</p>' : '') +
       '<div class="actions">' +
@@ -3016,34 +3110,61 @@
   }
 
   function renderForms(el) {
-    el.innerHTML = '<h1 class="view-title">📄 مكتبة النماذج</h1><p class="muted">نماذج الشركة جاهزة للتنزيل مباشرة — اختر النموذج ونزّله PDF. النماذج السحابية ☁️ مرفوعة من الإدارة وتظهر لكل الموظفين.</p>' +
+    el.innerHTML = salesWsHead('forms', '📄 النماذج والمستندات', 'نماذج الشركة جاهزة للتنزيل مباشرة — اختر النموذج ونزّله. النماذج السحابية ☁️ مرفوعة من الإدارة وتظهر لكل الموظفين.') +
       '<div class="chips">' + [['all', 'الكل'], ['FV', '☎️ أرضي'], ['FBB', '🌐 إنترنت'], ['Mobile', '📱 موبايل'], ['GEN', '📄 عامة']].map(function (x) {
         return '<button class="chip' + (formsFilter.div === x[0] ? ' active' : '') + '" data-fdiv="' + esc(x[0]) + '">' + esc(x[1]) + '</button>';
       }).join('') + '</div>' +
-      '<div class="card"><input id="formsQ" placeholder="ابحث عن نموذج… (مثال: تنازل، إلغاء إنترنت، شريحة)" value="' + esc(formsFilter.q) + '"></div>' +
+      '<div class="chips" role="group" aria-label="فلترة حسب مصدر النموذج">' + [['all', 'كل المصادر'], ['builtin', 'رسمي مدمج'], ['cloud', '☁️ سحابي']].map(function (x) {
+        return '<button class="chip' + (formsFilter.src === x[0] ? ' active' : '') + '" data-fsrc="' + esc(x[0]) + '">' + esc(x[1]) + '</button>';
+      }).join('') + '</div>' +
+      '<div class="card"><input id="formsQ" placeholder="ابحث عن نموذج… (مثال: تنازل، إلغاء إنترنت، شريحة)" value="' + esc(formsFilter.q) + '" aria-label="بحث في النماذج"></div>' +
       (isAdmin() ? '<div class="card adminbar"><h3>🛠️ رفع نموذج سحابي (مدير النظام)</h3>' +
-        '<p class="muted small">النموذج المرفوع بيظهر لكل الموظفين على الرابط فورًا. كلمة سر الرفع السحابي مش بتتخزن — بتتطلب كل جلسة رفع. الحد الأقصى لحجم الملف حوالي 3 ميجا (PDF أو صورة).</p>' +
+        '<p class="muted small">النموذج المرفوع بيظهر لكل الموظفين على الرابط فورًا. كلمة سر الرفع السحابي مش بتتخزن — بتتطلب كل جلسة رفع. الحد الأقصى الفعلي لحجم الملف 3.2 ميجا (PDF أو PNG أو JPG).</p>' +
         '<label class="lbl">كلمة سر الرفع السحابي</label><input type="password" id="upPw" placeholder="كلمة سر المدير" value="' + esc(cloudPw) + '">' +
         '<label class="lbl">عنوان النموذج</label><input id="upTitle" placeholder="مثال: طلب جديد">' +
         '<label class="lbl">القسم</label><select id="upDiv"><option value="FV">☎️ الخط الأرضي</option><option value="FBB">🌐 الإنترنت المنزلي</option><option value="Mobile">📱 الموبايل</option><option value="GEN">📄 خدمات عامة</option></select>' +
         '<label class="lbl">الغرض</label><input id="upPurpose" placeholder="النموذج ده بيستخدم في إيه؟">' +
-        '<label class="lbl">ملف النموذج (PDF أو PNG أو JPG)</label><input type="file" id="upFile" accept=".pdf,.png,.jpg,.jpeg">' +
+        '<label class="lbl">ملف النموذج (PDF أو PNG أو JPG — بحد أقصى 3.2 ميجا)</label><input type="file" id="upFile" accept=".pdf,.png,.jpg,.jpeg">' +
+        '<div id="upFileInfo" class="up-fileinfo" role="status"></div>' +
+        '<div id="upStatus" class="up-status" role="status" aria-live="polite"></div>' +
+        '<div class="up-progress" id="upProgress" hidden><i></i></div>' +
         '<div class="actions"><button class="btn sm" id="upSave">⬆️ رفع النموذج سحابيًا</button></div></div>' : '') +
       '<div id="formsBox"><p class="muted">⏳ جارٍ تحميل النماذج…</p></div>';
+    bindSalesWs(el);
     $all('[data-fdiv]').forEach(function (b) { b.onclick = function () { formsFilter.div = b.dataset.fdiv; renderForms(el); }; });
+    $all('[data-fsrc]').forEach(function (b) { b.onclick = function () { formsFilter.src = b.dataset.fsrc; renderForms(el); }; });
     $('#formsQ').addEventListener('input', function (e) { formsFilter.q = e.target.value; var bx = $('#formsBox'); if (bx) drawFormsList(bx); });
     if (isAdmin()) {
+      var upStatus = function (msg, kind) {
+        var st = $('#upStatus'); if (!st) return;
+        st.className = 'up-status' + (kind ? ' ' + kind : '');
+        st.textContent = msg;
+      };
+      $('#upFile').addEventListener('change', function (e) {
+        var f = e.target.files[0], info = $('#upFileInfo');
+        if (!info) return;
+        if (!f) { info.textContent = ''; return; }
+        var ext = (/\.([a-z0-9]{2,5})$/i.exec(f.name) || [])[1];
+        var typeLbl = ext ? ext.toUpperCase() : (f.type || 'غير معروف');
+        var over = f.size > 3.2 * 1024 * 1024;
+        info.textContent = 'الملف المختار: ' + f.name + ' — النوع: ' + typeLbl + ' — الحجم: ' + window.WEForms.fmtSize(f.size) + (over ? ' — ⚠️ أكبر من الحد الأقصى 3.2 ميجا ومش هيترفع' : '');
+        upStatus(over ? 'الملف أكبر من الحد الأقصى (3.2 ميجا) — اختر ملف أصغر.' : 'الملف جاهز — راجع البيانات واضغط «رفع النموذج سحابيًا».', over ? 'err' : '');
+      });
       $('#upSave').onclick = function () {
         var f = $('#upFile').files[0];
         var title = $('#upTitle').value.trim();
         cloudPw = $('#upPw').value;
-        if (!cloudPw) { toast('ادخل كلمة سر الرفع السحابي'); return; }
-        if (!title || !f) { toast('اكتب العنوان واختر الملف'); return; }
-        if (f.size > 3.2 * 1024 * 1024) { toast('الملف كبير — الحد الأقصى حوالي 3 ميجا'); return; }
+        if (!cloudPw) { upStatus('ادخل كلمة سر الرفع السحابي أولاً.', 'err'); toast('ادخل كلمة سر الرفع السحابي'); return; }
+        if (!title || !f) { upStatus('اكتب عنوان النموذج واختر الملف أولاً.', 'err'); toast('اكتب العنوان واختر الملف'); return; }
+        if (f.size > 3.2 * 1024 * 1024) { upStatus('الملف كبير — الحد الأقصى الفعلي 3.2 ميجا.', 'err'); toast('الملف كبير — الحد الأقصى حوالي 3 ميجا'); return; }
         var b = $('#upSave'); b.disabled = true; b.textContent = '⏳ جارٍ الرفع…';
+        var bar = $('#upProgress'); if (bar) bar.hidden = false;
+        var upSettled = false;
+        upStatus('جارٍ قراءة الملف…');
+        setTimeout(function () { if (!upSettled) upStatus('جارٍ رفع النموذج سحابيًا…'); }, 300);
         window.WEForms.uploadCloudForm({ password: cloudPw, title: title, division: $('#upDiv').value, purpose: $('#upPurpose').value.trim(), file: f })
-          .then(function () { toast('اترفع النموذج سحابيًا ☁️ وظهر لكل الموظفين'); cloudFormsLoaded = false; renderForms(el); })
-          .catch(function (e) { toast(e.message); b.disabled = false; b.textContent = '⬆️ رفع النموذج سحابيًا'; });
+          .then(function () { upSettled = true; upStatus('✅ اترفع النموذج بنجاح وظهر لكل الموظفين.', 'ok'); toast('اترفع النموذج سحابيًا ☁️ وظهر لكل الموظفين'); cloudFormsLoaded = false; renderForms(el); })
+          .catch(function (e) { upSettled = true; if (bar) bar.hidden = true; upStatus('حصلت مشكلة في الرفع: ' + e.message, 'err'); toast(e.message); b.disabled = false; b.textContent = '⬆️ رفع النموذج سحابيًا'; });
       };
     }
     renderFormsList();
@@ -3063,19 +3184,22 @@
   }
   function drawFormsList(box) {
     var q = window.WESearch.normalize(formsFilter.q);
-    function match(f) {
+    function match(f, cloud) {
       if (formsFilter.div !== 'all' && f.division !== formsFilter.div) return false;
+      if (formsFilter.src === 'cloud' && !cloud) return false;
+      if (formsFilter.src === 'builtin' && cloud) return false;
       if (!q) return true;
       return window.WESearch.normalize(f.title + ' ' + (f.purpose || '') + ' ' + (f.keywords || []).join(' ')).indexOf(q) !== -1;
     }
     var byDiv = {};
-    (state.K.general.forms || []).filter(match).forEach(function (f) { (byDiv[f.division] = byDiv[f.division] || []).push({ f: f, cloud: false }); });
-    cloudFormsCache.filter(match).forEach(function (f) { (byDiv[f.division] = byDiv[f.division] || []).unshift({ f: f, cloud: true }); });
+    (state.K.general.forms || []).filter(function (f) { return match(f, false); }).forEach(function (f) { (byDiv[f.division] = byDiv[f.division] || []).push({ f: f, cloud: false }); });
+    cloudFormsCache.filter(function (f) { return match(f, true); }).forEach(function (f) { (byDiv[f.division] = byDiv[f.division] || []).unshift({ f: f, cloud: true }); });
+    var formsShown = Object.keys(byDiv).reduce(function (a, d) { return a + byDiv[d].length; }, 0);
     var html = cloudFormsError ? '<div class="alert warn">تعذر تحميل النماذج السحابية (ممكن تكون غير متصل بالإنترنت) — النماذج الأساسية ظاهرة تحت.</div>' : '';
     ['FV', 'FBB', 'Mobile', 'GEN'].forEach(function (d) {
       if (byDiv[d] && byDiv[d].length) html += '<h3 class="grouphead">' + esc(DIV_LABEL[d]) + ' (' + byDiv[d].length + ')</h3><div class="grid cols2">' + byDiv[d].map(function (x) { return formCard(x.f, x.cloud); }).join('') + '</div>';
     });
-    box.innerHTML = html || '<div class="empty">لا توجد نماذج مطابقة.</div>';
+    box.innerHTML = (html ? '<p class="muted small forms-count" role="status">عرض ' + esc(formsShown) + ' نموذج' + (formsFilter.div !== 'all' || formsFilter.src !== 'all' || formsFilter.q ? ' بعد البحث والفلترة' : '') + '</p>' + html : '<div class="empty">لا توجد نماذج مطابقة للبحث أو الفلترة الحالية — جرّب مسح البحث أو تغيير القسم أو المصدر.</div>');
     $all('[data-formdl]', box).forEach(function (b) {
       b.onclick = function () {
         b.disabled = true; b.textContent = '⏳ جارٍ التنزيل…';
@@ -3108,8 +3232,8 @@
       ? cloudFormsCache.find(function (x) { return x.id === id; })
       : (state.K.general.forms || []).find(function (x) { return x.id === id; });
     if (!f) return;
-    openModal('<h2>' + esc(f.title) + '</h2><p><span class="badge">' + esc(DIV_LABEL[f.division] || '') + '</span>' +
-      ' <span class="badge">' + esc(window.WEForms.fmtSize(f.size)) + '</span>' + (cloud ? ' <span class="badge blue">☁️ سحابي</span>' : '') + '</p>' +
+    openModal('<h2>' + esc(f.title) + '</h2>' + (cloud ? '<p><span class="badge blue">☁️ سحابي</span></p>' : '<p><span class="badge green">رسمي مدمج</span></p>') +
+      formMetaHtml(f, cloud) +
       (f.purpose ? '<p>' + esc(f.purpose) + '</p>' : '') +
       ((f.documents || []).length ? '<h3>المستندات المطلوبة</h3>' + f.documents.map(function (d) { return '<label class="chk"><input type="checkbox"> ' + esc(d) + '</label>'; }).join('') : '') +
       ((f.fields || []).length ? '<h3>أهم الحقول</h3><ul>' + f.fields.slice(0, 15).map(function (d) { return '<li>' + esc(d) + '</li>'; }).join('') + '</ul>' : '') +
@@ -3140,18 +3264,19 @@
       if (!ps.length) return '';
       return '<optgroup label="' + esc(s.name_ar) + '">' + ps.map(function (p) { return '<option value="' + esc(p.id) + '">' + esc(p.name) + ' — ' + S.fmtMoney(S.priceOf(p)) + ' ج</option>'; }).join('') + '</optgroup>';
     }).join('');
-    el.innerHTML = '<h1 class="view-title">🧮 الحاسبات</h1>' +
-      '<div class="card"><h3>💰 تكلفة التعاقد</h3><label class="lbl">الباقة</label><select id="calcPkg">' + pkgOptions + '</select>' +
-      '<label class="lbl">الراوتر/الجهاز</label><select id="calcRouter"><option value="">بدون جهاز</option>' + routers.map(function (p) { return '<option value="' + esc(p.id) + '">' + esc(p.name) + ' — ' + S.fmtMoney(S.priceOf(p)) + ' ج</option>'; }).join('') + '</select>' +
-      '<label class="lbl">طريقة دفع الجهاز</label><select id="calcPay"><option value="cash">كاش</option><option value="6">تقسيط 6 شهور</option><option value="12">تقسيط 12 شهر</option></select>' +
+    el.innerHTML = salesWsHead('calc', '🧮 الحاسبات', 'أربع حاسبات للبيع اليومي — كل نتيجة تقدر تنسخها للعميل على طول.') +
+      '<div class="card"><h3>💰 تكلفة التعاقد</h3><div class="calc-group"><h4 class="calc-group-t">الباقة والجهاز</h4><label class="lbl">الباقة</label><select id="calcPkg">' + pkgOptions + '</select>' +
+      '<label class="lbl">الراوتر/الجهاز</label><select id="calcRouter"><option value="">بدون جهاز</option>' + routers.map(function (p) { return '<option value="' + esc(p.id) + '">' + esc(p.name) + ' — ' + S.fmtMoney(S.priceOf(p)) + ' ج</option>'; }).join('') + '</select></div>' +
+      '<div class="calc-group"><h4 class="calc-group-t">طريقة الدفع</h4><label class="lbl">طريقة دفع الجهاز</label><select id="calcPay"><option value="cash">كاش</option><option value="6">تقسيط 6 شهور</option><option value="12">تقسيط 12 شهر</option></select>' +
       '<label class="lbl">المقدم % (للتقسيط)</label><input type="number" id="calcDown" value="0" min="0" max="90">' +
-      '<label class="lbl">إضافات أخرى (جنيه)</label><input type="number" id="calcExtra" value="0">' +
-      '<div id="calcOut" style="margin-top:10px"></div></div>' +
-      '<div class="card"><h3>📊 مقدّر السعة</h3><label class="lbl">عدد المستخدمين</label><input type="number" id="capUsers" value="4" min="1">' +
-      '<label class="lbl">نوع الاستخدام</label><select id="capProfile">' + (state.K.usage_profiles || []).map(function (u) { return '<option value="' + esc(u.id) + '">' + esc(u.label) + ' (' + esc(u.gb_per_user_month) + ' جيجا/مستخدم)</option>'; }).join('') + '</select>' +
-      '<div id="capOut" style="margin-top:10px"></div></div>' +
-      '<div class="card"><h3>📅 شهري مقابل سنوي</h3><label class="lbl">النظام</label><select id="annSys">' + S.getSystems(false).map(function (s) { return '<option value="' + esc(s.id) + '">' + esc(s.name_ar) + '</option>'; }).join('') + '</select><div id="annOut" style="margin-top:10px"></div></div>' +
-      '<div class="card"><h3>🧾 محوّل الضريبة (14%)</h3><label class="lbl">المبلغ</label><input type="number" id="vatAmt" value="100"><label class="lbl">النوع</label><select id="vatType"><option value="excl">قبل الضريبة → شامل</option><option value="incl">شامل → قبل الضريبة</option></select><div id="vatOut" style="margin-top:10px"></div></div>';
+      '<label class="lbl">إضافات أخرى (جنيه)</label><input type="number" id="calcExtra" value="0"></div>' +
+      '<div id="calcOut" class="calc-result" role="status"></div></div>' +
+      '<div class="card"><h3>📊 مقدّر السعة</h3><div class="calc-group"><h4 class="calc-group-t">الاحتياج</h4><label class="lbl">عدد المستخدمين (1–50)</label><input type="number" id="capUsers" value="4" min="1" max="50">' +
+      '<label class="lbl">نوع الاستخدام</label><select id="capProfile">' + (state.K.usage_profiles || []).map(function (u) { return '<option value="' + esc(u.id) + '">' + esc(u.label) + ' (' + esc(u.gb_per_user_month) + ' جيجا/مستخدم)</option>'; }).join('') + '</select></div>' +
+      '<div id="capOut" class="calc-result" role="status"></div></div>' +
+      '<div class="card"><h3>📅 شهري مقابل سنوي</h3><div class="calc-group"><h4 class="calc-group-t">النظام</h4><label class="lbl">النظام</label><select id="annSys">' + S.getSystems(false).map(function (s) { return '<option value="' + esc(s.id) + '">' + esc(s.name_ar) + '</option>'; }).join('') + '</select></div><div id="annOut" class="calc-result" role="status"></div></div>' +
+      '<div class="card"><h3>🧾 محوّل الضريبة (14%)</h3><div class="calc-group"><h4 class="calc-group-t">المبلغ واتجاه التحويل</h4><label class="lbl">المبلغ (جنيه)</label><input type="number" id="vatAmt" value="100" min="0"><label class="lbl">النوع</label><select id="vatType"><option value="excl">قبل الضريبة → شامل</option><option value="incl">شامل → قبل الضريبة</option></select></div><div id="vatOut" class="calc-result" role="status"></div></div>';
+    bindSalesWs(el);
     function calcSetup() {
       var p = S.getPackage($('#calcPkg').value), r = S.getPackage($('#calcRouter').value);
       if (!p) return;
@@ -3169,7 +3294,8 @@
       $('#calcCopy').onclick = function () { copyText('💰 حساب تعاقد ' + p.name + '\nأول دفعة: ' + S.fmtMoney(first) + ' جنيه\nالشهري: ' + S.fmtMoney(monthly) + ' جنيه\n' + S.SOURCE_NOTE, 'اتنسخ الحساب ✅'); };
     }
     function calcCap() {
-      var u = Math.max(1, +$('#capUsers').value || 1);
+      var rawU = +$('#capUsers').value;
+      var u = Math.min(50, Math.max(1, rawU || 1));
       var prof = (state.K.usage_profiles || []).find(function (x) { return x.id === $('#capProfile').value; });
       if (!prof) { $('#capOut').innerHTML = '<p class="muted">ملفات الاستخدام غير متاحة حاليًا.</p>'; return; }
       var need = u * prof.gb_per_user_month;
@@ -3179,8 +3305,18 @@
         S.visiblePackages(s).forEach(function (p) { if (p.period === 'monthly' && (S.quotaGB(p) || 0) >= need) fits.push({ p: p, s: s }); });
       });
       fits.sort(function (a, b) { return S.priceOf(a.p) - S.priceOf(b.p); });
-      $('#capOut').innerHTML = '<p>الاحتياج التقديري: <b>' + S.fmtQuota(need) + '/شهر</b> (' + esc(u) + ' × ' + esc(prof.gb_per_user_month) + ')</p>' +
-        (fits.length ? fits.slice(0, 5).map(function (x) { return '<div class="kv"><span>' + esc(x.p.name) + ' <span class="badge">' + esc(x.s.name_ar) + '</span> — ' + S.quotaLabel(x.p) + '</span><b>' + S.fmtMoney(S.priceOf(x.p)) + ' ج</b></div>'; }).join('') : '<p class="muted">مفيش باقة شهرية بتغطي الاحتياج ده — شوف الباقات الأكبر أو أضف باقة إضافية.</p>');
+      var shown = fits.slice(0, 5);
+      $('#capOut').innerHTML = (rawU !== u ? '<p class="muted small">عدد المستخدمين اتظبط لـ ' + esc(u) + ' (الحد المسموح 1–50).</p>' : '') +
+        '<p>الاحتياج التقديري: <b>' + S.fmtQuota(need) + '/شهر</b> (' + esc(u) + ' × ' + esc(prof.gb_per_user_month) + ')</p>' +
+        (shown.length ? shown.map(function (x) { return '<div class="kv"><span>' + esc(x.p.name) + ' <span class="badge">' + esc(x.s.name_ar) + '</span> — ' + S.quotaLabel(x.p) + '</span><b>' + S.fmtMoney(S.priceOf(x.p)) + ' ج</b></div>'; }).join('') : '<p class="muted">مفيش باقة شهرية بتغطي الاحتياج ده — شوف الباقات الأكبر أو أضف باقة إضافية.</p>') +
+        '<button class="btn ghost sm" id="capCopy">📋 انسخ نتيجة السعة</button>';
+      $('#capCopy').onclick = function () {
+        var L = ['📊 مقدّر السعة — الاحتياج التقديري: ' + S.fmtQuota(need) + '/شهر (' + u + ' × ' + prof.gb_per_user_month + ' جيجا)'];
+        if (shown.length) shown.forEach(function (x) { L.push('• ' + x.p.name + ' (' + x.s.name_ar + ') — ' + S.quotaLabel(x.p) + ': ' + S.fmtMoney(S.priceOf(x.p)) + ' ج/شهر'); });
+        else L.push('مفيش باقة شهرية بتغطي الاحتياج ده.');
+        L.push(S.SOURCE_NOTE);
+        copyText(L.join('\n'), 'اتنسخت نتيجة السعة ✅');
+      };
     }
     function calcAnn() {
       var sys = S.getSystem($('#annSys').value);
@@ -3188,18 +3324,33 @@
       var monthly = S.visiblePackages(sys).filter(function (p) { return p.period === 'monthly'; });
       var annual = S.visiblePackages(sys).filter(function (p) { return p.period === 'annual'; });
       if (!monthly.length || !annual.length) { $('#annOut').innerHTML = '<p class="muted">النظام ده مفيهوش شهري وسنوي للمقارنة.</p>'; return; }
-      $('#annOut').innerHTML = annual.map(function (a) {
+      var annRows = annual.map(function (a) {
         var m = monthly.filter(function (x) { return S.quotaGB(x) === S.quotaGB(a); }).sort(function (x, y) { return S.priceOf(x) - S.priceOf(y); })[0];
-        if (!m) return '';
+        if (!m) return null;
         var save = Math.round((S.priceOf(m) * 12 - S.priceOf(a)) * 100) / 100;
-        return '<div class="kv"><span>' + esc(a.name) + ' سنوي ' + S.fmtMoney(S.priceOf(a)) + ' ج مقابل ' + esc(m.name) + ' شهري ×12 = ' + S.fmtMoney(S.priceOf(m) * 12) + ' ج</span><b>' + (save > 0 ? 'توفر ' + S.fmtMoney(save) + ' ج' : 'الشهري أوفر') + '</b></div>';
-      }).join('') || '<p class="muted">لا توجد سعات متطابقة للمقارنة.</p>';
+        return { a: a, m: m, save: save };
+      }).filter(Boolean);
+      if (!annRows.length) { $('#annOut').innerHTML = '<p class="muted">لا توجد سعات متطابقة للمقارنة.</p>'; return; }
+      $('#annOut').innerHTML = annRows.map(function (r) {
+        return '<div class="kv"><span>' + esc(r.a.name) + ' سنوي ' + S.fmtMoney(S.priceOf(r.a)) + ' ج مقابل ' + esc(r.m.name) + ' شهري ×12 = ' + S.fmtMoney(S.priceOf(r.m) * 12) + ' ج</span><b>' + (r.save > 0 ? 'توفر ' + S.fmtMoney(r.save) + ' ج' : 'الشهري أوفر') + '</b></div>';
+      }).join('') + '<button class="btn ghost sm" id="annCopy">📋 انسخ المقارنة السنوية</button>';
+      $('#annCopy').onclick = function () {
+        var L = ['📅 شهري مقابل سنوي — ' + sys.name_ar];
+        annRows.forEach(function (r) { L.push('• ' + r.a.name + ' سنوي ' + S.fmtMoney(S.priceOf(r.a)) + ' ج مقابل ' + r.m.name + ' شهري ×12 = ' + S.fmtMoney(S.priceOf(r.m) * 12) + ' ج — ' + (r.save > 0 ? 'توفر ' + S.fmtMoney(r.save) + ' ج' : 'الشهري أوفر')); });
+        L.push(S.SOURCE_NOTE);
+        copyText(L.join('\n'), 'اتنسخت المقارنة السنوية ✅');
+      };
     }
     function calcVat() {
-      var amt = +$('#vatAmt').value || 0;
-      $('#vatOut').innerHTML = $('#vatType').value === 'excl'
-        ? '<div class="kv"><span>شامل الضريبة</span><b>' + S.fmtMoney(Math.round(amt * 1.14 * 100) / 100) + ' ج</b></div>'
-        : '<div class="kv"><span>قبل الضريبة</span><b>' + S.fmtMoney(Math.round(amt / 1.14 * 100) / 100) + ' ج</b></div>';
+      var amt = +$('#vatAmt').value;
+      if (!(amt > 0)) { $('#vatOut').innerHTML = '<p class="muted">ادخل مبلغ صحيح أكبر من صفر عشان التحويل يظهر.</p>'; return; }
+      var excl = $('#vatType').value === 'excl';
+      var out = excl ? Math.round(amt * 1.14 * 100) / 100 : Math.round(amt / 1.14 * 100) / 100;
+      $('#vatOut').innerHTML = '<div class="kv"><span>' + (excl ? 'شامل الضريبة' : 'قبل الضريبة') + '</span><b>' + S.fmtMoney(out) + ' ج</b></div>' +
+        '<button class="btn ghost sm" id="vatCopy">📋 انسخ التحويل</button>';
+      $('#vatCopy').onclick = function () {
+        copyText('🧾 محوّل الضريبة (14%): ' + S.fmtMoney(amt) + ' ج ' + (excl ? 'قبل الضريبة = ' + S.fmtMoney(out) + ' ج شامل الضريبة' : 'شامل الضريبة = ' + S.fmtMoney(out) + ' ج قبل الضريبة') + '\n' + S.SOURCE_NOTE, 'اتنسخ التحويل ✅');
+      };
     }
     ['calcPkg', 'calcRouter', 'calcPay', 'calcDown', 'calcExtra'].forEach(function (id) { $('#' + id).addEventListener('change', calcSetup); $('#' + id).addEventListener('input', calcSetup); });
     ['capUsers', 'capProfile'].forEach(function (id) { $('#' + id).addEventListener('change', calcCap); $('#' + id).addEventListener('input', calcCap); });

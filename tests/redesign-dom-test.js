@@ -656,10 +656,15 @@ function clickStub(stub, what) { check('clickable: ' + what, !!stub && typeof st
     const slice = src.slice(start, next === -1 ? src.length : next);
     return slice.slice(0, slice.lastIndexOf('}') + 1);
   }
-  /* renderCoach intentionally changed in round-7 (category chip label fallback) */
-  ['renderTarget', 'renderGeneral', 'renderForms', 'renderCalculators', 'renderSettings'].forEach(fn => {
+  /* renderCoach intentionally changed in round-7 (category chip label fallback);
+     renderTarget/renderForms/renderCalculators intentionally restyled in Phase 6
+     (Sales Workspace presentation) — their logic anchors are pinned below instead */
+  ['renderGeneral', 'renderSettings'].forEach(fn => {
     check('untouched: ' + fn + ' identical to baseline', fnSlice(appSrc, fn) === fnSlice(baseline, fn) && fnSlice(appSrc, fn).length > 0);
   });
+  check('p6-logic: target import/manual/targets anchors intact', appSrc.includes('handleImport(e.target.files[0])') && appSrc.includes('<input type="month" id="mPick"') && appSrc.includes("$('#manualAdd').onclick = openManualAdd") && appSrc.includes("$('#editTargets').onclick = openTargetsEditor") && appSrc.includes('exportCSV(mk)'));
+  check('p6-logic: forms upload limit + api call anchors intact', appSrc.includes('f.size > 3.2 * 1024 * 1024') && appSrc.includes('uploadCloudForm({ password: cloudPw') && appSrc.includes('deleteCloudUI(b.dataset.clouddel)'));
+  check('p6-logic: calculator math anchors intact', appSrc.includes('S.setupOf(p) + S.priceOf(p)') && appSrc.includes('Math.round(amt * 1.14 * 100)') && appSrc.includes('calcSetup(); calcCap(); calcAnn(); calcVat();'));
   check('static: redesign components add no fetch', !appSrc.slice(appSrc.indexOf('redesign foundation'), appSrc.indexOf('function uid')).includes('fetch('));
   function orderSig(src) {
     return ['r.weak', 'r.llm', 'r.webAppend'].map(t => [t, src.indexOf(t)]).sort((a, b) => a[1] - b[1]).map(x => x[0]).join('<');
@@ -792,6 +797,53 @@ function clickStub(stub, what) { check('clickable: ' + what, !!stub && typeof st
   check('widths: table wrapper scrolls horizontally', /\.tblwrap\{overflow-x:auto\}/.test(css));
   check('widths: shell clips horizontal overflow', /body\{display:flex;flex-direction:column;height:100dvh;overflow:hidden/.test(css) && /#view\{flex:1 1 auto;min-height:0;width:100%;overflow-y:auto;overflow-x:hidden/.test(css));
   check('dark: every we-* surface has dark variant via vars', css.includes('html[data-theme="dark"]') && (css.match(/--we-/g) || []).length > 20);
+
+
+  /* ---- Phase 6: Sales Workspace walk (viewer session) ---- */
+  fireHash('#sales-tools'); await sleep(40); html = viewHtml();
+  check('p6-ws: landing opens on #sales-tools', html.includes('ws-subnav') && sandbox.location.hash === '#sales-tools', sandbox.location.hash);
+  check('p6-ws: subnav 7 tabs with aria-current on overview', (html.match(/data-ws=/g) || []).length >= 13 && /data-ws="overview" aria-current="page"/.test(html) && ['نظرة عامة', 'التارجت', 'الترشيح', 'المقارنة', 'الحاسبات', 'المساعدة', 'النماذج'].every(l => html.includes(l)));
+  check('p6-ws: landing cards link all six tools', ['متابعة التارجت', 'مرشّح الباقات', 'مقارنة الباقات', 'الحاسبات', 'مساعدة موظف المبيعات', 'النماذج والمستندات'].every(l => html.includes(l)) && (html.match(/ws-card/g) || []).length >= 6);
+  check('p6-ws: sidebar carries مساحة المبيعات under tools', registry.sidebar.innerHTML.includes('data-ia="sales-tools"'));
+  clickStub(findStub('[data-ws]', b => b.dataset.ws === 'targets', registry.view), 'ws -> targets'); await sleep(40); html = viewHtml();
+  check('p6-target: workspace header + aria-current targets', /data-ws="targets" aria-current="page"/.test(html) && html.includes('مركز التارجت'));
+  check('p6-target: KPI grid + month picker preserved', html.includes('we-kpi-grid') && html.includes('we-kpi-num') && html.includes('<input type="month" id="mPick"'));
+  check('p6-target: 5 categories + revenue cards', ['Mobile', 'WE Gold', 'FBB', 'FV', 'Wallet'].every(l => html.includes(l)) && html.includes('إيراد (جنيه)'));
+  check('p6-target: viewer has no import/manual controls', !html.includes('id="importFile"') && !html.includes('id="manualAdd"'));
+  check('p6-target: sales log count + filters preserved', (registry.logBox.innerHTML || '').includes('log-count') && html.includes('id="logQ"') && html.includes('id="logCat"'), (registry.logBox.innerHTML || '').slice(0, 120));
+  clickStub(findStub('[data-ws]', b => b.dataset.ws === 'recommend', registry.view), 'ws -> recommend'); await sleep(40); html = viewHtml();
+  if (registry.advRestart) { clickStub(registry.advRestart, 'p6 wizard restart'); await sleep(40); html = viewHtml(); }
+  check('p6-wiz: grouped inputs visible', ['الاحتياج والاستخدام', 'الأسرة والخطوط', 'الميزانية والدفع', 'تفاصيل إضافية'].some(l => html.includes(l)) && html.includes('wiz-group'), html.slice(0, 160));
+  for (let i = 0; i < 5; i++) { clickStub(registry.advNext, 'p6 wizard next ' + i); await sleep(30); }
+  html = viewHtml();
+  check('p6-wiz: 500/480 budget headline leads result', html.includes('مفيش باقة في الميزانية دي') && html.indexOf('مفيش باقة في الميزانية دي') < html.indexOf('حساب الاحتياج'), html.slice(0, 200));
+  check('p6-wiz: over-budget comparison-only, no trophy after it', html.includes('فوق الميزانية — للمقارنة بس، مش ترشيح') && !html.slice(html.indexOf('فوق الميزانية — للمقارنة بس')).includes('🏆'));
+  check('p6-wiz: pitch + objections + whatsapp preserved', html.includes('wiz-pitch') && html.includes('wiz-objections') && html.includes('id="waCopy"') && html.includes('id="pitchCopy"'));
+  fireHash('#compare'); await sleep(40); html = viewHtml();
+  check('p6-cmp: compare view carries workspace subnav', /data-ws="compare" aria-current="page"/.test(html) && html.includes('مقارنة الباقات'));
+  clickStub(findStub('[data-ws]', b => b.dataset.ws === 'calc', registry.view), 'ws -> calc'); await sleep(40); html = viewHtml();
+  check('p6-calc: grouped inputs + result panels', (html.match(/calc-group/g) || []).length >= 4 && (html.match(/calc-result/g) || []).length >= 4);
+  /* stub inputs carry no value attributes, so live copy buttons are proven in the
+     real-Chrome probe; here the honest empty/validation states must show instead */
+  check('p6-calc: honest validation states in stub (no fake results)', (registry.vatOut.innerHTML || '').includes('ادخل مبلغ صحيح أكبر من صفر') && (registry.capOut.innerHTML || '').length > 0, (registry.vatOut.innerHTML || '').slice(0, 120));
+  clickStub(findStub('[data-ws]', b => b.dataset.ws === 'help', registry.view), 'ws -> help'); await sleep(40); html = viewHtml();
+  check('p6-coach: scenarios grouped by category incl company objections (13)', html.includes('coach-cat-head') && html.includes('اعتراضات عن الشركة') && html.includes('(13)') && html.includes('coach-count'));
+  check('p6-coach: roleplay entry preserved', html.includes('id="coachRoleplay"') && html.includes('data-roleplay=') === false || html.includes('id="coachRoleplay"'));
+  clickStub(findStub('[data-ws]', b => b.dataset.ws === 'forms', registry.view), 'ws -> forms'); await sleep(120); html = viewHtml();
+  const formsBoxHtml = registry.formsBox.innerHTML || '';
+  check('p6-forms: source filter + count present', html.includes('data-fsrc="builtin"') && html.includes('data-fsrc="cloud"') && formsBoxHtml.includes('forms-count'), formsBoxHtml.slice(0, 120));
+  check('p6-forms: cards show type/pages/source, updated honest', formsBoxHtml.includes('form-meta') && formsBoxHtml.includes('PDF') && formsBoxHtml.includes('صفحة') && formsBoxHtml.includes('رسمي مدمج') && formsBoxHtml.includes('آخر تحديث: غير مسجل'));
+  check('p6-forms: viewer sees no upload UI', !html.includes('id="upSave"') && !html.includes('id="upFile"') && !formsBoxHtml.includes('data-clouddel'));
+  check('p6-forms: download actions present', formsBoxHtml.includes('data-formdl=') && formsBoxHtml.includes('تنزيل النموذج'));
+  clickStub(registry.homeBtn, 'p6 home'); await sleep(40);
+  clickStub(findStub('[data-act]', b => b.dataset.act === 'calculators' && (b.className || '').includes('dash-act'), registry.view), 'dash أدوات المبيعات'); await sleep(40); html = viewHtml();
+  check('p6-dash: أدوات المبيعات lands on workspace landing', html.includes('ws-subnav') && sandbox.location.hash === '#sales-tools', sandbox.location.hash);
+  fireHash('#targets'); await sleep(30);
+  check('p6-hash: old #targets preserved', viewHtml().includes('مركز التارجت'));
+  fireHash('#calculators'); await sleep(30);
+  check('p6-hash: old #calculators preserved', viewHtml().includes('الحاسبات'));
+  fireHash('#support'); await sleep(30);
+  check('p6-hash: old #support opens wizard', viewHtml().includes('الترشيح خطوة بخطوة'));
 
   console.log('\nREDESIGN DOM TEST: ' + pass + ' passed, ' + fail + ' failed');
   if (failures.length) console.log('FAILURES:', failures.join(' | '));
@@ -1273,4 +1325,55 @@ function clickStub(stub, what) { check('clickable: ' + what, !!stub && typeof st
   check('p5-logic: chips logic preserved (def + context sets)', src.includes("send: 'أرخص باقة إنترنت للبيت'") && src.includes("send: '__roleplay'") && src.includes('var list = (chips && chips.length) ? chips : def;'));
   check('p5-logic: wizard/coach entries preserved', src.includes('id="chatWizard"') && src.includes('id="chatCoach"') && src.includes('id="chatHome"') && src.includes('id="chatClear"'));
   check('p5-honest: no regenerate/attachments invented', !src.includes('data-regenerate') && !src.includes('إعادة توليد') && !src.includes('chatAttach'));
+})();
+
+/* Redesign Phase 6 (2026-12-07): Sales Workspace + Forms/Documents —
+   presentation only. Logic guards: BSS parser/counting, advisor, chat,
+   forms upload API and data files are hash-pinned; import confirm flow,
+   wizard handlers, compare verdicts and roleplay entries stay anchored. */
+(function redesignPhase6Check() {
+  var fs = require('fs');
+  var crypto = require('crypto');
+  var src = fs.readFileSync(__dirname + '/../app-v2-source.js', 'utf8');
+  var css = fs.readFileSync(__dirname + '/../vercel-site/css/style.css', 'utf8');
+  function sha(f) { return crypto.createHash('sha256').update(fs.readFileSync(__dirname + '/../' + f)).digest('hex'); }
+  check('p6-hash: data merged-v4 unchanged', sha('data/merged-v4.json').indexOf('284e53c7') === 0, sha('data/merged-v4.json').slice(0, 12));
+  check('p6-hash: parser unchanged', sha('vercel-site/js/parser.js').indexOf('27706c27') === 0, sha('vercel-site/js/parser.js').slice(0, 12));
+  check('p6-hash: advisor unchanged', sha('vercel-site/js/advisor.js').indexOf('3d2e5d09') === 0, sha('vercel-site/js/advisor.js').slice(0, 12));
+  check('p6-hash: chat unchanged (unknown-name gate intact)', sha('vercel-site/js/chat.js').indexOf('54dde494') === 0, sha('vercel-site/js/chat.js').slice(0, 12));
+  check('p6-hash: forms client unchanged', sha('vercel-site/js/forms.js').indexOf('90430e97') === 0, sha('vercel-site/js/forms.js').slice(0, 12));
+  check('p6-hash: forms api unchanged', sha('vercel-site/api/forms-delete.js').indexOf('5169a3d0') === 0 && sha('vercel-site/api/forms-list.js').indexOf('b82bd7e5') === 0 && sha('vercel-site/api/forms-upload.js').indexOf('e2ff723b') === 0);
+  var p6 = css.slice(css.indexOf('Phase 6 — Sales Workspace'));
+  check('p6-css: phase 6 block in pages layer', p6.length > 3000 && css.indexOf('Phase 6 — Sales Workspace') > css.indexOf('@layer pages') && css.indexOf('Phase 6 — Sales Workspace') < css.indexOf('@layer utilities'));
+  check('p6-css: sticky subnav + 44px tabs', /\.ws-subnav\{position:sticky;top:-24px;z-index:20/.test(p6) && /\.ws-tab\{min-height:var\(--control-h\)/.test(p6));
+  check('p6-css: KPI nowrap tabular (F4)', /\.we-kpi-num\{white-space:nowrap;font-variant-numeric:tabular-nums/.test(p6) && /\.we-kpi-grid\{display:grid;grid-template-columns:repeat\(auto-fit,minmax\(170px,1fr\)\)/.test(p6));
+  check('p6-css: compare sticky header row + label column (F8)', /\.we-compare thead th\{position:sticky;top:0;z-index:3;background:var\(--surface-muted\)\}/.test(p6) && /\.we-compare tbody th:first-child\{position:sticky;inset-inline-start:0;z-index:2/.test(p6) && /\.cmp-scroll\{max-height:72vh;overflow:auto\}/.test(p6));
+  check('p6-css: compare n3/n4 genuinely scroll, prices one line', /\.we-compare\.cmp-n3\{min-width:600px\}/.test(p6) && /\.we-compare\.cmp-n4\{min-width:740px\}/.test(p6) && /\.we-cmp-price\{white-space:nowrap/.test(p6));
+  check('p6-css: import preview sticky header + steps', /\.import-tbl thead th\{position:sticky;top:0;z-index:3/.test(p6) && /\.imp-steps li\.on\{background:var\(--primary\)/.test(p6));
+  check('p6-css: indeterminate upload progress, reduced-motion safe', /\.up-progress i\{[^}]*animation:up-slide/.test(p6) && /@media\(prefers-reduced-motion:reduce\)\{\.up-progress i\{animation:none/.test(p6));
+  check('p6-css: documents typography', /\.acc \.body,\.kh-proc \.body,\.coach-body\{line-height:1\.85\}/.test(p6));
+  check('p6-css: no font below 11 in phase-6 CSS', !/font-size:(6|7|8|9|10)(\.\d+)?px/.test(p6));
+  check('p6-css: no hex literals in phase-6 CSS (tokens only)', !/#[0-9a-fA-F]{3,8}\b/.test(p6.replace(/\/\*[\s\S]*?\*\//g, '')));
+  function lum(hex) { var c = hex.replace('#', ''); var f = function (x) { x = parseInt(x, 16) / 255; return x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4); }; return 0.2126 * f(c.slice(0, 2)) + 0.7152 * f(c.slice(2, 4)) + 0.0722 * f(c.slice(4, 6)); }
+  function ratio(a, b) { var l1 = lum(a), l2 = lum(b); return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05); }
+  [['ws-tab active (white on primary)', '#FFFFFF', '#5125A8'], ['ws-tab inactive light', '#242331', '#FFFFFF'], ['ws-tab inactive dark', '#F2F0F7', '#1D1B29'],
+   ['ws-eyebrow light', '#5125A8', '#F7F7FA'], ['ws-eyebrow dark', '#C4B0FF', '#12101A'],
+   ['imp-chip light', '#242331', '#F1EFF6'], ['imp-chip warn light', '#946219', '#F1EFF6'], ['imp-chip warn dark', '#F2C14E', '#272436'],
+   ['up-status ok light', '#217C55', '#FFFFFF'], ['up-status err light', '#C23E3E', '#FFFFFF'], ['up-status ok dark', '#5ED3A3', '#1D1B29'], ['up-status err dark', '#FF9B9B', '#1D1B29'],
+   ['coach-cat-n light', '#696673', '#F7F7FA'], ['calc-result light', '#242331', '#F1EFF6'], ['calc-result dark', '#F2F0F7', '#272436']
+  ].forEach(function (pr) { check('p6-contrast >=4.5: ' + pr[0] + ' (' + ratio(pr[1], pr[2]).toFixed(2) + ')', ratio(pr[1], pr[2]) >= 4.5); });
+  check('p6-src: workspace routing additive, old hashes kept', src.includes("'sales-tools': '#sales-tools'") && src.includes("target: '#targets'") && src.includes("calculators: '#calculators'") && src.includes("coach: '#coach'") && src.includes("forms: '#forms'"));
+  check('p6-src: subnav aria-current + labels', src.includes('aria-current="page"') && src.includes("['overview', 'نظرة عامة']") && src.includes("['forms', 'النماذج']"));
+  check('p6-logic: import preview controls preserved', src.includes('data-inc=') && src.includes('data-cat-sel=') && src.includes('data-goldchk=') && src.includes('data-mapcat=') && src.includes('data-mapsave='));
+  check('p6-logic: confirmImport save flow preserved', src.includes('state.events.push(ev); savedEvents++;') && src.includes('state.importsLog.push(') && src.includes("toast('اتحفظ الاستيراد: ' + savedEvents + ' عملية بيع ✅')"));
+  check('p6-logic: reversal + gold badges preserved', src.includes('<span class="badge amber">عكسية</span>') && src.includes('gold_candidate') && src.includes('Gold مؤكد'));
+  check('p6-logic: wizard handlers + state preserved', src.includes("bind('[data-need]'") && src.includes("bind('[data-prof]'") && src.includes("$('#budRange')") && src.includes('window.WEAdvisor.recommend(S, adv)'));
+  check('p6-logic: budget honesty presentation preserved', src.includes('فوق الميزانية — للمقارنة بس، مش ترشيح') && src.includes('wiz-budget-head') && src.includes('rec.withinBudget'));
+  check('p6-logic: compare verdict rows preserved', src.includes("row('المصدر'") && src.includes("row('حالة التأكيد'") && src.includes('fullSourceText(p)') && src.includes('we-best-wrap'));
+  check('p6-logic: coach roleplay + fallback preserved', src.includes('function startRoleplay(scenarioId)') && src.includes('وضع تدريب احتياطي (Gemini مشغول لحظيًا) — التدريب مكمل عادي.') && src.includes('data-ccat'));
+  check('p6-logic: forms download/delete preserved', src.includes('downloadBuiltin(f)') && src.includes('deleteCloudForm({ password: cloudPw') && src.includes('confirmModal('));
+  check('p6-honest: form meta never invents date/size', src.includes("'الحجم غير مسجل'") && src.includes("'غير مسجل'") && src.includes('formUpdated(f, cloud)'));
+  check('p6-honest: upload limit shown as enforced 3.2MB', src.includes('الحد الأقصى الفعلي لحجم الملف 3.2 ميجا') && src.includes('f.size > 3.2 * 1024 * 1024'));
+  check('p6-honest: no fake upload percent', !src.includes('upPct') && src.includes('up-progress'));
+  check('p6-src: calculator copy buttons wired to displayed values', src.includes('id="capCopy"') && src.includes('id="annCopy"') && src.includes('id="vatCopy"') && src.includes("copyText(L.join('\\n'), 'اتنسخت نتيجة السعة ✅')") && src.includes('اتنسخ التحويل ✅'));
 })();
