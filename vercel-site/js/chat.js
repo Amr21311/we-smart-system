@@ -661,7 +661,23 @@
       if ((pr.steps || []).length) h += '<br>الخطوات: ' + pr.steps.slice(0, 3).map(function (s, i) { return esc(i + 1) + ') ' + esc(s); }).join(' ') + (pr.steps.length > 3 ? '…' : '');
       h += '<div class="chat-actions"><button class="btn sm" data-proc="' + esc(pr.title) + '" data-procsys="' + (r.item.system ? esc(r.item.system.id) : '') + '">كل الخطوات والأوراق</button></div></div>';
     });
-    fees.forEach(function (r) { h += '<div class="chat-item">💰 ' + esc(r.item.fee.name) + ': <b>' + (r.item.fee.amount_incl != null ? money(S, r.item.fee.amount_incl) : 'حسب الشروط') + '</b></div>'; });
+    var _feeSeen = {};
+    fees.forEach(function (r) { var _k = N(r.item.fee.name || '') + '|' + r.item.fee.amount_incl; if (_feeSeen[_k]) return; _feeSeen[_k] = 1; h += '<div class="chat-item">💰 ' + esc(r.item.fee.name) + ': <b>' + (r.item.fee.amount_incl != null ? money(S, r.item.fee.amount_incl) : 'حسب الشروط') + '</b></div>'; });
+    /* a procedure answer appends its known fee amount when the data has one («ازاي اغير الرقم» → 60.31),
+       even when search didn't surface the fee — matched by title↔fee-name token overlap, deduped */
+    if (procs.length) {
+      var _shownFee = {};
+      fees.forEach(function (r) { _shownFee[N(r.item.fee.name || '')] = 1; });
+      var _pToks = WS.tokens(procs[0].item.proc.title || '').filter(function (t) { return t.length >= 3; });
+      var _pool = [];
+      if (procs[0].item.system) _pool = _pool.concat(procs[0].item.system.fees || []);
+      _pool = _pool.concat((S.state && S.state.K && S.state.K.general && S.state.K.general.fees) || []);
+      _pool.filter(function (f) {
+        if (f.amount_incl == null || _shownFee[N(f.name || '')]) return false;
+        var fToks = WS.tokens(f.name || '');
+        return _pToks.filter(function (t) { return fToks.some(function (ft) { return tokMatch(t, ft); }); }).length >= 2;
+      }).slice(0, 2).forEach(function (f) { var _k2 = N(f.name || ''); if (_shownFee[_k2]) return; _shownFee[_k2] = 1; h += '<div class="chat-item">💰 ' + esc(f.name) + ': <b>' + money(S, f.amount_incl) + '</b> شامل الضريبة</div>'; });
+    }
     var _fToks = WS.tokens(q || '');
     forms.filter(function (r) { return WS.tokens(r.item.title || '').some(function (t) { return _fToks.indexOf(t) !== -1; }); }).forEach(function (r) { h += '<div class="chat-item">📄 نموذج: ' + esc(r.item.title) + ' <button class="btn ghost sm" data-form="' + esc(r.item.id) + '">تنزيل</button></div>'; });
     return { html: h, ctx: {} };
@@ -1341,7 +1357,17 @@
     h += '• <b>FV (خط أرضي جديد)</b>: Installation + VAT + Stamp + مرتين CreateSubscriber في نفس العملية (نفس الرقم والتاريخ والوقت).<br>• <b>FBB (نت ثابت)</b>: Offer Sale Fee + CreateSubscriber ورقم الخدمة بيبدأ بـFBB.<br>• <b>Mobile</b>: عملية Line Price (سعر الخط + الباقة) في نفس الرقم والتاريخ.<br>• <b>Prepayment</b>: إيراد بس — مش بتتحسب عملية بيع في التارجت.<br>• العدّ بالوحدة (عدد العمليات) مش بالفلوس، عشان الأسعار بتتغير.';
     return { html: h, ctx: {} };
   }
-  function transferAnswer(S) {
+  function transferFeesHtml(S, q) {
+    /* known transfer fees with amounts (fv-line-services.fees) — a procedure answer must never
+       say «سداد رسم النقل» without the number when the data has it (2026-12-07 live defect) */
+    var sys = S.getSystem('fv-line-services');
+    var fees = (sys && sys.fees || []).filter(function (f) { return /نقل الخط/.test(f.name || '') && f.amount_incl != null; });
+    if (!fees.length) return '';
+    var leadOut = /(خارج|بره|مكان تاني|بيت تاني|شقه تانيه)/.test(q || '');
+    fees.sort(function (a, b) { return (leadOut ? (/خارج/.test(b.name) ? 1 : 0) - (/خارج/.test(a.name) ? 1 : 0) : (/داخل/.test(b.name) ? 1 : 0) - (/داخل/.test(a.name) ? 1 : 0)); });
+    return '<br>💰 <b>الرسوم</b> (شاملة الضريبة): ' + fees.map(function (f) { return esc(f.name) + ': <b>' + money(S, f.amount_incl) + '</b>'; }).join(' • ');
+  }
+  function transferAnswer(S, q) {
     var sys = S.getSystem('fv-line-services');
     var proc = sys && (sys.procedures || []).filter(function (p) { return /نقل الخط/.test(p.title || ''); })[0];
     var h = '🧭 <b>' + esc(proc ? proc.title : 'نقل الخط الأرضي لعنوان جديد (نقل مسلسل)') + '</b> — نقل الخط الأرضي لعنوان جديد (نقل مسلسل):';
@@ -1350,6 +1376,7 @@
       if (proc.documents && proc.documents.length) h += '<br>📄 الأوراق: ' + proc.documents.map(esc).join(' • ');
       if (proc.fees && proc.fees.length) h += '<br>💰 الرسوم: ' + proc.fees.map(function (f) { return esc(typeof f === 'string' ? f : (f.name || f.title || '')); }).join(' • ');
     }
+    h += transferFeesHtml(S, q);
     var form = ((S.state && S.state.K && S.state.K.general && S.state.K.general.forms) || []).filter(function (f) { return /نقل تليفون/.test(f.title || ''); })[0];
     if (form) h += '<div class="chat-item">📄 النموذج: ' + esc(form.title) + ' <button class="btn ghost sm" data-form="' + esc(form.id) + '">تنزيل</button></div>';
     h += srcLine(S, sys);
@@ -1381,8 +1408,16 @@
     }
     /* BSS counting explanations (Amr's own system rules) */
     if (/(عكسيه|عمليه عكسي|مرشح جولد|بيتحسب البيع|حساب البيع|ازاي بيتحسب|كيف بيتحسب|في الشيت|شيت الbss|\bbss\b)/i.test(q) && !/(تارجت|هدفي|فاضلي|حققت|خطوات|اوراق|اجراءات|قائمه|فحص|نموذج)/.test(q)) return bssAnswer(S, q);
-    /* landline transfer to a new address */
-    if (/(نقل الخط|نقل مسلسل|انقل الخط|نقل التليفون|نقل خطي|عنوان جديد)/.test(q) && !/(رقم|موبايل|شبكه|فودافون|اورنج|اتصالات)/.test(q)) return transferAnswer(S);
+    /* landline transfer to a new address — a FEE ask («رسوم نقل الخط داخل العقار كام؟») leads with the
+       amount, never the bare procedure: this branch used to swallow it before the fee check ran
+       (2026-12-07 live defect; the dialect battery's «ينقل خطه» phrasing never hit this branch) */
+    if (/(نقل الخط|نقل مسلسل|انقل الخط|نقل التليفون|نقل خطي|عنوان جديد)/.test(q) && !/(رقم|موبايل|شبكه|فودافون|اورنج|اتصالات)/.test(q)) {
+      if (/(رسوم|رسم|تكلفه|بيكلف|تكلف|مصاريف|بكام|كام)/.test(q) && !/(خطوات|اوراق|اجراءات|ازاي|ازاى|نموذج|استماره|يعمل ايه|اعمل ايه)/.test(q)) {
+        var _tf = feeAnswer(S, raw, q, 9);
+        if (_tf) { _tf.html += '<br>🧭 <b>وللتنفيذ:</b> ملء طلب نقل تليفون مع اختيار الاحتفاظ بالخواص أو إلغائها، وسداد رسم النقل شامل الضريبة — بمستند تحقيق شخصية.'; return _tf; }
+      }
+      return transferAnswer(S, q);
+    }
     /* which form for X */
     if (/(نموذج|استماره)/.test(q) && /(انهي|ايه|عاوز|عايز|محتاج|لطلب|لالغاء|لنقل|لتعاقد|لاشتراك|لتنازل|لاستبدال)/.test(q)) { var _fm = formAnswer2(S, raw, q); if (_fm) return _fm; }
     /* conditions of a named package */
