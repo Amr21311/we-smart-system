@@ -1224,3 +1224,52 @@ html[data-theme="dark"] .we-compare th:first-child{background:#382d57}
 /* item 6: plain text links get a 44px hit area; negative block margins keep the
    visual layout exactly as before */
 .we-touch-link{display:inline-flex;align-items:center;min-height:44px;padding:2px 4px;margin-block:-9px;vertical-align:middle}
+
+/* ===== groups-ui (Amr 2026-12-07): كارت/فاتورة/شركات as unmistakable sections =====
+   Each billing group is now a contained panel with a full-width header band and a
+   distinct tint, separated by generous space; a sticky segmented jump control at
+   the top of the division page names the three sections and scrolls to them. */
+.we-group-jump{position:sticky;top:58px;z-index:20;display:flex;gap:6px;margin:14px 0 4px;padding:6px;background:var(--we-card);border:1.5px solid var(--we-border);border-radius:18px;box-shadow:var(--we-shadow)}
+.we-group-jump-btn{flex:1 1 0;min-width:0;height:56px;min-height:56px;margin:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:6px 4px;border:1.5px solid transparent;border-radius:13px;background:transparent;color:var(--we-muted);font-family:inherit;cursor:pointer}
+.we-group-jump-btn .we-group-jump-name{font-size:15px;font-weight:900;line-height:1.25;white-space:nowrap}
+.we-group-jump-btn .we-group-jump-count{font-size:11.5px;font-weight:800;line-height:1.3;white-space:nowrap}
+.we-group-jump-btn.card.active{background:#EFE9FB;color:#3D2070;border-color:#8E6FD8}
+.we-group-jump-btn.bill.active{background:#E1ECFB;color:#173F73;border-color:#5B8BD6}
+.we-group-jump-btn.corp.active{background:#FBF0DC;color:#6B3E00;border-color:#D9A13B}
+html[data-theme="dark"] .we-group-jump-btn.card.active{background:#2E2450;color:#E6DBFF;border-color:#8E6FD8}
+html[data-theme="dark"] .we-group-jump-btn.bill.active{background:#1C2F52;color:#CFE4FF;border-color:#5B8BD6}
+html[data-theme="dark"] .we-group-jump-btn.corp.active{background:#4A3610;color:#FFE1A1;border-color:#D9A13B}
+.we-group-sec{margin:30px 0 0;padding:12px;border:1.5px solid var(--we-border);border-radius:24px;box-shadow:var(--we-shadow);scroll-margin-top:140px}
+.we-group-sec.card{background:#F4EFFF;border-color:#C9B8EC}
+.we-group-sec.bill{background:#EEF5FF;border-color:#A9C6EF}
+.we-group-sec.corp{background:#FFF7E8;border-color:#EBC98A}
+html[data-theme="dark"] .we-group-sec.card{background:#1D1830;border-color:#5B4A8A}
+html[data-theme="dark"] .we-group-sec.bill{background:#141E33;border-color:#3D5A8F}
+html[data-theme="dark"] .we-group-sec.corp{background:#2A2110;border-color:#8A6A2A}
+.we-group-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;min-height:66px;margin:0 0 14px;padding:12px 16px;border-radius:16px;border:1px solid transparent}
+.we-group-sec.card .we-group-head{background:linear-gradient(135deg,#E4D8FB,#EFE9FB);border-color:#B79CED;color:#2E1858}
+.we-group-sec.bill .we-group-head{background:linear-gradient(135deg,#D6E7FC,#EAF2FE);border-color:#8FB4EA;color:#122F5E}
+.we-group-sec.corp .we-group-head{background:linear-gradient(135deg,#FBE7BE,#FFF3D9);border-color:#E3B95E;color:#5A3400}
+html[data-theme="dark"] .we-group-sec.card .we-group-head{background:linear-gradient(135deg,#3A2B66,#2E2450);border-color:#7A63B8;color:#F0E9FF}
+html[data-theme="dark"] .we-group-sec.bill .we-group-head{background:linear-gradient(135deg,#24406E,#1C2F52);border-color:#5B8BD6;color:#EAF2FE}
+html[data-theme="dark"] .we-group-sec.corp .we-group-head{background:linear-gradient(135deg,#5C4313,#4A3610);border-color:#B98A2E;color:#FFF3D9}
+.we-group-titlewrap{display:flex;flex-direction:column;gap:1px;min-width:0}
+.we-group-kicker{font-size:11.5px;font-weight:900;letter-spacing:.02em;opacity:.82;line-height:1.35}
+.we-group-title{margin:0;font-size:21px;font-weight:900;line-height:1.3}
+/* the «card» group class also matches the generic .card h2 rule (margin-bottom:10px) — neutralize it */
+.we-group-sec .we-group-title{margin:0}
+.we-group-counts{font-size:13px;font-weight:900;line-height:1.45;white-space:nowrap;background:var(--we-card);border:1.5px solid currentColor;border-radius:999px;padding:7px 13px}
+.we-group-sec .we-sys-grid{gap:12px}
+@media(max-width:899px){
+  /* #view has 14px top padding; -14 sticks the jump flush to the view top so no
+     scrolled content peeks above it */
+  .we-group-jump{top:-14px}
+  .we-group-sec{scroll-margin-top:82px}
+}
+@media(max-width:380px){
+  .we-group-sec{padding:10px;border-radius:20px}
+  .we-group-head{padding:11px 13px;min-height:62px}
+  .we-group-title{font-size:19px}
+  .we-group-counts{font-size:12px;padding:6px 11px}
+  .we-group-jump-btn .we-group-jump-name{font-size:14px}
+}

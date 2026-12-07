@@ -278,6 +278,13 @@ function clickStub(stub, what) { check('clickable: ' + what, !!stub && typeof st
   check('groups: Mobile bill section has WE Gold', html.includes('data-sys="we-gold"'));
   check('groups: Mobile corp section has Business SMS', html.includes('data-sys="we-business-sms"'));
   check('groups: Mobile section heads carry counts', html.includes('we-group-counts') && html.includes('17 نظام • 49 باقة') && html.includes('6 نظام • 41 باقة'));
+  /* groups-ui (Amr 2026-12-07): sections must read as separate sections, not one list */
+  check('groups-ui: Mobile has 3 contained group sections', (html.match(/class="we-group-sec /g) || []).length === 3 && html.includes('we-group-sec card') && html.includes('we-group-sec bill') && html.includes('we-group-sec corp'));
+  check('groups-ui: section header bands with titles + kicker', (html.match(/class="we-group-head"/g) || []).length === 3 && (html.match(/class="we-group-title"/g) || []).length === 3 && html.includes('قسم مستقل'));
+  check('groups-ui: sections carry ids for jump targets', html.includes('id="group-Mobile-card"') && html.includes('id="group-Mobile-bill"') && html.includes('id="group-Mobile-corp"') && html.includes('data-group-sec="card"'));
+  check('groups-ui: sticky jump control with 3 labeled buttons', html.includes('we-group-jump') && (html.match(/data-group-jump=/g) || []).length === 3 && html.includes('17 نظام') && html.includes('2 نظام') && html.includes('6 نظام'));
+  check('groups-ui: jump buttons bound to sections', (() => { const b = findStub('[data-group-jump]', x => x.dataset.groupJump === 'bill', registry.view); return !!b && typeof b.onclick === 'function'; })());
+  check('groups-ui: section counts still reconcile with cards', (() => { const secs = (html.match(/we-group-sec /g) || []).length; const cards = (html.match(/data-sys="/g) || []).length; return secs === 3 && cards === 25; })());
   clickStub(findStub('[data-nav]', b => b.dataset.nav === 'systems'), 'nav systems again');
   await sleep(30);
   html = viewHtml();
@@ -740,4 +747,26 @@ function clickStub(stub, what) { check('clickable: ' + what, !!stub && typeof st
   /* item 6: 44px touch links */
   check('r7-touch: we-touch-link 44px', /\.we-touch-link\{display:inline-flex;align-items:center;min-height:44px/.test(r7));
   check('r7-touch: official links carry touch class', (src.match(/we-touch-link/g) || []).length >= 3);
+})();
+
+/* groups-ui (Amr 2026-12-07): كارت/فاتورة/شركات sections are contained panels with
+   prominent header bands + a sticky jump control. Browser-measured numbers live in
+   .brief-staging/groups-ui/COMMIT.txt; these are the static guards. */
+(function groupsUiCheck(){
+  var fs = require('fs');
+  var src = fs.readFileSync(__dirname + '/../app-v2-source.js', 'utf8');
+  var css = fs.readFileSync(__dirname + '/../vercel-site/css/style.css', 'utf8');
+  var gu = css.slice(css.indexOf('groups-ui (Amr 2026-12-07)'));
+  check('groups-ui: CSS section present', gu.length > 400);
+  check('groups-ui: section panels contained + separated', /\.we-group-sec\{margin:30px 0 0;padding:12px;border:1\.5px solid/.test(gu) && /\.we-group-sec\.card\{background:#F4EFFF/.test(gu) && /\.we-group-sec\.bill\{background:#EEF5FF/.test(gu) && /\.we-group-sec\.corp\{background:#FFF7E8/.test(gu));
+  check('groups-ui: header band prominent', /\.we-group-head\{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;min-height:66px/.test(gu) && /\.we-group-title\{margin:0;font-size:21px;font-weight:900/.test(gu));
+  check('groups-ui: distinct header tints per group', /\.we-group-sec\.card \.we-group-head\{background:linear-gradient/.test(gu) && /\.we-group-sec\.bill \.we-group-head\{background:linear-gradient/.test(gu) && /\.we-group-sec\.corp \.we-group-head\{background:linear-gradient/.test(gu));
+  check('groups-ui: dark section panels + headers', /html\[data-theme="dark"\] \.we-group-sec\.card\{background:#1D1830/.test(gu) && /html\[data-theme="dark"\] \.we-group-sec\.corp \.we-group-head/.test(gu));
+  check('groups-ui: sticky jump control 56px buttons', /\.we-group-jump\{position:sticky;top:58px/.test(gu) && /\.we-group-jump-btn\{flex:1 1 0;min-width:0;height:56px;min-height:56px;margin:0/.test(gu) && /\.we-group-jump\{top:-14px\}/.test(gu));
+  check('groups-ui: scroll margin clears sticky jump', /scroll-margin-top:140px/.test(gu) && /\.we-group-sec\{scroll-margin-top:82px\}/.test(gu));
+  check('groups-ui: jump render + click scroll + active state', src.includes('data-group-jump') && src.includes("scrollIntoView({ behavior: 'smooth', block: 'start' })") && src.includes('setActiveGroup') && src.includes('updateActiveGroup'));
+  check('groups-ui: section ids + aria labels', src.includes("'group-' + d.id + '-' + g") && src.includes('aria-labelledby') && src.includes('data-group-sec'));
+  check('groups-ui: counts text preserved for reconciliation', src.includes("esc(inGroup.length) + ' نظام • ' + esc(gc[g].packages) + ' باقة</span></header>'"));
+  check('groups-ui: no font below 11 in groups-ui CSS', !/font-size:(6|7|8|9|10)(\.\d+)?px/.test(gu));
+  check('groups-ui: GF branch renders plain grid (ungrouped)', /if \(d\.id === 'GF'\) \{\s*groupedHtml = '<div class="we-sys-grid">'/.test(src));
 })();

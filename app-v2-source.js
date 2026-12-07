@@ -679,17 +679,32 @@
     var groupedHtml;
     /* round-7: header count = rendered cards (spanning systems render once per group) */
     var renderedCount = list.length;
+    var groupJumpHtml = '';
     if (d.id === 'GF') {
       groupedHtml = '<div class="we-sys-grid">' + list.map(function (s) { return systemCard(s); }).join('') + '</div>';
     } else {
       var gc = S.divisionGroupCounts(d.id);
-      renderedCount = 0;
-      groupedHtml = S.GROUP_ORDER.map(function (g) {
-        var inGroup = list.filter(function (s) { return S.systemGroups(s).indexOf(g) !== -1; });
-        if (!inGroup.length) return '';
-        renderedCount += inGroup.length;
-        return '<section class="we-group-sec"><h2 class="we-group-head"><span class="we-gbadge ' + esc(g) + '">' + esc(S.GROUP_LABELS[g]) + '</span>' +
-          '<span class="we-group-counts">' + esc(inGroup.length) + ' نظام • ' + esc(gc[g].packages) + ' باقة</span></h2>' +
+      var groups = S.GROUP_ORDER.map(function (g) {
+        return { g: g, systems: list.filter(function (s) { return S.systemGroups(s).indexOf(g) !== -1; }) };
+      }).filter(function (x) { return x.systems.length; });
+      renderedCount = groups.reduce(function (a, x) { return a + x.systems.length; }, 0);
+      /* groups-ui: a sticky segmented jump control makes the كارت/فاتورة/شركات split
+         visible before scrolling and keeps it visible while moving between sections */
+      if (groups.length > 1) {
+        groupJumpHtml = '<nav class="we-group-jump" aria-label="التنقل بين أقسام الأنظمة">' + groups.map(function (x, i) {
+          return '<button type="button" class="we-group-jump-btn ' + esc(x.g) + (i === 0 ? ' active' : '') + '" data-group-jump="' + esc(x.g) + '"' + (i === 0 ? ' aria-current="true"' : '') + '>' +
+            '<span class="we-group-jump-name">' + esc(S.GROUP_SHORT[x.g]) + '</span>' +
+            '<span class="we-group-jump-count">' + esc(x.systems.length) + ' نظام</span></button>';
+        }).join('') + '</nav>';
+      }
+      groupedHtml = groups.map(function (x) {
+        var g = x.g, inGroup = x.systems;
+        var secId = 'group-' + d.id + '-' + g;
+        var titleId = secId + '-title';
+        return '<section class="we-group-sec ' + esc(g) + '" id="' + esc(secId) + '" data-group-sec="' + esc(g) + '" aria-labelledby="' + esc(titleId) + '">' +
+          '<header class="we-group-head"><div class="we-group-titlewrap"><span class="we-group-kicker">قسم مستقل</span>' +
+          '<h2 class="we-group-title" id="' + esc(titleId) + '">' + esc(S.GROUP_LABELS[g]) + '</h2></div>' +
+          '<span class="we-group-counts">' + esc(inGroup.length) + ' نظام • ' + esc(gc[g].packages) + ' باقة</span></header>' +
           '<div class="we-sys-grid">' + inGroup.map(function (s) { return systemCard(s, g); }).join('') + '</div></section>';
       }).join('');
     }
@@ -698,9 +713,39 @@
       '<p class="we-div-summary"><span class="badge">' + esc(renderedCount) + ' نظام</span> <span class="badge">' + esc(pkTotal) + ' باقة</span>' +
       (cheap ? ' <span class="we-div-cheap">' + esc(cheapestLine(cheap)) + '</span> <span class="muted small">' + esc(S.effectivePackage(cheap).name) + '</span>' : '') + '</p>' +
       (d.id === 'GEN' ? '<div class="we-div-grid big" style="margin-bottom:12px"><button class="we-div-tile big" data-div="HUB"><span class="we-div-ic">' + weIcon('doc2') + '</span><b>الأكواد والإجراءات والنماذج العامة</b><span class="we-div-desc">أكواد عامة، إجراءات ورسوم، ونماذج الشركة القابلة للتنزيل.</span></button></div>' : '') +
-      groupedHtml +
+      groupJumpHtml + groupedHtml +
       (isAdmin() ? '<div class="actions"><button class="btn secondary" id="addSysBtn">➕ نظام جديد في ' + esc(d.name_ar) + '</button></div>' : '');
     bindSysCards(el);
+    if (groupJumpHtml) {
+      var setActiveGroup = function (g) {
+        $all('[data-group-jump]', el).forEach(function (b) {
+          var on = b.dataset.groupJump === g;
+          b.classList.toggle('active', on);
+          if (on) b.setAttribute('aria-current', 'true'); else if (b.removeAttribute) b.removeAttribute('aria-current');
+        });
+      };
+      $all('[data-group-jump]', el).forEach(function (b) {
+        b.onclick = function () {
+          var sec = document.getElementById('group-' + d.id + '-' + b.dataset.groupJump);
+          setActiveGroup(b.dataset.groupJump);
+          if (sec && sec.scrollIntoView) sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        };
+      });
+      var updateActiveGroup = function () {
+        if (view !== 'division' || viewParam !== d.id) return;
+        var secs = $all('[data-group-sec]', el);
+        if (!secs.length || !secs[0].getBoundingClientRect) return;
+        var viewTop = shellActive() ? el.getBoundingClientRect().top : 0;
+        var current = secs[0].dataset.groupSec;
+        secs.forEach(function (sec) {
+          if (sec.getBoundingClientRect().top <= viewTop + 118) current = sec.dataset.groupSec;
+        });
+        setActiveGroup(current);
+      };
+      el.onscroll = updateActiveGroup;
+      window.onscroll = updateActiveGroup;
+      updateActiveGroup();
+    }
     $all('[data-div]', el).forEach(function (b) { b.onclick = function () { if (b.dataset.div === 'HUB') go('general'); else goDivision(b.dataset.div); }; });
     var ab = $('#addSysBtn'); if (ab) ab.onclick = function () { window.WEAdmin.openAddSystem(d.id); };
   }
