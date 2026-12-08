@@ -65,6 +65,26 @@
     var gi = (state.K.general.fees || []).indexOf(f);
     return gi >= 0 ? 'genfee:' + gi + ':amount' : null;
   }
+  /* text-edit keys for data-bound renders that used to rely on the
+     annotator's value-match alone (search results, knowledge hub,
+     general library): explicit keys keep every data text editable even
+     when its value is ambiguous or digit-bearing */
+  function feeTextKey(f, sys) { var k = feeNKey(f, sys); return k ? k.replace(/:amount$/, ':name') : null; }
+  function feeNotesKey(f, sys) { var k = feeNKey(f, sys); return k ? k.replace(/:amount$/, ':notes') : null; }
+  function codeIdxOf(sys, item) {
+    var list = sys ? (sys.codes || []) : (state.K.general.codes || []);
+    for (var i = 0; i < list.length; i++) if (list[i].code === item.code && (list[i].service || list[i].desc || '') === (item.service || '')) return i;
+    return -1;
+  }
+  function codeTextKey(item) { var i = codeIdxOf(item.system, item); if (i < 0) return null; return item.system ? 'code:' + item.system.id + ':' + i + ':service' : 'gencode:' + i + ':service'; }
+  function codeNKeyFor(item) { var i = codeIdxOf(item.system, item); if (i < 0) return null; return item.system ? 'code:' + item.system.id + ':' + i + ':value' : 'gencode:' + i + ':value'; }
+  function codeCatKey(item) { var i = codeIdxOf(null, item); return i >= 0 ? 'gencode:' + i + ':category' : null; }
+  function procTextKey(proc, sys, field) {
+    if (sys) { var i = (sys.procedures || []).indexOf(proc); return i >= 0 ? 'proc:' + sys.id + ':' + i + ':' + field : null; }
+    var gi = (state.K.general.procedures || []).indexOf(proc);
+    return gi >= 0 ? 'genproc:' + gi + ':' + field : null;
+  }
+  function dtkOr(key, text) { return key ? dtk(key, text) : esc(text); }
   /* href/src guard: quote-escape via esc() and allow only http(s), protocol-relative, or relative URLs (javascript:/data:/vbscript: etc. become '#') */
   function safeUrl(u) {
     var s = String(u == null ? '' : u).replace(/[\t\n\r]/g, '').trim();
@@ -365,6 +385,18 @@
      values. merged-v4.json itself is never mutated. */
   window.WETextMirror = function (key, value) {
     try {
+      var cm = /^cust:(sys|pkg):([^:]+):(\d+):(label|value)$/.exec(key || '');
+      if (cm) {
+        var cbucket = cm[1] === 'sys' ? state.admin.sysCustomFields : state.admin.pkgCustomFields;
+        var carr = cbucket[cm[2]] || [];
+        var ctext = value && value.text != null ? String(value.text) : null;
+        if (carr[Number(cm[3])] && ctext != null) {
+          carr[Number(cm[3])][cm[4]] = ctext;
+          cbucket[cm[2]] = carr;
+          S.saveAdmin(); S.refreshIndex();
+        }
+        return;
+      }
       var m = /^(sys|pkg):([^:]+):(name_ar|name_en|description|availability_note|name|notes)$/.exec(key || '');
       if (!m) return;
       var kind = m[1], id = m[2], field = m[3];
@@ -1039,7 +1071,8 @@
     }
     var conflicts = state.K.conflicts || [];
     conflicts.filter(function (c) { return c.status === 'resolved'; }).forEach(function (c) {
-      items.push({ icon: 'check', title: 'تعارض اتحسم: ' + (c.topic || ''), date: '', body: c.adopted ? ('المعتمد: ' + c.adopted) : 'اتحسم لصالح القيم المعروضة في النظام.' });
+      var cid = c.id || conflicts.indexOf(c);
+      items.push({ icon: 'check', title: 'تعارض اتحسم: ' + (c.topic || ''), titleHtml: 'تعارض اتحسم: ' + dtk('conflict:' + cid + ':title', c.topic || ''), date: '', body: c.adopted ? ('المعتمد: ' + c.adopted) : 'اتحسم لصالح القيم المعروضة في النظام.', bodyHtml: c.adopted ? ('المعتمد: ' + dtk('conflict:' + cid + ':adopted', c.adopted)) : null });
     });
     var openCount = conflicts.filter(function (c) { return c.status !== 'resolved'; }).length;
     if (openCount) items.push({ icon: 'alert', title: 'تعارضات قيد التأكيد', date: '', body: openCount + ' تعارض لسه بانتظار تأكيد من نظام البيع — الباقات المتأثرة معلّمة بتنبيه في صفحاتها.' });
@@ -1049,7 +1082,7 @@
     return { items: items, lastChecked: lastChecked };
   }
   function updateItemHtml(it) {
-    return '<div class="upd-item"><span class="upd-ic">' + weIcon(it.icon) + '</span><div style="flex:1;min-width:0"><b>' + esc(it.title) + '</b>' + (it.date ? ' <span class="upd-date">' + esc(S.fmtDate(it.date)) + '</span>' : '') + '<p>' + esc(it.body) + '</p>' +
+    return '<div class="upd-item"><span class="upd-ic">' + weIcon(it.icon) + '</span><div style="flex:1;min-width:0"><b>' + (it.titleHtml || esc(it.title)) + '</b>' + (it.date ? ' <span class="upd-date">' + esc(S.fmtDate(it.date)) + '</span>' : '') + '<p>' + (it.bodyHtml || esc(it.body)) + '</p>' +
       (it.act ? '<div class="actions"><button class="btn secondary sm" data-upd-act="' + esc(it.act) + '">' + esc(it.actLabel) + '</button></div>' : '') + '</div></div>';
   }
   function renderDashboard(el) {
@@ -1118,7 +1151,7 @@
       /* 6) favorites & recently viewed */
       '<section class="we-sec"><div class="dash-sec-head"><h2 class="sec-title">⭐ المفضلة وآخر ما شفته</h2><button class="btn ghost sm" data-act="favorites">صفحة المفضلة</button></div>' +
       (favPkgs.length ? '<div class="pkggrid">' + favPkgs.slice(0, 4).map(function (p) { return pkgCard(p, null, { showSys: true }); }).join('') + '</div>' : '<div class="card"><p class="muted">لسه مفيش باقات مفضلة — دوس نجمة أي باقة عشان تظهر هنا.</p><div class="actions"><button class="btn secondary" data-act="offers">تصفح العروض والباقات</button></div></div>') +
-      (hubFavList.length ? '<h3 class="dash-sub-title">من مركز المعرفة</h3><div class="ia-tiles">' + hubFavList.slice(0, 4).map(function (f) { return '<button class="ia-tile" data-khopen="' + esc(f.id) + '"><span class="ia-tile-ic">' + weIcon('star') + '</span><span><b>' + esc(f.title) + '</b><span class="ia-tile-sub">' + esc(KH_TYPE_LABEL[f.type] || f.type) + (f.sub ? ' · ' + esc(f.sub) : '') + '</span></span></button>'; }).join('') + '</div>' : '') +
+      (hubFavList.length ? '<h3 class="dash-sub-title">من مركز المعرفة</h3><div class="ia-tiles">' + hubFavList.slice(0, 4).map(function (f) { return '<button class="ia-tile" data-khopen="' + esc(f.id) + '"><span class="ia-tile-ic">' + weIcon('star') + '</span><span><b>' + khFavTitleHtml(f) + '</b><span class="ia-tile-sub">' + esc(KH_TYPE_LABEL[f.type] || f.type) + (f.sub ? ' · ' + esc(f.sub) : '') + '</span></span></button>'; }).join('') + '</div>' : '') +
       (recentSys.length ? '<h3 class="dash-sub-title">أنظمة شفتها قريبًا</h3><div class="we-sys-grid">' + recentSys.map(function (s) { return systemCard(s); }).join('') + '</div>' : '') +
       (recentPkgs.length ? '<h3 class="dash-sub-title">باقات شفتها قريبًا</h3><div class="ia-tiles">' + recentPkgs.map(function (p) { var sys = S.systemOfPackage(p.id); return '<button class="ia-tile" data-detail="' + esc(p.id) + '"><span class="ia-tile-ic">' + weIcon('tag') + '</span><span><b>' + dtk('pkg:' + p.id + ':name', S.effectivePackage(p).name) + '</b><span class="ia-tile-sub">' + (sys ? dtk('sys:' + sys.id + ':name_ar', sys.name_ar) : '') + '</span></span></button>'; }).join('') + '</div>' : '') +
       '</section>' +
@@ -1229,7 +1262,7 @@
       }).join('');
     }
     el.innerHTML = breadcrumbDivision(d) + '<h1 class="view-title">' + dtk('div:' + d.id + ':name_ar', d.name_ar) + '</h1>' +
-      '<p class="muted">' + esc(d.desc) + ' — كل نظام له صفحته الكاملة.</p>' +
+      '<p class="muted">' + dtk('div:' + d.id + ':desc', d.desc) + ' — كل نظام له صفحته الكاملة.</p>' +
       '<p class="we-div-summary"><span class="badge">' + esc(renderedCount) + ' نظام</span> <span class="badge">' + esc(pkTotal) + ' باقة</span>' +
       (cheap ? ' <span class="we-div-cheap">' + esc(cheapestLine(cheap)) + '</span> <span class="muted small">' + dtk('pkg:' + cheap.id + ':name', S.effectivePackage(cheap).name) + '</span>' : '') + '</p>' +
       (d.id === 'GEN' ? '<div class="we-div-grid big" style="margin-bottom:12px"><button class="we-div-tile big" data-div="HUB"><span class="we-div-ic">' + weIcon('doc2') + '</span><b>الأكواد والإجراءات والنماذج العامة</b><span class="we-div-desc">أكواد عامة، إجراءات ورسوم، ونماذج الشركة القابلة للتنزيل.</span></button></div>' : '') +
@@ -1350,7 +1383,7 @@
     rows.forEach(function (r) {
       if ((r.key === 'quota_gb' || r.key === 'quota_mb' || r.key === 'quota_total_gb') && q != null) return; /* replaced by quotaLabel line below */
       var sec = secs.find(function (s) { return s.re.test(r.key); }) || other;
-      sec.lines.push(dottedLine(r.label, typeof r.raw === 'number' ? nspan('pkg:' + p.id + ':' + r.key, esc(r.value)) : esc(r.value)));
+      sec.lines.push(dottedLine(r.label, typeof r.raw === 'number' ? nspan('pkg:' + p.id + ':' + r.key, esc(r.value)) : dtk('pkg:' + p.id + ':spec:' + r.key, r.value)));
     });
     if (q != null) secs[0].lines.unshift(dottedLine('السعة', nspan(quotaNKey(p), esc(S.quotaLabel(p)))));
     var unit = S.unitPriceLabel(p, price);
@@ -1383,7 +1416,7 @@
   function codesTable(codes, keyPrefix) {
     if (!codes || !codes.length) return '';
     return '<div class="v8-codes"><table><tbody>' + codes.map(function (c, ci) {
-      return '<tr><td class="v8-code-desc">' + (keyPrefix ? dtk(keyPrefix + ':' + ci + ':service', c.service || c.desc || '') : esc(c.service || c.desc || '')) + '</td><td class="v8-code-cell">' + ussdCopy(c.code, c.nkey || (keyPrefix ? keyPrefix + ':' + ci + ':value' : null)) + '</td></tr>';
+      return '<tr><td class="v8-code-desc">' + (c.serviceHtml ? c.serviceHtml : (keyPrefix ? dtk(keyPrefix + ':' + ci + ':service', c.service || c.desc || '') : esc(c.service || c.desc || ''))) + '</td><td class="v8-code-cell">' + ussdCopy(c.code, c.nkey || (keyPrefix ? keyPrefix + ':' + ci + ':value' : null)) + '</td></tr>';
     }).join('') + '</tbody></table></div>';
   }
   function pkgCodes(p) {
@@ -1659,8 +1692,8 @@
     var out = [];
     (pkgs || []).forEach(function (p) {
       var e = S.effectivePackage(p);
-      if (e.code) out.push({ service: 'اشتراك ' + e.name, code: e.code, nkey: 'pkg:' + p.id + ':code' });
-      if (e.cancel_code) out.push({ service: 'إلغاء ' + e.name, code: e.cancel_code, nkey: 'pkg:' + p.id + ':cancel_code' });
+      if (e.code) out.push({ service: 'اشتراك ' + e.name, serviceHtml: 'اشتراك ' + dtk('pkg:' + p.id + ':name', e.name), code: e.code, nkey: 'pkg:' + p.id + ':code' });
+      if (e.cancel_code) out.push({ service: 'إلغاء ' + e.name, serviceHtml: 'إلغاء ' + dtk('pkg:' + p.id + ':name', e.name), code: e.cancel_code, nkey: 'pkg:' + p.id + ':cancel_code' });
     });
     return out;
   }
@@ -1698,7 +1731,7 @@
     var pkgCodesAll = sysPkgCodes(pkgs);
     var divForms = (state.K.general.forms || []).filter(function (f) { return f.division === sys.division; });
     var procDocs = [];
-    (sys.procedures || []).forEach(function (p) { (p.documents || []).forEach(function (d) { if (procDocs.indexOf(d) === -1) procDocs.push(d); }); });
+    (sys.procedures || []).forEach(function (p, pi) { (p.documents || []).forEach(function (d, di) { if (!procDocs.some(function (x) { return x.text === d; })) procDocs.push({ text: d, key: 'proc:' + sys.id + ':' + pi + ':doc:' + di }); }); });
 
     /* ---- organized sections: a group renders only when its data exists ---- */
     var secs = [];
@@ -1706,7 +1739,7 @@
       '<div class="card"><p>' + dtk('sys:' + sys.id + ':description', sys.description || '') + '</p>' +
       (sys.source_notes || []).map(function (n, ni) { return '<div class="alert ' + (/^✅/.test(String(n).trim()) ? 'ok' : 'warn') + '">📌 ' + dtk('sys:' + sys.id + ':snote:' + ni, n) + '</div>'; }).join('') +
       ((sys.system_features || []).length ? '<h3>✨ مزايا النظام</h3>' + sys.system_features.map(function (f, fi) { return dottedLine('', dtk('sys:' + sys.id + ':feat:' + fi, f)); }).join('') : '') +
-      (customSys.length ? '<h3>بيانات إضافية</h3>' + customSys.map(function (f) { return '<div class="kv"><span>' + esc(f.label) + '</span><b>' + esc(f.value) + '</b></div>'; }).join('') : '') + '</div>') });
+      (customSys.length ? '<h3>بيانات إضافية</h3>' + customSys.map(function (f, ci) { return '<div class="kv"><span>' + dtk('cust:sys:' + sys.id + ':' + ci + ':label', f.label) + '</span><b>' + dtk('cust:sys:' + sys.id + ':' + ci + ':value', f.value) + '</b></div>'; }).join('') : '') + '</div>') });
 
     var devicesHtml = (sys.devices && sys.devices.length)
       ? '<h2 class="grouphead">🖥️ الأجهزة</h2><div class="pkggrid">' + sys.devices.map(function (p) { return fullPkgCard(p, sys, { full: true }); }).join('') + '</div>' : '';
@@ -1757,7 +1790,7 @@
 
     if (procDocs.length || divForms.length) secs.push({ id: 'docs', label: 'المستندات', html: sysSection('docs', '📄 المستندات والنماذج', divForms.length || null,
       '<div class="card">' +
-      (procDocs.length ? '<h3>الأوراق المطلوبة في إجراءات النظام</h3>' + procDocs.map(function (d) { return '<label class="chk"><input type="checkbox"> ' + esc(d) + '</label>'; }).join('') : '') +
+      (procDocs.length ? '<h3>الأوراق المطلوبة في إجراءات النظام</h3>' + procDocs.map(function (d) { return '<label class="chk"><input type="checkbox"> ' + dtk(d.key, d.text) + '</label>'; }).join('') : '') +
       (divForms.length ? '<h3>نماذج قسم ' + dtk('div:' + S.divisionOf(sys).id + ':name_ar', S.divisionOf(sys).name_ar) + ' (' + esc(divForms.length) + ' نموذج)</h3>' +
         divForms.slice(0, 12).map(function (f) { return '<div class="kv"><span>' + dtk('form:' + f.id + ':title', f.title) + ' <span class="muted small">' + esc(window.WEForms.fmtSize(f.size)) + '</span></span><button class="btn ghost sm" data-form="' + esc(f.id) + '">التفاصيل والتنزيل</button></div>'; }).join('') +
         '<div class="actions"><button class="btn secondary sm" data-docsforms="1">كل نماذج القسم في مكتبة النماذج</button></div>'
@@ -1769,7 +1802,7 @@
     var tr = systemTrust(sys);
     secs.push({ id: 'sources', label: 'المصادر', html: sysSection('sources', '📚 المصادر الرسمية', null,
       '<div class="card">' + officialLink(sys) +
-      '<div class="kv"><span>مصدر الأسعار المعروضة</span><b>' + esc(tr.source) + '</b></div>' +
+      '<div class="kv"><span>مصدر الأسعار المعروضة</span><b>' + dtk('sys:' + sys.id + ':trust_source', tr.source) + '</b></div>' +
       '<div class="kv"><span>' + (tr.dateIsOfficial ? 'آخر فحص رسمي على te.eg' : 'آخر تأكيد مسجل') + '</span><b>' + (tr.date ? esc(S.fmtDate(tr.date)) : 'بدون فحص مسجل') + '</b></div>' +
       '<p class="muted small">' + esc(S.SOURCE_NOTE) + '</p>' +
       '<div class="actions"><button class="btn secondary sm" id="sysHubBtn">مركز المعرفة: الأكواد والإجراءات والرسوم</button></div></div>') });
@@ -1968,9 +2001,9 @@
       noteBoxes(p, sys) +
       detailSections(p, sys, false) +
       (pkgCodes(p).length ? '<div class="v8-dsec"><div class="v8-dsec-t">📟 الأكواد</div>' + codesTable(pkgCodes(p)) + '</div>' : '') +
-      (custom.length ? '<div class="v8-dsec"><div class="v8-dsec-t">بيانات إضافية</div>' + custom.map(function (f) { return dottedLine(f.label, esc(f.value)); }).join('') + '</div>' : '') +
+      (custom.length ? '<div class="v8-dsec"><div class="v8-dsec-t">بيانات إضافية</div>' + custom.map(function (f, ci) { return dottedLineH(dtk('cust:pkg:' + p.id + ':' + ci + ':label', f.label), dtk('cust:pkg:' + p.id + ':' + ci + ':value', f.value)); }).join('') + '</div>' : '') +
       cross +
-      (upsell ? '<p>⬆️ ترقية مقترحة في نفس النظام: <b>' + esc(upsell.name) + '</b> بـ' + nspan(priceNKey(upsell), S.fmtMoney(S.priceOf(upsell))) + ' ج <button class="btn ghost sm" data-detail="' + esc(upsell.id) + '">عرض</button></p>' : '') +
+      (upsell ? '<p>⬆️ ترقية مقترحة في نفس النظام: <b>' + dtk('pkg:' + upsell.id + ':name', upsell.name) + '</b> بـ' + nspan(priceNKey(upsell), S.fmtMoney(S.priceOf(upsell))) + ' ج <button class="btn ghost sm" data-detail="' + esc(upsell.id) + '">عرض</button></p>' : '') +
       '<p class="muted small">البيع ده بيتحسب في تارجت: ' + S.targetCats(p).map(function (c) { return esc(CAT_LABEL[c] || c); }).join(' + ') + '</p>' +
       sourceLine(p, sys) + officialLink(sys) +
       '<p class="muted small">' + esc(S.SOURCE_NOTE) + '</p>' +
@@ -2077,8 +2110,8 @@
       html += '<div class="card direct"><h2 class="h-sec">⚡ إجابة مباشرة</h2>';
       if (res.direct.type === 'codes') {
         var top = res.direct.items[0];
-        html += '<div class="bigcode" dir="ltr">' + esc(top.item.code) + '</div><p style="text-align:center">' + esc(top.item.service) + (top.item.system ? ' — نظام ' + dtk('sys:' + top.item.system.id + ':name_ar', top.item.system.name_ar) : '') + '</p><div style="text-align:center"><button class="btn sm" data-copycode="' + esc(top.item.code) + '">📋 انسخ الكود</button></div>';
-        html += res.direct.items.slice(1).map(function (r) { return '<div class="kv"><span>' + esc(r.item.service) + (r.item.system ? ' <span class="badge">' + dtk('sys:' + r.item.system.id + ':name_ar', r.item.system.name_ar) + '</span>' : '') + '</span><span>' + ussdCopy(r.item.code) + '</span></div>'; }).join('');
+        html += '<div class="bigcode" dir="ltr">' + nspan(codeNKeyFor(top.item), esc(top.item.code)) + '</div><p style="text-align:center">' + dtkOr(codeTextKey(top.item), top.item.service) + (top.item.system ? ' — نظام ' + dtk('sys:' + top.item.system.id + ':name_ar', top.item.system.name_ar) : '') + '</p><div style="text-align:center"><button class="btn sm" data-copycode="' + esc(top.item.code) + '">📋 انسخ الكود</button></div>';
+        html += res.direct.items.slice(1).map(function (r) { return '<div class="kv"><span>' + dtkOr(codeTextKey(r.item), r.item.service) + (r.item.system ? ' <span class="badge">' + dtk('sys:' + r.item.system.id + ':name_ar', r.item.system.name_ar) + '</span>' : '') + '</span><span>' + ussdCopy(r.item.code, codeNKeyFor(r.item)) + '</span></div>'; }).join('');
       } else if (res.direct.type === 'packages') {
         html += res.direct.items.map(function (r, i) {
           return '<div class="kv"><span>' + (i === 0 ? '🏆 ' : '') + '<b>' + dtk('pkg:' + r.item.id + ':name', r.item.name) + '</b> <span class="badge">' + dtk('sys:' + r.system.id + ':name_ar', r.system.name_ar) + '</span>' + (S.quotaGB(r.item) ? ' — ' + nspan(quotaNKey(r.item), valLine(S.quotaLabel(r.item))) : '') + (S.gfBadge(r.item) ? ' <span class="badge amber">' + esc(S.gfBadge(r.item)) + '</span>' : '') + (r.item.speed_mbps ? ' — ' + nspan('pkg:' + r.item.id + ':speed_mbps', valLine(r.item.speed_mbps + ' ميجا')) : '') + (S.unitPriceLabel(r.item, r.price) ? ' — ' + nspan(priceNKey(r.item), valLine(S.unitPriceLabel(r.item, r.price)), 'price') : '') + '</span><b class="we-price-cell">' + nspan(priceNKey(r.item), money(r.price) + ' ج') + '</b></div>';
@@ -2088,9 +2121,9 @@
           '<div class="actions"><button class="btn sm" id="directCompare">⚖️ افتح المقارنة الكاملة</button></div>';
         compareSet = res.direct.items.map(function (r) { return r.item.id; });
       } else if (res.direct.type === 'procedure') {
-        html += res.direct.fees.map(function (r) { return '<div class="kv"><span>💰 ' + esc(r.item.fee.name) + '</span><b class="we-price-cell">' + (r.item.fee.amount_incl != null ? nspan(feeNKey(r.item.fee, r.item.system), money(r.item.fee.amount_incl) + ' ج') : (typeof r.item.fee.amount === 'number' ? nspan(feeNKey(r.item.fee, r.item.system), money(r.item.fee.amount) + ' ج') : ((r.item.fee.note || r.item.fee.notes) ? 'حسب الشروط' : '—'))) + '</b></div>'; }).join('');
-        html += res.direct.forms.map(function (r) { return '<div class="kv"><span>📄 ' + esc(r.item.title) + '</span><button class="btn ghost sm" data-form="' + esc(r.item.id) + '">التفاصيل والتنزيل</button></div>'; }).join('');
-        html += res.direct.procs.map(function (r) { return '<div class="kv"><span>🧭 ' + esc(r.item.proc.title) + (r.item.system ? ' <span class="badge">' + dtk('sys:' + r.item.system.id + ':name_ar', r.item.system.name_ar) + '</span>' : '') + '</span><button class="btn ghost sm" data-proc="' + esc(r.item.proc.title) + '" data-procsys="' + (r.item.system ? esc(r.item.system.id) : '') + '">الخطوات</button></div>'; }).join('');
+        html += res.direct.fees.map(function (r) { return '<div class="kv"><span>💰 ' + dtkOr(feeTextKey(r.item.fee, r.item.system), r.item.fee.name) + '</span><b class="we-price-cell">' + (r.item.fee.amount_incl != null ? nspan(feeNKey(r.item.fee, r.item.system), money(r.item.fee.amount_incl) + ' ج') : (typeof r.item.fee.amount === 'number' ? nspan(feeNKey(r.item.fee, r.item.system), money(r.item.fee.amount) + ' ج') : ((r.item.fee.note || r.item.fee.notes) ? 'حسب الشروط' : '—'))) + '</b></div>'; }).join('');
+        html += res.direct.forms.map(function (r) { return '<div class="kv"><span>📄 ' + dtk('form:' + r.item.id + ':title', r.item.title) + '</span><button class="btn ghost sm" data-form="' + esc(r.item.id) + '">التفاصيل والتنزيل</button></div>'; }).join('');
+        html += res.direct.procs.map(function (r) { return '<div class="kv"><span>🧭 ' + dtkOr(procTextKey(r.item.proc, r.item.system, 'title'), r.item.proc.title) + (r.item.system ? ' <span class="badge">' + dtk('sys:' + r.item.system.id + ':name_ar', r.item.system.name_ar) + '</span>' : '') + '</span><button class="btn ghost sm" data-proc="' + esc(r.item.proc.title) + '" data-procsys="' + (r.item.system ? esc(r.item.system.id) : '') + '">الخطوات</button></div>'; }).join('');
       }
       html += '</div>';
     }
@@ -2105,10 +2138,10 @@
     if (res.systems.length) {
       html += '<h2 class="grouphead">أنظمة مطابقة</h2><div class="we-sys-rows">' + res.systems.map(function (r) { return compactSystemRow(r.system); }).join('') + '</div>';
     }
-    if (res.codes.length) html += '<div class="card"><h2 class="h-sec">📟 أكواد</h2>' + res.codes.map(function (r) { return '<div class="kv"><span>' + esc(r.item.service) + (r.item.system ? ' <span class="badge">' + dtk('sys:' + r.item.system.id + ':name_ar', r.item.system.name_ar) + '</span>' : (r.item.category ? ' <span class="badge">' + esc(r.item.category) + '</span>' : '')) + '</span><span>' + ussdCopy(r.item.code) + '</span></div>'; }).join('') + '</div>';
-    if (res.procedures.length) html += '<div class="card"><h2 class="h-sec">🧭 إجراءات</h2>' + res.procedures.map(function (r) { return '<div class="kv"><span>' + esc(r.item.proc.title) + (r.item.system ? ' <span class="badge">' + dtk('sys:' + r.item.system.id + ':name_ar', r.item.system.name_ar) + '</span>' : '') + '</span><button class="btn ghost sm" data-proc="' + esc(r.item.proc.title) + '" data-procsys="' + (r.item.system ? esc(r.item.system.id) : '') + '">الخطوات والأوراق</button></div>'; }).join('') + '</div>';
-    if (res.forms.length) html += '<div class="card"><h2 class="h-sec">📄 نماذج</h2>' + res.forms.map(function (r) { return '<div class="kv"><span>' + esc(r.item.title) + '</span><button class="btn ghost sm" data-form="' + esc(r.item.id) + '">التفاصيل والتنزيل</button></div>'; }).join('') + '</div>';
-    if (res.fees.length) html += '<div class="card"><h2 class="h-sec">💰 رسوم</h2>' + res.fees.map(function (r) { return '<div class="kv"><span>' + esc(r.item.fee.name) + (r.item.system ? ' <span class="badge">' + dtk('sys:' + r.item.system.id + ':name_ar', r.item.system.name_ar) + '</span>' : '') + '</span><b class="we-price-cell">' + (r.item.fee.amount_incl != null ? nspan(feeNKey(r.item.fee, r.item.system), money(r.item.fee.amount_incl) + ' ج') : (typeof r.item.fee.amount === 'number' ? nspan(feeNKey(r.item.fee, r.item.system), money(r.item.fee.amount) + ' ج') : ((r.item.fee.note || r.item.fee.notes) ? 'حسب الشروط' : '—'))) + '</b></div>'; }).join('') + '</div>';
+    if (res.codes.length) html += '<div class="card"><h2 class="h-sec">📟 أكواد</h2>' + res.codes.map(function (r) { return '<div class="kv"><span>' + dtkOr(codeTextKey(r.item), r.item.service) + (r.item.system ? ' <span class="badge">' + dtk('sys:' + r.item.system.id + ':name_ar', r.item.system.name_ar) + '</span>' : (r.item.category ? ' <span class="badge">' + dtkOr(codeCatKey(r.item), r.item.category) + '</span>' : '')) + '</span><span>' + ussdCopy(r.item.code, codeNKeyFor(r.item)) + '</span></div>'; }).join('') + '</div>';
+    if (res.procedures.length) html += '<div class="card"><h2 class="h-sec">🧭 إجراءات</h2>' + res.procedures.map(function (r) { return '<div class="kv"><span>' + dtkOr(procTextKey(r.item.proc, r.item.system, 'title'), r.item.proc.title) + (r.item.system ? ' <span class="badge">' + dtk('sys:' + r.item.system.id + ':name_ar', r.item.system.name_ar) + '</span>' : '') + '</span><button class="btn ghost sm" data-proc="' + esc(r.item.proc.title) + '" data-procsys="' + (r.item.system ? esc(r.item.system.id) : '') + '">الخطوات والأوراق</button></div>'; }).join('') + '</div>';
+    if (res.forms.length) html += '<div class="card"><h2 class="h-sec">📄 نماذج</h2>' + res.forms.map(function (r) { return '<div class="kv"><span>' + dtk('form:' + r.item.id + ':title', r.item.title) + '</span><button class="btn ghost sm" data-form="' + esc(r.item.id) + '">التفاصيل والتنزيل</button></div>'; }).join('') + '</div>';
+    if (res.fees.length) html += '<div class="card"><h2 class="h-sec">💰 رسوم</h2>' + res.fees.map(function (r) { return '<div class="kv"><span>' + dtkOr(feeTextKey(r.item.fee, r.item.system), r.item.fee.name) + (r.item.system ? ' <span class="badge">' + dtk('sys:' + r.item.system.id + ':name_ar', r.item.system.name_ar) + '</span>' : '') + '</span><b class="we-price-cell">' + (r.item.fee.amount_incl != null ? nspan(feeNKey(r.item.fee, r.item.system), money(r.item.fee.amount_incl) + ' ج') : (typeof r.item.fee.amount === 'number' ? nspan(feeNKey(r.item.fee, r.item.system), money(r.item.fee.amount) + ' ج') : ((r.item.fee.note || r.item.fee.notes) ? 'حسب الشروط' : '—'))) + '</b></div>'; }).join('') + '</div>';
     if (!html) {
       var dym = window.WEChat.didYouMean(S, q);
       html = emptyState('لا توجد نتائج لـ «' + q + '».', dym ? '<div class="actions" style="justify-content:center"><span>هل تقصد</span><button class="btn secondary sm" id="dymBtn">' + esc(dym) + '</button><span>؟</span></div>' : '<p>جرّب كلمات تانية أو اسأل المساعد الذكي.</p>');
@@ -2741,7 +2774,7 @@
     } else if (adv.step === 1) {
       body = '<div class="wiz-group"><h2 class="wiz-group-t">الأسرة والخطوط</h2><h3>عدد المستخدمين</h3><div style="display:flex;gap:10px;align-items:center"><button class="btn secondary" id="uMinus" aria-label="تقليل عدد المستخدمين">−</button><div class="statnum" id="uVal">' + esc(adv.users) + '</div><button class="btn secondary" id="uPlus" aria-label="زيادة عدد المستخدمين">+</button></div>' +
         '</div><div class="wiz-group"><h2 class="wiz-group-t">الاحتياج والاستخدام</h2><h3>نوع الاستخدام</h3><div class="wizopts">' +
-        (state.K.usage_profiles || []).map(function (u) { return '<button class="wizopt' + (adv.profileId === u.id ? ' sel' : '') + '" data-prof="' + esc(u.id) + '"><span class="ic">📊</span>' + esc(u.label) + '<br><span class="muted small">' + esc(u.gb_per_user_month) + ' جيجا/مستخدم</span></button>'; }).join('') + '</div>';
+        (state.K.usage_profiles || []).map(function (u) { return '<button class="wizopt' + (adv.profileId === u.id ? ' sel' : '') + '" data-prof="' + esc(u.id) + '"><span class="ic">📊</span>' + dtk('wiz:prof:' + u.id + ':label', u.label) + '<br><span class="muted small">' + esc(u.gb_per_user_month) + ' جيجا/مستخدم</span></button>'; }).join('') + '</div>';
       var prof = (state.K.usage_profiles || []).find(function (u) { return u.id === adv.profileId; });
       if (prof) body += '<div class="alert ok">الاحتياج التقديري: ' + esc(adv.users) + ' × ' + esc(prof.gb_per_user_month) + ' = <b>' + esc(adv.users * prof.gb_per_user_month) + ' جيجا/شهر</b></div>';
       body += '</div>';
@@ -2783,7 +2816,7 @@
         }
         body += '<div class="card wiz-pitch"><h2 class="h-sec">🎤 كلامك للعميل (30 ثانية)</h2><p>' + esc(window.WEAdvisor.pitchFor(S, _pitchRec, adv)) + '</p><div class="actions"><button class="btn sm" id="pitchCopy">📋 انسخ الكلام</button><button class="btn secondary sm" id="waCopy">💬 ملخص واتساب</button></div></div>';
         body += '<div class="card wiz-objections"><h2 class="h-sec">🛡️ ردود على الاعتراضات</h2>' + window.WEAdvisor.objectionsFor(S, _pitchRec).map(function (o) { return '<p><b>«' + esc(o.q) + '»</b><br>' + esc(o.a) + '</p>'; }).join('') + '</div>';
-        body += '<div class="card"><h2 class="h-sec">📋 الأوراق المطلوبة</h2>' + r.documents.map(function (d) { return '<label class="chk"><input type="checkbox"> ' + esc(d) + '</label>'; }).join('') +
+        body += '<div class="card"><h2 class="h-sec">📋 الأوراق المطلوبة</h2>' + r.documents.map(function (d) { return '<label class="chk"><input type="checkbox"> ' + dtkOr(docTextKey(d), d) + '</label>'; }).join('') +
           '<div class="actions"><button class="btn secondary sm" id="advRestart">🔄 ترشيح جديد</button></div></div>';
       } else body += '<div class="empty">مفيش باقة مطابقة. جرّب تعديل الميزانية أو الاستخدام.</div><div class="actions"><button class="btn secondary sm" id="advRestart">🔄 ترشيح جديد</button></div>';
     }
@@ -2830,7 +2863,7 @@
     var _trophy = isTop && rec.withinBudget;
     var _isWbHead = r && r.budgetState === 'shortfall' && r.withinBest && rec.p.id === r.withinBest.p.id;
     return '<div class="card" style="border:2px solid ' + (_trophy ? 'var(--purple2)' : 'var(--border)') + '">' +
-      '<div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px"><h2 class="h-sec">' + (_trophy ? '🏆 ' : '') + esc(p.name) + '</h2>' + (rec.withinBudget ? '<span class="badge blue">تطابق ' + esc(rec.score) + '%</span>' : '') + '</div>' +
+      '<div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px"><h2 class="h-sec">' + (_trophy ? '🏆 ' : '') + dtk('pkg:' + p.id + ':name', p.name) + '</h2>' + (rec.withinBudget ? '<span class="badge blue">تطابق ' + esc(rec.score) + '%</span>' : '') + '</div>' +
       '<p><span class="badge">' + dtk('sys:' + rec.system.id + ':name_ar', rec.system.name_ar) + '</span>' + (rec.withinBudget ? ' <span class="badge green">جوه الميزانية</span>' + (_isWbHead ? ' <span class="badge blue">أكبر سعة جوه الميزانية</span>' : '') : ' <span class="badge amber">⚠️ فوق الميزانية بـ' + S.fmtMoney(rec.overAmount) + ' ج (' + esc(rec.overPct) + '%)</span>') + '</p>' +
       '<div class="pkg-price">' + nspan(priceNKey(p), S.fmtMoney(rec.price) + ' ج') + ' <span class="per">/شهر شامل الضريبة</span></div>' +
       '<div class="specrow">' + (rec.quota != null ? '<span class="we-val">📊 ' + nspan(quotaNKey(p), esc(S.quotaLabel(p))) + '</span>' : '') + (p.speed_mbps ? '<span class="we-val">⚡ ' + nspan('pkg:' + p.id + ':speed_mbps', esc(p.speed_mbps) + ' ميجا') + '</span>' : '') + (rec.egpGB ? '<span class="we-val">💲 ' + nspan(priceNKey(p), esc(S.unitPriceLabel(p, rec.price)), 'price') + '</span>' : '') + '</div>' +
@@ -3184,21 +3217,22 @@
       var groups = {};
       (state.K.general.codes || []).filter(function (c) { return match(c.code + ' ' + c.service + ' ' + c.category); }).forEach(function (c) { (groups[c.category] = groups[c.category] || []).push(c); });
       box.innerHTML = '<p class="muted small">دي الأكواد العامة. أكواد كل نظام هتلاقيها في صفحة النظام نفسه.</p>' + (Object.keys(groups).map(function (g) {
-        return '<div class="card"><h2 class="h-sec">' + esc(g) + '</h2>' + groups[g].map(function (c) {
-          return '<div class="kv"><span>' + esc(c.service) + '</span><span>' + ussdCopy(c.code, 'gencode:' + (state.K.general.codes || []).indexOf(c) + ':value') + '</span></div>';
+        return '<div class="card"><h2 class="h-sec">' + dtk('gencode:' + (state.K.general.codes || []).indexOf(groups[g][0]) + ':category', g) + '</h2>' + groups[g].map(function (c) {
+          return '<div class="kv"><span>' + dtk('gencode:' + (state.K.general.codes || []).indexOf(c) + ':service', c.service) + '</span><span>' + ussdCopy(c.code, 'gencode:' + (state.K.general.codes || []).indexOf(c) + ':value') + '</span></div>';
         }).join('') + '</div>';
       }).join('') || '<div class="empty">لا توجد أكواد مطابقة.</div>');
     } else if (generalTab === 'procs') {
       box.innerHTML = '<h2 class="h-sec">إجراءات عامة</h2>' + ((state.K.general.procedures || []).filter(function (p) { return match(p.title + ' ' + (p.keywords || []).join(' ')); }).map(function (p) {
-        return '<details class="acc"><summary>' + esc(p.title) + ' <span class="badge">' + esc(p.category) + '</span></summary><div class="body"><h3>الخطوات</h3><ol>' +
-          (p.steps || []).map(function (s) { return '<li>' + esc(s) + '</li>'; }).join('') + '</ol><h3>الأوراق المطلوبة</h3>' +
-          (p.documents || []).map(function (d) { return '<label class="chk"><input type="checkbox"> ' + esc(d) + '</label>'; }).join('') +
-          (p.notes ? '<p class="muted">' + esc(p.notes) + '</p>' : '') +
+        var gi = (state.K.general.procedures || []).indexOf(p);
+        return '<details class="acc"><summary>' + dtk('genproc:' + gi + ':title', p.title) + ' <span class="badge">' + dtk('genproc:' + gi + ':category', p.category) + '</span></summary><div class="body"><h3>الخطوات</h3><ol>' +
+          (p.steps || []).map(function (s, si) { return '<li>' + dtk('genproc:' + gi + ':step:' + si, s) + '</li>'; }).join('') + '</ol><h3>الأوراق المطلوبة</h3>' +
+          (p.documents || []).map(function (d, di) { return '<label class="chk"><input type="checkbox"> ' + dtk('genproc:' + gi + ':doc:' + di, d) + '</label>'; }).join('') +
+          (p.notes ? '<p class="muted">' + dtk('genproc:' + gi + ':notes', p.notes) + '</p>' : '') +
           '<button class="btn sm" data-proccopy="' + esc(p.title) + '">📋 جهّز للعميل</button></div></details>';
       }).join('') || '<div class="empty">لا توجد إجراءات مطابقة.</div>');
     } else {
       box.innerHTML = '<div class="card"><h2 class="h-sec">رسوم عامة</h2><div class="tblwrap"><table class="tbl"><tr><th>الخدمة</th><th>المبلغ شامل الضريبة</th><th>ملاحظات</th></tr>' +
-        (state.K.general.fees || []).filter(function (f) { return match(f.name); }).map(function (f) { return '<tr><td>' + esc(f.name) + '</td><td>' + (f.amount_incl != null ? nspan(feeNKey(f, null), S.fmtMoney(f.amount_incl) + ' ج') : (typeof f.amount === 'number' ? nspan(feeNKey(f, null), S.fmtMoney(f.amount) + ' ج') : ((f.note || f.notes) ? 'حسب الشروط' : '—'))) + '</td><td>' + esc(f.notes || f.note || '') + '</td></tr>'; }).join('') + '</table></div></div>';
+        (state.K.general.fees || []).filter(function (f) { return match(f.name); }).map(function (f) { return '<tr><td>' + dtkOr(feeTextKey(f, null), f.name) + '</td><td>' + (f.amount_incl != null ? nspan(feeNKey(f, null), S.fmtMoney(f.amount_incl) + ' ج') : (typeof f.amount === 'number' ? nspan(feeNKey(f, null), S.fmtMoney(f.amount) + ' ج') : ((f.note || f.notes) ? 'حسب الشروط' : '—'))) + '</td><td>' + ((f.notes || f.note) ? dtkOr(feeNotesKey(f, null), f.notes || f.note) : '') + '</td></tr>'; }).join('') + '</table></div></div>';
     }
     bindCopyCodes(box);
     $all('[data-proccopy]', box).forEach(function (b) { b.onclick = function () { openProcedure(b.dataset.proccopy, ''); }; });
@@ -3818,7 +3852,46 @@
     });
   }
   function khMeta(it) {
-    return '<div class="kh-meta">المصدر: ' + esc(it.source) + ' · آخر تحديث: ' + (it.date ? esc(S.fmtDate(it.date)) : 'بدون تاريخ مسجل') + '</div>';
+    var src = it.type === 'system' && it.sysId ? dtk('sys:' + it.sysId + ':trust_source', it.source) : esc(it.source);
+    return '<div class="kh-meta">المصدر: ' + src + ' · آخر تحديث: ' + (it.date ? esc(S.fmtDate(it.date)) : 'بدون تاريخ مسجل') + '</div>';
+  }
+  /* knowledge-hub title -> underlying data-text key, so hub renders edit
+     the same field as the entity's own page */
+  function khTitleKey(it) {
+    if (!it) return null;
+    if (it.type === 'system') return 'sys:' + it.sysId + ':name_ar';
+    if (it.type === 'code') {
+      var parts = String(it.id || '').split(':');
+      if (parts[1] === 'gen') return 'gencode:' + parts[2] + ':service';
+      return 'code:' + parts[1] + ':' + parts[2] + ':service';
+    }
+    if (it.type === 'proc') return procTextKey(it.proc, it.sysId ? S.getSystem(it.sysId) : null, 'title');
+    if (it.type === 'fee') return feeTextKey(it.fee, it.sysId ? S.getSystem(it.sysId) : null);
+    if (it.type === 'form') return 'form:' + it.formId + ':title';
+    if (it.type === 'conflict') return 'conflict:' + (it.conflict.id || (state.K.conflicts || []).indexOf(it.conflict)) + ':title';
+    return null;
+  }
+  function khCodeNKey(it) {
+    var parts = String(it.id || '').split(':');
+    if (parts[1] === 'gen') return 'gencode:' + parts[2] + ':value';
+    return 'code:' + parts[1] + ':' + parts[2] + ':value';
+  }
+  function khFavTitleHtml(f) {
+    var it = khIndex().find(function (x) { return x.id === f.id; });
+    var k = it && khTitleKey(it);
+    return k ? dtk(k, f.title) : esc(f.title);
+  }
+  /* advisor document strings carry no procedure ref — resolve the first
+     owning procedure so the text edits its real data field */
+  function docTextKey(text) {
+    var gp = state.K.general.procedures || [];
+    for (var i = 0; i < gp.length; i++) { var di = (gp[i].documents || []).indexOf(text); if (di >= 0) return 'genproc:' + i + ':doc:' + di; }
+    var systems = S.getSystems(true);
+    for (var s = 0; s < systems.length; s++) {
+      var procs = systems[s].procedures || [];
+      for (var pi = 0; pi < procs.length; pi++) { var dj = (procs[pi].documents || []).indexOf(text); if (dj >= 0) return 'proc:' + systems[s].id + ':' + pi + ':doc:' + dj; }
+    }
+    return null;
   }
   function khSysLink(it) {
     return it.sysId ? '<button class="btn ghost sm" data-sys="' + esc(it.sysId) + '">صفحة النظام</button>' : '';
@@ -3830,40 +3903,45 @@
     var head = '<div class="kh-item-head"><span class="kh-type">' + esc(KH_TYPE_LABEL[it.type] || it.type) + '</span><span class="kh-div">' + esc(khDivLabel(it.div)) + '</span>' + khFavBtn(it) + '</div>';
     if (it.type === 'system') {
       var sys = S.getSystem(it.sysId);
-      return '<article class="kh-item">' + head + '<h3 class="kh-title">' + esc(it.title) + '</h3><p class="kh-sub">' + esc(it.sub) + '</p>' +
+      return '<article class="kh-item">' + head + '<h3 class="kh-title">' + dtkOr(khTitleKey(it), it.title) + '</h3><p class="kh-sub">' + esc(it.sub) + '</p>' +
         (sys && sys.availability === 'grandfather' ? '<div class="v8-note warn">🕰️ نظام موقوف (Grandfather) — للعملاء الحاليين فقط.' + (sys.successor && S.getSystem(sys.successor) ? ' البديل الحالي: <button class="btn sm" data-sys="' + esc(sys.successor) + '">' + dtk('sys:' + sys.successor + ':name_ar', S.getSystem(sys.successor).name_ar) + '</button>' : '') + '</div>' : '') +
         khMeta(it) + '<div class="actions"><button class="btn sm" data-sys="' + esc(it.sysId) + '">افتح صفحة النظام</button></div></article>';
     }
     if (it.type === 'code') {
-      return '<article class="kh-item">' + head + '<div class="kh-code-row"><span class="kh-title">' + esc(it.title) + '</span><span>' + ussdCopy(it.code) + '</span></div>' +
-        '<p class="kh-sub">' + esc(it.sub) + '</p>' + khMeta(it) + (it.sysId ? '<div class="actions">' + khSysLink(it) + '</div>' : '') + '</article>';
+      var codeSub = it.sysId ? dtk('sys:' + it.sysId + ':name_ar', it.sub) : ('أكواد عامة · ' + dtkOr('gencode:' + String(it.id).split(':')[2] + ':category', String(it.sub).replace(/^أكواد عامة · /, '')));
+      return '<article class="kh-item">' + head + '<div class="kh-code-row"><span class="kh-title">' + dtkOr(khTitleKey(it), it.title) + '</span><span>' + ussdCopy(it.code, khCodeNKey(it)) + '</span></div>' +
+        '<p class="kh-sub">' + codeSub + '</p>' + khMeta(it) + (it.sysId ? '<div class="actions">' + khSysLink(it) + '</div>' : '') + '</article>';
     }
     if (it.type === 'proc') {
       var p = it.proc;
-      return '<article class="kh-item">' + head + '<details class="acc kh-proc"><summary>' + esc(it.title) + ' <span class="badge">' + esc(it.sub) + '</span></summary><div class="body">' +
-        ((p.steps || []).length ? '<h4>الخطوات</h4><ol class="kh-steps">' + p.steps.map(function (s) { return '<li>' + esc(s) + '</li>'; }).join('') + '</ol>' : '') +
-        ((p.documents || []).length ? '<h4>الأوراق المطلوبة</h4>' + p.documents.map(function (d) { return '<label class="chk"><input type="checkbox"> ' + esc(d) + '</label>'; }).join('') : '') +
-        (p.notes ? '<div class="v8-note warn">📌 ' + esc(p.notes) + '</div>' : '') +
+      var psys = it.sysId ? S.getSystem(it.sysId) : null;
+      var procSub = it.sysId ? dtk('sys:' + it.sysId + ':name_ar', it.sub) : ('إجراءات عامة · ' + dtkOr(procTextKey(p, null, 'category'), String(it.sub).replace(/^إجراءات عامة · /, '')));
+      return '<article class="kh-item">' + head + '<details class="acc kh-proc"><summary>' + dtkOr(khTitleKey(it), it.title) + ' <span class="badge">' + procSub + '</span></summary><div class="body">' +
+        ((p.steps || []).length ? '<h4>الخطوات</h4><ol class="kh-steps">' + p.steps.map(function (s, si) { return '<li>' + dtkOr(procTextKey(p, psys, 'step:' + si), s) + '</li>'; }).join('') + '</ol>' : '') +
+        ((p.documents || []).length ? '<h4>الأوراق المطلوبة</h4>' + p.documents.map(function (d, di) { return '<label class="chk"><input type="checkbox"> ' + dtkOr(procTextKey(p, psys, 'doc:' + di), d) + '</label>'; }).join('') : '') +
+        (p.notes ? '<div class="v8-note warn">📌 ' + dtkOr(procTextKey(p, psys, 'notes'), p.notes) + '</div>' : '') +
         khMeta(it) + '<div class="actions"><button class="btn sm" data-khproccopy="' + esc(it.id) + '">📋 جهّز للعميل</button>' + khSysLink(it) + '</div></div></details></article>';
     }
     if (it.type === 'fee') {
       var f = it.fee;
-      return '<article class="kh-item">' + head + '<div class="kv kh-fee"><span><b>' + esc(it.title) + '</b><br><span class="muted small">' + esc(it.sub) + ((f.note || f.notes) ? ' — ' + esc(f.note || f.notes) : '') + '</span></span><b class="we-price-cell">' + nspan(feeNKey(f, it.sysId ? S.getSystem(it.sysId) : null), khFeeAmount(f)) + '</b></div>' +
+      var fsys = it.sysId ? S.getSystem(it.sysId) : null;
+      return '<article class="kh-item">' + head + '<div class="kv kh-fee"><span><b>' + dtkOr(khTitleKey(it), it.title) + '</b><br><span class="muted small">' + (it.sysId ? dtk('sys:' + it.sysId + ':name_ar', it.sub) : esc(it.sub)) + ((f.note || f.notes) ? ' — ' + dtkOr(feeNotesKey(f, fsys), f.note || f.notes) : '') + '</span></span><b class="we-price-cell">' + nspan(feeNKey(f, fsys), khFeeAmount(f)) + '</b></div>' +
         khMeta(it) + (it.sysId ? '<div class="actions">' + khSysLink(it) + '</div>' : '') + '</article>';
     }
     if (it.type === 'form') {
       var fm = (state.K.general.forms || []).find(function (x) { return x.id === it.formId; });
-      return '<article class="kh-item">' + head + '<h3 class="kh-title">' + esc(it.title) + '</h3><p class="kh-sub">' + esc(it.sub) + '</p>' +
-        (fm && fm.purpose ? '<p class="kh-body">' + esc(fm.purpose.slice(0, 220)) + '</p>' : '') + khMeta(it) +
+      return '<article class="kh-item">' + head + '<h3 class="kh-title">' + dtkOr(khTitleKey(it), it.title) + '</h3><p class="kh-sub">' + esc(it.sub) + '</p>' +
+        (fm && fm.purpose ? '<p class="kh-body">' + dtk('form:' + it.formId + ':purpose', fm.purpose.slice(0, 220), 220) + '</p>' : '') + khMeta(it) +
         '<div class="actions"><button class="btn sm" data-form="' + esc(it.formId) + '">التفاصيل والتنزيل</button></div></article>';
     }
     /* conflict */
     var c = it.conflict, resolved = c.status === 'resolved';
-    return '<article class="kh-item">' + head + '<h3 class="kh-title">' + esc(it.title) + '</h3>' +
+    var cid = c.id || (state.K.conflicts || []).indexOf(c);
+    return '<article class="kh-item">' + head + '<h3 class="kh-title">' + dtkOr(khTitleKey(it), it.title) + '</h3>' +
       '<span class="kh-status ' + (resolved ? 'ok' : 'warn') + '">' + (resolved ? '✅ محسوم' : '⏳ قيد التأكيد — أكّد من السيستم الحي قبل البيع') + '</span>' +
-      (c.detail ? '<p class="kh-body">' + esc(c.detail) + '</p>' : '') +
-      (c.adopted ? '<div class="v8-note ok">المعتمد: ' + esc(c.adopted) + '</div>' : '') +
-      (c.resolution ? '<p class="kh-body">' + esc(c.resolution) + '</p>' : '') + khMeta(it) + '</article>';
+      (c.detail ? '<p class="kh-body">' + dtk('conflict:' + cid + ':detail', c.detail) + '</p>' : '') +
+      (c.adopted ? '<div class="v8-note ok">المعتمد: ' + dtk('conflict:' + cid + ':adopted', c.adopted) + '</div>' : '') +
+      (c.resolution ? '<p class="kh-body">' + dtk('conflict:' + cid + ':resolution', c.resolution) + '</p>' : '') + khMeta(it) + '</article>';
   }
   function renderKhResults(el) {
     var box = $('#khResults', el); if (!box) return;
@@ -4005,7 +4083,7 @@
       '<section class="we-sec"><h2 class="sec-title">من مركز المعرفة</h2>' +
       (hubFavList.length ? '<div class="kh-list">' + hubFavList.map(function (f) {
         return '<article class="kh-item"><div class="kh-item-head"><span class="kh-type">' + esc(KH_TYPE_LABEL[f.type] || f.type) + '</span><button class="we-iconbtn kh-fav fav" data-khfavpage="' + esc(f.id) + '" title="إزالة من المفضلة" aria-label="إزالة من المفضلة: ' + esc(f.title) + '" aria-pressed="true">' + weIcon('star') + '</button></div>' +
-          '<h3 class="kh-title">' + esc(f.title) + '</h3>' + (f.sub ? '<p class="kh-sub">' + esc(f.sub) + '</p>' : '') +
+          '<h3 class="kh-title">' + khFavTitleHtml(f) + '</h3>' + (f.sub ? '<p class="kh-sub">' + esc(f.sub) + '</p>' : '') +
           '<div class="actions"><button class="btn sm" data-khopen="' + esc(f.id) + '">افتح</button></div></article>';
       }).join('') + '</div>' : '<div class="card"><p class="muted">لسه مفيش عناصر من مركز المعرفة — دوس نجمة أي كود أو إجراء أو نظام في مركز المعرفة عشان يظهر هنا.</p><div class="actions"><button class="btn secondary" id="favHub">افتح مركز المعرفة</button></div></div>') + '</section>' +
       (recentSys.length ? '<section class="we-sec"><h2 class="sec-title">أنظمة شفتها قريبًا</h2><div class="we-sys-grid">' + recentSys.map(function (s) { return systemCard(s); }).join('') + '</div></section>' : '') +

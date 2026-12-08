@@ -78,20 +78,21 @@
         (S.state.K.systems || []).length,
         Object.keys(S.state.admin.pkgOverrides || {}).length,
         Object.keys(S.state.admin.sysOverrides || {}).length,
-        (S.state.admin.addedSystems || []).length
+        (S.state.admin.addedSystems || []).length,
+        Object.keys(S.state.admin.sysCustomFields || {}).length,
+        Object.keys(S.state.admin.pkgCustomFields || {}).length
       ]);
     } catch (e) {}
     if (stamp === dataStamp && Object.keys(dataDefaults).length) return;
-    dataStamp = stamp;
     var counts = {}, firstKey = {};
-    dataDefaults = {};
+    var newDefaults = {};
     function add(value, key) {
       var norm = normalize(value);
       if (!norm || norm.length < 2 || !LETTER_RE.test(norm)) return;
       if (NUMERIC_RE.test(norm)) return;
       counts[norm] = (counts[norm] || 0) + 1;
       if (!firstKey[norm]) firstKey[norm] = key;
-      if (!dataDefaults[key]) dataDefaults[key] = String(value);
+      if (!newDefaults[key]) newDefaults[key] = String(value);
     }
     try {
       (S.state.K.divisions || []).forEach(function (d) {
@@ -146,6 +147,7 @@
       });
       (S.state.K.general && S.state.K.general.procedures || []).forEach(function (p, i) {
         add(p.title, 'genproc:' + i + ':title');
+        add(p.category, 'genproc:' + i + ':category');
         add(p.notes, 'genproc:' + i + ':notes');
         (p.steps || []).forEach(function (s, j) { add(s, 'genproc:' + i + ':step:' + j); });
         (p.documents || []).forEach(function (s, j) { add(s, 'genproc:' + i + ':doc:' + j); });
@@ -176,9 +178,40 @@
           add(b.lesson, 'coach:book:' + i + ':lesson');
         });
       }
-    } catch (e) {}
+      /* admin custom fields (system + package) — editable like any data text */
+      var scf = (S.state.admin && S.state.admin.sysCustomFields) || {};
+      Object.keys(scf).forEach(function (sid) {
+        (scf[sid] || []).forEach(function (f, i) {
+          add(f.label, 'cust:sys:' + sid + ':' + i + ':label');
+          add(f.value, 'cust:sys:' + sid + ':' + i + ':value');
+        });
+      });
+      var pcf = (S.state.admin && S.state.admin.pkgCustomFields) || {};
+      Object.keys(pcf).forEach(function (pid) {
+        (pcf[pid] || []).forEach(function (f, i) {
+          add(f.label, 'cust:pkg:' + pid + ':' + i + ':label');
+          add(f.value, 'cust:pkg:' + pid + ':' + i + ':value');
+        });
+      });
+      (S.state.K.usage_profiles || []).forEach(function (u) {
+        add(u.label, 'wiz:prof:' + u.id + ':label');
+      });
+      (S.state.K.conflicts || []).forEach(function (c, i) {
+        var cid = c.id || i;
+        add(c.topic || c.title, 'conflict:' + cid + ':title');
+        add(c.detail, 'conflict:' + cid + ':detail');
+        add(c.adopted, 'conflict:' + cid + ':adopted');
+        add(c.resolution, 'conflict:' + cid + ':resolution');
+      });
+    } catch (e) {
+      /* partial build: keep the previous index and leave dataStamp unset
+         so the next afterRender retries instead of freezing a half index */
+      return;
+    }
+    dataDefaults = newDefaults;
     dataByValue = {};
     Object.keys(counts).forEach(function (norm) { if (counts[norm] === 1) dataByValue[norm] = firstKey[norm]; });
+    dataStamp = stamp;
   }
 
   /* ---------- annotation ---------- */
@@ -298,10 +331,15 @@
 
   /* ---------- applying overrides ---------- */
   function defaultFor(key, el) {
+    /* sliced renders (data-dslice: header one-liners, card excerpts) edit
+       the FULL underlying text, never the truncated display copy */
+    if (el && el.getAttribute && el.getAttribute('data-dslice') && dataDefaults[key] != null) return dataDefaults[key];
     if (el && el.dataset && el.dataset.tdef != null) return el.dataset.tdef;
     if (registry[key] != null) return registry[key];
     if (dataDefaults[key] != null) return dataDefaults[key];
     if (runtimeDefs[key] != null) return runtimeDefs[key];
+    /* never open an empty editor over visible text */
+    if (el && el.textContent) return el.textContent;
     return '';
   }
   function applyTo(el) {
@@ -591,6 +629,42 @@
     try { if (typeof root.WETextMirror === 'function') root.WETextMirror(key, value); } catch (e) {}
   }
 
+  /* Downward tap resolution: a finger tap often lands on the text
+     container (paragraph padding, heading, list row, button) rather than
+     the editable span itself. closest() only walks UP, so container taps
+     used to do nothing. Resolve DOWN into the nearest text container's
+     editable descendants, preferring the one under the tap point. */
+  var TEXT_CONTAINER_SEL = 'p,h1,h2,h3,h4,li,td,th,summary,button,.kv,.v8-line,.alert,.kh-title,.kh-sub,.kh-body,.we-syshead,.we-pkg-head,.coach-say,.coach-avoid,.upd-item,.ia-tile,.chip,.badge';
+  function rectContains(el, x, y) {
+    try {
+      var r = el.getBoundingClientRect && el.getBoundingClientRect();
+      return !!(r && x >= r.left && x <= r.right && y >= r.top && y <= r.bottom);
+    } catch (e) { return false; }
+  }
+  function pickDescendant(scope, sel, x, y) {
+    if (!scope || !scope.querySelectorAll) return null;
+    var list = scope.querySelectorAll(sel);
+    if (!list.length) return null;
+    if (x != null && y != null) {
+      for (var i = 0; i < list.length; i++) if (rectContains(list[i], x, y)) return list[i];
+      /* tap point known but inside no descendant: only fall back when the
+         scope holds a single editable (unambiguous container tap) */
+      return list.length === 1 ? list[0] : null;
+    }
+    return list[0];
+  }
+  function resolveDown(t, x, y) {
+    if (excluded(t)) return null;
+    var scope = null;
+    try { scope = t.closest(TEXT_CONTAINER_SEL); } catch (e) {}
+    if (!scope) scope = t;
+    var n = pickDescendant(scope, '[data-nkey]', x, y);
+    if (n) return { el: n, num: true };
+    var tk = pickDescendant(scope, '[data-tkey]', x, y);
+    if (tk) return { el: tk, num: false };
+    return null;
+  }
+
   function onDocClick(e) {
     if (!editMode) return;
     var t = e.target;
@@ -609,7 +683,14 @@
     }
     if (!hit) { hit = t.closest('[data-tkey-title]'); if (hit) attrKind = 'title'; }
     if (!hit) { hit = t.closest('[data-tkey-al]'); if (hit) attrKind = 'aria-label'; }
-    if (!hit) return;
+    if (!hit) {
+      var down = resolveDown(t, e.clientX, e.clientY);
+      if (!down) return;
+      e.preventDefault(); e.stopPropagation();
+      if (down.num) openNumEditor(down.el.getAttribute('data-nkey'), down.el);
+      else openEditor(down.el.getAttribute('data-tkey'), down.el, null);
+      return;
+    }
     e.preventDefault(); e.stopPropagation();
     var key = attrKind === 'placeholder' ? hit.getAttribute('data-tkey-ph')
       : attrKind === 'title' ? hit.getAttribute('data-tkey-title')
@@ -1167,7 +1248,7 @@
         return out;
       });
     },
-    _internals: { normalize: normalize, dynKey: dynKey, buildDataIndex: buildDataIndex, processTextNode: processTextNode, applyTo: applyTo, clampSize: clampSize, matchKey: matchKey, applyNumOverrides: applyNumOverrides, parseNumInput: parseNumInput, numInputError: numInputError, resolvePkgWriteField: resolvePkgWriteField, applyNumStyles: applyNumStyles }
+    _internals: { normalize: normalize, dynKey: dynKey, buildDataIndex: buildDataIndex, processTextNode: processTextNode, applyTo: applyTo, clampSize: clampSize, matchKey: matchKey, applyNumOverrides: applyNumOverrides, parseNumInput: parseNumInput, numInputError: numInputError, resolvePkgWriteField: resolvePkgWriteField, applyNumStyles: applyNumStyles, resolveDown: resolveDown, pickDescendant: pickDescendant, defaultFor: defaultFor, onDocClick: onDocClick }
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.WEText = api;

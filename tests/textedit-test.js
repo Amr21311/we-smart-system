@@ -137,8 +137,17 @@ t('shipped text-registry.js matches a fresh build', shipped.indexOf('WETextRegis
   t('_validKey bounds', textApi._validKey('sys:we-space:name_ar') && !textApi._validKey('') && !textApi._validKey('a b') && !textApi._validKey('x'.repeat(121)));
   t('_buildValue clamps + coerces booleans', textApi._buildValue({ size: 3, bold: 'yes' }).value.size === 11 && textApi._buildValue({ size: 3, bold: 'yes' }).value.bold === false);
 
+  /* Amr scenario API round-trip: system description (نبذة النظام) key */
+  r = mockRes(); await textApi(req('POST', { key: 'sys:we-gold:description', text: 'نبذة معدلة' }, bearer(AT)), r);
+  t('admin POST sys description override -> 200', r.statusCode === 200 && r.body.value.text === 'نبذة معدلة');
+  r = mockRes(); await textApi(req('GET', null, bearer(VT)), r);
+  t('viewer GET sees edited نبذة (applies to all users)', r.body.overrides['sys:we-gold:description'] && r.body.overrides['sys:we-gold:description'].text === 'نبذة معدلة');
+  r = mockRes(); await textApi(req('DELETE', { key: 'sys:we-gold:description' }, bearer(AT)), r);
+  t('admin DELETE sys description override -> removed', r.statusCode === 200 && r.body.removed === true);
+
   /* ================= 3) client annotator/applier (fake DOM) ================= */
   runClientTests();
+  runTemplateAudit();
 
   console.log('textedit-test: ' + pass + ' passed, ' + fail + ' failed');
   if (fail) process.exit(1);
@@ -168,7 +177,7 @@ function makeDom() {
   function Element(tag) {
     this.nodeType = 1; this.tagName = String(tag).toUpperCase(); this.childNodes = [];
     this.parentNode = null; this.attrs = {}; this.dataset = {}; this.style = {}; this.className = '';
-    this.classList = { _s: {}, toggle: function (c, on) { this._s[c] = !!on; }, contains: function (c) { return !!this._s[c]; } };
+    this.classList = { _s: {}, toggle: function (c, on) { this._s[c] = !!on; }, contains: function (c) { return !!this._s[c]; }, add: function (c) { this._s[c] = true; }, remove: function (c) { delete this._s[c]; } };
   }
   Object.defineProperty(Element.prototype, 'nextSibling', { get: function () {
     if (!this.parentNode) return null;
@@ -203,6 +212,8 @@ function makeDom() {
   };
   Element.prototype.querySelector = function (sel) { return this.querySelectorAll(sel)[0] || null; };
   Element.prototype.addEventListener = function () {};
+  Element.prototype.focus = function () {};
+  Element.prototype.select = function () {};
   Element.prototype.remove = function () { if (this.parentNode) this.parentNode.removeChild(this); };
 
   const doc = {
@@ -223,7 +234,7 @@ function runClientTests() {
   global.WETextRegistry = registry;
   global.WEAuth = { getSession: function () { return null; }, authHeaders: function (h) { return h || {}; } };
   const fakeSys = {
-    id: 'test-sys', name_ar: 'نظام الاختبار', name_en: 'Test', description: 'وصف النظام التجريبي',
+    id: 'test-sys', name_ar: 'نظام الاختبار', name_en: 'Test', description: 'وصف النظام التجريبي الكامل الذي يظهر في نبذة النظام',
     availability_note: '', system_features: [], conditions: [], source_notes: [], fees: [], codes: [],
     procedures: [], faqs: [], installments: [], cross_refs: [], devices: [],
     packages: [{ id: 'test-pkg', name: 'باقة الاختبار', notes: 'ملاحظة الباقة', features: ['ميزة واحدة'] }]
@@ -343,4 +354,139 @@ function runClientTests() {
   const de = WEText.dataEntries().map(function (e) { return e.key; });
   t('dataEntries includes sys/pkg/div keys', de.indexOf('sys:test-sys:name_ar') !== -1 && de.indexOf('pkg:test-pkg:name') !== -1 && de.indexOf('div:fv:name_ar') !== -1);
   t('registryEntries non-empty', WEText.registryEntries().length >= 1000);
+
+  /* ===== Amr 2026-12-08: «نبذة النظام» must be editable =====
+     System-page about section: heading + description paragraph +
+     sliced header one-liner sharing the description key. Taps on the
+     container (paragraph/heading/row) must resolve DOWN to the editable
+     span; the sliced header edits the FULL description; overrides
+     round-trip to the employee view. */
+  global.WEAuth = { getSession: function () { return { role: 'admin' }; }, authHeaders: function (h) { return h || {}; } };
+  WEText.setEditMode(true);
+  t('edit mode on for admin', WEText.isEditMode() === true);
+
+  function mkEl(tag, cls, parent) {
+    const e = dom.doc.createElement(tag);
+    if (cls) e.className = cls;
+    (parent || dom.doc.body).appendChild(e);
+    return e;
+  }
+  function mkSpan(key, text, parent, slice) {
+    const s = dom.doc.createElement('span');
+    s.setAttribute('data-tkey', key); s.setAttribute('data-dtext', '1');
+    if (slice) s.setAttribute('data-dslice', String(slice));
+    s.textContent = text;
+    parent.appendChild(s);
+    return s;
+  }
+  function tap(target) {
+    WEText._internals.onDocClick({ target: target, preventDefault: function () {}, stopPropagation: function () {} });
+    const sheets = dom.doc.body.querySelectorAll('.te-sheet');
+    return sheets.length ? sheets[sheets.length - 1] : null;
+  }
+  function sheetText(sheet) {
+    if (!sheet) return null;
+    const tas = sheet.querySelectorAll('.te-text');
+    return tas.length ? tas[0].value : null;
+  }
+  function closeSheet() { WEText.closeEditor(); dom.doc.body.querySelectorAll('.te-overlay').forEach(function (o) { o.remove(); }); }
+
+  const FULL_DESC = 'وصف النظام التجريبي الكامل الذي يظهر في نبذة النظام';
+  const aboutSec = mkEl('section', 'we-sys-sec');
+  const h2 = mkEl('h2', 'we-sys-sec-title', aboutSec);
+  h2.appendChild(dom.doc.createTextNode('📖 نبذة النظام'));
+  const card = mkEl('div', 'card', aboutSec);
+  const pDesc = mkEl('p', '', card);
+  const descSpan = mkSpan('sys:test-sys:description', FULL_DESC, pDesc);
+  const headP = mkEl('p', 'we-syshead-desc', aboutSec);
+  const headSpan = mkSpan('sys:test-sys:description', FULL_DESC.slice(0, 10), headP, 10);
+  WEText.annotate(aboutSec);
+  WEText.apply(aboutSec);
+
+  /* heading text got an editable span from the annotator */
+  t('نبذة heading wrapped editable', h2.querySelectorAll('[data-tkey]').length === 1);
+
+  /* tap on the description span itself */
+  let sheet = tap(descSpan);
+  t('tap on نبذة paragraph text opens editor', !!sheet);
+  t('editor shows the full description', sheetText(sheet) === FULL_DESC);
+  closeSheet();
+
+  /* tap on the paragraph CONTAINER (padding / line gap) resolves down */
+  sheet = tap(pDesc);
+  t('tap on نبذة paragraph container resolves down to editor', !!sheet && sheetText(sheet) === FULL_DESC);
+  closeSheet();
+
+  /* tap on the heading container resolves down */
+  sheet = tap(h2);
+  t('tap on نبذة heading container resolves down to editor', !!sheet);
+  closeSheet();
+
+  /* tap on the sliced header one-liner edits the FULL text, not the slice */
+  sheet = tap(headSpan);
+  t('sliced header tap opens editor with FULL description', !!sheet && sheetText(sheet) === FULL_DESC);
+  closeSheet();
+  t('defaultFor(sliced) returns full data default', WEText._internals.defaultFor('sys:test-sys:description', headSpan) === FULL_DESC);
+
+  /* override round-trip: about shows full edit, header shows its slice */
+  WEText.setOverrides({ 'sys:test-sys:description': { text: 'نبذة جديدة من الأدمن' } });
+  WEText.apply(aboutSec);
+  t('employee view: about paragraph shows edited نبذة', descSpan.textContent === 'نبذة جديدة من الأدمن');
+  t('employee view: header one-liner shows sliced edit', headSpan.textContent === 'نبذة جديدة');
+  WEText.setOverrides({});
+  WEText.apply(aboutSec);
+  t('reset restores نبذة defaults (full + slice)', descSpan.textContent === FULL_DESC && headSpan.textContent === FULL_DESC.slice(0, 10));
+
+  /* editor never opens empty over visible text */
+  const orphan = dom.doc.createElement('span');
+  orphan.setAttribute('data-tkey', 'sys:ghost:description');
+  orphan.textContent = 'نص ظاهر للمستخدم';
+  dom.doc.body.appendChild(orphan);
+  t('defaultFor falls back to visible text', WEText._internals.defaultFor('sys:ghost:description', orphan) === 'نص ظاهر للمستخدم');
+
+  /* resolveDown unit: container with a number descendant prefers the number */
+  const row = mkEl('div', 'v8-line');
+  const nspanEl = dom.doc.createElement('span');
+  nspanEl.setAttribute('data-nkey', 'pkg:test-pkg:price_incl');
+  nspanEl.textContent = '100 ج';
+  row.appendChild(nspanEl);
+  const down = WEText._internals.resolveDown(row);
+  t('resolveDown finds number descendant in row container', !!down && down.num === true && down.el === nspanEl);
+  const downText = WEText._internals.resolveDown(pDesc);
+  t('resolveDown finds text descendant in paragraph container', !!downText && downText.num === false && downText.el === descSpan);
+
+  /* index build retry: a throwing build must not freeze a half index */
+  const realGetSystems = global.WEStore.getSystems;
+  const fakeSys2 = JSON.parse(JSON.stringify(fakeSys));
+  fakeSys2.id = 'test-sys-2'; fakeSys2.name_ar = 'نظام ثانٍ'; fakeSys2.description = 'وصف النظام الثاني';
+  global.WEStore.state.K.systems.push(fakeSys2);
+  global.WEStore.getSystems = function () { throw new Error('boom'); };
+  WEText._internals.buildDataIndex();
+  let deKeys = WEText.dataEntries().map(function (e) { return e.key; });
+  t('failed index build keeps previous index (no half freeze)', deKeys.indexOf('sys:test-sys:description') !== -1);
+  global.WEStore.getSystems = function () { return [fakeSys, fakeSys2]; };
+  WEText._internals.buildDataIndex();
+  deKeys = WEText.dataEntries().map(function (e) { return e.key; });
+  t('index build retries after failure and completes', deKeys.indexOf('sys:test-sys-2:description') !== -1 && deKeys.indexOf('sys:test-sys:description') !== -1);
+  global.WEStore.getSystems = realGetSystems;
+  global.WEStore.state.K.systems.pop();
+  WEText._internals.buildDataIndex();
+  WEText.setEditMode(false);
+}
+
+/* ===== static audit: data-bound renders carry explicit edit keys ===== */
+function runTemplateAudit() {
+  const src = fs.readFileSync(path.join(__dirname, '..', 'app-v2-source.js'), 'utf8');
+  const mustHave = [
+    "cust:sys:", "cust:pkg:", "trust_source", "feeTextKey(", "codeTextKey(", "codeNKeyFor(",
+    "procTextKey(", "khTitleKey(", "docTextKey(", "spec:' + r.key", "wiz:prof:",
+    "conflict:' + cid + ':detail", "genproc:' + gi + ':step:'"
+  ];
+  mustHave.forEach(function (s) { t('template carries edit key wiring: ' + s, src.indexOf(s) !== -1); });
+  const mustNot = [
+    "esc(r.item.service)", "esc(r.item.fee.name)", "🧭 ' + esc(r.item.proc.title)",
+    "summary>' + esc(p.title)", "kh-title\">' + esc(it.title)", "esc(f.label)", "esc(f.value)",
+    "esc(c.service) + '</span>", "esc(f.name) + '</td>"
+  ];
+  mustNot.forEach(function (s) { t('no unkeyed data render left: ' + s, src.indexOf(s) === -1); });
 }
