@@ -477,14 +477,14 @@
       kpi('تعديلاتك على المحتوى', st.editedPkgs + st.editedSystems, st.addedPkgs + ' باقة مضافة · ' + st.addedSystems + ' نظام مضاف') +
       kpi('مخفي حاليًا', st.hiddenPkgs + st.hiddenSystems, st.hiddenPkgs + ' باقة · ' + st.hiddenSystems + ' نظام') +
       '</div>';
-    h += '<div class="card"><h3>سجل الاستيراد (BSS)</h3>' +
+    h += '<div class="card"><h2 class="h-sec">سجل الاستيراد (BSS)</h2>' +
       (imports.length ? imports.slice(0, 5).map(function (im) {
         return '<div class="kv"><span><b>' + esc(im.filename || 'شيت BSS') + '</b> <span class="muted small">' + esc(S.fmtDate(String(im.imported_at || '').slice(0, 10))) + '</span></span>' +
           '<span class="muted small">' + esc(im.rows_total != null ? im.rows_total + ' صف' : '') + (im.events_created != null ? ' · ' + im.events_created + ' عملية' : '') + (im.duplicates_skipped ? ' · اتخطى ' + im.duplicates_skipped + ' مكرر' : '') + '</span></div>';
       }).join('') : '<p class="muted">لسه مفيش استيراد مسجل على الجهاز ده.</p>') +
       '<p class="muted small">سجل إجراءات الأدمن (مين عدّل إيه وإمتى) مش متاح في النسخة الحالية — التعديلات بتتسجل كحالة حالية بس، وسجل التدقيق الكامل ضمن مرحلة الأمان القادمة.</p>' +
       '<p class="muted small" id="admBuildStamp">ختم إصدار الموقع: جارٍ القراءة…</p></div>';
-    h += '<div class="card"><h3>روابط سريعة</h3><div class="actions">' +
+    h += '<div class="card"><h2 class="h-sec">روابط سريعة</h2><div class="actions">' +
       '<button class="btn secondary sm" data-admgo="prices">🌐 مراجعة أسعار te.eg (' + esc(diffs.length) + ')</button>' +
       '<button class="btn secondary sm" data-admgo="content">🛠️ تعديل المحتوى</button>' +
       '<button class="btn secondary sm" data-admgo="sources">📌 التعارضات (' + esc(openCf) + ' مفتوح)</button>' +
@@ -497,7 +497,7 @@
   function contentHtml() {
     var st = adminStats();
     var systems = S.getSystems(true);
-    var h = '<div class="card"><h3>ملخص تعديلاتك</h3><div class="grid cols3">' +
+    var h = '<div class="card"><h2 class="h-sec">ملخص تعديلاتك</h2><div class="grid cols3">' +
       '<div><div class="muted small">باقات معدّلة</div><div class="statnum">' + esc(st.editedPkgs) + '</div></div>' +
       '<div><div class="muted small">باقات مضافة</div><div class="statnum">' + esc(st.addedPkgs) + '</div></div>' +
       '<div><div class="muted small">أنظمة مضافة</div><div class="statnum">' + esc(st.addedSystems) + '</div></div>' +
@@ -508,7 +508,7 @@
       '<div class="actions"><button class="btn danger sm" id="admResetAll">↩️ استعادة البيانات الأصلية</button></div></div>';
     h += (S.state.K.divisions || []).map(function (d) {
       var list = systems.filter(function (s) { return s.division === d.id; });
-      return '<div class="card"><h3>' + esc(d.icon) + ' ' + esc(d.name_ar) + ' (' + esc(list.length) + ' نظام)</h3>' +
+      return '<div class="card"><h2 class="h-sec">' + esc(d.icon) + ' ' + esc(d.name_ar) + ' (' + esc(list.length) + ' نظام)</h2>' +
         list.map(function (s) {
           return '<div class="kv"><span>' + esc(s.name_ar) + ' <span class="muted small">(' + esc((s.packages || []).length) + ' باقة)</span>' +
             (s._adminAdded ? ' <span class="badge green">مضاف</span>' : '') + (s._hidden ? ' <span class="badge red">مخفي</span>' : '') + (s._edited ? ' <span class="badge amber">معدّل</span>' : '') + '</span>' +
@@ -525,7 +525,7 @@
     var diffs = reviewDiffs();
     var last = lastOfficialCheck();
     var rows = priceOverrideRows();
-    var h = '<div class="card"><h3>🌐 مراجعة الأسعار الرسمية te.eg</h3>' +
+    var h = '<div class="card"><h2 class="h-sec">🌐 مراجعة الأسعار الرسمية te.eg</h2>' +
       '<p class="muted">أسعار الموقع الرسمي بدون ضريبة، محولة ×1.14 للمقارنة. ' + (last ? 'آخر فحص: ' + esc(S.fmtDate(last)) + '. ' : '') + 'الاعتماد يغير السعر المعروض عندك فقط (تعديل مدير) ولا يغير البيانات الأصلية — والسعر المعتمد بيظهر في «الأسعار المعدّلة» تحت وتقدر ترجعه في أي وقت. الباقات اللي سعرها مؤكد من جداولك الرسمية مش بتدخل القائمة دي.</p>';
     if (!diffs.length) h += '<p class="muted">لا توجد فروقات أكبر من جنيه واحد.</p>';
     else h += diffs.map(function (x) {
@@ -533,7 +533,7 @@
         '<button class="btn sm" data-offaccept="' + esc(x.p.id) + '">اعتماد الرسمي</button></div>';
     }).join('');
     h += '</div>';
-    h += '<div class="card"><h3>✏️ الأسعار والتعديلات المعدّلة عندك (' + esc(rows.length) + ')</h3>' +
+    h += '<div class="card"><h2 class="h-sec">✏️ الأسعار والتعديلات المعدّلة عندك (' + esc(rows.length) + ')</h2>' +
       (rows.length ? rows.map(function (r) {
         var src = r.ov._source === 'te.eg' ? 'معتمد من te.eg' : 'تعديل يدوي';
         var priceBits = [];
@@ -544,7 +544,7 @@
           '<span><button class="btn ghost sm" data-pkgedit="' + esc(r.id) + '">تعديل</button> <button class="btn danger sm" data-pkgreset="' + esc(r.id) + '">استعادة الأصلي</button></span></div>';
       }).join('') : '<p class="muted">لسه مفيش تعديلات أسعار أو بيانات محفوظة — أي تعديل من صفحة باقة هيظهر هنا بمصدره.</p>') +
       '</div>';
-    h += '<div class="card"><h3>💡 ملاحظات أسعار من شيت BSS</h3><p class="muted">الأسعار المرصودة من شيت BSS بتظهر كملاحظات في معاينة الاستيراد قبل الحفظ، وتقدر تعدّل سعر أي باقة من صفحتها. مفيش سعر بيتغير تلقائيًا أبدًا.</p>' +
+    h += '<div class="card"><h2 class="h-sec">💡 ملاحظات أسعار من شيت BSS</h2><p class="muted">الأسعار المرصودة من شيت BSS بتظهر كملاحظات في معاينة الاستيراد قبل الحفظ، وتقدر تعدّل سعر أي باقة من صفحتها. مفيش سعر بيتغير تلقائيًا أبدًا.</p>' +
       '<div class="actions"><button class="btn secondary sm" data-admview="target">فتح متابعة التارجت والاستيراد</button></div></div>';
     return h;
   }
@@ -559,18 +559,18 @@
         (c.resolution ? '<br><span class="muted small">' + esc(c.resolution) + '</span>' : '') + '</span>' +
         '<b>' + (c.status === 'resolved' ? '✅ محسوم' : '⏳ قيد التأكيد') + '</b></div>';
     }
-    return '<div class="card"><h3>📌 مصادر البيانات وملاحظات الأسعار</h3>' +
+    return '<div class="card"><h2 class="h-sec">📌 مصادر البيانات وملاحظات الأسعار</h2>' +
       '<p class="muted">' + esc(S.SOURCE_NOTE) + '</p>' +
       '<p class="muted small">المصدر: ' + esc(S.state.K.meta.source || '') + '</p>' +
       (cf.length
-        ? '<h4>⏳ قيد التأكيد (' + esc(open.length) + ')</h4>' + (open.length ? open.map(row).join('') : '<p class="muted">لا توجد ملاحظات مفتوحة.</p>') +
-          '<h4>✅ محسوم (' + esc(resolved.length) + ')</h4>' + (resolved.length ? resolved.map(row).join('') : '<p class="muted">لا توجد ملاحظات محسومة بعد.</p>')
+        ? '<h3>⏳ قيد التأكيد (' + esc(open.length) + ')</h3>' + (open.length ? open.map(row).join('') : '<p class="muted">لا توجد ملاحظات مفتوحة.</p>') +
+          '<h3>✅ محسوم (' + esc(resolved.length) + ')</h3>' + (resolved.length ? resolved.map(row).join('') : '<p class="muted">لا توجد ملاحظات محسومة بعد.</p>')
         : '<p class="muted">لا توجد ملاحظات مسجلة.</p>') + '</div>';
   }
 
   function formsAdminHtml() {
     var dc = dataCounts();
-    return '<div class="card"><h3>📄 النماذج والمستندات</h3>' +
+    return '<div class="card"><h2 class="h-sec">📄 النماذج والمستندات</h2>' +
       '<p class="muted">المكتبة فيها ' + esc(dc.forms) + ' نموذجًا رسميًا أساسيًا، والنماذج السحابية اللي بترفعها بتظهر لكل الموظفين فورًا. الرفع والحذف السحابي من صفحة النماذج نفسها (أدمن فقط، والسيرفر بيتحقق من كلمة سر الرفع).</p>' +
       '<p class="muted small" id="admCloudCount">النماذج السحابية: جارٍ العدّ…</p>' +
       '<div class="actions"><button class="btn secondary sm" data-admview="forms">فتح مكتبة النماذج</button></div></div>';
@@ -579,15 +579,15 @@
   function settingsAdminHtml() {
     var s = S.state.settings || {};
     var mapCount = Object.keys(S.state.mappings || {}).length;
-    return '<div class="card"><h3>⚙️ إعدادات التارجت الحالية</h3>' +
+    return '<div class="card"><h2 class="h-sec">⚙️ إعدادات التارجت الحالية</h2>' +
       '<div class="kv"><span>عتبة ترشيح WE Gold</span><b>' + esc(s.goldThreshold != null ? s.goldThreshold : 80) + ' ج</b></div>' +
       '<div class="kv"><span>استبعاد أيام الجمعة</span><b>' + (s.excludeFridays ? 'مفعّل' : 'غير مفعّل') + '</b></div>' +
       '<div class="kv"><span>حساب إيجار CPE كوحدة جهاز</span><b>' + (s.cpeCountsDevice ? 'مفعّل' : 'غير مفعّل') + '</b></div>' +
       '<div class="kv"><span>قواعد تصنيف العمليات المحفوظة</span><b>' + esc(mapCount) + '</b></div>' +
       '<div class="actions"><button class="btn secondary sm" data-admview="settings">فتح الإعدادات للتعديل</button></div></div>' +
-      '<div class="card"><h3>💾 النسخ الاحتياطي</h3><p class="muted">المسجل حاليًا: ' + esc((S.state.events || []).length) + ' عملية بيع، ' + esc((S.state.payments || []).length) + ' مدفوعة، ' + esc((S.state.importsLog || []).length) + ' استيراد. التنزيل والاستعادة من صفحة الإعدادات.</p>' +
+      '<div class="card"><h2 class="h-sec">💾 النسخ الاحتياطي</h2><p class="muted">المسجل حاليًا: ' + esc((S.state.events || []).length) + ' عملية بيع، ' + esc((S.state.payments || []).length) + ' مدفوعة، ' + esc((S.state.importsLog || []).length) + ' استيراد. التنزيل والاستعادة من صفحة الإعدادات.</p>' +
       '<div class="actions"><button class="btn ghost sm" data-admview="settings">فتح النسخ الاحتياطي</button></div></div>' +
-      '<div class="card"><h3>🎨 المظهر</h3><p class="muted">الوضع الليلي والنهاري بيتبدل من زر الثيم في الهيدر أو قائمة الحساب، وبيتحفظ على الجهاز ده.</p>' +
+      '<div class="card"><h2 class="h-sec">🎨 المظهر</h2><p class="muted">الوضع الليلي والنهاري بيتبدل من زر الثيم في الهيدر أو قائمة الحساب، وبيتحفظ على الجهاز ده.</p>' +
       '<div class="actions"><button class="btn ghost sm" id="admThemeBtn">تبديل الوضع الليلي/النهاري</button></div></div>';
   }
 

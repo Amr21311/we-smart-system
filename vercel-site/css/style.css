@@ -1859,3 +1859,23 @@ input[type=file]{min-height:var(--control-h);padding:8px}
 @layer utilities {
 .we-money{unicode-bidi:isolate;white-space:nowrap}
 }
+
+/* ============================================================
+   Phase 8 — Responsive & Accessibility (2026-12-08)
+   Presentation only: skip link, heading-level normalization
+   styles, chat h1 kept in the accessibility tree.
+   ============================================================ */
+.skip-link{position:fixed;top:-64px;inset-inline-start:12px;z-index:300;background:var(--primary);color:var(--on-brand);font-weight:800;font-size:14px;line-height:1.4;padding:12px 18px;border-radius:0 0 12px 12px;text-decoration:none;box-shadow:var(--shadow-pop);transition:top .15s ease-out}
+.skip-link:focus{top:0}
+@media (prefers-reduced-motion: reduce){.skip-link{transition:none}}
+#view:focus{outline:none}
+h2.h-sec{font-size:18px;line-height:1.4;margin:0 0 10px}
+h2.grouphead{font-size:17px}
+.card h2.h-sec{margin:0 0 10px}
+.coach-hero h2{color:var(--on-brand)}
+html:not([data-theme="dark"]) .coach-hero h2{color:var(--text)}
+.acc .body h3{font-size:15px;margin:var(--sp-4) 0 var(--sp-2);line-height:1.4}
+[data-admpanel] h3{margin:var(--sp-4) 0 var(--sp-2);font-size:var(--fs-body);line-height:1.4}
+/* chat h1: visually hidden in chat mode (layout unchanged) but present
+   for screen readers and heading navigation — was display:none */
+body.chat-mode .view-title{display:block;position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap;border:0}

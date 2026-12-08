@@ -1407,3 +1407,55 @@ function clickStub(stub, what) { check('clickable: ' + what, !!stub && typeof st
   check('p6-honest: no fake upload percent', !src.includes('upPct') && src.includes('up-progress'));
   check('p6-src: calculator copy buttons wired to displayed values', src.includes('id="capCopy"') && src.includes('id="annCopy"') && src.includes('id="vatCopy"') && src.includes("copyText(L.join('\\n'), 'اتنسخت نتيجة السعة ✅')") && src.includes('اتنسخ التحويل ✅'));
 })();
+
+/* Redesign Phase 8 (2026-12-08): Responsive & Accessibility —
+   presentation only. Logic files hash-pinned; a11y fixes anchored:
+   skip link, toast live region, label association (for= + enhancer),
+   heading hierarchy (h2.h-sec / h2.grouphead, no h1->h3 skips),
+   chat h1 visually hidden instead of display:none, font runtime
+   caching in sw.js (no install-time woff2 precache — per-UA subsets). */
+(function redesignPhase8Check() {
+  var fs = require('fs');
+  var crypto = require('crypto');
+  var src = fs.readFileSync(__dirname + '/../app-v2-source.js', 'utf8');
+  var css = fs.readFileSync(__dirname + '/../vercel-site/css/style.css', 'utf8');
+  var adminSrc = fs.readFileSync(__dirname + '/../vercel-site/js/admin.js', 'utf8');
+  var sw = fs.readFileSync(__dirname + '/../vercel-site/sw.js', 'utf8');
+  function sha(f) { return crypto.createHash('sha256').update(fs.readFileSync(__dirname + '/../' + f)).digest('hex'); }
+  check('p8-hash: data merged-v4 unchanged', sha('data/merged-v4.json').indexOf('284e53c7') === 0, sha('data/merged-v4.json').slice(0, 12));
+  check('p8-hash: chat unchanged', sha('vercel-site/js/chat.js').indexOf('54dde494') === 0, sha('vercel-site/js/chat.js').slice(0, 12));
+  check('p8-hash: advisor/parser/search/store/forms/auth unchanged', sha('vercel-site/js/advisor.js').indexOf('3d2e5d09') === 0 && sha('vercel-site/js/parser.js').indexOf('27706c27') === 0 && sha('vercel-site/js/search.js').indexOf('d1f16830') === 0 && sha('vercel-site/js/store.js').indexOf('e8e6ec6c') === 0 && sha('vercel-site/js/forms.js').indexOf('90430e97') === 0 && sha('vercel-site/js/auth.js').indexOf('161425ff') === 0);
+  check('p8-hash: api logic unchanged', sha('vercel-site/api/chat.js').indexOf('e2672e3b') === 0 && sha('vercel-site/api/_kb.js').indexOf('a7b98082') === 0 && sha('vercel-site/api/_guard.js').indexOf('01118e44') === 0 && sha('vercel-site/api/_token.js').indexOf('2248ce7f') === 0 && sha('vercel-site/api/login.js').indexOf('f8de7993') === 0 && sha('vercel-site/api/_auth.js').indexOf('d8ea0ae8') === 0);
+  check('p8-hash: coach data unchanged', sha('data/sales-coach.json').indexOf('c7156383') === 0, sha('data/sales-coach.json').slice(0, 12));
+  var p8 = css.slice(css.indexOf('Phase 8 — Responsive'));
+  check('p8-css: phase 8 block present', p8.length > 600);
+  check('p8-css: skip link hidden until focus, primary bg', /\.skip-link\{position:fixed;top:-64px;[^}]*background:var\(--primary\);color:var\(--on-brand\)/.test(p8) && /\.skip-link:focus\{top:0\}/.test(p8));
+  check('p8-css: skip link reduced-motion safe', /@media \(prefers-reduced-motion: reduce\)\{\.skip-link\{transition:none\}\}/.test(p8));
+  check('p8-css: h2.h-sec sized like former h3 (18px)', /h2\.h-sec\{font-size:18px/.test(p8));
+  check('p8-css: chat h1 visually hidden, not display:none', /body\.chat-mode \.view-title\{display:block;position:absolute;width:1px;height:1px;[^}]*clip:rect\(0 0 0 0\)/.test(p8));
+  check('p8-css: no font below 11 in phase-8 CSS', !/font-size:(6|7|8|9|10)(\.\d+)?px/.test(p8));
+  check('p8-css: focus-visible ring kept (3px + offset)', /:where\(button,a,input,select,textarea,\[tabindex\]\):focus-visible\{outline:3px solid var\(--focus\);outline-offset:2px\}/.test(css));
+  check('p8-css: reduced-motion global kill kept', /@media \(prefers-reduced-motion: reduce\)\{\s*\*,\*::before,\*::after\{animation-duration:\.01ms !important;transition-duration:\.01ms !important/.test(css));
+  check('p8-css: USSD bidi isolation kept', /code\.ussd\{unicode-bidi:isolate\}/.test(css) && /code\.ussd bdi\{unicode-bidi:isolate\}/.test(css));
+  check('p8-css: money one line kept', /\.we-money\{direction:ltr;unicode-bidi:isolate;white-space:nowrap/.test(css));
+  check('p8-src: skip link injected + focus moves to view', src.includes("a.className = 'skip-link'; a.href = '#view'; a.textContent = 'تخطي إلى المحتوى الرئيسي'") && src.includes('vv.focus(); vv.scrollTop = 0;'));
+  check('p8-src: toast live region polite/status', src.includes("tr.setAttribute('aria-live', 'polite'); tr.setAttribute('role', 'status');"));
+  check('p8-src: view tabindex -1 for skip target', src.includes("v.setAttribute('tabindex', '-1')"));
+  check('p8-src: label enhancer wires for= + aria-label fallback', src.includes('function enhanceLabels(root)') && src.includes("l.setAttribute('for', ctl.id)") && src.includes("el.setAttribute('aria-label', txt)"));
+  check('p8-src: label enhancer observes dynamic renders', src.includes('new MutationObserver') && src.includes("['view', 'modalRoot', 'drawerRoot']"));
+  check('p8-src: login labels have explicit for=', src.includes('<label class="lbl" for="liUser">') && src.includes('<label class="lbl" for="liPass">'));
+  check('p8-src: hero search input has aria-label', src.includes('aria-label="ابحث عن نظام، باقة، سعر، عرض، إجراء أو مستند"'));
+  check('p8-src: heading hierarchy — groupheads are h2', src.includes('<h2 class="grouphead">') && !src.includes('<h3 class="grouphead">'));
+  check('p8-src: heading hierarchy — section titles are h2.h-sec', (src.match(/<h2 class="h-sec">/g) || []).length >= 20, String((src.match(/<h2 class="h-sec">/g) || []).length));
+  check('p8-src: wizard group titles h2, questions h3', src.includes('<h2 class="wiz-group-t">') && !src.includes('<h4 class="wiz-group-t">'));
+  check('p8-src: calculator group titles h3 under h2 cards', src.includes('<h3 class="calc-group-t">') && !src.includes('<h4 class="calc-group-t">'));
+  check('p8-src: procedure steps are h3 (no h2->h4 skip)', src.includes('<h3>الخطوات</h3><ol>') && !src.includes('<h4>الخطوات</h4><ol>'));
+  check('p8-admin: section titles h2.h-sec, conflicts h3', adminSrc.includes('<h2 class="h-sec">🌐 مراجعة الأسعار الرسمية te.eg</h2>') && adminSrc.includes('<h3>⏳ قيد التأكيد (') && !adminSrc.includes('<h4>⏳ قيد التأكيد ('));
+  check('p8-admin: numeric validation logic untouched (parseAdminNumber)', adminSrc.includes('function parseAdminNumber') && adminSrc.includes('aria-invalid'));
+  check('p8-sw: font runtime cache (SWR) for googleapis+gstatic', sw.includes("url.hostname === 'fonts.googleapis.com' || url.hostname === 'fonts.gstatic.com'") && sw.includes('stale-while-revalidate'));
+  check('p8-sw: no fake install-time woff2 precache claimed', sw.includes('install-time precache of exact woff2'));
+  check('p8-logic: chat answer calls unchanged', src.includes('r = window.WEChat.answer(S, text, chatCtx)'));
+  check('p8-logic: budget honesty text unchanged', src.includes('فوق الميزانية — للمقارنة بس، مش ترشيح') && src.includes('rec.withinBudget'));
+  check('p8-logic: grandfather gating text unchanged', src.includes('أسعار مرجعية للعملاء الحاليين'));
+  check('p8-logic: BSS import save flow unchanged', src.includes('state.events.push(ev); savedEvents++;'));
+})();
