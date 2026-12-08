@@ -1370,7 +1370,9 @@ function clickStub(stub, what) { check('clickable: ' + what, !!stub && typeof st
   check('p6-hash: data merged-v4 unchanged', sha('data/merged-v4.json').indexOf('284e53c7') === 0, sha('data/merged-v4.json').slice(0, 12));
   check('p6-hash: parser unchanged', sha('vercel-site/js/parser.js').indexOf('27706c27') === 0, sha('vercel-site/js/parser.js').slice(0, 12));
   check('p6-hash: advisor unchanged', sha('vercel-site/js/advisor.js').indexOf('3d2e5d09') === 0, sha('vercel-site/js/advisor.js').slice(0, 12));
-  check('p6-hash: chat unchanged (unknown-name gate intact)', sha('vercel-site/js/chat.js').indexOf('54dde494') === 0, sha('vercel-site/js/chat.js').slice(0, 12));
+  /* Phase 9: chat.js intentionally fixed (دهبي alias, متين=200, generic-word gate, Ardy minutes spec) — pin moved 54dde494 -> 8ef6d63a; unknown-name gate proven intact by dialect d78/d85/d99 + phase9-fresh-sweep */
+  /* 2026-12-08 parity round: chat.js fixed again (compound spelled numbers 37/1100, نمره fee synonym, انديجو اوبن alias, نغمة الانتظار cancel codes, والمجا family-switch follow-up) — pin moved 8ef6d63a -> b10e87be; gate intact by dialect 109/109 + phase9-fresh-sweep 48/48 */
+  check('p6-hash: chat unchanged (unknown-name gate intact)', sha('vercel-site/js/chat.js').indexOf('b10e87be') === 0, sha('vercel-site/js/chat.js').slice(0, 12));
   check('p6-hash: forms client unchanged', sha('vercel-site/js/forms.js').indexOf('90430e97') === 0, sha('vercel-site/js/forms.js').slice(0, 12));
   check('p6-hash: forms api unchanged', sha('vercel-site/api/forms-delete.js').indexOf('5169a3d0') === 0 && sha('vercel-site/api/forms-list.js').indexOf('b82bd7e5') === 0 && sha('vercel-site/api/forms-upload.js').indexOf('e2ff723b') === 0);
   var p6 = css.slice(css.indexOf('Phase 6 — Sales Workspace'));
@@ -1423,7 +1425,7 @@ function clickStub(stub, what) { check('clickable: ' + what, !!stub && typeof st
   var sw = fs.readFileSync(__dirname + '/../vercel-site/sw.js', 'utf8');
   function sha(f) { return crypto.createHash('sha256').update(fs.readFileSync(__dirname + '/../' + f)).digest('hex'); }
   check('p8-hash: data merged-v4 unchanged', sha('data/merged-v4.json').indexOf('284e53c7') === 0, sha('data/merged-v4.json').slice(0, 12));
-  check('p8-hash: chat unchanged', sha('vercel-site/js/chat.js').indexOf('54dde494') === 0, sha('vercel-site/js/chat.js').slice(0, 12));
+  check('p8-hash: chat unchanged', sha('vercel-site/js/chat.js').indexOf('b10e87be') === 0, sha('vercel-site/js/chat.js').slice(0, 12)); /* 2026-12-08 parity pin move, see p6-hash note */
   check('p8-hash: advisor/parser/search/store/forms/auth unchanged', sha('vercel-site/js/advisor.js').indexOf('3d2e5d09') === 0 && sha('vercel-site/js/parser.js').indexOf('27706c27') === 0 && sha('vercel-site/js/search.js').indexOf('d1f16830') === 0 && sha('vercel-site/js/store.js').indexOf('e8e6ec6c') === 0 && sha('vercel-site/js/forms.js').indexOf('90430e97') === 0 && sha('vercel-site/js/auth.js').indexOf('161425ff') === 0);
   check('p8-hash: api logic unchanged', sha('vercel-site/api/chat.js').indexOf('e2672e3b') === 0 && sha('vercel-site/api/_kb.js').indexOf('a7b98082') === 0 && sha('vercel-site/api/_guard.js').indexOf('01118e44') === 0 && sha('vercel-site/api/_token.js').indexOf('2248ce7f') === 0 && sha('vercel-site/api/login.js').indexOf('f8de7993') === 0 && sha('vercel-site/api/_auth.js').indexOf('d8ea0ae8') === 0);
   check('p8-hash: coach data unchanged', sha('data/sales-coach.json').indexOf('c7156383') === 0, sha('data/sales-coach.json').slice(0, 12));

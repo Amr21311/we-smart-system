@@ -1,0 +1,1111 @@
+{
+ "perf": {
+  "domContentLoaded": 399,
+  "loadEvent": 399,
+  "resources": 35,
+  "transferKB": 871
+ },
+ "agg": {
+  "overflow": 0,
+  "clip": 0,
+  "fab": 0,
+  "minContrast": 4.67,
+  "minTouch": 44,
+  "minFont": 11
+ },
+ "measures": [
+  {
+   "page": "dashboard",
+   "theme": "light",
+   "width": 360,
+   "overflow": 0,
+   "clip": 0,
+   "fab": 0,
+   "minContrast": 5.18,
+   "minTouch": 44,
+   "minFont": 11,
+   "dom": 1001
+  },
+  {
+   "page": "dashboard",
+   "theme": "light",
+   "width": 390,
+   "overflow": 0,
+   "clip": 0,
+   "fab": 0,
+   "minContrast": 5.18,
+   "minTouch": 44,
+   "minFont": 11,
+   "dom": 1001
+  },
+  {
+   "page": "dashboard",
+   "theme": "light",
+   "width": 1440,
+   "overflow": 0,
+   "clip": 0,
+   "fab": 0,
+   "minContrast": 4.91,
+   "minTouch": 44,
+   "minFont": 11,
+   "dom": 1001
+  },
+  {
+   "page": "superkix",
+   "theme": "light",
+   "width": 360,
+   "overflow": 0,
+   "clip": 0,
+   "fab": 0,
+   "minContrast": 5.16,
+   "minTouch": 44,
+   "minFont": 11,
+   "dom": 1596
+  },
+  {
+   "page": "superkix",
+   "theme": "light",
+   "width": 390,
+   "overflow": 0,
+   "clip": 0,
+   "fab": 0,
+   "minContrast": 5.16,
+   "minTouch": 44,
+   "minFont": 11,
+   "dom": 1596
+  },
+  {
+   "page": "superkix",
+   "theme": "light",
+   "width": 1440,
+   "overflow": 0,
+   "clip": 0,
+   "fab": 0,
+   "minContrast": 4.91,
+   "minTouch": 44,
+   "minFont": 11,
+   "dom": 1596
+  },
+  {
+   "page": "gold",
+   "theme": "light",
+   "width": 360,
+   "overflow": 0,
+   "clip": 0,
+   "fab": 0,
+   "minContrast": 5.16,
+   "minTouch": 44,
+   "minFont": 11,
+   "dom": 3499
+  },
+  {
+   "page": "gold",
+   "theme": "light",
+   "width": 390,
+   "overflow": 0,
+   "clip": 0,
+   "fab": 0,
+   "minContrast": 5.16,
+   "minTouch": 44,
+   "minFont": 11,
+   "dom": 3499
+  },
+  {
+   "page": "gold",
+   "theme": "light",
+   "width": 1440,
+   "overflow": 0,
+   "clip": 0,
+   "fab": 0,
+   "minContrast": 4.67,
+   "minTouch": 44,
+   "minFont": 11,
+   "dom": 3499
+  },
+  {
+   "page": "assistant",
+   "theme": "light",
+   "width": 360,
+   "overflow": 0,
+   "clip": 0,
+   "fab": 0,
+   "minContrast": 4.91,
+   "minTouch": 44,
+   "minFont": 11,
+   "dom": 715
+  },
+  {
+   "page": "assistant",
+   "theme": "light",
+   "width": 390,
+   "overflow": 0,
+   "clip": 0,
+   "fab": 0,
+   "minContrast": 4.91,
+   "minTouch": 44,
+   "minFont": 11,
+   "dom": 715
+  },
+  {
+   "page": "assistant",
+   "theme": "light",
+   "width": 1440,
+   "overflow": 0,
+   "clip": 0,
+   "fab": 0,
+   "minContrast": 4.91,
+   "minTouch": 44,
+   "minFont": 11,
+   "dom": 715
+  },
+  {
+   "page": "sales",
+   "theme": "light",
+   "width": 360,
+   "overflow": 0,
+   "clip": 0,
+   "fab": 0,
+   "minContrast": 5.18,
+   "minTouch": 44,
+   "minFont": 11,
+   "dom": 412
+  },
+  {
+   "page": "sales",
+   "theme": "light",
+   "width": 390,
+   "overflow": 0,
+   "clip": 0,
+   "fab": 0,
+   "minContrast": 5.18,
+   "minTouch": 44,
+   "minFont": 11,
+   "dom": 412
+  },
+  {
+   "page": "sales",
+   "theme": "light",
+   "width": 1440,
+   "overflow": 0,
+   "clip": 0,
+   "fab": 0,
+   "minContrast": 4.91,
+   "minTouch": 44,
+   "minFont": 11,
+   "dom": 412
+  },
+  {
+   "page": "forms",
+   "theme": "light",
+   "width": 360,
+   "overflow": 0,
+   "clip": 0,
+   "fab": 0,
+   "minContrast": 5.18,
+   "minTouch": 44,
+   "minFont": 11,
+   "dom": 450
+  },
+  {
+   "page": "forms",
+   "theme": "light",
+   "width": 390,
+   "overflow": 0,
+   "clip": 0,
+   "fab": 0,
+   "minContrast": 5.18,
+   "minTouch": 44,
+   "minFont": 11,
+   "dom": 450
+  },
+  {
+   "page": "forms",
+   "theme": "light",
+   "width": 1440,
+   "overflow": 0,
+   "clip": 0,
+   "fab": 0,
+   "minContrast": 4.91,
+   "minTouch": 44,
+   "minFont": 11,
+   "dom": 450
+  },
+  {
+   "page": "admin",
+   "theme": "light",
+   "width": 360,
+   "overflow": 0,
+   "clip": 0,
+   "fab": 0,
+   "minContrast": 5.18,
+   "minTouch": 44,
+   "minFont": 11,
+   "dom": 1210
+  },
+  {
+   "page": "admin",
+   "theme": "light",
+   "width": 390,
+   "overflow": 0,
+   "clip": 0,
+   "fab": 0,
+   "minContrast": 5.18,
+   "minTouch": 44,
+   "minFont": 11,
+   "dom": 1210
+  },
+  {
+   "page": "admin",
+   "theme": "light",
+   "width": 1440,
+   "overflow": 0,
+   "clip": 0,
+   "fab": 0,
+   "minContrast": 4.91,
+   "minTouch": 44,
+   "minFont": 11,
+   "dom": 1210
+  },
+  {
+   "page": "dashboard",
+   "theme": "dark",
+   "width": 360,
+   "overflow": 0,
+   "clip": 0,
+   "fab": 0,
+   "minContrast": 5.98,
+   "minTouch": 44,
+   "minFont": 11,
+   "dom": 1001
+  },
+  {
+   "page": "dashboard",
+   "theme": "dark",
+   "width": 390,
+   "overflow": 0,
+   "clip": 0,
+   "fab": 0,
+   "minContrast": 5.98,
+   "minTouch": 44,
+   "minFont": 11,
+   "dom": 1001
+  },
+  {
+   "page": "dashboard",
+   "theme": "dark",
+   "width": 1440,
+   "overflow": 0,
+   "clip": 0,
+   "fab": 0,
+   "minContrast": 5.98,
+   "minTouch": 44,
+   "minFont": 11,
+   "dom": 1001
+  },
+  {
+   "page": "superkix",
+   "theme": "dark",
+   "width": 360,
+   "overflow": 0,
+   "clip": 0,
+   "fab": 0,
+   "minContrast": 5.98,
+   "minTouch": 44,
+   "minFont": 11,
+   "dom": 1596
+  },
+  {
+   "page": "superkix",
+   "theme": "dark",
+   "width": 390,
+   "overflow": 0,
+   "clip": 0,
+   "fab": 0,
+   "minContrast": 5.98,
+   "minTouch": 44,
+   "minFont": 11,
+   "dom": 1596
+  },
+  {
+   "page": "superkix",
+   "theme": "dark",
+   "width": 1440,
+   "overflow": 0,
+   "clip": 0,
+   "fab": 0,
+   "minContrast": 5.98,
+   "minTouch": 44,
+   "minFont": 11,
+   "dom": 1596
+  },
+  {
+   "page": "gold",
+   "theme": "dark",
+   "width": 360,
+   "overflow": 0,
+   "clip": 0,
+   "fab": 0,
+   "minContrast": 5.98,
+   "minTouch": 44,
+   "minFont": 11,
+   "dom": 3499
+  },
+  {
+   "page": "gold",
+   "theme": "dark",
+   "width": 390,
+   "overflow": 0,
+   "clip": 0,
+   "fab": 0,
+   "minContrast": 5.98,
+   "minTouch": 44,
+   "minFont": 11,
+   "dom": 3499
+  },
+  {
+   "page": "gold",
+   "theme": "dark",
+   "width": 1440,
+   "overflow": 0,
+   "clip": 0,
+   "fab": 0,
+   "minContrast": 5.98,
+   "minTouch": 44,
+   "minFont": 11,
+   "dom": 3499
+  },
+  {
+   "page": "assistant",
+   "theme": "dark",
+   "width": 360,
+   "overflow": 0,
+   "clip": 0,
+   "fab": 0,
+   "minContrast": 7.83,
+   "minTouch": 44,
+   "minFont": 11,
+   "dom": 715
+  },
+  {
+   "page": "assistant",
+   "theme": "dark",
+   "width": 390,
+   "overflow": 0,
+   "clip": 0,
+   "fab": 0,
+   "minContrast": 7.83,
+   "minTouch": 44,
+   "minFont": 11,
+   "dom": 715
+  },
+  {
+   "page": "assistant",
+   "theme": "dark",
+   "width": 1440,
+   "overflow": 0,
+   "clip": 0,
+   "fab": 0,
+   "minContrast": 7.83,
+   "minTouch": 44,
+   "minFont": 11,
+   "dom": 715
+  },
+  {
+   "page": "sales",
+   "theme": "dark",
+   "width": 360,
+   "overflow": 0,
+   "clip": 0,
+   "fab": 0,
+   "minContrast": 5.98,
+   "minTouch": 44,
+   "minFont": 11,
+   "dom": 412
+  },
+  {
+   "page": "sales",
+   "theme": "dark",
+   "width": 390,
+   "overflow": 0,
+   "clip": 0,
+   "fab": 0,
+   "minContrast": 5.98,
+   "minTouch": 44,
+   "minFont": 11,
+   "dom": 412
+  },
+  {
+   "page": "sales",
+   "theme": "dark",
+   "width": 1440,
+   "overflow": 0,
+   "clip": 0,
+   "fab": 0,
+   "minContrast": 5.98,
+   "minTouch": 44,
+   "minFont": 11,
+   "dom": 412
+  },
+  {
+   "page": "forms",
+   "theme": "dark",
+   "width": 360,
+   "overflow": 0,
+   "clip": 0,
+   "fab": 0,
+   "minContrast": 5.98,
+   "minTouch": 44,
+   "minFont": 11,
+   "dom": 450
+  },
+  {
+   "page": "forms",
+   "theme": "dark",
+   "width": 390,
+   "overflow": 0,
+   "clip": 0,
+   "fab": 0,
+   "minContrast": 5.98,
+   "minTouch": 44,
+   "minFont": 11,
+   "dom": 450
+  },
+  {
+   "page": "forms",
+   "theme": "dark",
+   "width": 1440,
+   "overflow": 0,
+   "clip": 0,
+   "fab": 0,
+   "minContrast": 5.98,
+   "minTouch": 44,
+   "minFont": 11,
+   "dom": 450
+  },
+  {
+   "page": "admin",
+   "theme": "dark",
+   "width": 360,
+   "overflow": 0,
+   "clip": 0,
+   "fab": 0,
+   "minContrast": 5.98,
+   "minTouch": 44,
+   "minFont": 11,
+   "dom": 1210
+  },
+  {
+   "page": "admin",
+   "theme": "dark",
+   "width": 390,
+   "overflow": 0,
+   "clip": 0,
+   "fab": 0,
+   "minContrast": 5.98,
+   "minTouch": 44,
+   "minFont": 11,
+   "dom": 1210
+  },
+  {
+   "page": "admin",
+   "theme": "dark",
+   "width": 1440,
+   "overflow": 0,
+   "clip": 0,
+   "fab": 0,
+   "minContrast": 5.98,
+   "minTouch": 44,
+   "minFont": 11,
+   "dom": 1210
+  }
+ ],
+ "results": [
+  {
+   "name": "boot: admin ready",
+   "pass": true,
+   "extra": ""
+  },
+  {
+   "name": "identity: logo present",
+   "pass": true,
+   "extra": "{\"hasLogo\":true,\"palette\":\"\"}"
+  },
+  {
+   "name": "identity: palette #5125A8/#7029C7/#B52A86 in CSS",
+   "pass": true,
+   "extra": ""
+  },
+  {
+   "name": "IA walk: all deep links render with h1",
+   "pass": true,
+   "extra": "24/24"
+  },
+  {
+   "name": "search: answer card (إجابة مباشرة/3 ثواني) + SUPER 100GB 171",
+   "pass": true,
+   "extra": "البحث الذكي×ابحثأرخص انترنت للبيتكود إلغاء الباقةنقل ملكيةWE Goldوان هومباقات جيمينج67 نتيجة · بحث فوري من بيانات الشركة بدون إنترنت · الترتيب حسب الصلة · 45 مللي ثانية⚡ إجابة مباشرة🏆 SUPER 100GB WE "
+  },
+  {
+   "name": "gold: 600 before 751.86 + staff 452.41 labeled",
+   "pass": true,
+   "extra": "الأنظمة والخدماتWE GoldWE Gold — باقات جولد الفاتورة الشاملةWE Gold — باقات جولد الفاتورة الشاملةWE Goldنظام الفاتورة الأعلى في WE للموبايل، وله صورتان مختلفتان تمامًا: WE Gold Home يجمع الموبايل مع إ"
+  },
+  {
+   "name": "gold: Home 300 = 383",
+   "pass": true,
+   "extra": ""
+  },
+  {
+   "name": "price: VAT-incl 450.30 is the big number + شامل الضريبة",
+   "pass": true,
+   "extra": "{\"found\":true,\"maxSize\":32,\"incl\":true}"
+  },
+  {
+   "name": "assistant budget: headline «مفيش باقة في الميزانية دي» + no trophy on over-budget",
+   "pass": true,
+   "extra": "🏠 باقة بيت 480 جيجا:⚠️ مفيش باقة في الميزانية دي (500 جنيه) بتغطي 480 جيجا بالكامل — أكبر باقة جوه ميزانيتك: SUPER 250GB WE Space — الإنترنت المنزلي💰 450.30 ج/شهر شامل الضريبة — 📦 250 جيجا — 🚀 30 ميجا — 1.80 ج/جيجا ("
+  },
+  {
+   "name": "assistant GF sell refused + successor",
+   "pass": true,
+   "extra": "🕰️ نظام Indigo Home (ADSL) — موبايل وإنترنت منزلي من باقات Grandfather الموقوفة — مش متاح للبيع للعملاء الجدد ولا للاشتراك أو التحويل إليه للعملاء الحاليين، فمش هقدر أشترك العميل فيه. المعلومات عنه مرجع للمشتركين فيه فع"
+  },
+  {
+   "name": "assistant fee leads with 115.65",
+   "pass": true,
+   "extra": "💰 الرسوم (شاملة الضريبة):نقل الخط داخل العقار خدمات ورسوم الخط الأرضي (نقل وتغيير وتحويل فئة): 115.65 جنقل الخط خارج العقار خدمات ورسوم الخط الأرضي (نقل وتغيير وتحويل فئة): 231.31 جالمعلومات المعروضة قد لا تكون دقيقة با"
+  },
+  {
+   "name": "assistant ownership routing (not child pkg)",
+   "pass": true,
+   "extra": "🧭 نقل ملكية الخط (التنازل لشخص آخر) — دي إجراءات نقل الملكية حسب نوع الخط:🧭 نقل ملكية خط موبايل دورة حياة خط الموبايلالخطوات: 1) حضور الطرفين أو توكيل خاص عند غياب المالك2) إثباتات شخصية سارية3) توقيع نموذج نقل الملكية"
+  },
+  {
+   "name": "assistant unknown-name gate after fee context",
+   "pass": true,
+   "extra": "مش لاقي باقة بالاسم ده في بيانات الأنظمة — اتأكد من الاسم أو قولي النظام (جولد، سبيس، لايف، نيترو…) وأنا أجيبلك أسعارها كلها."
+  },
+  {
+   "name": "assistant fresh-fix: الدهبي 600 → 751.86",
+   "pass": true,
+   "extra": "الباقة دي موجودة بشكلين في WE Gold — باقات جولد الفاتورة الشاملة:WE Gold Home 600 WE Gold — باقات جولد الفاتورة الشاملة💰 السعر قبل الخصم: 751.86 ج/شهر شامل الضريبة — 📦 150 جيجا — 📞 3,700 دقيقة — 5.01 ج/جيجا — 👔 بعد خ"
+  },
+  {
+   "name": "compare n2: table + sticky header/label",
+   "pass": true,
+   "extra": "{\"ok\":true,\"cls\":\"tbl we-compare cmp-n2\",\"scrolls\":false,\"theadPos\":\"sticky\",\"labelPos\":\"sticky\",\"headerStays\":true}"
+  },
+  {
+   "name": "compare n3: table + sticky header/label",
+   "pass": true,
+   "extra": "{\"ok\":true,\"cls\":\"tbl we-compare cmp-n3\",\"scrolls\":true,\"theadPos\":\"sticky\",\"labelPos\":\"sticky\",\"headerStays\":true}"
+  },
+  {
+   "name": "compare n3: genuinely scrolls at 390",
+   "pass": true,
+   "extra": "{\"ok\":true,\"cls\":\"tbl we-compare cmp-n3\",\"scrolls\":true,\"theadPos\":\"sticky\",\"labelPos\":\"sticky\",\"headerStays\":true}"
+  },
+  {
+   "name": "compare n4: table + sticky header/label",
+   "pass": true,
+   "extra": "{\"ok\":true,\"cls\":\"tbl we-compare cmp-n4\",\"scrolls\":true,\"theadPos\":\"sticky\",\"labelPos\":\"sticky\",\"headerStays\":true}"
+  },
+  {
+   "name": "forms: library renders",
+   "pass": true,
+   "extra": "{\"cards\":151,\"text\":true}"
+  },
+  {
+   "name": "forms: search «تنازل» filters",
+   "pass": true,
+   "extra": "{\"hasTanzel\":true,\"count\":12}"
+  },
+  {
+   "name": "forms: detail modal with download control",
+   "pass": true,
+   "extra": "{\"href\":\"button:formDl\",\"modal\":true,\"text\":\"✕طلب تقديم خط أرضي جديدرسمي مدمجالخط الأرضي PDF 134 كيلوبايت 1 صفحةالمصدر: رسمي مدمج في المنصة · آخر تحديث: غير مسجلنموذ\"}"
+  },
+  {
+   "name": "admin queue: te.eg diff rows present",
+   "pass": true,
+   "extra": "{\"has\":true,\"id\":\"extra-mobile-15\",\"rows\":15}"
+  },
+  {
+   "name": "admin queue: accept sets te.eg override, price follows, leaves queue",
+   "pass": true,
+   "extra": "{\"price\":17.1,\"ov\":{\"price_incl\":17.1,\"_updated_at\":\"2026-12-08\",\"_source\":\"te.eg\"},\"stillQueued\":false,\"listed\":true}"
+  },
+  {
+   "name": "admin queue: restore returns original price + queue row",
+   "pass": true,
+   "extra": "{\"price\":18.46,\"ov\":null,\"queued\":true}"
+  },
+  {
+   "name": "admin forms: upload UI present",
+   "pass": true,
+   "extra": "{\"up\":true,\"file\":true}"
+  },
+  {
+   "name": "admin forms: mocked upload success state",
+   "pass": true,
+   "extra": "{\"calls\":[{\"title\":\"نموذج قياس مرحلة 9\",\"name\":\"probe-form.pdf\"}],\"status\":\"\"}"
+  },
+  {
+   "name": "targets: divisions + seeded events visible",
+   "pass": true,
+   "extra": "مساحة المبيعات🎯 مركز التارجتتقدم الشهر لكل فئة من مبيعاتك المسجلة — استورد شيت BSS أو ضيف بيع يدوي، والأرقام بتتحسب بالوحدات.نظرة عامةالتارجتالترشيحالمقارنةالح"
+  },
+  {
+   "name": "measure dashboard light 360: overflow/clip/FAB 0",
+   "pass": true,
+   "extra": "ov=0 clip=0 fab=0"
+  },
+  {
+   "name": "measure dashboard light 360: contrast>=4.5 touch>=44 font>=11",
+   "pass": true,
+   "extra": "c=5.18 t=44 f=11"
+  },
+  {
+   "name": "measure dashboard light 390: overflow/clip/FAB 0",
+   "pass": true,
+   "extra": "ov=0 clip=0 fab=0"
+  },
+  {
+   "name": "measure dashboard light 390: contrast>=4.5 touch>=44 font>=11",
+   "pass": true,
+   "extra": "c=5.18 t=44 f=11"
+  },
+  {
+   "name": "measure dashboard light 1440: overflow/clip/FAB 0",
+   "pass": true,
+   "extra": "ov=0 clip=0 fab=0"
+  },
+  {
+   "name": "measure dashboard light 1440: contrast>=4.5 touch>=44 font>=11",
+   "pass": true,
+   "extra": "c=4.91 t=44 f=11"
+  },
+  {
+   "name": "measure superkix light 360: overflow/clip/FAB 0",
+   "pass": true,
+   "extra": "ov=0 clip=0 fab=0"
+  },
+  {
+   "name": "measure superkix light 360: contrast>=4.5 touch>=44 font>=11",
+   "pass": true,
+   "extra": "c=5.16 t=44 f=11"
+  },
+  {
+   "name": "measure superkix light 390: overflow/clip/FAB 0",
+   "pass": true,
+   "extra": "ov=0 clip=0 fab=0"
+  },
+  {
+   "name": "measure superkix light 390: contrast>=4.5 touch>=44 font>=11",
+   "pass": true,
+   "extra": "c=5.16 t=44 f=11"
+  },
+  {
+   "name": "measure superkix light 1440: overflow/clip/FAB 0",
+   "pass": true,
+   "extra": "ov=0 clip=0 fab=0"
+  },
+  {
+   "name": "measure superkix light 1440: contrast>=4.5 touch>=44 font>=11",
+   "pass": true,
+   "extra": "c=4.91 t=44 f=11"
+  },
+  {
+   "name": "measure gold light 360: overflow/clip/FAB 0",
+   "pass": true,
+   "extra": "ov=0 clip=0 fab=0"
+  },
+  {
+   "name": "measure gold light 360: contrast>=4.5 touch>=44 font>=11",
+   "pass": true,
+   "extra": "c=5.16 t=44 f=11"
+  },
+  {
+   "name": "measure gold light 390: overflow/clip/FAB 0",
+   "pass": true,
+   "extra": "ov=0 clip=0 fab=0"
+  },
+  {
+   "name": "measure gold light 390: contrast>=4.5 touch>=44 font>=11",
+   "pass": true,
+   "extra": "c=5.16 t=44 f=11"
+  },
+  {
+   "name": "measure gold light 1440: overflow/clip/FAB 0",
+   "pass": true,
+   "extra": "ov=0 clip=0 fab=0"
+  },
+  {
+   "name": "measure gold light 1440: contrast>=4.5 touch>=44 font>=11",
+   "pass": true,
+   "extra": "c=4.67 t=44 f=11"
+  },
+  {
+   "name": "measure assistant light 360: overflow/clip/FAB 0",
+   "pass": true,
+   "extra": "ov=0 clip=0 fab=0"
+  },
+  {
+   "name": "measure assistant light 360: contrast>=4.5 touch>=44 font>=11",
+   "pass": true,
+   "extra": "c=4.91 t=44 f=11"
+  },
+  {
+   "name": "measure assistant light 390: overflow/clip/FAB 0",
+   "pass": true,
+   "extra": "ov=0 clip=0 fab=0"
+  },
+  {
+   "name": "measure assistant light 390: contrast>=4.5 touch>=44 font>=11",
+   "pass": true,
+   "extra": "c=4.91 t=44 f=11"
+  },
+  {
+   "name": "measure assistant light 1440: overflow/clip/FAB 0",
+   "pass": true,
+   "extra": "ov=0 clip=0 fab=0"
+  },
+  {
+   "name": "measure assistant light 1440: contrast>=4.5 touch>=44 font>=11",
+   "pass": true,
+   "extra": "c=4.91 t=44 f=11"
+  },
+  {
+   "name": "measure sales light 360: overflow/clip/FAB 0",
+   "pass": true,
+   "extra": "ov=0 clip=0 fab=0"
+  },
+  {
+   "name": "measure sales light 360: contrast>=4.5 touch>=44 font>=11",
+   "pass": true,
+   "extra": "c=5.18 t=44 f=11"
+  },
+  {
+   "name": "measure sales light 390: overflow/clip/FAB 0",
+   "pass": true,
+   "extra": "ov=0 clip=0 fab=0"
+  },
+  {
+   "name": "measure sales light 390: contrast>=4.5 touch>=44 font>=11",
+   "pass": true,
+   "extra": "c=5.18 t=44 f=11"
+  },
+  {
+   "name": "measure sales light 1440: overflow/clip/FAB 0",
+   "pass": true,
+   "extra": "ov=0 clip=0 fab=0"
+  },
+  {
+   "name": "measure sales light 1440: contrast>=4.5 touch>=44 font>=11",
+   "pass": true,
+   "extra": "c=4.91 t=44 f=11"
+  },
+  {
+   "name": "measure forms light 360: overflow/clip/FAB 0",
+   "pass": true,
+   "extra": "ov=0 clip=0 fab=0"
+  },
+  {
+   "name": "measure forms light 360: contrast>=4.5 touch>=44 font>=11",
+   "pass": true,
+   "extra": "c=5.18 t=44 f=11"
+  },
+  {
+   "name": "measure forms light 390: overflow/clip/FAB 0",
+   "pass": true,
+   "extra": "ov=0 clip=0 fab=0"
+  },
+  {
+   "name": "measure forms light 390: contrast>=4.5 touch>=44 font>=11",
+   "pass": true,
+   "extra": "c=5.18 t=44 f=11"
+  },
+  {
+   "name": "measure forms light 1440: overflow/clip/FAB 0",
+   "pass": true,
+   "extra": "ov=0 clip=0 fab=0"
+  },
+  {
+   "name": "measure forms light 1440: contrast>=4.5 touch>=44 font>=11",
+   "pass": true,
+   "extra": "c=4.91 t=44 f=11"
+  },
+  {
+   "name": "measure admin light 360: overflow/clip/FAB 0",
+   "pass": true,
+   "extra": "ov=0 clip=0 fab=0"
+  },
+  {
+   "name": "measure admin light 360: contrast>=4.5 touch>=44 font>=11",
+   "pass": true,
+   "extra": "c=5.18 t=44 f=11"
+  },
+  {
+   "name": "measure admin light 390: overflow/clip/FAB 0",
+   "pass": true,
+   "extra": "ov=0 clip=0 fab=0"
+  },
+  {
+   "name": "measure admin light 390: contrast>=4.5 touch>=44 font>=11",
+   "pass": true,
+   "extra": "c=5.18 t=44 f=11"
+  },
+  {
+   "name": "measure admin light 1440: overflow/clip/FAB 0",
+   "pass": true,
+   "extra": "ov=0 clip=0 fab=0"
+  },
+  {
+   "name": "measure admin light 1440: contrast>=4.5 touch>=44 font>=11",
+   "pass": true,
+   "extra": "c=4.91 t=44 f=11"
+  },
+  {
+   "name": "measure dashboard dark 360: overflow/clip/FAB 0",
+   "pass": true,
+   "extra": "ov=0 clip=0 fab=0"
+  },
+  {
+   "name": "measure dashboard dark 360: contrast>=4.5 touch>=44 font>=11",
+   "pass": true,
+   "extra": "c=5.98 t=44 f=11"
+  },
+  {
+   "name": "measure dashboard dark 390: overflow/clip/FAB 0",
+   "pass": true,
+   "extra": "ov=0 clip=0 fab=0"
+  },
+  {
+   "name": "measure dashboard dark 390: contrast>=4.5 touch>=44 font>=11",
+   "pass": true,
+   "extra": "c=5.98 t=44 f=11"
+  },
+  {
+   "name": "measure dashboard dark 1440: overflow/clip/FAB 0",
+   "pass": true,
+   "extra": "ov=0 clip=0 fab=0"
+  },
+  {
+   "name": "measure dashboard dark 1440: contrast>=4.5 touch>=44 font>=11",
+   "pass": true,
+   "extra": "c=5.98 t=44 f=11"
+  },
+  {
+   "name": "measure superkix dark 360: overflow/clip/FAB 0",
+   "pass": true,
+   "extra": "ov=0 clip=0 fab=0"
+  },
+  {
+   "name": "measure superkix dark 360: contrast>=4.5 touch>=44 font>=11",
+   "pass": true,
+   "extra": "c=5.98 t=44 f=11"
+  },
+  {
+   "name": "measure superkix dark 390: overflow/clip/FAB 0",
+   "pass": true,
+   "extra": "ov=0 clip=0 fab=0"
+  },
+  {
+   "name": "measure superkix dark 390: contrast>=4.5 touch>=44 font>=11",
+   "pass": true,
+   "extra": "c=5.98 t=44 f=11"
+  },
+  {
+   "name": "measure superkix dark 1440: overflow/clip/FAB 0",
+   "pass": true,
+   "extra": "ov=0 clip=0 fab=0"
+  },
+  {
+   "name": "measure superkix dark 1440: contrast>=4.5 touch>=44 font>=11",
+   "pass": true,
+   "extra": "c=5.98 t=44 f=11"
+  },
+  {
+   "name": "measure gold dark 360: overflow/clip/FAB 0",
+   "pass": true,
+   "extra": "ov=0 clip=0 fab=0"
+  },
+  {
+   "name": "measure gold dark 360: contrast>=4.5 touch>=44 font>=11",
+   "pass": true,
+   "extra": "c=5.98 t=44 f=11"
+  },
+  {
+   "name": "measure gold dark 390: overflow/clip/FAB 0",
+   "pass": true,
+   "extra": "ov=0 clip=0 fab=0"
+  },
+  {
+   "name": "measure gold dark 390: contrast>=4.5 touch>=44 font>=11",
+   "pass": true,
+   "extra": "c=5.98 t=44 f=11"
+  },
+  {
+   "name": "measure gold dark 1440: overflow/clip/FAB 0",
+   "pass": true,
+   "extra": "ov=0 clip=0 fab=0"
+  },
+  {
+   "name": "measure gold dark 1440: contrast>=4.5 touch>=44 font>=11",
+   "pass": true,
+   "extra": "c=5.98 t=44 f=11"
+  },
+  {
+   "name": "measure assistant dark 360: overflow/clip/FAB 0",
+   "pass": true,
+   "extra": "ov=0 clip=0 fab=0"
+  },
+  {
+   "name": "measure assistant dark 360: contrast>=4.5 touch>=44 font>=11",
+   "pass": true,
+   "extra": "c=7.83 t=44 f=11"
+  },
+  {
+   "name": "measure assistant dark 390: overflow/clip/FAB 0",
+   "pass": true,
+   "extra": "ov=0 clip=0 fab=0"
+  },
+  {
+   "name": "measure assistant dark 390: contrast>=4.5 touch>=44 font>=11",
+   "pass": true,
+   "extra": "c=7.83 t=44 f=11"
+  },
+  {
+   "name": "measure assistant dark 1440: overflow/clip/FAB 0",
+   "pass": true,
+   "extra": "ov=0 clip=0 fab=0"
+  },
+  {
+   "name": "measure assistant dark 1440: contrast>=4.5 touch>=44 font>=11",
+   "pass": true,
+   "extra": "c=7.83 t=44 f=11"
+  },
+  {
+   "name": "measure sales dark 360: overflow/clip/FAB 0",
+   "pass": true,
+   "extra": "ov=0 clip=0 fab=0"
+  },
+  {
+   "name": "measure sales dark 360: contrast>=4.5 touch>=44 font>=11",
+   "pass": true,
+   "extra": "c=5.98 t=44 f=11"
+  },
+  {
+   "name": "measure sales dark 390: overflow/clip/FAB 0",
+   "pass": true,
+   "extra": "ov=0 clip=0 fab=0"
+  },
+  {
+   "name": "measure sales dark 390: contrast>=4.5 touch>=44 font>=11",
+   "pass": true,
+   "extra": "c=5.98 t=44 f=11"
+  },
+  {
+   "name": "measure sales dark 1440: overflow/clip/FAB 0",
+   "pass": true,
+   "extra": "ov=0 clip=0 fab=0"
+  },
+  {
+   "name": "measure sales dark 1440: contrast>=4.5 touch>=44 font>=11",
+   "pass": true,
+   "extra": "c=5.98 t=44 f=11"
+  },
+  {
+   "name": "measure forms dark 360: overflow/clip/FAB 0",
+   "pass": true,
+   "extra": "ov=0 clip=0 fab=0"
+  },
+  {
+   "name": "measure forms dark 360: contrast>=4.5 touch>=44 font>=11",
+   "pass": true,
+   "extra": "c=5.98 t=44 f=11"
+  },
+  {
+   "name": "measure forms dark 390: overflow/clip/FAB 0",
+   "pass": true,
+   "extra": "ov=0 clip=0 fab=0"
+  },
+  {
+   "name": "measure forms dark 390: contrast>=4.5 touch>=44 font>=11",
+   "pass": true,
+   "extra": "c=5.98 t=44 f=11"
+  },
+  {
+   "name": "measure forms dark 1440: overflow/clip/FAB 0",
+   "pass": true,
+   "extra": "ov=0 clip=0 fab=0"
+  },
+  {
+   "name": "measure forms dark 1440: contrast>=4.5 touch>=44 font>=11",
+   "pass": true,
+   "extra": "c=5.98 t=44 f=11"
+  },
+  {
+   "name": "measure admin dark 360: overflow/clip/FAB 0",
+   "pass": true,
+   "extra": "ov=0 clip=0 fab=0"
+  },
+  {
+   "name": "measure admin dark 360: contrast>=4.5 touch>=44 font>=11",
+   "pass": true,
+   "extra": "c=5.98 t=44 f=11"
+  },
+  {
+   "name": "measure admin dark 390: overflow/clip/FAB 0",
+   "pass": true,
+   "extra": "ov=0 clip=0 fab=0"
+  },
+  {
+   "name": "measure admin dark 390: contrast>=4.5 touch>=44 font>=11",
+   "pass": true,
+   "extra": "c=5.98 t=44 f=11"
+  },
+  {
+   "name": "measure admin dark 1440: overflow/clip/FAB 0",
+   "pass": true,
+   "extra": "ov=0 clip=0 fab=0"
+  },
+  {
+   "name": "measure admin dark 1440: contrast>=4.5 touch>=44 font>=11",
+   "pass": true,
+   "extra": "c=5.98 t=44 f=11"
+  },
+  {
+   "name": "desktop: sidebar visible >=1024",
+   "pass": true,
+   "extra": "{\"sidebar\":true,\"bottomnavHidden\":true}"
+  },
+  {
+   "name": "mobile: bottom nav visible at 390",
+   "pass": true,
+   "extra": "{\"bottomnav\":true}"
+  },
+  {
+   "name": "keyboard-up 390x420: chat input visible+focused",
+   "pass": true,
+   "extra": "{\"focused\":true,\"visible\":true}"
+  },
+  {
+   "name": "viewer: #admin blocked (no admin UI)",
+   "pass": true,
+   "extra": "{\"hash\":\"#dashboard\",\"adminUI\":false,\"text\":\"أهلاً بك في WE Smart Systemكل أنظمة وخدمات WE ومعلومات المبيعات في مكان واحد.عرض\"}"
+  },
+  {
+   "name": "viewer: forms no upload control",
+   "pass": true,
+   "extra": "{\"upload\":false}"
+  },
+  {
+   "name": "seeded profile: 12/12 intact, 0 leftover overrides",
+   "pass": true,
+   "extra": "{\"events\":12,\"payments\":12,\"overrides\":0}"
+  }
+ ],
+ "failures": [],
+ "checkCount": 117
+}
