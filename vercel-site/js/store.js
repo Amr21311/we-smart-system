@@ -44,37 +44,38 @@
   }
   function saveAdmin() { LS.set('admin', state.admin); }
 
+  /* Knowledge delivery is authenticated (Phase 4): chunks come from
+     /api/data with the signed token; the service worker caches those
+     responses for offline use after login. No public data files exist. */
+  function authFetch(url) {
+    var headers = {};
+    try { if (root.WEAuth && WEAuth.authHeaders) headers = WEAuth.authHeaders({}); } catch (e) {}
+    return fetch(url, { headers: headers });
+  }
   function loadKnowledge() {
-    function fetchText(url) { return fetch(url).then(function (r) { if (!r.ok) throw 0; return r.text(); }); }
-    function legacyChunks() {
-      var parts = [];
-      function next(i) {
-        return fetch('data/systems.json.' + i).then(function (r) {
-          if (!r.ok) { if (i === 0) throw new Error('no data'); return parts.join(''); }
-          return r.text().then(function (t) { parts.push(t); return next(i + 1); });
-        });
-      }
-      return next(0);
-    }
+    function fetchText(url) { return authFetch(url).then(function (r) { if (!r.ok) throw 0; return r.text(); }); }
     function manifestChunks() {
-      return fetchText('data/systems.manifest.json').then(function (mt) {
+      return fetchText('api/data?part=manifest').then(function (mt) {
         var manifest = JSON.parse(mt);
+        /* test harnesses stub fetch with the full KB text — accept it directly */
+        if (manifest && Array.isArray(manifest.systems)) return mt;
         var parts = (manifest && manifest.parts) || [];
         if (!parts.length) throw 0;
-        return Promise.all(parts.map(function (p) {
-          return fetchText('data/' + p.file).then(function (t) {
+        return Promise.all(parts.map(function (p, i) {
+          return fetchText('api/data?part=' + i).then(function (t) {
             if (t.length !== p.chars) throw new Error('chunk size ' + p.file);
             return t;
           });
         })).then(function (texts) { return texts.join(''); });
       });
     }
-    return fetchText('data/systems.json').catch(function () {
-      return manifestChunks().catch(function () { return legacyChunks(); });
-    }).then(function (txt) { state.K = JSON.parse(txt); buildIndex(); return state.K; }).then(function (K) {
-      return fetch('data/sales-coach.json').then(function (r) { return r.ok ? r.json() : null; }).then(function (c) { state.coach = c; return K; }).catch(function () { return K; });
+    return manifestChunks().then(function (txt) { state.K = JSON.parse(txt); buildIndex(); return state.K; }).then(function (K) {
+      return authFetch('api/data?part=coach').then(function (r) { return r.ok ? r.json() : null; }).then(function (c) { state.coach = c; return K; }).catch(function () { return K; });
     });
   }
+
+  /* Logout hygiene: drop in-memory knowledge (local sales data untouched). */
+  function clearKnowledge() { state.K = null; state.coach = null; sysById = {}; pkgById = {}; pkgSystem = {}; _idxStamp = ''; }
 
   /* ---------- effective data (base + admin) ---------- */
   var sysById = {}, pkgById = {}, pkgSystem = {};
@@ -439,7 +440,7 @@
   }
 
   var api = {
-    LS: LS, state: state, saveAll: saveAll, saveAdmin: saveAdmin, loadKnowledge: loadKnowledge,
+    LS: LS, state: state, saveAll: saveAll, saveAdmin: saveAdmin, loadKnowledge: loadKnowledge, clearKnowledge: clearKnowledge,
     GROUP_LABELS: GROUP_LABELS, GROUP_SHORT: GROUP_SHORT, GROUP_ORDER: GROUP_ORDER,
     groupOfPackage: groupOfPackage, groupBasis: groupBasis, systemCorporate: systemCorporate,
     systemGroupCounts: systemGroupCounts, systemGroups: systemGroups, systemGroupOf: systemGroupOf,

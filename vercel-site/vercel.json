@@ -5,8 +5,23 @@
   "functions": {
     "api/chat.js": {
       "maxDuration": 60
+    },
+    "api/forms-download.js": {
+      "includeFiles": "forms/**"
     }
   },
+  "redirects": [
+    {
+      "source": "/data/:path*",
+      "destination": "/api/data?part=blocked",
+      "permanent": false
+    },
+    {
+      "source": "/forms/:path*",
+      "destination": "/api/forms-download?file=:path*",
+      "permanent": false
+    }
+  ],
   "headers": [
     {
       "source": "/(.*)",
@@ -43,6 +58,15 @@
         {
           "key": "Cache-Control",
           "value": "no-store"
+        }
+      ]
+    },
+    {
+      "source": "/api/data",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "private, max-age=0"
         }
       ]
     }

@@ -21,11 +21,12 @@ function rateLimited(req) {
 module.exports = async (req, res) => {
   if (req.method !== 'POST') { res.status(405).json({ ok: false, reason: 'method' }); return; }
   if (rateLimited(req)) { res.status(429).json({ ok: false, reason: 'rate_limited' }); return; }
-  /* Token gate (brief 2.5): when AUTH_SECRET is set, a valid bearer token is required.
-     When it is absent the gate is off and responses carry warning:'auth_off' so the state is visible, never silent. */
-  const _authOff = !_token.enabled();
-  const _warn = _authOff ? { warning: 'auth_off' } : {};
-  if (!_authOff && !_token.fromRequest(req)) { res.status(401).json({ ok: false, reason: 'unauthorized' }); return; }
+  /* Token gate (Phase 4 security closure): fail-closed. Without AUTH_SECRET
+     (>=32 chars) the endpoint refuses with 503; with it, a valid signed
+     bearer token is required. The old auth_off open mode is retired. */
+  if (!_token.enabled()) { res.status(503).json({ ok: false, reason: 'not_configured' }); return; }
+  const _warn = {};
+  if (!_token.fromRequest(req)) { res.status(401).json({ ok: false, reason: 'unauthorized' }); return; }
   const key = process.env.GEMINI_API_KEY || process.env.WE_GEMINI_KEY;
   if (!key) { res.status(200).json(Object.assign({ ok: false, reason: 'no_key' }, _warn)); return; }
   let body = req.body;

@@ -1,5 +1,11 @@
-/* WE Smart service worker — network-first for data/API, cache-first for static shell. */
-var CACHE = 'wesmart-20261208074541';
+/* WE Sales Hub service worker (Phase 4 security closure).
+   The app shell is precached; knowledge data is NEVER precached — it is
+   fetched from the authenticated /api/data endpoint after login and only
+   successful (200) responses are runtime-cached in a separate data cache
+   for offline use. Logout deletes that data cache (see js/auth.js).
+   Forms and every other /api/* call bypass the cache entirely. */
+var CACHE = 'wesmart-20261208161707';
+var DATA_CACHE = CACHE + '-data';
 var CORE = ['./', 'index.html', 'css/style.css', 'manifest.json', 'api/icon?s=192', 'api/icon?s=512',
   'js/auth.js', 'js/store.js', 'js/search.js', 'js/advisor.js', 'js/chat.js', 'js/parser.js', 'js/admin.js', 'js/forms.js', 'js/app-loader.js'];
 self.addEventListener('install', function (e) {
@@ -10,7 +16,7 @@ self.addEventListener('install', function (e) {
 });
 self.addEventListener('activate', function (e) {
   e.waitUntil(caches.keys().then(function (ks) {
-    return Promise.all(ks.filter(function (k) { return k !== CACHE; }).map(function (k) { return caches.delete(k); }));
+    return Promise.all(ks.filter(function (k) { return k !== CACHE && k !== DATA_CACHE; }).map(function (k) { return caches.delete(k); }));
   }).then(function () { return self.clients.claim(); }));
 });
 self.addEventListener('fetch', function (e) {
@@ -35,8 +41,20 @@ self.addEventListener('fetch', function (e) {
     }));
     return;
   }
+  /* Authenticated knowledge: network-first; cache ONLY 200 responses
+     (a 401/503 must never poison the offline copy). */
+  if (url.pathname.endsWith('/api/data')) {
+    e.respondWith(fetch(e.request).then(function (r) {
+      if (r && r.ok) { var cp = r.clone(); caches.open(DATA_CACHE).then(function (c) { c.put(e.request, cp); }); }
+      return r;
+    }).catch(function () {
+      return caches.open(DATA_CACHE).then(function (c) { return c.match(e.request, { ignoreSearch: false }); })
+        .then(function (hit) { return hit || new Response('{"ok":false,"reason":"offline"}', { status: 503, headers: { 'Content-Type': 'application/json' } }); });
+    }));
+    return;
+  }
   if (url.pathname.indexOf('/api/') !== -1) return;
-  if (url.pathname.indexOf('/data/') !== -1 || url.pathname.indexOf('/forms/') !== -1 || url.pathname.indexOf('/js/') !== -1 || url.pathname.indexOf('/css/') !== -1 || url.pathname.endsWith('.html') || url.pathname.endsWith('/')) {
+  if (url.pathname.indexOf('/js/') !== -1 || url.pathname.indexOf('/css/') !== -1 || url.pathname.endsWith('.html') || url.pathname.endsWith('/')) {
     e.respondWith(fetch(e.request).then(function (r) {
       var cp = r.clone(); caches.open(CACHE).then(function (c) { c.put(e.request, cp); }); return r;
     }).catch(function () { return caches.match(e.request); }));

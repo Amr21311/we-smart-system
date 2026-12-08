@@ -1,6 +1,9 @@
-/* GET /api/forms-list — public list of cloud forms (Vercel Blob).
-   Blobs live under forms/; each form's metadata sidecar under forms-meta/<id>.json.
-   Returns [{id, pathname, url, size, uploadedAt, title, division, purpose, filename}]. */
+/* GET /api/forms-list — authenticated list of cloud forms (Vercel Blob).
+   Phase 4: requires a valid signed token (any role); the list is no longer
+   public. Blobs live under forms/; metadata sidecars under forms-meta/<id>.json.
+   Returns [{id, pathname, url, size, uploadedAt, title, division, purpose, filename}].
+   Downloads go through /api/forms-download (token-checked), not the raw URL. */
+const { denyUnlessAuthed } = require('./_auth');
 
 function idFromPathname(pathname) {
   const base = String(pathname || '').split('/').pop() || '';
@@ -37,6 +40,7 @@ function mergeForms(blobs, metas) {
 async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
   if (req.method !== 'GET') { res.status(405).json({ error: 'الطريقة غير مدعومة' }); return; }
+  if (denyUnlessAuthed(req, res)) return;
   try {
     const { list } = require('@vercel/blob');
     const [files, metas] = await Promise.all([

@@ -8,6 +8,10 @@ const { hashPassword } = require(path.join(API, '_auth'));
 process.env.ADMIN_EMAIL = 'admin@te.eg';
 process.env.ADMIN_PW_HASH_V2 = hashPassword('test-admin-pw');
 process.env.GEMINI_API_KEY = 'test-key';
+/* Phase 4: fail-closed world — secret + viewer hash configured, every
+   protected call carries a signed token obtained from /api/login. */
+process.env.AUTH_SECRET = 'test-secret-at-least-32-chars-long!!';
+process.env.VIEWER_PW_HASH = hashPassword('viewer-test-pw');
 
 let fetchStub = null;
 let lastFetchBody = null;
@@ -34,8 +38,11 @@ function mockRes() {
   };
 }
 let ipSeq = 0;
+let VIEWER_TOKEN = null, ADMIN_TOKEN = null;
 function mockReq(body, headers) {
-  return { method: 'POST', body: body, headers: Object.assign({ 'x-forwarded-for': '10.0.0.' + (++ipSeq) }, headers || {}) };
+  const h = Object.assign({ 'x-forwarded-for': '10.0.0.' + (++ipSeq) }, headers || {});
+  if (VIEWER_TOKEN && !h.authorization && !h.Authorization) h.authorization = 'Bearer ' + VIEWER_TOKEN;
+  return { method: 'POST', body: body, headers: h };
 }
 
 let pass = 0, fail = 0;
@@ -46,13 +53,20 @@ function t(name, cond) { if (cond) pass++; else { fail++; console.log('FAIL:', n
   const login = require(path.join(API, 'login.js'));
   const formsDelete = require(path.join(API, 'forms-delete.js'));
 
+  /* obtain real signed tokens through the server-first login */
+  let lr = mockRes(); await login(mockReq({ user: 'we', password: 'viewer-test-pw' }), lr);
+  VIEWER_TOKEN = lr.body.token;
+  lr = mockRes(); await login(mockReq({ user: 'admin@te.eg', password: 'test-admin-pw' }), lr);
+  ADMIN_TOKEN = lr.body.token;
+  t('setup: viewer+admin tokens issued', !!VIEWER_TOKEN && !!ADMIN_TOKEN);
+
   /* mode allowlist */
   fetchStub = geminiOk('رد تجريبي كامل.');
   let r = mockRes(); await chat(mockReq({ mode: 'hack', q: 'سعر' }), r);
   t('bad_mode 400', r.statusCode === 400 && r.body.reason === 'bad_mode');
   r = mockRes(); await chat(mockReq({ q: 'سعر جولد' }), r);
   t('grounded ok', r.statusCode === 200 && r.body.ok === true);
-  t('auth_off warning when secret unset', r.body.warning === 'auth_off');
+  t('no auth_off warning in fail-closed mode', !r.body.warning);
   t('prompt uses SYSTEM + facts framing', lastFetchBody.contents[0].parts[0].text.indexOf('الحقائق من بيانات الشركة الرسمية:') !== -1);
   t('prompt carries verbatim SYSTEM head', lastFetchBody.contents[0].parts[0].text.indexOf('مصدر الحقيقة الوحيد') !== -1);
   t('generationConfig preserved', lastFetchBody.generationConfig.temperature === 0.2 && lastFetchBody.generationConfig.maxOutputTokens === 3000);
@@ -137,12 +151,12 @@ function t(name, cond) { if (cond) pass++; else { fail++; console.log('FAIL:', n
 
   /* empty q */
   r = mockRes(); await chat(mockReq({ q: '' }), r);
-  t('empty q 400 + auth_off', r.statusCode === 400 && r.body.warning === 'auth_off');
+  t('empty q 400, no auth_off', r.statusCode === 400 && !r.body.warning);
 
   /* no_key */
   delete process.env.GEMINI_API_KEY;
   r = mockRes(); await chat(mockReq({ q: 'س' }), r);
-  t('no_key + auth_off', r.body.reason === 'no_key' && r.body.warning === 'auth_off');
+  t('no_key, no auth_off', r.body.reason === 'no_key' && !r.body.warning);
   process.env.GEMINI_API_KEY = 'test-key';
 
   /* rate limit 30/min/IP */
@@ -150,14 +164,16 @@ function t(name, cond) { if (cond) pass++; else { fail++; console.log('FAIL:', n
   const ip = '10.9.9.9';
   let limited = false;
   for (let i = 0; i < 31; i++) {
-    r = mockRes(); await chat({ method: 'POST', body: { q: 'س' }, headers: { 'x-forwarded-for': ip } }, r);
+    r = mockRes(); await chat({ method: 'POST', body: { q: 'س' }, headers: { 'x-forwarded-for': ip, authorization: 'Bearer ' + VIEWER_TOKEN } }, r);
     if (r.statusCode === 429) limited = true;
   }
   t('rate limit 30/min -> 429', limited && r.body.reason === 'rate_limited');
 
-  /* login + token gate (2.5) */
+  /* login + token gate (Phase 4 fail-closed) */
   r = mockRes(); await login(mockReq({ user: 'we', password: 'WE' }), r);
-  t('login viewer ok, token null + auth_off when secret unset', r.body.ok === true && r.body.token === null && r.body.warning === 'auth_off' && r.body.role === 'viewer');
+  t('retired public WE/WE rejected', r.statusCode === 401);
+  r = mockRes(); await login(mockReq({ user: 'we', password: 'viewer-test-pw' }), r);
+  t('login viewer ok + signed token', r.body.ok === true && r.body.role === 'viewer' && typeof r.body.token === 'string' && r.body.token.length > 10);
   r = mockRes(); await login(mockReq({ user: 'admin@te.eg', password: 'test-admin-pw' }), r);
   t('login admin ok', r.body.ok === true && r.body.role === 'admin');
   r = mockRes(); await login(mockReq({ user: 'admin', password: 'test-admin-pw' }), r);
@@ -165,28 +181,41 @@ function t(name, cond) { if (cond) pass++; else { fail++; console.log('FAIL:', n
   r = mockRes(); await login(mockReq({ user: 'we', password: 'wrong' }), r);
   t('login bad password 401', r.statusCode === 401);
 
-  process.env.AUTH_SECRET = 'test-secret-at-least-16-chars';
-  r = mockRes(); await chat(mockReq({ q: 'س' }), r);
-  t('secret set: chat without token -> 401 unauthorized', r.statusCode === 401 && r.body.reason === 'unauthorized');
-  r = mockRes(); await login(mockReq({ user: 'we', password: 'WE' }), r);
-  t('secret set: login issues token', r.body.ok === true && typeof r.body.token === 'string' && r.body.token.length > 10);
-  const tok = r.body.token;
+  r = mockRes(); await chat({ method: 'POST', body: { q: 'س' }, headers: { 'x-forwarded-for': '10.7.7.7' } }, r);
+  t('chat without token -> 401 unauthorized', r.statusCode === 401 && r.body.reason === 'unauthorized');
   fetchStub = geminiOk('رد موثق.');
-  r = mockRes(); await chat(mockReq({ q: 'س' }, { authorization: 'Bearer ' + tok }), r);
-  t('secret set: chat with token -> 200, no auth_off', r.statusCode === 200 && r.body.ok === true && !r.body.warning);
+  r = mockRes(); await chat(mockReq({ q: 'س' }, { authorization: 'Bearer ' + VIEWER_TOKEN }), r);
+  t('chat with token -> 200, no auth_off', r.statusCode === 200 && r.body.ok === true && !r.body.warning);
   r = mockRes(); await chat(mockReq({ q: 'س' }, { authorization: 'Bearer garbage.token' }), r);
-  t('secret set: garbage token -> 401', r.statusCode === 401);
-  delete process.env.AUTH_SECRET;
+  t('garbage token -> 401', r.statusCode === 401);
 
-  /* forms-delete validation (2.8): 400 not 500 */
-  r = mockRes(); await formsDelete(mockReq({ email: 'admin@te.eg', password: 'test-admin-pw', pathname: 'forms/../secret' }), r);
+  /* fail-closed: no secret -> login and chat both refuse with 503 */
+  delete process.env.AUTH_SECRET;
+  r = mockRes(); await login(mockReq({ user: 'admin@te.eg', password: 'test-admin-pw' }), r);
+  t('no AUTH_SECRET: login 503 fail-closed', r.statusCode === 503 && r.body.reason === 'not_configured');
+  r = mockRes(); await chat(mockReq({ q: 'س' }), r);
+  t('no AUTH_SECRET: chat 503 fail-closed', r.statusCode === 503 && r.body.reason === 'not_configured');
+  process.env.AUTH_SECRET = 'test-secret-at-least-32-chars-long!!';
+  /* fail-closed: viewer hash unset -> viewer login 503, admin still works */
+  delete process.env.VIEWER_PW_HASH;
+  r = mockRes(); await login(mockReq({ user: 'we', password: 'viewer-test-pw' }), r);
+  t('no VIEWER_PW_HASH: viewer login 503', r.statusCode === 503 && r.body.reason === 'not_configured');
+  r = mockRes(); await login(mockReq({ user: 'admin@te.eg', password: 'test-admin-pw' }), r);
+  t('no VIEWER_PW_HASH: admin login unaffected', r.body.ok === true && r.body.role === 'admin');
+  process.env.VIEWER_PW_HASH = hashPassword('viewer-test-pw');
+
+  /* forms-delete validation (Phase 4 token auth): 400 not 500 */
+  const adminH = { authorization: 'Bearer ' + ADMIN_TOKEN };
+  r = mockRes(); await formsDelete(mockReq({ pathname: 'forms/../secret' }, adminH), r);
   t('forms-delete .. pathname -> 400', r.statusCode === 400);
-  r = mockRes(); await formsDelete(mockReq({ email: 'admin@te.eg', password: 'test-admin-pw', pathname: 'forms/ok.pdf', id: '../x' }), r);
+  r = mockRes(); await formsDelete(mockReq({ pathname: 'forms/ok.pdf', id: '../x' }, adminH), r);
   t('forms-delete .. id -> 400', r.statusCode === 400);
-  r = mockRes(); await formsDelete({ method: 'POST', body: '{bad json', headers: {} }, r);
+  r = mockRes(); await formsDelete({ method: 'POST', body: '{bad json', headers: adminH }, r);
   t('forms-delete malformed JSON -> 400 not 500', r.statusCode === 400);
-  r = mockRes(); await formsDelete(mockReq({ email: 'x', password: 'y', pathname: 'forms/ok.pdf' }), r);
-  t('forms-delete bad admin -> 401 before validation', r.statusCode === 401);
+  r = mockRes(); await formsDelete({ method: 'POST', body: { pathname: 'forms/ok.pdf' }, headers: {} }, r);
+  t('forms-delete no token -> 401 before validation', r.statusCode === 401);
+  r = mockRes(); await formsDelete(mockReq({ pathname: 'forms/ok.pdf' }, { authorization: 'Bearer ' + VIEWER_TOKEN }), r);
+  t('forms-delete viewer token -> 403', r.statusCode === 403);
 
   console.log('api-test: ' + pass + '/' + (pass + fail) + ' passed');
   process.exit(fail ? 1 : 0);

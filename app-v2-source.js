@@ -808,15 +808,24 @@
       '<div id="liErr"></div>' +
       '<div class="actions" style="margin-top:14px"><button class="btn" id="liBtn" style="flex:1;justify-content:center">تسجيل الدخول</button></div>' +
       '<p class="muted small" style="margin-top:14px">الموظفون يدخلون ببيانات العرض الخاصة بهم، ومدير النظام يدخل بإيميله الرسمي وكلمة سره للتحكم الكامل في البيانات.</p></div></div>';
+    var attempting = false;
     function attempt() {
-      var r = A.login($('#liUser').value, $('#liPass').value);
-      if (r.ok) {
-        session = A.getSession(); renderNav();
-        $('#view').innerHTML = '<div class="card"><p>⏳ جارٍ تحميل قاعدة المعرفة…</p></div>';
-        knowledgeReady.then(function () { if (!applyHash()) go('dashboard'); toast(r.role === 'admin' ? 'أهلاً يا عمرو 🛠️' : 'أهلاً بيك 👁️'); })
-          .catch(function (err) { $('#view').innerHTML = '<div class="alert err">حصلت مشكلة في تحميل قاعدة المعرفة: ' + esc(err.message) + '</div>'; });
-      }
-      else $('#liErr').innerHTML = '<div class="alert err" style="margin-top:10px">' + esc(r.error) + '</div>';
+      if (attempting) return;
+      attempting = true;
+      var btn = $('#liBtn');
+      if (btn) { btn.disabled = true; btn.textContent = 'جارٍ تسجيل الدخول…'; }
+      $('#liErr').innerHTML = '';
+      A.login($('#liUser').value, $('#liPass').value).then(function (r) {
+        attempting = false;
+        if (btn) { btn.disabled = false; btn.textContent = 'تسجيل الدخول'; }
+        if (r.ok) {
+          session = A.getSession(); renderNav();
+          $('#view').innerHTML = '<div class="card"><p>⏳ جارٍ تحميل قاعدة المعرفة…</p></div>';
+          ensureKnowledge().then(function () { if (!applyHash()) go('dashboard'); toast(r.role === 'admin' ? 'أهلاً يا عمرو 🛠️' : 'أهلاً بيك 👁️'); })
+            .catch(function (err) { $('#view').innerHTML = '<div class="alert err">حصلت مشكلة في تحميل قاعدة المعرفة: ' + esc(err.message) + '</div>'; });
+        }
+        else $('#liErr').innerHTML = '<div class="alert err" style="margin-top:10px">' + esc(r.error) + '</div>';
+      });
     }
     $('#liBtn').onclick = attempt;
     $('#liShow').onclick = function () { var p = $('#liPass'); p.type = (p.type === 'password') ? 'text' : 'password'; var shown = p.type === 'text'; var b = $('#liShow'); if (b) { b.setAttribute('aria-label', shown ? 'إخفاء كلمة السر' : 'إظهار كلمة السر'); b.setAttribute('aria-pressed', shown ? 'true' : 'false'); } p.focus(); };
@@ -3128,7 +3137,7 @@
 
   /* ---------- forms library (built-in + cloud) ---------- */
   var DIV_LABEL = { FV: 'الخط الأرضي', FBB: 'الإنترنت المنزلي', Mobile: 'الموبايل', GEN: 'خدمات عامة' };
-  var cloudPw = ''; /* upload password — memory only, never persisted */
+  /* cloud upload/delete authenticate with the signed admin token (Phase 4) */
   var cloudFormsCache = [];
   var cloudFormsError = false;
 
@@ -3163,7 +3172,7 @@
       (docs.length ? '<p class="muted small">المستندات: ' + docs.map(esc).join('، ') + ((f.documents || []).length > 3 ? '…' : '') + '</p>' : '') +
       '<div class="actions">' +
       (cloud
-        ? '<a class="btn sm" href="' + safeUrl(f.url) + '" target="_blank" rel="noopener">⬇️ تنزيل النموذج</a>'
+        ? '<button class="btn sm" data-clouddl="' + esc(f.id) + '">⬇️ تنزيل النموذج</button>'
         : '<button class="btn sm" data-formdl="' + esc(f.id) + '">⬇️ تنزيل النموذج</button>') +
       '<button class="btn ghost sm" data-form="' + esc(f.id) + '" data-cloud="' + (cloud ? '1' : '') + '">التفاصيل</button>' +
       (cloud && isAdmin() ? '<button class="btn danger sm" data-clouddel="' + esc(f.id) + '">حذف</button>' : '') + '</div></div>';
@@ -3179,12 +3188,11 @@
       }).join('') + '</div>' +
       '<div class="card"><input id="formsQ" placeholder="ابحث عن نموذج… (مثال: تنازل، إلغاء إنترنت، شريحة)" value="' + esc(formsFilter.q) + '" aria-label="بحث في النماذج"></div>' +
       (isAdmin() ? '<div class="card adminbar"><h2 class="h-sec">🛠️ رفع نموذج سحابي (مدير النظام)</h2>' +
-        '<p class="muted small">النموذج المرفوع بيظهر لكل الموظفين على الرابط فورًا. كلمة سر الرفع السحابي مش بتتخزن — بتتطلب كل جلسة رفع. الحد الأقصى الفعلي لحجم الملف 3.2 ميجا (PDF أو PNG أو JPG).</p>' +
-        '<label class="lbl">كلمة سر الرفع السحابي</label><input type="password" id="upPw" placeholder="كلمة سر المدير" value="' + esc(cloudPw) + '">' +
+        '<p class="muted small">النموذج المرفوع بيظهر لكل الموظفين على الرابط فورًا. الرفع بيتم بجلسة الأدمن المسجلة — مفيش كلمة سر منفصلة. الحد الأقصى الفعلي لحجم الملف 3.2 ميجا (PDF أو PNG أو JPG أو Word أو Excel).</p>' +
         '<label class="lbl">عنوان النموذج</label><input id="upTitle" placeholder="مثال: طلب جديد">' +
         '<label class="lbl">القسم</label><select id="upDiv"><option value="FV">☎️ الخط الأرضي</option><option value="FBB">🌐 الإنترنت المنزلي</option><option value="Mobile">📱 الموبايل</option><option value="GEN">📄 خدمات عامة</option></select>' +
         '<label class="lbl">الغرض</label><input id="upPurpose" placeholder="النموذج ده بيستخدم في إيه؟">' +
-        '<label class="lbl">ملف النموذج (PDF أو PNG أو JPG — بحد أقصى 3.2 ميجا)</label><input type="file" id="upFile" accept=".pdf,.png,.jpg,.jpeg">' +
+        '<label class="lbl">ملف النموذج (PDF أو PNG أو JPG أو Word أو Excel — بحد أقصى 3.2 ميجا)</label><input type="file" id="upFile" accept=".pdf,.png,.jpg,.jpeg,.docx,.xlsx">' +
         '<div id="upFileInfo" class="up-fileinfo" role="status"></div>' +
         '<div id="upStatus" class="up-status" role="status" aria-live="polite"></div>' +
         '<div class="up-progress" id="upProgress" hidden><i></i></div>' +
@@ -3213,8 +3221,6 @@
       $('#upSave').onclick = function () {
         var f = $('#upFile').files[0];
         var title = $('#upTitle').value.trim();
-        cloudPw = $('#upPw').value;
-        if (!cloudPw) { upStatus('ادخل كلمة سر الرفع السحابي أولاً.', 'err'); toast('ادخل كلمة سر الرفع السحابي'); return; }
         if (!title || !f) { upStatus('اكتب عنوان النموذج واختر الملف أولاً.', 'err'); toast('اكتب العنوان واختر الملف'); return; }
         if (f.size > 3.2 * 1024 * 1024) { upStatus('الملف كبير — الحد الأقصى الفعلي 3.2 ميجا.', 'err'); toast('الملف كبير — الحد الأقصى حوالي 3 ميجا'); return; }
         var b = $('#upSave'); b.disabled = true; b.textContent = '⏳ جارٍ الرفع…';
@@ -3222,7 +3228,7 @@
         var upSettled = false;
         upStatus('جارٍ قراءة الملف…');
         setTimeout(function () { if (!upSettled) upStatus('جارٍ رفع النموذج سحابيًا…'); }, 300);
-        window.WEForms.uploadCloudForm({ password: cloudPw, title: title, division: $('#upDiv').value, purpose: $('#upPurpose').value.trim(), file: f })
+        window.WEForms.uploadCloudForm({ title: title, division: $('#upDiv').value, purpose: $('#upPurpose').value.trim(), file: f })
           .then(function () { upSettled = true; upStatus('✅ اترفع النموذج بنجاح وظهر لكل الموظفين.', 'ok'); toast('اترفع النموذج سحابيًا ☁️ وظهر لكل الموظفين'); cloudFormsLoaded = false; renderForms(el); })
           .catch(function (e) { upSettled = true; if (bar) bar.hidden = true; upStatus('حصلت مشكلة في الرفع: ' + e.message, 'err'); toast(e.message); b.disabled = false; b.textContent = '⬆️ رفع النموذج سحابيًا'; });
       };
@@ -3268,6 +3274,14 @@
         window.WEForms.downloadBuiltin(f).then(function () { toast('اتنزّل النموذج ✅'); done(); }).catch(function (e) { toast(e.message); done(); });
       };
     });
+    $all('[data-clouddl]', box).forEach(function (b) {
+      b.onclick = function () {
+        b.disabled = true; b.textContent = '⏳ جارٍ التنزيل…';
+        var done = function () { b.disabled = false; b.textContent = '⬇️ تنزيل النموذج'; };
+        var f = cloudFormsCache.find(function (x) { return x.id === b.dataset.clouddl; });
+        window.WEForms.downloadCloud(f).then(function () { toast('اتنزّل النموذج ✅'); done(); }).catch(function (e) { toast(e.message); done(); });
+      };
+    });
     $all('[data-form]', box).forEach(function (b) { b.onclick = function () { openForm(b.dataset.form, !!b.dataset.cloud); }; });
     $all('[data-clouddel]', box).forEach(function (b) {
       b.onclick = function () { deleteCloudUI(b.dataset.clouddel); };
@@ -3276,12 +3290,9 @@
   function deleteCloudUI(id) {
     var f = cloudFormsCache.find(function (x) { return x.id === id; });
     if (!f) return;
-    var pwField = $('#upPw');
-    if (pwField) cloudPw = pwField.value;
-    if (!cloudPw) { toast('ادخل كلمة سر الرفع السحابي في خانة الرفع فوق أولاً'); if (pwField) pwField.focus(); return; }
     confirmModal('حذف النموذج السحابي «' + f.title + '» نهائيًا من عند كل الموظفين؟', { title: 'حذف نموذج سحابي', okLabel: 'احذف نهائيًا', danger: true }).then(function (ok) {
       if (!ok) return;
-      window.WEForms.deleteCloudForm({ password: cloudPw, pathname: f.pathname, id: f.id })
+      window.WEForms.deleteCloudForm({ pathname: f.pathname, id: f.id })
         .then(function () { toast('اتحذف النموذج السحابي'); renderFormsList(true); })
         .catch(function (e) { toast(e.message); });
     });
@@ -3300,7 +3311,7 @@
       (f.notes ? '<p class="muted">' + esc(f.notes) + '</p>' : '') +
       '<div class="actions">' +
       (cloud
-        ? '<a class="btn" href="' + safeUrl(f.url) + '" target="_blank" rel="noopener">⬇️ تنزيل النموذج</a>' + (isAdmin() ? '<button class="btn danger sm" id="formCloudDel">حذف سحابي</button>' : '')
+        ? '<button class="btn" id="formCloudDl">⬇️ تنزيل النموذج</button>' + (isAdmin() ? '<button class="btn danger sm" id="formCloudDel">حذف سحابي</button>' : '')
         : '<button class="btn" id="formDl">⬇️ تنزيل النموذج PDF</button>') +
       ((f.documents || []).length ? '<button class="btn secondary sm" id="formDocsCopy">📋 انسخ المستندات</button>' : '') + '</div>');
     var dl = $('#formDl');
@@ -3308,6 +3319,12 @@
       dl.disabled = true; dl.textContent = '⏳ جارٍ التنزيل…';
       window.WEForms.downloadBuiltin(f).then(function () { toast('اتنزّل النموذج ✅'); dl.disabled = false; dl.textContent = '⬇️ تنزيل النموذج PDF'; })
         .catch(function (e) { toast(e.message); dl.disabled = false; dl.textContent = '⬇️ تنزيل النموذج PDF'; });
+    };
+    var cdl = $('#formCloudDl');
+    if (cdl) cdl.onclick = function () {
+      cdl.disabled = true; cdl.textContent = '⏳ جارٍ التنزيل…';
+      window.WEForms.downloadCloud(f).then(function () { toast('اتنزّل النموذج ✅'); cdl.disabled = false; cdl.textContent = '⬇️ تنزيل النموذج'; })
+        .catch(function (e) { toast(e.message); cdl.disabled = false; cdl.textContent = '⬇️ تنزيل النموذج'; });
     };
     var cd = $('#formCloudDel');
     if (cd) cd.onclick = function () { closeModal(); deleteCloudUI(f.id); };
@@ -3467,7 +3484,7 @@
       '<h2 class="sec-title">الحساب والأمان</h2>' +
       '<div class="card"><h3>الحساب</h3><div class="kv"><span>الدور الحالي</span><b>' + (isAdmin() ? '🛠️ مدير النظام' : '👁️ عرض فقط') + '</b></div>' +
       '<div class="actions"><button class="btn ghost sm" id="setLogout">🚪 تسجيل الخروج</button></div>' +
-      (isAdmin() ? '<h3 style="margin-top:14px">🔑 تغيير كلمة سر دخول الموقع</h3><p class="muted small">دي كلمة سر دخولك للموقع على الجهاز ده. باسورد الرفع السحابي للنماذج محفوظ على السيرفر — لتغيير باسورد الرفع السحابي اطلب من Spark.</p>' +
+      (isAdmin() ? '<h3 style="margin-top:14px">🔑 كلمة سر دخول الأدمن</h3><p class="muted small">كلمة السر بتتحقق على السيرفر وبتتغير من متغيرات Vercel بس (ADMIN_PW_HASH_V2) — اطلب من Spark يجهزلك بصمة جديدة ولصقها بنفسك في Vercel. النموذج تحت للتوضيح ومش بيغير حاجة من هنا.</p>' +
         '<label class="lbl">كلمة السر الحالية</label><input type="password" id="pwCur">' +
         '<label class="lbl">كلمة السر الجديدة</label><input type="password" id="pwNew">' +
         '<label class="lbl">تأكيد الجديدة</label><input type="password" id="pwNew2">' +
@@ -3488,7 +3505,7 @@
       '<h2 class="sec-title">المصادر والأسعار الرسمية</h2>' + conflictsCard() + officialCard() +
       (isAdmin() ? '<h2 class="sec-title">منطقة الخطر</h2><div class="card"><h3>⚠️ منطقة الخطر</h3><button class="btn danger" id="wipeAll">مسح كل البيانات</button><p class="muted small">يمسح التارجت والمبيعات والإعدادات من الموبايل نهائيًا. اعمل نسخة احتياطية الأول.</p></div>' : '');
     bindOfficial(el);
-    $('#setLogout').onclick = function () { A.logout(); session = null; renderNav(); render(); };
+    $('#setLogout').onclick = function () { doLogout(); };
     if (isAdmin()) {
       $('#pwSave').onclick = function () {
         var n1 = $('#pwNew').value, n2 = $('#pwNew2').value;
@@ -3983,16 +4000,33 @@
       S.LS.set('theme', nt); applyTheme(nt);
     };
   }
-  var knowledgeReady = S.loadKnowledge();
+  /* Knowledge loads only AFTER a server-verified login (Phase 4): the data
+     endpoint requires the signed token, so nothing is fetched pre-login.
+     Logout clears the in-memory KB and the SW data cache, so the next
+     login re-fetches fresh. */
+  var knowledgeReady = null;
+  function ensureKnowledge() {
+    if (!knowledgeReady) {
+      knowledgeReady = S.loadKnowledge();
+      knowledgeReady.catch(function () { knowledgeReady = null; });
+    }
+    return knowledgeReady;
+  }
+  function doLogout() {
+    A.logout(); session = null; knowledgeReady = null;
+    closeAcctMenu(); closeDrawer();
+    try { history.replaceState(null, '', location.pathname + location.search); _appliedHash = ''; } catch (e) {}
+    renderNav(); render();
+  }
   function init() {
     initTheme();
     session = A.getSession();
     var lb = $('#logoutBtn');
-    if (lb) lb.onclick = function () { A.logout(); session = null; closeAcctMenu(); closeDrawer(); try { history.replaceState(null, '', location.pathname + location.search); _appliedHash = ''; } catch (e) {} renderNav(); render(); };
+    if (lb) lb.onclick = doLogout;
     renderNav();
     if (!session) { render(); return; }
     $('#view').innerHTML = '<div class="card"><p>⏳ جارٍ تحميل قاعدة المعرفة…</p></div>';
-    knowledgeReady.then(function () { render(); applyHash(); })
+    ensureKnowledge().then(function () { render(); applyHash(); })
       .catch(function (err) { $('#view').innerHTML = '<div class="alert err">حصلت مشكلة في تحميل قاعدة المعرفة: ' + esc(err.message) + '</div>'; });
   }
   init();

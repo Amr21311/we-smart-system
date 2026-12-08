@@ -3,8 +3,9 @@
      (40000 chars each, UTF-8 safe because splitting happens on the JS string, never mid-surrogate
      since we slice on code-unit boundaries of BMP/astral-safe text produced by terser),
      writes vercel-site/js/app.manifest.json {parts:[{file,bytes,sha256}], totalBytes, sha256}.
-   - Splits data/merged-v4.json into EXACTLY 10 chunks vercel-site/data/systems.json.0..9,
-     writes vercel-site/data/systems.manifest.json {parts:[{file,chars,sha256}], chars, sha256}.
+   - Writes data/merged-v4.json server-only to vercel-site/api/_client-kb.json
+     (Phase 4: served chunked by the authenticated /api/data endpoint; the
+     public static output carries no knowledge data).
    - Stamps vercel-site/sw.js CACHE = 'wesmart-<yyyymmddhhmmss>' (Africa/Cairo wall time).
    Run: node scripts/build.js   (or: npm run build) */
 'use strict';
@@ -45,19 +46,21 @@ async function buildApp() {
   return manifest;
 }
 
+/* Phase 4 security closure: the KB is no longer emitted as public static
+   files. The build writes it server-only to api/_client-kb.json (bundled
+   into the /api/data function via require) and removes every stale public
+   data file so the static output exposes no knowledge data. */
 function buildData() {
   const raw = fs.readFileSync(path.join(ROOT, 'data/merged-v4.json'), 'utf8');
-  const CHUNKS = 10; // keep exactly 10: the loader and stale-chunk safety depend on it
-  const per = Math.ceil(raw.length / CHUNKS);
-  const parts = [];
-  for (let n = 0; n < CHUNKS; n++) {
-    const slice = raw.slice(n * per, (n + 1) * per);
-    const file = 'systems.json.' + n;
-    fs.writeFileSync(path.join(ROOT, 'vercel-site/data', file), slice, 'utf8');
-    parts.push({ file: file, chars: slice.length, sha256: sha256(Buffer.from(slice, 'utf8')) });
+  const coach = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/sales-coach.json'), 'utf8'));
+  const manifest = { chars: raw.length, sha256: sha256(Buffer.from(raw, 'utf8')) };
+  const out = { text: raw, coach: coach, sha256: manifest.sha256, chars: raw.length };
+  fs.writeFileSync(path.join(ROOT, 'vercel-site/api/_client-kb.json'), JSON.stringify(out), 'utf8');
+  const dataDir = path.join(ROOT, 'vercel-site/data');
+  if (fs.existsSync(dataDir)) {
+    fs.readdirSync(dataDir).forEach((f) => fs.unlinkSync(path.join(dataDir, f)));
+    try { fs.rmdirSync(dataDir); } catch (e) {}
   }
-  const manifest = { parts: parts, chars: raw.length, sha256: sha256(Buffer.from(raw, 'utf8')) };
-  fs.writeFileSync(path.join(ROOT, 'vercel-site/data/systems.manifest.json'), JSON.stringify(manifest, null, 1));
   return manifest;
 }
 
@@ -121,7 +124,7 @@ function buildKbData() {
   const stamp = stampSw();
   console.log('csp: inline-script hashes verified (' + cspScripts + ' inline script(s))');
   console.log('app: ' + app.parts.length + ' parts, ' + app.totalBytes + ' bytes');
-  console.log('data: ' + data.parts.length + ' chunks, ' + data.chars + ' chars');
+  console.log('data: api/_client-kb.json (server-only), ' + data.chars + ' chars, sha256 ' + data.sha256.slice(0, 8));
   console.log('kb: api/_kb-data.json ' + kb.bytes + ' bytes (' + kb.systems + ' systems, ' + kb.coach + ' coach scenarios)');
   console.log('sw: ' + stamp);
 })().catch((e) => { console.error(e); process.exit(1); });

@@ -1,12 +1,16 @@
-/* Optional bearer-token gate for /api/chat (brief item 2.5).
-   Enabled only when AUTH_SECRET (>=16 chars) is set in the server env.
-   When disabled the app behaves exactly as before (no token required).
-   Token format: base64url(role + '.' + expUnix) + '.' + base64url(HMAC-SHA256). */
+/* Signed session tokens (Phase 4 security closure).
+   HMAC-SHA256 over base64url(role + '.' + expUnix); secret = AUTH_SECRET env,
+   minimum 32 chars enforced. No secret (or too short) => enabled() false and
+   every protected endpoint fails closed with 503. Role is read ONLY from the
+   verified token server-side — the browser can never forge or elevate it. */
 const crypto = require('crypto');
+
+const MIN_SECRET = 32;
+const TTL_SEC = 12 * 3600;
 
 function secret() {
   const s = process.env.AUTH_SECRET;
-  return (typeof s === 'string' && s.length >= 16) ? s : null;
+  return (typeof s === 'string' && s.length >= MIN_SECRET) ? s : null;
 }
 
 function enabled() { return secret() !== null; }
@@ -15,10 +19,10 @@ function b64u(buf) {
   return Buffer.from(buf).toString('base64').replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }
 
-function sign(role) {
+function sign(role, ttlSec) {
   const s = secret();
   if (!s) return null;
-  const exp = Math.floor(Date.now() / 1000) + 12 * 3600;
+  const exp = Math.floor(Date.now() / 1000) + (typeof ttlSec === 'number' ? ttlSec : TTL_SEC);
   const payload = b64u(String(role || 'viewer') + '.' + exp);
   const sig = b64u(crypto.createHmac('sha256', s).update(payload).digest());
   return payload + '.' + sig;
@@ -54,4 +58,4 @@ function fromRequest(req) {
   } catch (e) { return null; }
 }
 
-module.exports = { enabled: enabled, sign: sign, verify: verify, fromRequest: fromRequest };
+module.exports = { enabled: enabled, sign: sign, verify: verify, fromRequest: fromRequest, MIN_SECRET: MIN_SECRET, TTL_SEC: TTL_SEC };

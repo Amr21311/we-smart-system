@@ -10,6 +10,43 @@
   function $(s, el) { return U().$(s, el); }
   function $all(s, el) { return U().$all(s, el); }
   function uid(p) { return (p || 'adm-') + Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
+
+  /* ---------- admin audit log (Phase 4): server-side, admin-token only ---------- */
+  var AUDIT_LABELS = {
+    login: 'تسجيل دخول أدمن', login_lockout: 'قفل محاولات دخول', price_accept: 'اعتماد سعر رسمي',
+    price_edit: 'تعديل باقة/سعر', override_change: 'تغيير تعديل', custom_fields: 'حقول مخصصة',
+    package_add: 'إضافة باقة', package_delete: 'حذف باقة', package_reset: 'استعادة باقة',
+    system_add: 'إضافة نظام', system_edit: 'تعديل نظام', system_delete: 'حذف نظام', system_reset: 'استعادة نظام',
+    visibility_change: 'إظهار/إخفاء', reset_all: 'استعادة البيانات الأصلية',
+    form_upload: 'رفع نموذج سحابي', form_delete: 'حذف نموذج سحابي'
+  };
+  function auditHeaders() {
+    var h = { 'Content-Type': 'application/json' };
+    try { if (root.WEAuth && WEAuth.authHeaders) return WEAuth.authHeaders(h); } catch (e) {}
+    return h;
+  }
+  function auditPost(action, target) {
+    try {
+      if (typeof fetch !== 'function') return;
+      fetch('api/audit', { method: 'POST', headers: auditHeaders(), body: JSON.stringify({ action: action, target: String(target || '') }) }).catch(function () {});
+    } catch (e) {}
+  }
+  function loadAudit(el) {
+    var box = $('#admAudit', el);
+    if (!box) return;
+    if (typeof fetch !== 'function') { box.innerHTML = '<p class="muted small">سجل التدقيق غير متاح على الجهاز ده.</p>'; return; }
+    fetch('api/audit?limit=50', { headers: auditHeaders() }).then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { return { ok: r.ok, j: j }; }); })
+      .then(function (out) {
+        var entries = (out.j && out.j.entries) || [];
+        if (!out.ok) { box.innerHTML = '<p class="muted small">تعذر تحميل سجل التدقيق — سجل دخولك كأدمن وحاول تاني.</p>'; return; }
+        if (!entries.length) { box.innerHTML = '<p class="muted small">لسه مفيش إجراءات أدمن مسجلة.</p>'; return; }
+        box.innerHTML = entries.map(function (e) {
+          var when = String(e.at || '').replace('T', ' ').slice(0, 16);
+          return '<div class="kv"><span><b>' + esc(AUDIT_LABELS[e.action] || e.action) + '</b>' + (e.target ? ' — ' + esc(e.target) : '') + '</span>' +
+            '<span class="muted small">' + esc(e.actor || '') + ' · ' + esc(when) + '</span></div>';
+        }).join('');
+      }).catch(function () { box.innerHTML = '<p class="muted small">تعذر تحميل سجل التدقيق (اتصال).</p>'; });
+  }
   function today() { var d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
 
   function isAdminAddedPkg(id) {
@@ -221,12 +258,12 @@
       });
       if (Object.keys(out).length) { out._updated_at = today(); S.state.admin.pkgOverrides[pkgId] = out; }
       else delete S.state.admin.pkgOverrides[pkgId];
-      S.saveAdmin(); S.refreshIndex(); U().closeModal(); U().toast('اتحفظت تعديلات الباقة ✅'); U().rerender();
+      S.saveAdmin(); S.refreshIndex(); auditPost('price_edit', pkgId + ': ' + Object.keys(out).filter(function (k) { return k.charAt(0) !== '_'; }).join(',')); U().closeModal(); U().toast('اتحفظت تعديلات الباقة ✅'); U().rerender();
     };
     var pr = $('#peReset'); if (pr) pr.onclick = function () {
       U().confirmModal('استعادة «' + e.name + '» للأصلي هتمسح كل تعديلاتك عليها. متأكد؟', { title: 'استعادة الأصلي', okLabel: 'استعيد الأصلي', danger: true }).then(function (ok) {
         if (!ok) return;
-        delete S.state.admin.pkgOverrides[pkgId]; S.saveAdmin(); S.refreshIndex(); U().toast('رجعت الباقة للأصلي'); openPackageEditor(pkgId);
+        delete S.state.admin.pkgOverrides[pkgId]; S.saveAdmin(); S.refreshIndex(); auditPost('package_reset', pkgId); U().toast('رجعت الباقة للأصلي'); openPackageEditor(pkgId);
       });
     };
     $('#peCustom').onclick = function () { openCustomFields('pkg', pkgId); };
@@ -271,7 +308,7 @@
     $('#cfSave').onclick = function () {
       var out = collect();
       if (out.length) map[id] = out; else delete map[id];
-      S.saveAdmin(); U().closeModal(); U().toast('اتحفظت الحقول المخصصة ✅'); U().rerender();
+      S.saveAdmin(); auditPost('custom_fields', kind + ':' + id); U().closeModal(); U().toast('اتحفظت الحقول المخصصة ✅'); U().rerender();
     };
   }
 
@@ -299,7 +336,7 @@
       });
       if (!p.name) { showFormError('اسم الباقة مطلوب — اكتبه في «البيانات الأساسية».'); return; }
       (S.state.admin.addedPackages[sysId] = S.state.admin.addedPackages[sysId] || []).push(p);
-      S.saveAdmin(); S.refreshIndex(); U().closeModal(); U().toast('اتضافت الباقة ✅'); U().rerender();
+      S.saveAdmin(); S.refreshIndex(); auditPost('package_add', p.name || ''); U().closeModal(); U().toast('اتضافت الباقة ✅'); U().rerender();
     };
   }
 
@@ -333,12 +370,12 @@
         division: $('#seDiv').value,
         _updated_at: today()
       };
-      S.saveAdmin(); S.refreshIndex(); U().closeModal(); U().toast('اتحفظ تعديل النظام ✅'); U().rerender();
+      S.saveAdmin(); S.refreshIndex(); auditPost('system_edit', sysId); U().closeModal(); U().toast('اتحفظ تعديل النظام ✅'); U().rerender();
     };
     var sr = $('#seReset'); if (sr) sr.onclick = function () {
       U().confirmModal('استعادة «' + sys.name_ar + '» للأصلي هتمسح كل تعديلاتك عليه. متأكد؟', { title: 'استعادة الأصلي', okLabel: 'استعيد الأصلي', danger: true }).then(function (ok) {
         if (!ok) return;
-        delete S.state.admin.sysOverrides[sysId]; S.saveAdmin(); S.refreshIndex(); U().toast('رجع النظام للأصلي'); openSystemEditor(sysId);
+        delete S.state.admin.sysOverrides[sysId]; S.saveAdmin(); S.refreshIndex(); auditPost('system_reset', sysId); U().toast('رجع النظام للأصلي'); openSystemEditor(sysId);
       });
     };
     $('#seCustom').onclick = function () { openCustomFields('sys', sysId); };
@@ -362,7 +399,7 @@
         codes: [], procedures: [], fees: [], faqs: [], cross_refs: [], source_pages: [], _adminAdded: true
       };
       S.state.admin.addedSystems.push(s);
-      S.saveAdmin(); S.refreshIndex(); U().closeModal(); U().toast('اتعمل النظام — ضيف باقاته دلوقتي ✅');
+      S.saveAdmin(); S.refreshIndex(); auditPost('system_add', s.name_ar || s.id || ''); U().closeModal(); U().toast('اتعمل النظام — ضيف باقاته دلوقتي ✅');
       U().goSystem(s.id);
     };
   }
@@ -370,12 +407,12 @@
   function toggleHidePackage(id) {
     if (S.state.admin.hiddenPackages[id]) delete S.state.admin.hiddenPackages[id];
     else S.state.admin.hiddenPackages[id] = true;
-    S.saveAdmin(); S.refreshIndex(); U().rerender();
+    S.saveAdmin(); S.refreshIndex(); auditPost('visibility_change', 'package:' + id); U().rerender();
   }
   function toggleHideSystem(id) {
     if (S.state.admin.hiddenSystems[id]) delete S.state.admin.hiddenSystems[id];
     else S.state.admin.hiddenSystems[id] = true;
-    S.saveAdmin(); S.refreshIndex(); U().rerender();
+    S.saveAdmin(); S.refreshIndex(); auditPost('visibility_change', 'system:' + id); U().rerender();
   }
   function deletePackage(id) {
     var p = S.getPackage(id);
@@ -386,7 +423,7 @@
         S.state.admin.addedPackages[sid] = S.state.admin.addedPackages[sid].filter(function (x) { return x.id !== id; });
       });
       delete S.state.admin.pkgOverrides[id]; delete S.state.admin.pkgCustomFields[id]; delete S.state.admin.hiddenPackages[id];
-      S.saveAdmin(); S.refreshIndex(); U().toast('اتحذفت الباقة'); U().rerender();
+      S.saveAdmin(); S.refreshIndex(); auditPost('package_delete', name); U().toast('اتحذفت الباقة'); U().rerender();
       return true;
     });
   }
@@ -398,7 +435,7 @@
       S.state.admin.addedSystems = S.state.admin.addedSystems.filter(function (s) { return s.id !== id; });
       delete S.state.admin.addedPackages[id]; delete S.state.admin.sysOverrides[id];
       delete S.state.admin.sysCustomFields[id]; delete S.state.admin.hiddenSystems[id];
-      S.saveAdmin(); S.refreshIndex(); U().toast('اتحذف النظام'); U().go('systems');
+      S.saveAdmin(); S.refreshIndex(); auditPost('system_delete', name); U().toast('اتحذف النظام'); U().go('systems');
       return true;
     });
   }
@@ -408,7 +445,7 @@
     return U().confirmModal('استعادة «' + name + '» للأصلي هتمسح تعديلاتك وحقولها المخصصة وإخفاءها. متأكد؟', { title: 'استعادة الأصلي', okLabel: 'استعيد الأصلي', danger: true }).then(function (ok) {
       if (!ok) return false;
       delete S.state.admin.pkgOverrides[id]; delete S.state.admin.pkgCustomFields[id]; delete S.state.admin.hiddenPackages[id];
-      S.saveAdmin(); S.refreshIndex(); U().toast('رجعت الباقة للأصلي'); U().rerender();
+      S.saveAdmin(); S.refreshIndex(); auditPost('package_reset', name); U().toast('رجعت الباقة للأصلي'); U().rerender();
       return true;
     });
   }
@@ -418,7 +455,7 @@
     return U().confirmModal('استعادة «' + name + '» للأصلي هتمسح تعديلاتك وحقوله المخصصة وإخفاءه. متأكد؟', { title: 'استعادة الأصلي', okLabel: 'استعيد الأصلي', danger: true }).then(function (ok) {
       if (!ok) return false;
       delete S.state.admin.sysOverrides[id]; delete S.state.admin.sysCustomFields[id]; delete S.state.admin.hiddenSystems[id];
-      S.saveAdmin(); S.refreshIndex(); U().toast('رجع النظام للأصلي'); U().rerender();
+      S.saveAdmin(); S.refreshIndex(); auditPost('system_reset', name); U().toast('رجع النظام للأصلي'); U().rerender();
       return true;
     });
   }
@@ -426,7 +463,7 @@
     U().confirmModal('استعادة البيانات الأصلية هتمسح كل تعديلاتك وإضافاتك (الباقات والأنظمة المضافة والتعديلات). التارجت والمبيعات مش هيتأثروا. متأكد؟', { title: 'استعادة البيانات الأصلية', okLabel: 'استعيد الأصلي', danger: true }).then(function (ok) {
       if (!ok) return;
       S.state.admin = { pkgOverrides: {}, pkgCustomFields: {}, sysCustomFields: {}, sysOverrides: {}, addedPackages: {}, addedSystems: [], hiddenPackages: {}, hiddenSystems: {} };
-      S.saveAdmin(); S.refreshIndex(); U().toast('رجعنا للبيانات الأصلية ✅'); U().rerender();
+      S.saveAdmin(); S.refreshIndex(); auditPost('reset_all', ''); U().toast('رجعنا للبيانات الأصلية ✅'); U().rerender();
     });
   }
 
@@ -482,7 +519,7 @@
         return '<div class="kv"><span><b>' + esc(im.filename || 'شيت BSS') + '</b> <span class="muted small">' + esc(S.fmtDate(String(im.imported_at || '').slice(0, 10))) + '</span></span>' +
           '<span class="muted small">' + esc(im.rows_total != null ? im.rows_total + ' صف' : '') + (im.events_created != null ? ' · ' + im.events_created + ' عملية' : '') + (im.duplicates_skipped ? ' · اتخطى ' + im.duplicates_skipped + ' مكرر' : '') + '</span></div>';
       }).join('') : '<p class="muted">لسه مفيش استيراد مسجل على الجهاز ده.</p>') +
-      '<p class="muted small">سجل إجراءات الأدمن (مين عدّل إيه وإمتى) مش متاح في النسخة الحالية — التعديلات بتتسجل كحالة حالية بس، وسجل التدقيق الكامل ضمن مرحلة الأمان القادمة.</p>' +
+      '<h3 class="h-sec" style="margin-top:14px">🛡️ سجل تدقيق الأدمن</h3><div id="admAudit"><p class="muted small">⏳ جارٍ تحميل سجل التدقيق…</p></div>' +
       '<p class="muted small" id="admBuildStamp">ختم إصدار الموقع: جارٍ القراءة…</p></div>';
     h += '<div class="card"><h2 class="h-sec">روابط سريعة</h2><div class="actions">' +
       '<button class="btn secondary sm" data-admgo="prices">🌐 مراجعة أسعار te.eg (' + esc(diffs.length) + ')</button>' +
@@ -628,11 +665,13 @@
         var o = S.state.admin.pkgOverrides[p.id] || {};
         o.price_incl = p.official.incl; o._updated_at = today(); o._source = 'te.eg';
         S.state.admin.pkgOverrides[p.id] = o; S.saveAdmin();
+        auditPost('price_accept', p.name + ' = ' + p.official.incl);
         U().toast('اتعمد السعر الرسمي لـ' + p.name + ' ✅'); U().rerender();
       };
     });
     var ra = $('#admResetAll', el); if (ra) ra.onclick = resetAllAdmin;
     var tb = $('#admThemeBtn', el); if (tb) tb.onclick = function () { var t = document.getElementById('themeBtn'); if (t) t.click(); };
+    loadAudit(el);
     /* build stamp + cloud forms count: real values, filled when readable */
     if (typeof fetch === 'function') {
       fetch('sw.js').then(function (r) { return r.text(); }).then(function (t) {

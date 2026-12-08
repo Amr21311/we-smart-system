@@ -1,11 +1,19 @@
-/* WE Smart V2 — forms library client.
-   Built-in forms: local PDFs under forms/ (some split into parts, reassembled here).
-   Cloud forms: /api/forms-* (Vercel Blob) — visible to all employees immediately.
-   The upload password is sent per request and never persisted. */
+/* WE Sales Hub — forms library client (Phase 4 security closure).
+   Every forms call carries the signed session token: built-in PDFs are
+   served by /api/forms-download (the static /forms/* URLs redirect there
+   and refuse unauthenticated requests), cloud list/download need any valid
+   token, upload/delete need an admin token. No password is ever sent. */
 (function (root) {
   'use strict';
 
   var ADMIN_EMAIL = 'amr.a210758@te.eg';
+
+  function authHeaders(extra) {
+    var h = extra || {};
+    try { if (root.WEAuth && WEAuth.authHeaders) return WEAuth.authHeaders(h); } catch (e) {}
+    return h;
+  }
+  function dlUrl(name) { return '/api/forms-download?file=' + encodeURIComponent(name); }
 
   function fmtSize(n) {
     n = Number(n);
@@ -35,7 +43,7 @@
   function downloadBuiltin(form) {
     var file = form.file;
     function tryB64(i, acc) {
-      return fetch('forms/' + file + '.b64.' + i).then(function (r) {
+      return fetch(dlUrl(file + '.b64.' + i), { headers: authHeaders({}) }).then(function (r) {
         if (!r.ok) { if (i === 0) return null; return acc; }
         return r.text().then(function (t) { acc.push(t); return tryB64(i + 1, acc); });
       }).catch(function () { return i === 0 ? null : acc; });
@@ -50,7 +58,7 @@
       var chain = Promise.resolve([]);
       parts.forEach(function (p) {
         chain = chain.then(function (bufs) {
-          return fetch('forms/' + p).then(function (r) {
+          return fetch(dlUrl(p), { headers: authHeaders({}) }).then(function (r) {
             if (!r.ok) throw new Error('تعذر تحميل جزء من النموذج (' + p + ')');
             return r.arrayBuffer();
           }).then(function (b) { bufs.push(b); return bufs; });
@@ -86,17 +94,30 @@
   }
 
   function listCloudForms() {
-    return apiJson('/api/forms-list', { method: 'GET', headers: { 'Accept': 'application/json' } })
+    return apiJson('/api/forms-list', { method: 'GET', headers: authHeaders({ 'Accept': 'application/json' }) })
       .then(function (rows) { return Array.isArray(rows) ? rows : []; });
+  }
+
+  /* Cloud download goes through the token-checked proxy, never the raw URL. */
+  function downloadCloud(form) {
+    return fetch('/api/forms-download?blob=' + encodeURIComponent(form.pathname || ''), { headers: authHeaders({}) })
+      .then(function (r) {
+        if (!r.ok) throw new Error('تعذر تنزيل النموذج — سجل دخولك وحاول تاني');
+        return r.blob();
+      }).then(function (blob) {
+        var name = form.filename || (form.title || 'نموذج');
+        if (!/\.[a-z0-9]+$/i.test(name)) name += '.pdf';
+        triggerDownload(blob, name);
+        return blob;
+      });
   }
 
   function uploadCloudForm(o) {
     return fileToBase64(o.file).then(function (b64) {
       return apiJson('/api/forms-upload', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: authHeaders({ 'Content-Type': 'application/json' }),
         body: JSON.stringify({
-          email: ADMIN_EMAIL, password: o.password,
           title: o.title, division: o.division, purpose: o.purpose || '',
           filename: o.file.name, contentBase64: b64
         })
@@ -107,8 +128,8 @@
   function deleteCloudForm(o) {
     return apiJson('/api/forms-delete', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email: ADMIN_EMAIL, password: o.password, pathname: o.pathname, id: o.id })
+      headers: authHeaders({ 'Content-Type': 'application/json' }),
+      body: JSON.stringify({ pathname: o.pathname, id: o.id })
     });
   }
 
@@ -116,6 +137,7 @@
     ADMIN_EMAIL: ADMIN_EMAIL,
     fmtSize: fmtSize,
     downloadBuiltin: downloadBuiltin,
+    downloadCloud: downloadCloud,
     fileToBase64: fileToBase64,
     listCloudForms: listCloudForms,
     uploadCloudForm: uploadCloudForm,
