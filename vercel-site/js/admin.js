@@ -90,19 +90,66 @@
       '<label class="lbl">التوفر (Grandfather)</label><select data-f="availability"><option value="">حسب النظام</option><option value="current"' + (e.availability === 'current' ? ' selected' : '') + '>متاح للبيع الجديد</option><option value="grandfather"' + (e.availability === 'grandfather' ? ' selected' : '') + '>Grandfather — عملاء حاليين فقط</option><option value="check"' + (e.availability === 'check' ? ' selected' : '') + '>قيد التأكيد</option></select>' +
       '<label class="lbl">الفترة</label><select data-f="period"><option value="">—</option><option value="monthly"' + (e.period === 'monthly' ? ' selected' : '') + '>شهري</option><option value="quarterly"' + (e.period === 'quarterly' ? ' selected' : '') + '>ربع سنوي</option><option value="annual"' + (e.period === 'annual' ? ' selected' : '') + '>سنوي</option><option value="once"' + (e.period === 'once' ? ' selected' : '') + '>مرة واحدة</option></select></fieldset>';
   }
-  /* Phase 7 validation: a non-empty numeric field must be a real number.
-     Returns the offending label or '' — save is blocked, nothing is written. */
-  function invalidNumberField(rootEl) {
-    var bad = '';
-    $all('[data-f]', rootEl).forEach(function (inp) {
-      if (bad || inp.type !== 'number') return;
-      /* badInput: the browser flags text it could not parse as a number
-         (value reads '' then, so parseFloat alone would miss it) */
-      if (inp.validity && inp.validity.badInput) { bad = inp.dataset.f; return; }
-      var v = String(inp.value).trim();
-      if (v !== '' && !isFinite(parseFloat(v))) bad = inp.dataset.f;
+  /* Admin numeric validation (fix 2026-12-08): numeric fields are text
+     inputs (inputmode=decimal) so the RAW text is visible here. A
+     type=number input sanitizes «abc» to '' with badInput=false, which let
+     an invalid price save as null (live defect: WE Ardy 40). Rules, from
+     the data model (no negative numeric field exists in the audited data;
+     price_incl may legitimately be 0; null is legitimate for optional
+     fields):
+       - non-empty text must parse as a strict decimal (Arabic-Indic digits
+         and ٫ accepted and normalized); anything else blocks the save;
+       - negative values block (no field in the model is negative);
+       - price fields (key contains 'price') that currently HAVE a value
+         may not be cleared to empty — clearing a live price produced a
+         broken package; use «استعادة الأصلي» or hide the package instead;
+       - other fields may be cleared to empty (null is legitimate there). */
+  function parseAdminNumber(raw) {
+    var s = String(raw == null ? '' : raw).trim()
+      .replace(/[٠-٩]/g, function (d) { return String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)); })
+      .replace(/٫/g, '.').replace(/٬/g, '').replace(/\s+/g, '');
+    if (s === '') return { ok: true, empty: true, value: null };
+    if (!/^-?(\d+(\.\d*)?|\.\d+)$/.test(s)) return { ok: false, empty: false, value: null };
+    var n = Number(s);
+    if (!isFinite(n)) return { ok: false, empty: false, value: null };
+    return { ok: true, empty: false, value: n };
+  }
+  function validateNumericValue(key, raw, baseVal) {
+    var r = parseAdminNumber(raw);
+    if (!r.ok) return 'not-a-number';
+    if (r.empty) {
+      if (/price/.test(key) && baseVal != null && baseVal !== '') return 'price-required';
+      return '';
+    }
+    if (r.value < 0) return 'negative';
+    return '';
+  }
+  function numericErrorMessage(key, reason) {
+    var label = fieldLabel(key);
+    if (reason === 'price-required') return 'قيمة «' + label + '» مطلوبة — ماينفعش تتساب فاضية. اكتب السعر الصح، أو استخدم «استعادة الأصلي» للرجوع للسعر الأصلي.';
+    if (reason === 'negative') return 'قيمة «' + label + '» لازم تكون صفر أو أكبر — القيم السالبة مش مسموحة. راجعها وحاول تاني.';
+    return 'قيمة «' + label + '» لازم تكون رقمًا صحيحًا — راجعها وحاول تاني.';
+  }
+  /* Returns {key, reason} for the first offending numeric field, or null.
+     baseFor(key) supplies the field's current (base) value for the
+     price-required rule; pass null baseFor for add-forms (empty allowed). */
+  function invalidNumberField(rootEl, baseFor) {
+    var bad = null;
+    $all('[data-num]', rootEl).forEach(function (inp) {
+      if (bad) return;
+      var key = inp.dataset.f;
+      var reason = validateNumericValue(key, inp.value, baseFor ? baseFor(key) : null);
+      if (reason) bad = { key: key, reason: reason, input: inp };
     });
     return bad;
+  }
+  function blockInvalidNumber(bad) {
+    showFormError(numericErrorMessage(bad.key, bad.reason));
+    if (bad.input) {
+      bad.input.setAttribute('aria-invalid', 'true');
+      bad.input.focus();
+      bad.input.select();
+    }
   }
   function fieldLabel(key) {
     if (MAIN_BY_KEY[key]) return MAIN_BY_KEY[key][1];
@@ -118,6 +165,16 @@
     var base = null;
     S.getSystems(true).forEach(function (s) { (s.packages || []).concat(s.devices || []).forEach(function (p) { if (p.id === pkgId) base = p; }); });
     if (!base) return;
+    /* Diff against the TRUE original (raw KB / admin-added record), not the
+       effective package: getSystems already merges overrides, so diffing
+       against it silently dropped earlier override fields on a second
+       edit (found by the admin-validation probe, 2026-12-08). */
+    var rawBase = null;
+    (S.state.K.systems || []).forEach(function (s) { (s.packages || []).concat(s.devices || []).forEach(function (p) { if (p.id === pkgId) rawBase = p; }); });
+    if (!rawBase) Object.keys(S.state.admin.addedPackages).forEach(function (sid) {
+      S.state.admin.addedPackages[sid].forEach(function (p) { if (p.id === pkgId) rawBase = p; });
+    });
+    if (!rawBase) rawBase = base;
     var sys = S.systemOfPackage(pkgId);
     var e = S.effectivePackage(base);
     var ov = S.state.admin.pkgOverrides[pkgId] || {};
@@ -131,7 +188,7 @@
       var edited = ov[key] !== undefined;
       return '<label class="lbl">' + esc(label) + (edited ? ' <span class="badge amber">معدّل</span>' : '') + '</label>' +
         (type === 'number'
-          ? '<input type="number" step="any" data-f="' + esc(key) + '" value="' + esc(v) + '">'
+          ? '<input type="text" inputmode="decimal" autocomplete="off" data-num="1" data-f="' + esc(key) + '" value="' + esc(v) + '">'
           : '<input type="text" data-f="' + esc(key) + '" value="' + esc(v) + '">');
     }
     U().openModal('<h2>✏️ تعديل باقة — ' + esc(e.name) + '</h2><p class="muted">' + esc(sys ? sys.name_ar : '') + ' — التعديلات بتتحفظ كتعديلات مدير على الجهاز ده ومش بتغيّر البيانات الأصلية.</p><div id="admFormErr"></div>' +
@@ -146,17 +203,21 @@
       '<button class="btn ghost sm" id="peCancel">إلغاء</button></div>');
     $('#peCancel').onclick = function () { U().closeModal(); };
     $('#peSave').onclick = function () {
-      var badKey = invalidNumberField($('#modalRoot'));
-      if (badKey) { showFormError('قيمة «' + fieldLabel(badKey) + '» لازم تكون رقمًا صحيحًا — راجعها وحاول تاني.'); return; }
+      var bad = invalidNumberField($('#modalRoot'), function (k) { return rawBase[k]; });
+      if (bad) { blockInvalidNumber(bad); return; }
       var out = {};
       $all('[data-f]', $('#modalRoot')).forEach(function (inp) {
         var k = inp.dataset.f, v = inp.value;
-        if (k === 'features') { var arr = v.split('\n').map(function (x) { return x.trim(); }).filter(Boolean); if (JSON.stringify(arr) !== JSON.stringify(base.features || [])) out.features = arr; return; }
-        if (k === 'notes') { if (v !== (base.notes || '')) out.notes = v; return; }
-        if (v === '') { if (base[k] != null && base[k] !== '') out[k] = null; return; }
-        var isNum = inp.type === 'number';
-        var nv = isNum ? parseFloat(v) : v;
-        if (String(nv) !== String(base[k] == null ? '' : base[k])) out[k] = nv;
+        if (k === 'features') { var arr = v.split('\n').map(function (x) { return x.trim(); }).filter(Boolean); if (JSON.stringify(arr) !== JSON.stringify(rawBase.features || [])) out.features = arr; return; }
+        if (k === 'notes') { if (v !== (rawBase.notes || '')) out.notes = v; return; }
+        if (inp.dataset.num) {
+          var parsed = parseAdminNumber(v);
+          if (parsed.empty) { if (rawBase[k] != null && rawBase[k] !== '') out[k] = null; return; }
+          if (String(parsed.value) !== String(rawBase[k] == null ? '' : rawBase[k])) out[k] = parsed.value;
+          return;
+        }
+        if (v === '') { if (rawBase[k] != null && rawBase[k] !== '') out[k] = null; return; }
+        if (String(v) !== String(rawBase[k] == null ? '' : rawBase[k])) out[k] = v;
       });
       if (Object.keys(out).length) { out._updated_at = today(); S.state.admin.pkgOverrides[pkgId] = out; }
       else delete S.state.admin.pkgOverrides[pkgId];
@@ -217,7 +278,7 @@
   function openAddPackage(sysId) {
     var sys = S.getSystem(sysId); if (!sys) return;
     function fieldRow(key, label, type) {
-      return '<label class="lbl">' + esc(label) + '</label>' + (type === 'number' ? '<input type="number" step="any" data-f="' + esc(key) + '">' : '<input type="text" data-f="' + esc(key) + '">');
+      return '<label class="lbl">' + esc(label) + '</label>' + (type === 'number' ? '<input type="text" inputmode="decimal" autocomplete="off" data-num="1" data-f="' + esc(key) + '">' : '<input type="text" data-f="' + esc(key) + '">');
     }
     U().openModal('<h2>➕ إضافة باقة — ' + esc(sys.name_ar) + '</h2><div id="admFormErr"></div>' +
       groupedMainFields(fieldRow) + availSelects({ billing: 'prepaid', period: 'monthly' }) +
@@ -227,14 +288,14 @@
       '<div class="actions"><button class="btn" id="apSave">💾 إضافة الباقة</button><button class="btn ghost sm" id="apCancel">إلغاء</button></div>');
     $('#apCancel').onclick = function () { U().closeModal(); };
     $('#apSave').onclick = function () {
-      var badKey = invalidNumberField($('#modalRoot'));
-      if (badKey) { showFormError('قيمة «' + fieldLabel(badKey) + '» لازم تكون رقمًا صحيحًا — راجعها وحاول تاني.'); return; }
+      var bad = invalidNumberField($('#modalRoot'), null);
+      if (bad) { blockInvalidNumber(bad); return; }
       var p = { id: uid('adm-pkg-'), _adminAdded: true, source_page: null, tags: [] };
       $all('[data-f]', $('#modalRoot')).forEach(function (inp) {
         var k = inp.dataset.f, v = inp.value.trim();
         if (!v) return;
         if (k === 'features') { p.features = v.split('\n').map(function (x) { return x.trim(); }).filter(Boolean); return; }
-        p[k] = inp.type === 'number' ? parseFloat(v) : v;
+        p[k] = inp.dataset.num ? parseAdminNumber(v).value : v;
       });
       if (!p.name) { showFormError('اسم الباقة مطلوب — اكتبه في «البيانات الأساسية».'); return; }
       (S.state.admin.addedPackages[sysId] = S.state.admin.addedPackages[sysId] || []).push(p);
@@ -599,7 +660,8 @@
     toggleHideSystem: toggleHideSystem, deletePackage: deletePackage, deleteSystem: deleteSystem,
     resetPackage: resetPackage, resetSystem: resetSystem, resetAllAdmin: resetAllAdmin,
     renderAdminPanel: renderAdminPanel, isAdminAddedPkg: isAdminAddedPkg, isAdminAddedSys: isAdminAddedSys,
-    adminStats: adminStats
+    adminStats: adminStats, parseAdminNumber: parseAdminNumber, validateNumericValue: validateNumericValue,
+    numericErrorMessage: numericErrorMessage
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.WEAdmin = api;
