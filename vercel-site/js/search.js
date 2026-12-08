@@ -74,9 +74,31 @@
 
   function parseIntent(qRaw) {
     var q = normalize(qRaw);
-    var intent = { type: 'general', budget: null, divisionHint: null, systemHint: null };
-    var m = q.match(/(?:تحت|اقل من|بحد اقصي|حتي|ب|بسعر)\s*(\d{2,5})/) || q.match(/(\d{2,5})\s*(?:جنيه|جم|egp)/);
-    if (m) intent.budget = parseInt(m[1], 10);
+    var intent = { type: 'general', budget: null, budgetMin: null, budgetSoft: false, billing: null, divisionHint: null, systemHint: null };
+    /* budget slots (Mission Phase 2/4): explicit range first, then hard-ceiling
+       phrases, then soft «في حدود/حوالي» (ceiling respected, closest ranking),
+       then «معاه/معايا X» (money in hand = ceiling). A number with a quota
+       unit (جيجا/ميجا) is never money. */
+    var _range = q.match(/(?:من|بين)\s*(\d{2,5})\s*(?:ل|الى|الي|و|-)\s*(\d{2,5})/);
+    if (_range) { intent.budgetMin = parseInt(_range[1], 10); intent.budget = parseInt(_range[2], 10); }
+    if (!intent.budget) {
+      var _hard = q.match(/(?:اخره|اخرها|اخري|حده|سقفه|حدي|بحد اقصي|حد اقصي|تحت|اقل من|لحد|ميزانيتي|ميزانيه|بميزانيه)\s*(\d{2,5})/);
+      var _soft = q.match(/(?:في حدود|بحدود|حوالي|تقريبا|حول|بحدود)\s*(\d{2,5})/);
+      var _have = q.match(/(?:معاه|معايا|معاها|معاه مبلغ|ميزانيته|ميزانيتها)\s*(\d{2,5})/);
+      if (_hard) intent.budget = parseInt(_hard[1], 10);
+      else if (_soft) { intent.budget = parseInt(_soft[1], 10); intent.budgetSoft = true; }
+      else if (_have) intent.budget = parseInt(_have[1], 10);
+    }
+    if (!intent.budget) {
+      var m = q.match(/(?:تحت|اقل من|بحد اقصي|حتي|بسعر)\s*(\d{2,5})/) || q.match(/(\d{2,5})\s*(?:جنيه|جم|egp)/) || q.match(/(?:^|\s)ب(\d{2,5})(?=\s|$)/);
+      if (m) intent.budget = parseInt(m[1], 10);
+    }
+    /* billing slot (كارت/فاتورة/شركات) with negation: «مش كارت» means bill */
+    if (/(شركات|تجاري|بيزنس|للمؤسسات|للشركات)/.test(q)) intent.billing = 'corp';
+    else if (/(مش|من غير|بدون)\s*(ال)?كارت/.test(q)) intent.billing = 'bill';
+    else if (/(مش|من غير|بدون)\s*(ال)?فاتوره/.test(q)) intent.billing = 'card';
+    else if (/(فاتوره|بوستبيد|بوست بيد|postpaid|اجل الدفع|آجل الدفع)/.test(q)) intent.billing = 'bill';
+    else if (/(كارت|بريبد|بري بيد|prepaid|كنترول)/.test(q) && !/(كارت شحن|كروت شحن)/.test(q)) intent.billing = 'card';
     if (/(ارخص|اوفر|اقل سعر|اقل.*فلوس|اقل باقه|اقتصادي)/.test(q)) intent.type = 'cheapest';
     else if (/(اسرع|اعلي سرعه|سرعه عاليه)/.test(q)) intent.type = 'fastest';
     else if (/(اكبر سعه|اكبر جيجا|سعه اكبر|جيجا اكتر|اكبر باقه|اعلي سعه|اكبر نت|اكتر جيجا|اوسع سعه|اوسع باقه|اعلي جيجا)/.test(q)) intent.type = 'biggest';
@@ -91,9 +113,14 @@
     else if (/(انديجو|indigo)/.test(q)) intent.systemHint = 'indigo';
     else if (/(نيترو|nitro)/.test(q)) intent.systemHint = 'nitro';
     else if (/(جيمينج|العاب|جيمر|sonic|سونيك)/.test(q)) intent.systemHint = 'we-sonic';
-    else if (/(انترنت|نت|واي فاي|بيت|منزل|adsl|vdsl|راوتر)/.test(q)) intent.divisionHint = 'FBB';
+    /* division precedence (Mission Phase 3): an explicit mobile marker beats
+       the generic نت/انترنت words («نت للموبايل» is mobile data, never FBB);
+       «نت ارضي» is home internet, while landline-voice markers stay FV */
+    else if (/(موبايل|للموبايل|شريحه|خط موبايل|نت موبايل|انترنت موبايل|داتا موبايل)/.test(q) && !/(بيت|منزل|منزلي|ارضي)/.test(q)) intent.divisionHint = 'Mobile';
+    else if (/(بيت|منزل|منزلي|واي فاي|adsl|vdsl|نت ارضي|انترنت ارضي|للبيت)/.test(q)) intent.divisionHint = 'FBB';
     else if (/(ارضي|تليفون|خط ارضي)/.test(q)) intent.divisionHint = 'FV';
-    else if (/(موبايل|شريحه|خط موبايل|كارت)/.test(q)) intent.divisionHint = 'Mobile';
+    else if (/(انترنت|نت|راوتر)/.test(q)) intent.divisionHint = 'FBB';
+    else if (/(كارت)/.test(q) && intent.billing === 'card') intent.divisionHint = 'Mobile';
     else if (/(شرك|تجاري|بيزنس|محل|مكتب)/.test(q)) intent.divisionHint = 'business';
     return intent;
   }
@@ -140,6 +167,10 @@
         return { kind: 'package', item: p, system: s, price: price, score: sc };
       }).filter(function (r) { return r.score > 0.8; });
       if (intent.budget) pkgs = pkgs.filter(function (r) { return r.price != null && r.price <= intent.budget; });
+      if (intent.budgetMin) pkgs = pkgs.filter(function (r) { return r.price != null && r.price >= intent.budgetMin; });
+      /* billing is a hard retrieval filter, not a ranking hint (Mission Phase 3):
+         كارت asks never surface فاتورة packages and vice versa */
+      if (intent.billing && S.groupOfPackage) pkgs = pkgs.filter(function (r) { return S.groupOfPackage(r.item, s) === intent.billing; });
       if (pkgs.length) {
         pkgs.sort(function (a, b) { return b.score - a.score || (a.price || 1e9) - (b.price || 1e9); });
         groups.push({ system: s, items: pkgs, topScore: pkgs[0].score });

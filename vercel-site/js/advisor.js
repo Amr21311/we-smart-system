@@ -27,8 +27,13 @@
       S.visiblePackages(s).forEach(function (p) {
         if (p.period === 'once' || p.category === 'device') return;
         if (p.category === 'addon' || /add-?on/i.test(p.name)) return; /* top-ups are never a standalone recommendation */
-        if (a.billing === 'prepaid' && p.billing === 'postpaid') return;
-        if (a.billing === 'postpaid' && p.billing === 'prepaid') return;
+        /* billing is a hard filter via the shared store classifier (Mission
+           Phase 3): كارت choices never surface فاتورة packages (and vice
+           versa), corporate stays out of consumer recommendations */
+        var _grp = S.groupOfPackage ? S.groupOfPackage(p, s) : null;
+        if (a.billing === 'prepaid' && _grp !== 'card') return;
+        if (a.billing === 'postpaid' && _grp !== 'bill') return;
+        if (_grp === 'corp' && a.need !== 'business') return;
         var price = S.priceOf(p);
         if (price == null) return;
         if (S.isGrandfather(p)) return; /* grandfather/check packages are never recommended */

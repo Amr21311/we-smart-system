@@ -1,0 +1,192 @@
+/* Gold Standard runner (Mission Phases 8-12).
+   Runs tests/gold-standard.json against Chat.answer and reports per-category
+   metrics: Intent Accuracy, Category Accuracy, Budget Compliance, Price
+   Accuracy, Source Grounding, Completeness, Context Retention, Hallucination
+   Rate, Clarification Quality. Acceptance gates (zero tolerance):
+   price/code errors = 0, wrong-category recommendations = 0,
+   undisclosed over-budget recommendations = 0.
+   Run: node tests/gold-standard-eval.js [--verbose] */
+const fs = require('fs'); const path = require('path'); const ROOT = path.join(__dirname, '..');
+const storeMap = {};
+global.localStorage = { getItem: k => (k in storeMap ? storeMap[k] : null), setItem: (k, v) => { storeMap[k] = String(v); }, removeItem: k => { delete storeMap[k]; } };
+const dataTxt = fs.readFileSync(path.join(ROOT, 'data/merged-v4.json'), 'utf8');
+global.fetch = () => Promise.resolve({ ok: true, text: () => Promise.resolve(dataTxt) });
+const S = require(path.join(ROOT, 'vercel-site/js/store.js'));
+require(path.join(ROOT, 'vercel-site/js/search.js'));
+require(path.join(ROOT, 'vercel-site/js/advisor.js'));
+const Chat = require(path.join(ROOT, 'vercel-site/js/chat.js'));
+S.coach = () => JSON.parse(fs.readFileSync(path.join(ROOT, 'data/sales-coach.json'), 'utf8'));
+const GS = JSON.parse(fs.readFileSync(path.join(__dirname, 'gold-standard.json'), 'utf8'));
+const verbose = process.argv.includes('--verbose');
+
+function strip(html) { return (html || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim(); }
+function effPrice(p) {
+  const pr = S.priceOf(p); if (pr != null) return pr;
+  const ex = S.priceExclOf ? S.priceExclOf(p) : null; if (ex == null) return null;
+  const sys = S.systemOfPackage(p.id);
+  if (sys && sys.division === 'Mobile') return null;
+  return Math.round(ex * 1.14 * 100) / 100;
+}
+function headlineOf(r) {
+  if (r && r.ctx && r.ctx.lastPackages && r.ctx.lastPackages.length) {
+    const p = S.getPackage(r.ctx.lastPackages[0]);
+    if (p) return { p, sys: S.systemOfPackage(p.id) };
+  }
+  if (r && r.ctx && r.ctx.lastSystem) {
+    const sys = S.getSystem(r.ctx.lastSystem);
+    if (sys) return { p: null, sys };
+  }
+  return null;
+}
+function classifyIntent(txt, r) {
+  if (/مش لاقي|المعلومة دي مش موجودة/.test(txt)) return 'abstain';
+  if ((r.chips && r.chips.length >= 2 && /محتاج إيه|اختار|عامل إزاي|كام واحد/.test(txt)) || /عشان أرشحلك صح/.test(txt)) return 'clarify';
+  if (/مقارنة|الفرق بين|أرخص بـ/.test(txt)) return 'compare';
+  if (/📟|bigcode|انسخ/.test(r.html || '')) return 'code';
+  if (/🧭|الأوراق|الخطوات|إجراءات النظام/.test(txt)) return 'procedure';
+  if (/🏆|الأرخص|أكبر سعة|أنسب باقات|أقرب اختيارات/.test(txt)) return 'budget';
+  if (/💰 الرسوم|الرسوم \(شاملة الضريبة\):/.test(txt)) return 'fee';
+  if (/💰/.test(txt)) return 'price';
+  return 'other';
+}
+
+(async () => {
+  await S.loadKnowledge();
+  /* price universe for hallucination checks (data-derived) */
+  const priceSet = new Set();
+  S.allPackages(true).forEach(p => {
+    const v = S.priceOf(p); if (v != null) { priceSet.add(String(v)); priceSet.add(S.fmtMoney(v)); }
+    const e = effPrice(p); if (e != null) { priceSet.add(String(e)); priceSet.add(S.fmtMoney(e)); }
+    const st = p.staff50_price_incl; if (st != null) { priceSet.add(String(st)); priceSet.add(S.fmtMoney(st)); }
+    const mx = (p.extra && p.extra.home_super_prices) || {}; ['regular', 'staff50'].forEach(k => Object.values(mx[k] || {}).forEach(c => { if (c != null) { priceSet.add(String(c)); priceSet.add(S.fmtMoney(c)); } }));
+    const ex = S.priceExclOf ? S.priceExclOf(p) : null; if (ex != null) { priceSet.add(String(ex)); priceSet.add(S.fmtMoney(ex)); }
+  });
+  S.getSystems(false).forEach(s => { (s.fees || []).forEach(f => { if (f.amount_incl != null) { priceSet.add(String(f.amount_incl)); priceSet.add(S.fmtMoney(f.amount_incl)); } }); (s.installments || []).forEach(r2 => { ['down20', 'down50', 'monthly12_down20', 'monthly12_down50'].forEach(k => { if (r2[k] != null) { priceSet.add(String(r2[k])); priceSet.add(S.fmtMoney(r2[k])); } }); }); });
+  (S.state.K.general.fees || []).forEach(f => { if (f.amount_incl != null) { priceSet.add(String(f.amount_incl)); priceSet.add(S.fmtMoney(f.amount_incl)); } });
+
+  const M = { intent: [0, 0], category: [0, 0], budget: [0, 0], price: [0, 0], source: [0, 0], complete: [0, 0], context: [0, 0], clarify: [0, 0] };
+  const gates = { priceErrors: 0, codeErrors: 0, wrongCategory: 0, undisclosedOverBudget: 0, hallucinatedPrices: 0 };
+  const byCat = {}; const failures = [];
+  let correct = 0, wrong = 0, correctAbstain = 0;
+
+  for (const c of GS.cases) {
+    byCat[c.cat] = byCat[c.cat] || { n: 0, pass: 0 };
+    byCat[c.cat].n++;
+    let r, ctx = c.ctx || {};
+    if (c.seq) { for (const q of c.seq) { r = Chat.answer(S, q, ctx); ctx = (r && r.ctx) || {}; } }
+    else r = Chat.answer(S, c.q, ctx);
+    const txt = strip(r && r.html);
+    const exp = c.expect || {};
+    const fails = [];
+    const head = headlineOf(r);
+    const obsIntent = classifyIntent(txt, r || {});
+
+    /* completeness: inc / not */
+    let complete = true;
+    (exp.inc || []).forEach(inc => {
+      const hit = inc.split('|').some(alt => txt.includes(alt));
+      if (!hit) { complete = false; fails.push('missing: ' + inc); }
+    });
+    (exp.not || []).forEach(n => { if (txt.includes(n)) { complete = false; fails.push('forbidden: ' + n); } });
+    M.complete[1]++; if (complete) M.complete[0]++;
+
+    /* intent */
+    if (exp.intent) {
+      M.intent[1]++;
+      const okMap = { price: ['price', 'budget'], budget: ['budget', 'price'], cheapest: ['budget', 'price'], compare: ['compare'], code: ['code'], fee: ['fee', 'price', 'procedure'], procedure: ['procedure', 'other'], list: ['price', 'budget', 'other'], followup: ['price', 'budget', 'compare', 'code', 'other'] };
+      if ((okMap[exp.intent] || [exp.intent]).includes(obsIntent)) M.intent[0]++; else fails.push('intent: want ' + exp.intent + ' got ' + obsIntent);
+    }
+    /* abstain / clarify */
+    const isAbstain = /مش لاقي|المعلومة دي مش موجودة|مش مسجلة عندي|مفيش باقة في|مفيش باقة/.test(txt);
+    if (exp.abstain) {
+      if (isAbstain || obsIntent === 'clarify') correctAbstain++;
+      else { fails.push('expected abstention'); gates.hallucinatedPrices++; }
+    }
+    if (exp.clarify) {
+      M.clarify[1]++;
+      const clarifies = obsIntent === 'clarify' || ((r.chips || []).length >= 2 && !/🏆/.test(txt));
+      if (clarifies) M.clarify[0]++; else fails.push('expected clarification, got ' + obsIntent);
+    } else if (obsIntent === 'clarify' && !exp.abstain) {
+      M.clarify[1]++; fails.push('spurious clarification');
+    }
+    /* category / group / headline */
+    if (exp.division) {
+      M.category[1]++;
+      if (head && head.sys.division === exp.division) M.category[0]++;
+      else if (!head && obsIntent === 'clarify') { /* clarification with no headline is category-safe */ M.category[0]++; }
+      else { fails.push('category: want ' + exp.division + ' got ' + (head ? head.sys.division + '/' + head.p.name : 'none')); gates.wrongCategory++; }
+    }
+    if (exp.group) {
+      M.category[1]++;
+      if (head && head.p && S.groupOfPackage(head.p, head.sys) === exp.group) M.category[0]++;
+      else if (!head && obsIntent === 'clarify') M.category[0]++;
+      else { fails.push('group: want ' + exp.group + ' got ' + (head && head.p ? S.groupOfPackage(head.p, head.sys) + '/' + head.p.name : 'none')); gates.wrongCategory++; }
+    }
+    if (exp.headlineId) {
+      M.category[1]++;
+      if (head && head.p && head.p.id === exp.headlineId) M.category[0]++;
+      else fails.push('headline: want ' + exp.headlineId + ' got ' + (head && head.p ? head.p.id : 'none'));
+    }
+    /* budget compliance */
+    if (exp.budgetMax != null) {
+      M.budget[1]++;
+      const hp = head && head.p ? effPrice(head.p) : null;
+      const disclosed = /فوق الميزانية|فوق ميزانيت|أعلى من ميزانيت|مفيش باقة في الميزانية/.test(txt);
+      if (hp != null && hp <= exp.budgetMax) M.budget[0]++;
+      else if (disclosed) M.budget[0]++;
+      else if (!head && obsIntent === 'clarify') M.budget[0]++;
+      else { fails.push('budget: headline price ' + hp + ' > ' + exp.budgetMax + ' undisclosed'); gates.undisclosedOverBudget++; }
+      if (exp.budgetMin != null && hp != null && hp < exp.budgetMin) { fails.push('budgetMin: headline ' + hp + ' < ' + exp.budgetMin); }
+    }
+    /* price accuracy */
+    if (exp.price != null) {
+      M.price[1]++;
+      if (txt.includes(S.fmtMoney(exp.price))) M.price[0]++;
+      else { fails.push('price: want ' + S.fmtMoney(exp.price)); gates.priceErrors++; }
+    }
+    /* hallucinated monthly prices anywhere */
+    if (!/تقسيط/.test(txt)) {
+      const re = /([\d,]+\.\d{2})\s*ج\/شهر/g; let mm;
+      while ((mm = re.exec(txt)) !== null) {
+        if (mm.index > 0 && txt.slice(Math.max(0, mm.index - 3), mm.index).includes('≈')) continue;
+        const num = mm[1].replace(/[^\d.]/g, '');
+        if (!priceSet.has(num) && !priceSet.has(String(parseFloat(num)))) { fails.push('hallucinated price: ' + mm[0]); gates.hallucinatedPrices++; break; }
+      }
+    }
+    /* code accuracy */
+    if (exp.code) {
+      if (!txt.includes(exp.code)) { fails.push('code: want ' + exp.code); gates.codeErrors++; }
+    }
+    /* source grounding */
+    if (exp.source) {
+      M.source[1]++;
+      if (/المصدر|بيانات الشركة|te\.eg|مؤكد من/.test(txt)) M.source[0]++; else fails.push('source line missing');
+    }
+    /* context retention (sequences) */
+    if (c.seq) { M.context[1]++; if (!fails.length) M.context[0]++; }
+
+    if (!fails.length) { correct++; byCat[c.cat].pass++; }
+    else { wrong++; failures.push(c.id + ' [' + (c.q || (c.seq || []).join(' → ')) + '] ' + fails.join('; ') + ' :: ' + txt.slice(0, 200)); }
+  }
+
+  const pct = a => a[1] ? (100 * a[0] / a[1]).toFixed(1) + '% (' + a[0] + '/' + a[1] + ')' : 'n/a';
+  console.log('=== GOLD STANDARD: ' + GS.cases.length + ' cases ===');
+  console.log('correct: ' + correct + ' | wrong: ' + wrong + ' | correct abstentions (subset): ' + correctAbstain);
+  console.log('Intent Accuracy:      ' + pct(M.intent));
+  console.log('Category Accuracy:    ' + pct(M.category));
+  console.log('Budget Compliance:    ' + pct(M.budget));
+  console.log('Price Accuracy:       ' + pct(M.price));
+  console.log('Source Grounding:     ' + pct(M.source));
+  console.log('Completeness:         ' + pct(M.complete));
+  console.log('Context Retention:    ' + pct(M.context));
+  console.log('Clarification Quality:' + pct(M.clarify));
+  console.log('Hallucination Rate:   ' + (100 * gates.hallucinatedPrices / GS.cases.length).toFixed(2) + '% (' + gates.hallucinatedPrices + ' cases)');
+  console.log('--- acceptance gates (must be 0) ---');
+  console.log('price errors: ' + gates.priceErrors + ' | code errors: ' + gates.codeErrors + ' | wrong-category: ' + gates.wrongCategory + ' | undisclosed over-budget: ' + gates.undisclosedOverBudget);
+  console.log('--- per category ---');
+  Object.keys(byCat).sort().forEach(k => console.log(k + ': ' + byCat[k].pass + '/' + byCat[k].n));
+  if (verbose || failures.length) failures.forEach(f => console.log('FAIL:', f));
+  const gateFail = gates.priceErrors + gates.codeErrors + gates.wrongCategory + gates.undisclosedOverBudget;
+  console.log(gateFail === 0 && wrong === 0 ? 'GOLD STANDARD: PASS' : 'GOLD STANDARD: ' + wrong + ' failing cases, gate violations=' + gateFail);
+  process.exit(wrong ? 1 : 0);
+})().catch(e => { console.error(e); process.exit(1); });

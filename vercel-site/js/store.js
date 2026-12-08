@@ -406,7 +406,35 @@
       return { group: 'bill', basis: 'تعاقد آجل الدفع (وصف النظام)' };
     if (sys && sys.id === 'we-vouchers')
       return { group: 'card', basis: 'قسائم مدفوعة مقدمًا', uncertain: true };
-    /* 6) division default */
+    /* 6) system-evidence rules (Mission Phase 3 classification debt): every
+       billing=null package is classified from data evidence — system
+       descriptions that name the billing type, sibling-majority billing, or
+       division service nature — or stays honestly uncertain */
+    if (sys && /^indigo-/.test(sys.id))
+      return { group: 'bill', basis: 'نظام فاتورة (وصف النظام في البيانات)' };
+    if (sys && (sys.id === 'fv-international' || sys.id === 'fv-marketing-calls'))
+      return { group: 'corp', basis: 'خدمة خط أرضي تجاري/تسويقي (وصف النظام)' };
+    if (sys && sys.id === 'email-accounts')
+      return { group: 'corp', basis: 'حسابات بريد للشركات (وصف النظام)' };
+    if (sys && (sys.id === 'nitro-x' || sys.id === 'nitro-extra'))
+      return { group: 'card', basis: 'إضافات فوق باقات Nitro الأساسية (كارت في البيانات)' };
+    if (sys && sys.id === 'we-mix-plus')
+      return { group: 'bill', basis: 'باقة مجموعة شاملة باشتراك شهري واحد — لا إشارة كارت في البيانات', uncertain: true };
+    if (sys && sys.id === 'roaming')
+      return { group: 'bill', basis: 'تجوال لخطوط Open وControl — يتبع نوع خط العميل (فاتورة/كارت)', uncertain: true };
+    if (sys && sys.id === 'mifi-devices')
+      return { group: 'bill', basis: 'أجهزة MiFi بتقسيط على الاشتراك', uncertain: true };
+    if (sys && sys.division === 'FV')
+      return { group: 'bill', basis: 'خدمات خط أرضي بفوترة شهرية (قسم FV)' };
+    /* sibling-majority: a system whose explicitly-billed packages overwhelmingly
+       share one billing type classifies its unclassified siblings the same way */
+    if (sys) {
+      var _pre = 0, _post = 0;
+      (sys.packages || []).forEach(function (q) { var qe = effectivePackage(q); if (qe.billing === 'prepaid') _pre++; else if (qe.billing === 'postpaid') _post++; });
+      if (_pre >= 3 && _pre >= _post * 4) return { group: 'card', basis: 'أغلبية باقات النظام كارت في البيانات (' + _pre + ' كارت)' };
+      if (_post >= 3 && _post >= _pre * 4) return { group: 'bill', basis: 'أغلبية باقات النظام فاتورة في البيانات (' + _post + ' فاتورة)' };
+    }
+    /* 7) division default */
     var div = sys ? sys.division : null;
     return { group: divisionDefaultGroup(div), basis: 'افتراضي القسم (' + (div || '؟') + ') — لا إشارة مباشرة في البيانات', uncertain: true };
   }

@@ -14,7 +14,7 @@ function numsIn(text) {
   var out = [];
   var norm = String(text || '').replace(/[٠-٩]/g, function (c) { return '٠١٢٣٤٥٦٧٨٩'.indexOf(c); }).replace(/,/g, '');
   var re = /\d+(?:\.\d+)?/g, m;
-  while ((m = re.exec(norm)) !== null) out.push({ raw: m[0], canon: canonNum(m[0]), index: m.index, after: norm.slice(m.index + m[0].length, m.index + m[0].length + 14) });
+  while ((m = re.exec(norm)) !== null) out.push({ raw: m[0], canon: canonNum(m[0]), index: m.index, after: norm.slice(m.index + m[0].length, m.index + m[0].length + 14), before: norm.slice(Math.max(0, m.index - 14), m.index) });
   return out;
 }
 /* opts.entityOnly: skip the global ground check (search mode — web-sourced
@@ -53,7 +53,12 @@ function verifyReply(text, groundText, opts) {
       var n = sentNums[ni];
       var isDec = n.raw.indexOf('.') !== -1;
       var hasUnit = /(ميجا|جيجا|جنيه|ج\/|شهر|دقيقة|دقيقه)/.test(n.after);
-      if (!isDec && +n.canon < 32 && !hasUnit) continue; /* bare small counts/dates only — unit-bearing numbers checked at any size */
+      /* Mission Phase 5: unit-adjacent in EITHER direction («سرعة 30» / «سعرها 25»)
+         and price/quota-context integers >=10 are claims, not counts — only bare
+         small counts/dates pass unchecked */
+      var unitBefore = /(سرعه|سرعة|سعر|سعرها|باقه|باقة|سعه|سعة|قيمه|قيمة)\s*$/.test(n.before || '');
+      var priceCtx = /(سعر|باقه|باقة|جيجا|ميجا|جنيه|دقيقه|دقيقة)/.test(sent);
+      if (!isDec && +n.canon < 32 && !hasUnit && !unitBefore && !(+n.canon >= 10 && priceCtx)) continue;
       if (!entityOnly && !ground[n.canon]) return false;
       if (mentions.length && (isDec || +n.canon >= 32)) {
         var maxAt = -1;
@@ -76,6 +81,8 @@ function verifyReply(text, groundText, opts) {
     var _wn = String(text || '').replace(/[إأآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي');
     var _wre = /(واحد|اتنين|اثنين|تلاته|ثلاثه|اربعه|خمسه|سته|سبعه|تمانيه|ثمانيه|تسعه|عشره|عشرين|تلاتين|ثلاثين|اربعين|خمسين|ستين|سبعين|تمانين|تسعين|ميه|مائه|مئه|ميتين|مائتين|الف)\s*(ميجا|جيجا|جنيه|دقيقه|دقيقة|شهر)/g, _wm;
     while ((_wm = _wre.exec(_wn)) !== null) { if (!ground[String(WORD_NUMS[_wm[1]])]) return false; }
+    var _wre2 = /(?:سعرها|سعر|قيمتها)\s*(واحد|اتنين|اثنين|تلاته|ثلاثه|اربعه|خمسه|سته|سبعه|تمانيه|ثمانيه|تسعه|عشره|عشرين|تلاتين|ثلاثين|اربعين|خمسين|ستين|سبعين|تمانين|تسعين|ميه|مائه|مئه|ميتين|مائتين|الف)(?!\s*(?:باقات|اشخاص|افراد|مرات|شهور|ايام))/g;
+    while ((_wm = _wre2.exec(_wn)) !== null) { if (!ground[String(WORD_NUMS[_wm[1]])]) return false; }
   }
   return true;
 }

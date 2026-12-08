@@ -1,22 +1,22 @@
 {
- "author": "",
- "description": "WE Sales Hub — WE sales employee system: smart search over WE systems and packages, package comparison, needs-based recommender, downloadable forms, BSS target tracking, and a data-grounded smart assistant",
- "devDependencies": {
-  "terser": "^5.51.4"
- },
- "keywords": [],
- "license": "ISC",
- "name": "we-smart-system",
- "private": true,
- "scripts": {
-  "build": "node scripts/build.js",
-  "test": "node tests/ai-eval.js && node tests/fuzz-overnight.js && node tests/qa-sweep.js && node tests/qa-sweep2.js && node tests/chat-test.js && node tests/guard-test.js && node tests/api-test.js && node tests/xss-test.js && node tests/advisor-budget-test.js && node tests/dialect-eval.js && node tests/server-facts-test.js && node tests/gold-prices-test.js && node tests/security-test.js && node tests/textedit-test.js && node tests/numedit-test.js",
-  "test:ai": "node tests/ai-eval.js",
-  "test:api": "node tests/api-test.js",
-  "test:chat": "node tests/chat-test.js",
-  "test:fuzz": "node tests/fuzz-overnight.js",
-  "test:guard": "node tests/guard-test.js",
-  "test:qa": "node tests/qa-sweep.js && node tests/qa-sweep2.js"
- },
- "version": "2.0.0"
+  "author": "",
+  "description": "WE Sales Hub — WE sales employee system: smart search over WE systems and packages, package comparison, needs-based recommender, downloadable forms, BSS target tracking, and a data-grounded smart assistant",
+  "devDependencies": {
+    "terser": "^5.51.4"
+  },
+  "keywords": [],
+  "license": "ISC",
+  "name": "we-smart-system",
+  "private": true,
+  "scripts": {
+    "build": "node scripts/build.js",
+    "test": "node tests/ai-eval.js && node tests/fuzz-overnight.js && node tests/qa-sweep.js && node tests/qa-sweep2.js && node tests/chat-test.js && node tests/guard-test.js && node tests/api-test.js && node tests/xss-test.js && node tests/advisor-budget-test.js && node tests/dialect-eval.js && node tests/server-facts-test.js && node tests/gold-prices-test.js && node tests/security-test.js && node tests/textedit-test.js && node tests/numedit-test.js && node tests/gold-standard-eval.js",
+    "test:ai": "node tests/ai-eval.js",
+    "test:api": "node tests/api-test.js",
+    "test:chat": "node tests/chat-test.js",
+    "test:fuzz": "node tests/fuzz-overnight.js",
+    "test:guard": "node tests/guard-test.js",
+    "test:qa": "node tests/qa-sweep.js && node tests/qa-sweep2.js"
+  },
+  "version": "2.0.0"
 }
