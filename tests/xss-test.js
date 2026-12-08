@@ -67,7 +67,10 @@ function fnSlice(src, name) {
   return src.slice(start, next === -1 ? src.length : next);
 }
 const fullCard = fnSlice(appSrc, 'fullPkgCard');
-check('fullPkgCard: name escaped', fullCard.includes('esc(e.name)'));
+/* name renders through dtk() (text-editing annotation) which escapes via
+   esc() internally — accept either form, and prove dtk escapes below */
+check('fullPkgCard: name escaped', fullCard.includes('esc(e.name)') || fullCard.includes("dtk('pkg:' + p.id + ':name', e.name)"));
+check('dtk escapes its text', /function dtk\(key, text, slice\) \{[^}]*esc\(/.test(appSrc));
 check('fullPkgCard: ids escaped', fullCard.includes('esc(p.id)'));
 check('fullPkgCard: no raw e.name interpolation', !fullCard.includes('+ e.name +'));
 const pkgCard = fnSlice(appSrc, 'pkgCard');

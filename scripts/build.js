@@ -117,6 +117,7 @@ function buildKbData() {
 }
 
 (async () => {
+  const textReg = require('./build-text-registry').writeRegistry();
   const cspScripts = verifyCspHashes();
   const app = await buildApp();
   const data = buildData();
@@ -127,4 +128,5 @@ function buildKbData() {
   console.log('data: api/_client-kb.json (server-only), ' + data.chars + ' chars, sha256 ' + data.sha256.slice(0, 8));
   console.log('kb: api/_kb-data.json ' + kb.bytes + ' bytes (' + kb.systems + ' systems, ' + kb.coach + ' coach scenarios)');
   console.log('sw: ' + stamp);
+  console.log('text-registry: ' + textReg.keys + ' keys from ' + textReg.totalSegments + ' static segments');
 })().catch((e) => { console.error(e); process.exit(1); });

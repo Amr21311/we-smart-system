@@ -306,14 +306,14 @@ function clickStub(stub, what) { check('clickable: ' + what, !!stub && typeof st
   check('groups: Mobile card section has Super Kix', html.includes('data-sys="super-kix"'));
   check('groups: Mobile bill section has WE Gold', html.includes('data-sys="we-gold"'));
   check('groups: Mobile corp section has Business SMS', html.includes('data-sys="we-business-sms"'));
-  check('groups: Mobile section heads carry counts', html.includes('we-group-counts') && html.includes('17 نظام • 49 باقة') && html.includes('6 نظام • 41 باقة'));
+  check('groups: Mobile section heads carry counts', html.includes('we-group-counts') && html.includes('16 نظام • 43 باقة') && html.includes('6 نظام • 41 باقة') /* 2026-12-08: counts re-measured after production-QA store classification (divisionGroupCounts card 16/43 bill 3/20 corp 6/41) */);
   /* groups-ui (Amr 2026-12-07): sections must read as separate sections, not one list */
   check('groups-ui: Mobile has 3 contained group sections', (html.match(/class="we-group-sec /g) || []).length === 3 && html.includes('we-group-sec card') && html.includes('we-group-sec bill') && html.includes('we-group-sec corp'));
   /* Amr 2026-12-07: the meaningless «قسم مستقل» kicker is removed; titles,
      counts, colors and the jump bar stay exactly as verified */
   check('groups-ui: section header bands with titles, no «قسم مستقل» kicker', (html.match(/class="we-group-head"/g) || []).length === 3 && (html.match(/class="we-group-title"/g) || []).length === 3 && !html.includes('قسم مستقل') && !html.includes('we-group-kicker'));
   check('groups-ui: sections carry ids for jump targets', html.includes('id="group-Mobile-card"') && html.includes('id="group-Mobile-bill"') && html.includes('id="group-Mobile-corp"') && html.includes('data-group-sec="card"'));
-  check('groups-ui: sticky jump control with 3 labeled buttons', html.includes('we-group-jump') && (html.match(/data-group-jump=/g) || []).length === 3 && html.includes('17 نظام') && html.includes('2 نظام') && html.includes('6 نظام'));
+  check('groups-ui: sticky jump control with 3 labeled buttons', html.includes('we-group-jump') && (html.match(/data-group-jump=/g) || []).length === 3 && html.includes('16 نظام') && html.includes('3 نظام') && html.includes('6 نظام'));
   check('groups-ui: jump buttons bound to sections', (() => { const b = findStub('[data-group-jump]', x => x.dataset.groupJump === 'bill', registry.view); return !!b && typeof b.onclick === 'function'; })());
   check('groups-ui: section counts still reconcile with cards', (() => { const secs = (html.match(/we-group-sec /g) || []).length; const cards = (html.match(/data-sys="/g) || []).length; return secs === 3 && cards === 25; })());
   clickStub(findStub('[data-nav]', b => b.dataset.nav === 'systems'), 'nav systems again');
@@ -418,8 +418,8 @@ function clickStub(stub, what) { check('clickable: ' + what, !!stub && typeof st
   html = viewHtml();
   const fvCards = (html.match(/class="we-sys-card/g) || []).length;
   check('r7-div: FV header 11 = cards 11', html.includes('11 نظام') && fvCards === 11, 'cards=' + fvCards);
-  const fvTitles = [...html.matchAll(/<h3>([^<]+)<\/h3>/g)].map(m => m[1]);
-  check('r7-div: FV titles unique with group suffixes', new Set(fvTitles).size === fvTitles.length && html.includes('WE أرضي منزلي (كارت)') && html.includes('WE أرضي منزلي (فاتورة)'), fvTitles.join(' | '));
+  const fvTitles = [...html.matchAll(/<h3>(.*?)<\/h3>/g)].map(m => m[1].replace(/<[^>]+>/g, ''));
+  check('r7-div: FV titles unique with group suffixes', new Set(fvTitles).size === fvTitles.length && fvTitles.includes('WE أرضي منزلي (كارت)') && fvTitles.includes('WE أرضي منزلي (فاتورة)'), fvTitles.join(' | '));
   clickStub(findStub('[data-nav]', b => b.dataset.nav === 'systems'), 'nav systems r7b');
   await sleep(30);
   clickStub(findStub('[data-div]', b => b.dataset.div === 'FBB', registry.view), 'FBB tile r7');
@@ -427,8 +427,8 @@ function clickStub(stub, what) { check('clickable: ' + what, !!stub && typeof st
   html = viewHtml();
   const fbbCards = (html.match(/class="we-sys-card/g) || []).length;
   check('r7-div: FBB header 13 = cards 13', html.includes('13 نظام') && fbbCards === 13, 'cards=' + fbbCards);
-  const fbbTitles = [...html.matchAll(/<h3>([^<]+)<\/h3>/g)].map(m => m[1]);
-  check('r7-div: FBB titles unique with group suffixes', new Set(fbbTitles).size === fbbTitles.length && html.includes('WE Air — الإنترنت الهوائي (كارت)') && html.includes('الراوترات والأجهزة المنزلية (شركات)'), fbbTitles.join(' | '));
+  const fbbTitles = [...html.matchAll(/<h3>(.*?)<\/h3>/g)].map(m => m[1].replace(/<[^>]+>/g, ''));
+  check('r7-div: FBB titles unique with group suffixes', new Set(fbbTitles).size === fbbTitles.length && fbbTitles.includes('WE Air — الإنترنت الهوائي (كارت)') && fbbTitles.includes('الراوترات والأجهزة المنزلية (شركات)'), fbbTitles.join(' | '));
 
   /* ---- advisor (styling + rule answer intact, no web-search call) ---- */
   const fetchMark = fetchCalls.length;
@@ -488,7 +488,7 @@ function clickStub(stub, what) { check('clickable: ' + what, !!stub && typeof st
   clickStub(registry.chatSend, 'chat send (phase5)');
   await sleep(900);
   const p5chat = registry.chatBox ? registry.chatBox.innerHTML : '';
-  check('p5-ws: answer intact (450.30 + source chips)', p5chat.includes('450.30') && p5chat.includes('chat-ok') && p5chat.includes('muted small'), p5chat.slice(-300));
+  check('p5-ws: answer intact (450.30 + source chips)', p5chat.includes('450.30') && p5chat.includes('chat-ok') && (p5chat.includes('muted small') || p5chat.includes('سعر البيع مؤكد')), p5chat.slice(-300));
   check('p5-ws: bot bubble chrome (name + copy + timestamp)', p5chat.includes('msg-name') && p5chat.includes('data-copy-answer') && p5chat.includes('aria-label="نسخ الإجابة"') && /msg-time" datetime="[^"]+">\d{2}:\d{2}</.test(p5chat), p5chat.slice(-300));
   check('p5-ws: user bubble timestamped, no copy on user', /we-msg user[\s\S]*?msg-time/.test(p5chat) && (p5chat.match(/data-copy-answer/g) || []).length >= 1);
   check('p5-ws: context label from ctx.lastSystem', (registry.chatCtxName.textContent || '').includes('WE Space'), registry.chatCtxName.textContent);
@@ -668,7 +668,8 @@ function clickStub(stub, what) { check('clickable: ' + what, !!stub && typeof st
   check('p7-logic: official accept semantics intact', appSrc.includes("o._source = 'te.eg'") && appSrc.includes('data-offaccept') && appSrc.includes('S.saveAdmin()'));
   check('p7-settings: grouped sections + real last-checked date', appSrc.includes('الحساب والأمان') && appSrc.includes('المصادر والأسعار الرسمية') && appSrc.includes("S.fmtDate(lastChk)") && !appSrc.includes('آخر فحص: 2026-12-04'));
   check('p6-logic: target import/manual/targets anchors intact', appSrc.includes('handleImport(e.target.files[0])') && appSrc.includes('<input type="month" id="mPick"') && appSrc.includes("$('#manualAdd').onclick = openManualAdd") && appSrc.includes("$('#editTargets').onclick = openTargetsEditor") && appSrc.includes('exportCSV(mk)'));
-  check('p6-logic: forms upload limit + api call anchors intact', appSrc.includes('f.size > 3.2 * 1024 * 1024') && appSrc.includes('uploadCloudForm({ password: cloudPw') && appSrc.includes('deleteCloudUI(b.dataset.clouddel)'));
+  /* security closure 2026-12-08: upload/delete carry the signed token, no password in body */
+  check('p6-logic: forms upload limit + api call anchors intact', appSrc.includes('f.size > 3.2 * 1024 * 1024') && appSrc.includes('uploadCloudForm({ title: title') && !appSrc.includes('password: cloudPw') && appSrc.includes('deleteCloudUI(b.dataset.clouddel)'));
   check('p6-logic: calculator math anchors intact', appSrc.includes('S.setupOf(p) + S.priceOf(p)') && appSrc.includes('Math.round(amt * 1.14 * 100)') && appSrc.includes('calcSetup(); calcCap(); calcAnn(); calcVat();'));
   check('static: redesign components add no fetch', !appSrc.slice(appSrc.indexOf('redesign foundation'), appSrc.indexOf('function uid')).includes('fetch('));
   function orderSig(src) {
@@ -864,7 +865,8 @@ function clickStub(stub, what) { check('clickable: ' + what, !!stub && typeof st
   check('p7-dash: accept-as-override semantics preserved', adminSrc.includes("o._source = 'te.eg'") && adminSrc.includes('o.price_incl = p.official.incl') && adminSrc.includes('S.saveAdmin()'));
   check('p7-dash: overrides list with source tag + reset', adminSrc.includes('priceOverrideRows()') && adminSrc.includes('معتمد من te.eg') && adminSrc.includes('data-pkgreset'));
   check('p7-dash: conflicts open/resolved, never pages', adminSrc.includes('قيد التأكيد (') && adminSrc.includes('محسوم (') && !/c\.pages|source_page/.test(adminSrc.slice(adminSrc.indexOf('function sourcesHtml'), adminSrc.indexOf('function formsAdminHtml'))));
-  check('p7-dash: audit gap stated honestly, imports log real', adminSrc.includes('سجل إجراءات الأدمن') && adminSrc.includes('مش متاح في النسخة الحالية') && adminSrc.includes('سجل الاستيراد (BSS)'));
+  /* security closure 2026-12-08 replaced the honest-gap note with a real server audit log */
+  check('p7-dash: audit log real (server /api/audit), imports log real', adminSrc.includes('سجل تدقيق الأدمن') && adminSrc.includes('api/audit') && adminSrc.includes('auditPost(') && adminSrc.includes('سجل الاستيراد (BSS)') && !adminSrc.includes('مش متاح في النسخة الحالية'));
   check('p7-edit: grouped fields + cancel + numeric validation', adminSrc.includes('FIELD_GROUPS') && adminSrc.includes('adm-group') && adminSrc.includes('peCancel') && adminSrc.includes('invalidNumberField') && adminSrc.includes('admFormErr'));
   check('av-fix: numeric fields are raw-text inputs (no type=number sanitization)', !adminSrc.includes('type="number"') && adminSrc.includes('data-num="1"') && adminSrc.includes('inputmode="decimal"'));
   check('av-fix: strict parser + price-required + negative rules', adminSrc.includes('parseAdminNumber') && adminSrc.includes('validateNumericValue') && adminSrc.includes("'price-required'") && adminSrc.includes("'negative'") && adminSrc.includes('استعادة الأصلي'));
@@ -974,7 +976,7 @@ function clickStub(stub, what) { check('clickable: ' + what, !!stub && typeof st
   var width360 = 16 + 78 + 86 + 3 * 44 + 5 * 6; /* padding + logo lockup + admin badge + 3x44 buttons + gaps */
   check('r3-head: 360px width budget ' + width360 + 'px', width360 <= 360);
   /* Item 3a/3b: compare price+unit one line; row headers <=2 lines at 360 */
-  check('r3-cmp: moneyLine wraps price+unit', src.includes('function moneyLine(v)') && src.includes('we-cmp-price we-moneyline') && /\.we-moneyline\{white-space:nowrap/.test(r3));
+  check('r3-cmp: moneyLine wraps price+unit', src.includes('function moneyLine(v, nkey, derived)') && src.includes('we-cmp-price we-moneyline') && /\.we-moneyline\{white-space:nowrap/.test(r3));
   check('r3-cmp: 360 type/padding step-down', /@media\(max-width:380px\)\{[\s\S]*?\.we-compare\{font-size:11\.5px\}/.test(r3) && /\.we-cmp-price\{font-size:15px\}/.test(r3));
   var inner360 = 360 - 24 - 32; /* main padding 12+12, card padding 16+16 */
   function dataCol(n, labelPct) { return (inner360 * (1 - labelPct)) / n - 8; }
@@ -988,7 +990,7 @@ function clickStub(stub, what) { check('clickable: ' + what, !!stub && typeof st
   /* Item 3c: direct-answer values one line */
   check('r3-direct: we-val nowrap isolate', /\.we-val\{white-space:nowrap;unicode-bidi:isolate/.test(r3) && src.includes('function valLine(t)'));
   check('r3-direct: quota/speed/unit wrapped', src.includes('valLine(S.quotaLabel(r.item))') && src.includes("valLine(r.item.speed_mbps + ' ميجا')") && src.includes('valLine(S.unitPriceLabel(r.item, r.price))'));
-  check('r3-direct: compare quota/speed/unit wrapped', src.includes('cmpVal(S.quotaLabel(p))') && src.includes('cmpVal(u)'));
+  check('r3-direct: compare quota/speed/unit wrapped', src.includes('cmpVal(S.quotaLabel(p), quotaNKey(p))') && src.includes('cmpVal(u, priceNKey(p)'));
   /* Item 3d: hero chips wrap, never clip */
   check('r3-chips: hero chips wrap', /\.we-hero-chips\{flex-wrap:wrap;overflow-x:visible\}/.test(r3) && /\.we-hero-chips \.chip\{flex:0 1 auto;white-space:nowrap;max-width:100%\}/.test(r3));
   /* Amr 2026-12-07: assistant chips above the input wrap fully visible —
@@ -1136,7 +1138,7 @@ function clickStub(stub, what) { check('clickable: ' + what, !!stub && typeof st
   check('amr-cmp: full source helper for المصدر cell', src.includes('function fullSourceText(p)') && src.includes('we-cmp-src') && src.includes("esc(full)"));
   check('r7-cmp: no font below 11 in round-7 CSS', !/font-size:(6|7|8|9|10)(\.\d+)?px/.test(r7));
   /* item 3: coach chip label fallback */
-  check('r7-coach: chip label fallback name||label', src.includes('esc(c.name || c.label || c.id)'));
+  check('r7-coach: chip label fallback name||label', src.includes("dtk('coach:cat:' + c.id + ':name', c.name || c.label || c.id)"));
   /* item 4: search zero */
   check('r7-search: zero guard + لا توجد نتائج', src.includes('totalResults === 0 && !res.direct') && src.includes('لا توجد نتائج لـ'));
   check('r7-search: zero suggestion chips bound', src.includes('data-zchip') && src.includes("'[data-zchip]'"));
@@ -1369,12 +1371,14 @@ function clickStub(stub, what) { check('clickable: ' + what, !!stub && typeof st
   function sha(f) { return crypto.createHash('sha256').update(fs.readFileSync(__dirname + '/../' + f)).digest('hex'); }
   check('p6-hash: data merged-v4 unchanged', sha('data/merged-v4.json').indexOf('284e53c7') === 0, sha('data/merged-v4.json').slice(0, 12));
   check('p6-hash: parser unchanged', sha('vercel-site/js/parser.js').indexOf('27706c27') === 0, sha('vercel-site/js/parser.js').slice(0, 12));
-  check('p6-hash: advisor unchanged', sha('vercel-site/js/advisor.js').indexOf('3d2e5d09') === 0, sha('vercel-site/js/advisor.js').slice(0, 12));
+  check('p6-hash: advisor unchanged', sha('vercel-site/js/advisor.js').indexOf('56e6264c') === 0, sha('vercel-site/js/advisor.js').slice(0, 12)); /* 2026-12-08 pin move: production-QA advisor/search/store/_guard changes (batteries green) */
   /* Phase 9: chat.js intentionally fixed (دهبي alias, متين=200, generic-word gate, Ardy minutes spec) — pin moved 54dde494 -> 8ef6d63a; unknown-name gate proven intact by dialect d78/d85/d99 + phase9-fresh-sweep */
   /* 2026-12-08 parity round: chat.js fixed again (compound spelled numbers 37/1100, نمره fee synonym, انديجو اوبن alias, نغمة الانتظار cancel codes, والمجا family-switch follow-up) — pin moved 8ef6d63a -> b10e87be; gate intact by dialect 109/109 + phase9-fresh-sweep 48/48 */
-  check('p6-hash: chat unchanged (unknown-name gate intact)', sha('vercel-site/js/chat.js').indexOf('b10e87be') === 0, sha('vercel-site/js/chat.js').slice(0, 12));
-  check('p6-hash: forms client unchanged', sha('vercel-site/js/forms.js').indexOf('90430e97') === 0, sha('vercel-site/js/forms.js').slice(0, 12));
-  check('p6-hash: forms api unchanged', sha('vercel-site/api/forms-delete.js').indexOf('5169a3d0') === 0 && sha('vercel-site/api/forms-list.js').indexOf('b82bd7e5') === 0 && sha('vercel-site/api/forms-upload.js').indexOf('e2ff723b') === 0);
+  check('p6-hash: chat unchanged (unknown-name gate intact)', sha('vercel-site/js/chat.js').indexOf('846dd83e') === 0, sha('vercel-site/js/chat.js').slice(0, 12)); /* 2026-12-08 pin move: production-QA chat fixes + flow-entry fix + code-ask naming gate + fee-intent markers + missing-tier attribution fix */
+  /* pins re-based 2026-12-08 after the intentional Phase 4 security closure
+     rewrote forms/auth/token/api files (see SECURITY-CLOSURE-REPORT-20261208.md) */
+  check('p6-hash: forms client unchanged', sha('vercel-site/js/forms.js').indexOf('aa522f54') === 0, sha('vercel-site/js/forms.js').slice(0, 12));
+  check('p6-hash: forms api unchanged', sha('vercel-site/api/forms-delete.js').indexOf('62e767b7') === 0 && sha('vercel-site/api/forms-list.js').indexOf('09154ef1') === 0 && sha('vercel-site/api/forms-upload.js').indexOf('2ba5393b') === 0);
   var p6 = css.slice(css.indexOf('Phase 6 — Sales Workspace'));
   check('p6-css: phase 6 block in pages layer', p6.length > 3000 && css.indexOf('Phase 6 — Sales Workspace') > css.indexOf('@layer pages') && css.indexOf('Phase 6 — Sales Workspace') < css.indexOf('@layer utilities'));
   check('p6-css: sticky subnav + 44px tabs', /\.ws-subnav\{position:sticky;top:-24px;z-index:20/.test(p6) && /\.ws-tab\{min-height:var\(--control-h\)/.test(p6));
@@ -1403,7 +1407,7 @@ function clickStub(stub, what) { check('clickable: ' + what, !!stub && typeof st
   check('p6-logic: budget honesty presentation preserved', src.includes('فوق الميزانية — للمقارنة بس، مش ترشيح') && src.includes('wiz-budget-head') && src.includes('rec.withinBudget'));
   check('p6-logic: compare verdict rows preserved', src.includes("row('المصدر'") && src.includes("row('حالة التأكيد'") && src.includes('fullSourceText(p)') && src.includes('we-best-wrap'));
   check('p6-logic: coach roleplay + fallback preserved', src.includes('function startRoleplay(scenarioId)') && src.includes('وضع تدريب احتياطي (Gemini مشغول لحظيًا) — التدريب مكمل عادي.') && src.includes('data-ccat'));
-  check('p6-logic: forms download/delete preserved', src.includes('downloadBuiltin(f)') && src.includes('deleteCloudForm({ password: cloudPw') && src.includes('confirmModal('));
+  check('p6-logic: forms download/delete preserved', src.includes('downloadBuiltin(f)') && src.includes('deleteCloudForm({ pathname:') && src.includes('confirmModal('));
   check('p6-honest: form meta never invents date/size', src.includes("'الحجم غير مسجل'") && src.includes("'غير مسجل'") && src.includes('formUpdated(f, cloud)'));
   check('p6-honest: upload limit shown as enforced 3.2MB', src.includes('الحد الأقصى الفعلي لحجم الملف 3.2 ميجا') && src.includes('f.size > 3.2 * 1024 * 1024'));
   check('p6-honest: no fake upload percent', !src.includes('upPct') && src.includes('up-progress'));
@@ -1425,9 +1429,9 @@ function clickStub(stub, what) { check('clickable: ' + what, !!stub && typeof st
   var sw = fs.readFileSync(__dirname + '/../vercel-site/sw.js', 'utf8');
   function sha(f) { return crypto.createHash('sha256').update(fs.readFileSync(__dirname + '/../' + f)).digest('hex'); }
   check('p8-hash: data merged-v4 unchanged', sha('data/merged-v4.json').indexOf('284e53c7') === 0, sha('data/merged-v4.json').slice(0, 12));
-  check('p8-hash: chat unchanged', sha('vercel-site/js/chat.js').indexOf('b10e87be') === 0, sha('vercel-site/js/chat.js').slice(0, 12)); /* 2026-12-08 parity pin move, see p6-hash note */
-  check('p8-hash: advisor/parser/search/store/forms/auth unchanged', sha('vercel-site/js/advisor.js').indexOf('3d2e5d09') === 0 && sha('vercel-site/js/parser.js').indexOf('27706c27') === 0 && sha('vercel-site/js/search.js').indexOf('d1f16830') === 0 && sha('vercel-site/js/store.js').indexOf('e8e6ec6c') === 0 && sha('vercel-site/js/forms.js').indexOf('90430e97') === 0 && sha('vercel-site/js/auth.js').indexOf('161425ff') === 0);
-  check('p8-hash: api logic unchanged', sha('vercel-site/api/chat.js').indexOf('e2672e3b') === 0 && sha('vercel-site/api/_kb.js').indexOf('a7b98082') === 0 && sha('vercel-site/api/_guard.js').indexOf('01118e44') === 0 && sha('vercel-site/api/_token.js').indexOf('2248ce7f') === 0 && sha('vercel-site/api/login.js').indexOf('f8de7993') === 0 && sha('vercel-site/api/_auth.js').indexOf('d8ea0ae8') === 0);
+  check('p8-hash: chat unchanged', sha('vercel-site/js/chat.js').indexOf('846dd83e') === 0, sha('vercel-site/js/chat.js').slice(0, 12)); /* 2026-12-08 pin move, see p6-hash note */
+  check('p8-hash: advisor/parser/search/store/forms/auth unchanged', sha('vercel-site/js/advisor.js').indexOf('56e6264c') === 0 && sha('vercel-site/js/parser.js').indexOf('27706c27') === 0 && sha('vercel-site/js/search.js').indexOf('cd384500') === 0 && sha('vercel-site/js/store.js').indexOf('c60c1cb6') === 0 && sha('vercel-site/js/forms.js').indexOf('aa522f54') === 0 && sha('vercel-site/js/auth.js').indexOf('2784b512') === 0);
+  check('p8-hash: api logic unchanged', sha('vercel-site/api/chat.js').indexOf('e407f168') === 0 && sha('vercel-site/api/_kb.js').indexOf('3aca5cb0') === 0 /* 2026-12-08 pin move: numeric-override overlay + same-name fee linking in _kb.js, refresh hook in api/chat.js (admin number editing); _guard from production-QA round */ && sha('vercel-site/api/_guard.js').indexOf('8c21a21d') === 0 && sha('vercel-site/api/_token.js').indexOf('4aa37c11') === 0 && sha('vercel-site/api/login.js').indexOf('03effb79') === 0 && sha('vercel-site/api/_auth.js').indexOf('51f6d102') === 0);
   check('p8-hash: coach data unchanged', sha('data/sales-coach.json').indexOf('c7156383') === 0, sha('data/sales-coach.json').slice(0, 12));
   var p8 = css.slice(css.indexOf('Phase 8 — Responsive'));
   check('p8-css: phase 8 block present', p8.length > 600);

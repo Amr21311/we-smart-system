@@ -31,6 +31,40 @@
   function monthKey(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); }
   function todayISO() { var d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  /* universal admin text editing: data-bound texts carry a data-path key;
+     js/textedit.js wraps static texts automatically. Numbers/prices/codes
+     never go through dtk — they stay data-driven. */
+  function dtk(key, text, slice) { return '<span data-tkey="' + esc(key) + '" data-dtext="1"' + (slice ? ' data-dslice="' + slice + '"' : '') + '>' + esc(text) + '</span>'; }
+  function txAfterRender() { try { if (window.WEText) WEText.afterRender(); } catch (e) {} }
+  /* numeric editing: every rendered data number carries its field key;
+     derived numbers point at their base field (data-nderived) so tapping
+     them edits the base value and the display recomputes */
+  function nspan(nkey, html, derived) {
+    if (!nkey) return html;
+    return '<span data-nkey="' + esc(nkey) + '"' + (derived ? ' data-nderived="' + esc(derived) + '"' : '') + '>' + html + '</span>';
+  }
+  function priceFieldOf(p) {
+    var e = S.effectivePackage(p);
+    if (e.price_incl != null) return 'price_incl';
+    if (e.price_egp != null) return 'price_egp';
+    return e.price_excl != null ? 'price_excl' : 'price_excl_monthly';
+  }
+  function priceNKey(p) { return 'pkg:' + p.id + ':' + priceFieldOf(p); }
+  function quotaNKey(p) {
+    var e = S.effectivePackage(p);
+    var mbNative = (e.quota_mb != null || e.mobile_internet_mb != null) && e.quota_total_gb == null && e.quota_gb == null && e.home_internet_gb == null && e.home_internet_super_gb == null;
+    return 'pkg:' + p.id + ':' + (mbNative ? 'quota_mb' : 'quota_gb');
+  }
+  function minutesNKey(p) {
+    var e = S.effectivePackage(p);
+    var f = e.minutes_local_gov ? 'minutes_local_gov' : e.voice_minutes ? 'voice_minutes' : e.local_minutes_and_sms ? 'local_minutes_and_sms' : e.units ? 'units' : null;
+    return f ? 'pkg:' + p.id + ':' + f : null;
+  }
+  function feeNKey(f, sys) {
+    if (sys) { var i = (sys.fees || []).indexOf(f); return i >= 0 ? 'fee:' + sys.id + ':' + i + ':amount' : null; }
+    var gi = (state.K.general.fees || []).indexOf(f);
+    return gi >= 0 ? 'genfee:' + gi + ':amount' : null;
+  }
   /* href/src guard: quote-escape via esc() and allow only http(s), protocol-relative, or relative URLs (javascript:/data:/vbscript: etc. become '#') */
   function safeUrl(u) {
     var s = String(u == null ? '' : u).replace(/[\t\n\r]/g, '').trim();
@@ -210,13 +244,13 @@
      number+«ج» stays on ONE line at >=11px in every compare size (Amr 2026-12-06 font
      floor: no font below 11px anywhere; measured worst «93,324.00 ج» = 60.3px @11px) */
   function moneyCls(v) { return S.fmtMoney(v).length >= 8 ? ' ml-long' : ''; }
-  function moneyLine(v) { return '<span class="we-moneyline' + moneyCls(v) + '">' + money(v) + ' ج</span>'; }
+  function moneyLine(v, nkey, derived) { return '<span class="we-moneyline' + moneyCls(v) + '"' + (nkey ? ' data-nkey="' + esc(nkey) + '"' + (derived ? ' data-nderived="' + esc(derived) + '"' : '') : '') + '>' + money(v) + ' ج</span>'; }
   function valLine(t) { return '<span class="we-val">' + esc(t) + '</span>'; }
   /* compare values (quota/speed/unit price) as whole parts: «102.14 ج» + «/1000 ميجا»,
      «1.80 ج» + «/جيجا», «50,000» + «ميجا». CSS keeps them on one line where they fit
      (2-way, wide cells) and wraps cleanly BETWEEN parts in tight 3/4-way cells —
      never mid-number and never below 11px (Amr rejected the 6.3px tier 2026-12-06) */
-  function cmpVal(t) {
+  function cmpVal(t, nkey, derived) {
     t = String(t);
     var parts = null, cls = 'we-valwrap';
     var mi = t.indexOf(' ج/1000');
@@ -229,8 +263,9 @@
         if (sp > 0) parts = [t.slice(0, sp), t.slice(sp + 1)];
       }
     }
-    if (!parts) return '<span class="' + cls + '"><span class="we-valp">' + esc(t) + '</span></span>';
-    return '<span class="' + cls + '">' + parts.map(function (x, i) { return '<span class="we-valp">' + esc(x) + (i < parts.length - 1 ? ' ' : '') + '</span>'; }).join('') + '</span>';
+    var na = nkey ? ' data-nkey="' + esc(nkey) + '"' + (derived ? ' data-nderived="' + esc(derived) + '"' : '') : '';
+    if (!parts) return '<span class="' + cls + '"' + na + '><span class="we-valp">' + esc(t) + '</span></span>';
+    return '<span class="' + cls + '"' + na + '>' + parts.map(function (x, i) { return '<span class="we-valp">' + esc(x) + (i < parts.length - 1 ? ' ' : '') + '</span>'; }).join('') + '</span>';
   }
   /* compare minutes as whole parts («3750 دقيقة» + «+ 250 لشبكات أخرى») so wrapping
      happens only between parts, never mid-value (round-7). minutesText output is esc()'d. */
@@ -238,8 +273,10 @@
     var t = minutesText(p);
     if (!t) return '—';
     var i = t.indexOf(' + ');
-    if (i === -1) return '<span class="we-valwrap"><span class="we-valp">' + t + '</span></span>';
-    return '<span class="we-valwrap"><span class="we-valp">' + t.slice(0, i) + ' </span><span class="we-valp">' + t.slice(i + 1) + '</span></span>';
+    var inner = i === -1
+      ? '<span class="we-valwrap"><span class="we-valp">' + t + '</span></span>'
+      : '<span class="we-valwrap"><span class="we-valp">' + t.slice(0, i) + ' </span><span class="we-valp">' + t.slice(i + 1) + '</span></span>';
+    return nspan(minutesNKey(p), inner);
   }
   function priceBlock(p, opts) {
     opts = opts || {};
@@ -254,16 +291,17 @@
     }
     var per = e.period === 'once' ? 'مرة واحدة' : S.periodLabel(e);
     /* phase 4: the incl-VAT state is stated next to every recorded price */
-    return '<div class="we-price"><span class="we-price-num">' + S.fmtMoney(shown.value) + '</span><span class="we-price-per">ج' + esc(per) + ' شامل الضريبة</span>' + trust +
+    return '<div class="we-price"><span class="we-price-num" data-nkey="' + esc(priceNKey(p)) + '"' + (shown.derived ? ' data-nderived="vat"' : '') + '>' + S.fmtMoney(shown.value) + '</span><span class="we-price-per">ج' + esc(per) + ' شامل الضريبة</span>' + trust +
       (e.staff50_price_incl ? '<span class="we-price-derived">السعر قبل الخصم</span>' : '') +
       (shown.derived ? '<span class="we-price-derived">محسوب من قبل الضريبة ×1.14</span>' : '') +
-      (e.period === 'annual' ? '<span class="we-price-derived">≈ ' + S.fmtMoney(Math.round(shown.value / 12 * 100) / 100) + ' ج/شهر</span>' : '') + '</div>';
+      (e.period === 'annual' ? '<span class="we-price-derived">≈ ' + nspan(priceNKey(p), S.fmtMoney(Math.round(shown.value / 12 * 100) / 100), 'price') + ' ج/شهر</span>' : '') + '</div>';
   }
 
   function uid() { return 'e' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
   function $(sel, el) { return (el || document).querySelector(sel); }
   function $all(sel, el) { return Array.prototype.slice.call((el || document).querySelectorAll(sel)); }
   function toast(msg) {
+    msg = (window.WEText ? WEText.str(msg) : msg);
     var t = document.createElement('div'); t.className = 'toast'; t.textContent = msg;
     $('#toastRoot').appendChild(t); setTimeout(function () { t.remove(); }, 2600);
   }
@@ -281,14 +319,15 @@
      must keep their segment order — each *-separated segment is bidi-isolated
      inside the LTR code so Arabic words never reverse the code visually.
      The copy value stays the raw code string. */
-  function ussd(code) {
+  function ussd(code, nkey) {
     var parts = String(code).split('*');
     var inner = parts.map(function (seg) { return '<bdi>' + esc(seg) + '</bdi>'; }).join('*');
-    return '<code class="ussd" dir="ltr">' + inner + '</code>';
+    return '<code class="ussd" dir="ltr"' + (nkey ? ' data-nkey="' + esc(nkey) + '"' : '') + '>' + inner + '</code>';
   }
-  function ussdCopy(code) { return ussd(code) + ' <button class="btn ghost sm" data-copycode="' + esc(code) + '">نسخ</button>'; }
+  function ussdCopy(code, nkey) { return ussd(code, nkey) + ' <button class="btn ghost sm" data-copycode="' + esc(code) + '">نسخ</button>'; }
   function bindCopyCodes(root) { $all('[data-copycode]', root).forEach(function (b) { b.onclick = function () { copyText(b.dataset.copycode, 'اتنسخ الكود ✅'); }; }); }
   function openModal(html) {
+    setTimeout(txAfterRender, 0);
     $('#modalRoot').innerHTML = '<div class="modal-back" id="modalBack"><div class="modal" role="dialog" aria-modal="true"><button class="x" id="modalX" aria-label="إغلاق">✕</button>' + html + '</div></div>';
     document.body.classList.add('modal-open');
     $('#modalX').onclick = closeModal;
@@ -301,6 +340,7 @@
   /* in-app confirm dialog (replaces native confirm()) — promise-based, reuses modal CSS */
   function confirmModal(msg, opts) {
     opts = opts || {};
+    msg = (window.WEText ? WEText.str(msg) : msg);
     return new Promise(function (resolve) {
       var done = function (v) { closeModal(); document.removeEventListener('keydown', onKey); resolve(v); };
       var onKey = function (e) { if (e.key === 'Escape') done(false); if (e.key === 'Enter' && !opts.danger) done(true); };
@@ -319,6 +359,28 @@
     document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 400);
   }
 
+  /* Text-edit mirror: scalar data-text edits (system/package names,
+     descriptions, notes) also write through the existing admin override
+     system (state.admin) so the package/system editors show the same
+     values. merged-v4.json itself is never mutated. */
+  window.WETextMirror = function (key, value) {
+    try {
+      var m = /^(sys|pkg):([^:]+):(name_ar|name_en|description|availability_note|name|notes)$/.exec(key || '');
+      if (!m) return;
+      var kind = m[1], id = m[2], field = m[3];
+      var bucket = kind === 'sys' ? state.admin.sysOverrides : state.admin.pkgOverrides;
+      var text = value && value.text != null ? String(value.text) : null;
+      if (text != null) {
+        bucket[id] = bucket[id] || {};
+        bucket[id][field] = text;
+        bucket[id]._updated_at = todayISO();
+      } else if (bucket[id]) {
+        delete bucket[id][field];
+        if (!Object.keys(bucket[id]).filter(function (k) { return k.charAt(0) !== '_'; }).length) delete bucket[id];
+      }
+      S.saveAdmin(); S.refreshIndex();
+    } catch (e) {}
+  };
   window.WEUI = {
     esc: esc, safeUrl: safeUrl, $: $, $all: $all, toast: toast, copyText: copyText, openModal: openModal, closeModal: closeModal, confirmModal: confirmModal,
     rerender: function () { render(); }, go: go, goSystem: goSystem, ussd: ussd
@@ -767,7 +829,7 @@
     destroyCharts();
     var el = $('#view');
     document.body.classList.toggle('login-mode', !session);
-    if (!session) { renderLogin(el); return; }
+    if (!session) { renderLogin(el); txAfterRender(); return; }
     if (!state.K) { /* knowledge still loading — never render views against empty data */
       el.innerHTML = '<div class="card"><p>⏳ جارٍ تحميل قاعدة المعرفة…</p></div>';
       knowledgeReady.then(function () { render(); applyHash(); })
@@ -794,6 +856,7 @@
     else if (view === 'knowledge') renderKnowledge(el);
     else if (view === 'updates') renderUpdates(el);
     else if (view === 'favorites') renderFavorites(el);
+    txAfterRender();
   }
 
   /* ---------- login ---------- */
@@ -820,6 +883,7 @@
         if (btn) { btn.disabled = false; btn.textContent = 'تسجيل الدخول'; }
         if (r.ok) {
           session = A.getSession(); renderNav();
+          if (window.WEText) WEText.load();
           $('#view').innerHTML = '<div class="card"><p>⏳ جارٍ تحميل قاعدة المعرفة…</p></div>';
           ensureKnowledge().then(function () { if (!applyHash()) go('dashboard'); toast(r.role === 'admin' ? 'أهلاً يا عمرو 🛠️' : 'أهلاً بيك 👁️'); })
             .catch(function (err) { $('#view').innerHTML = '<div class="alert err">حصلت مشكلة في تحميل قاعدة المعرفة: ' + esc(err.message) + '</div>'; });
@@ -916,10 +980,10 @@
     var cheap = (d.id === 'GEN' || d.id === 'GF') ? null : divisionCheapest(d.id);
     return '<button class="we-div-tile' + (opts.big ? ' big' : '') + '" data-div="' + esc(d.id) + '">' +
       '<span class="we-div-ic">' + weIcon(divisionIcon(d.id)) + '</span>' +
-      '<b>' + esc(d.name_ar) + (opts.big && d.name_en ? ' <span class="we-div-en">' + esc(d.name_en) + '</span>' : '') + '</b>' +
+      '<b>' + dtk('div:' + d.id + ':name_ar', d.name_ar) + (opts.big && d.name_en ? ' <span class="we-div-en">' + dtk('div:' + d.id + ':name_en', d.name_en) + '</span>' : '') + '</b>' +
       '<span class="we-div-counts">' + esc(rendered) + ' نظام • ' + esc(pk) + ' باقة</span>' + groupSubLine(d.id) +
-      (opts.big ? '<span class="we-div-desc">' + esc(d.desc || '') + '</span>' : '') +
-      (cheap ? '<span class="we-div-cheap' + ((S.effectivePackage(cheap).period === 'annual' || S.effectivePackage(cheap).period === 'yearly' || S.effectivePackage(cheap).period === 'quarterly') ? ' long' : '') + '">' + esc(cheapestLine(cheap)) + '</span><span class="we-div-cheapname">' + esc(S.effectivePackage(cheap).name) + '</span>' : (opts.big ? '' : '<span class="we-div-cheapname">' + esc(d.desc || '') + '</span>')) +
+      (opts.big ? '<span class="we-div-desc">' + dtk('div:' + d.id + ':desc', d.desc || '') + '</span>' : '') +
+      (cheap ? '<span class="we-div-cheap' + ((S.effectivePackage(cheap).period === 'annual' || S.effectivePackage(cheap).period === 'yearly' || S.effectivePackage(cheap).period === 'quarterly') ? ' long' : '') + '">' + esc(cheapestLine(cheap)) + '</span><span class="we-div-cheapname">' + dtk('pkg:' + cheap.id + ':name', S.effectivePackage(cheap).name) + '</span>' : (opts.big ? '' : '<span class="we-div-cheapname">' + dtk('div:' + d.id + ':desc', d.desc || '') + '</span>')) +
       '</button>';
   }
   function systemCard(sys, group) {
@@ -932,16 +996,16 @@
     var succ = (sys.availability === 'grandfather' && sys.successor) ? S.getSystem(sys.successor) : null;
     /* round-7: a system spanning several billing groups renders one card per group —
        suffix the group name so duplicate titles are distinguishable */
-    var title = sys.name_ar + ((group && S.systemGroups(sys).length > 1) ? ' (' + S.GROUP_SHORT[group] + ')' : '');
+    var titleSuffix = (group && S.systemGroups(sys).length > 1) ? ' (' + S.GROUP_SHORT[group] + ')' : '';
     return '<div class="we-sys-card' + (sys._hidden ? ' dimmed' : '') + '" data-sys="' + esc(sys.id) + '" role="button" tabindex="0">' +
-      '<div class="we-sys-head"><h3>' + esc(title) + '</h3><span class="we-countpill">' + pill + '</span></div>' +
-      '<p class="we-sys-desc">' + esc((sys.description || '').slice(0, 130)) + '</p>' +
+      '<div class="we-sys-head"><h3>' + dtk('sys:' + sys.id + ':name_ar', sys.name_ar) + esc(titleSuffix) + '</h3><span class="we-countpill">' + pill + '</span></div>' +
+      '<p class="we-sys-desc">' + dtk('sys:' + sys.id + ':description', (sys.description || '').slice(0, 130), 130) + '</p>' +
       '<div class="we-sys-meta">' +
-      (cheap ? '<span class="we-sys-cheap">' + esc(cheapestLine(cheap)) + '</span><span class="we-sys-cheapname">' + esc(S.effectivePackage(cheap).name) + '</span>'
+      (cheap ? '<span class="we-sys-cheap">' + esc(cheapestLine(cheap)) + '</span><span class="we-sys-cheapname">' + dtk('pkg:' + cheap.id + ':name', S.effectivePackage(cheap).name) + '</span>'
         : (sys.availability === 'grandfather' ? '<span class="we-sys-cheapname">أسعار مرجعية للعملاء الحاليين</span>' : '<span class="we-sys-cheapname">الأسعار غير مسجلة</span>')) +
       (sys.division !== 'GF' ? groupBadgeHtml(sys) : '') +
       (sys.availability === 'grandfather' ? '<span class="badge amber">🕰️ Grandfather</span>' : '') +
-      (succ ? '<span class="we-sys-succ">البديل الحالي: ' + esc(succ.name_ar) + '</span>' : '') +
+      (succ ? '<span class="we-sys-succ">البديل الحالي: ' + dtk('sys:' + succ.id + ':name_ar', succ.name_ar) + '</span>' : '') +
       (sys._adminAdded ? '<span class="badge green">مضاف</span>' : '') + (sys._hidden ? '<span class="badge red">مخفي</span>' : '') + (sys._edited ? '<span class="badge amber">معدّل</span>' : '') +
       '</div></div>';
   }
@@ -1056,9 +1120,9 @@
       (favPkgs.length ? '<div class="pkggrid">' + favPkgs.slice(0, 4).map(function (p) { return pkgCard(p, null, { showSys: true }); }).join('') + '</div>' : '<div class="card"><p class="muted">لسه مفيش باقات مفضلة — دوس نجمة أي باقة عشان تظهر هنا.</p><div class="actions"><button class="btn secondary" data-act="offers">تصفح العروض والباقات</button></div></div>') +
       (hubFavList.length ? '<h3 class="dash-sub-title">من مركز المعرفة</h3><div class="ia-tiles">' + hubFavList.slice(0, 4).map(function (f) { return '<button class="ia-tile" data-khopen="' + esc(f.id) + '"><span class="ia-tile-ic">' + weIcon('star') + '</span><span><b>' + esc(f.title) + '</b><span class="ia-tile-sub">' + esc(KH_TYPE_LABEL[f.type] || f.type) + (f.sub ? ' · ' + esc(f.sub) : '') + '</span></span></button>'; }).join('') + '</div>' : '') +
       (recentSys.length ? '<h3 class="dash-sub-title">أنظمة شفتها قريبًا</h3><div class="we-sys-grid">' + recentSys.map(function (s) { return systemCard(s); }).join('') + '</div>' : '') +
-      (recentPkgs.length ? '<h3 class="dash-sub-title">باقات شفتها قريبًا</h3><div class="ia-tiles">' + recentPkgs.map(function (p) { var sys = S.systemOfPackage(p.id); return '<button class="ia-tile" data-detail="' + esc(p.id) + '"><span class="ia-tile-ic">' + weIcon('tag') + '</span><span><b>' + esc(S.effectivePackage(p).name) + '</b><span class="ia-tile-sub">' + esc(sys ? sys.name_ar : '') + '</span></span></button>'; }).join('') + '</div>' : '') +
+      (recentPkgs.length ? '<h3 class="dash-sub-title">باقات شفتها قريبًا</h3><div class="ia-tiles">' + recentPkgs.map(function (p) { var sys = S.systemOfPackage(p.id); return '<button class="ia-tile" data-detail="' + esc(p.id) + '"><span class="ia-tile-ic">' + weIcon('tag') + '</span><span><b>' + dtk('pkg:' + p.id + ':name', S.effectivePackage(p).name) + '</b><span class="ia-tile-sub">' + (sys ? dtk('sys:' + sys.id + ':name_ar', sys.name_ar) : '') + '</span></span></button>'; }).join('') + '</div>' : '') +
       '</section>' +
-      (S.coach() ? '<section class="we-sec"><div class="card coach-hero"><h3>🎓 مساعدة موظف المبيعات — نصيحة اليوم</h3><p>' + esc(coachTip()) + '</p><div class="actions"><button class="btn sm" data-act="coach">افتح الدليل</button><button class="btn secondary sm" data-act="roleplay">🎭 تدريب تمثيلي</button></div></div></section>' : '') +
+      (S.coach() ? '<section class="we-sec"><div class="card coach-hero"><h3>🎓 مساعدة موظف المبيعات — نصيحة اليوم</h3><p>' + dtk('coach:tip:' + coachTip().idx, coachTip().text) + '</p><div class="actions"><button class="btn sm" data-act="coach">افتح الدليل</button><button class="btn secondary sm" data-act="roleplay">🎭 تدريب تمثيلي</button></div></div></section>' : '') +
       (recent.length ? '<section class="we-sec"><h2 class="sec-title">🧾 آخر المبيعات</h2><div class="card">' + recent.map(eventRow).join('') + '</div></section>' : '<section class="we-sec"><div class="card"><p class="muted">لسه مفيش مبيعات مسجلة. ' + (isAdmin() ? 'استورد شيت BSS من مركز التارجت أو ضيف بيع يدوي.' : '') + '</p></div></section>');
     function dashGoSearch(q) { pendingSearchQ = q; go('search'); }
     $('#dashSearchBtn').onclick = function () { hideSuggest('#dashSuggest'); dashGoSearch($('#dashSearch').value); };
@@ -1101,8 +1165,8 @@
     var sec = iaSectionOf(sys);
     var h = '<nav class="crumbs we-breadcrumb" aria-label="مسار التنقل"><button class="crumb" data-crumb-root="1">' + weIcon('layers') + 'الأنظمة والخدمات</button>' + crumbSep() +
       '<button class="crumb" data-crumb-div="' + esc(d.id) + '" data-crumb-sec="' + esc(sec.key) + '">' + weIcon(divisionIcon(d.id)) + esc(sec.label) + '</button>' + crumbSep();
-    if (pkg) h += '<button class="crumb" data-crumb-sys="' + esc(sys.id) + '">' + esc(sys.name_ar) + '</button>' + crumbSep() + '<span class="crumb-cur" aria-current="page">' + esc(pkg.name) + '</span>';
-    else h += '<span class="crumb-cur" aria-current="page">' + esc(sys.name_ar) + '</span>';
+    if (pkg) h += '<button class="crumb" data-crumb-sys="' + esc(sys.id) + '">' + dtk('sys:' + sys.id + ':name_ar', sys.name_ar) + '</button>' + crumbSep() + '<span class="crumb-cur" aria-current="page">' + dtk('pkg:' + pkg.id + ':name', pkg.name) + '</span>';
+    else h += '<span class="crumb-cur" aria-current="page">' + dtk('sys:' + sys.id + ':name_ar', sys.name_ar) + '</span>';
     return h + '</nav>';
   }
   function breadcrumbDivision(d) {
@@ -1164,13 +1228,13 @@
           '<div class="we-sys-grid">' + inGroup.map(function (s) { return systemCard(s, g); }).join('') + '</div></section>';
       }).join('');
     }
-    el.innerHTML = breadcrumbDivision(d) + '<h1 class="view-title">' + esc(d.name_ar) + '</h1>' +
+    el.innerHTML = breadcrumbDivision(d) + '<h1 class="view-title">' + dtk('div:' + d.id + ':name_ar', d.name_ar) + '</h1>' +
       '<p class="muted">' + esc(d.desc) + ' — كل نظام له صفحته الكاملة.</p>' +
       '<p class="we-div-summary"><span class="badge">' + esc(renderedCount) + ' نظام</span> <span class="badge">' + esc(pkTotal) + ' باقة</span>' +
-      (cheap ? ' <span class="we-div-cheap">' + esc(cheapestLine(cheap)) + '</span> <span class="muted small">' + esc(S.effectivePackage(cheap).name) + '</span>' : '') + '</p>' +
+      (cheap ? ' <span class="we-div-cheap">' + esc(cheapestLine(cheap)) + '</span> <span class="muted small">' + dtk('pkg:' + cheap.id + ':name', S.effectivePackage(cheap).name) + '</span>' : '') + '</p>' +
       (d.id === 'GEN' ? '<div class="we-div-grid big" style="margin-bottom:12px"><button class="we-div-tile big" data-div="HUB"><span class="we-div-ic">' + weIcon('doc2') + '</span><b>الأكواد والإجراءات والنماذج العامة</b><span class="we-div-desc">أكواد عامة، إجراءات ورسوم، ونماذج الشركة القابلة للتنزيل.</span></button></div>' : '') +
       groupJumpHtml + groupedHtml +
-      (isAdmin() ? '<div class="actions"><button class="btn secondary" id="addSysBtn">➕ نظام جديد في ' + esc(d.name_ar) + '</button></div>' : '');
+      (isAdmin() ? '<div class="actions"><button class="btn secondary" id="addSysBtn">➕ نظام جديد في ' + dtk('div:' + d.id + ':name_ar', d.name_ar) + '</button></div>' : '');
     bindSysCards(el); bindCrumbs(el);
     if (groupJumpHtml) {
       var setActiveGroup = function (g) {
@@ -1252,14 +1316,14 @@
       /* F11 (phase 4): the annual monthly-equivalent is stated ONCE, in
          priceBlock — the strip no longer repeats it as a second box */
       var dep = pkgDeposit(p), setup = S.setupOf(p);
-      if (setup || dep) boxes.push({ label: 'أول دفعة', value: S.fmtMoney(pkgFirstDue(p)) + ' ج', sub: [setup ? 'تعاقد ' + S.fmtMoney(setup) : '', dep ? 'تأمين ' + S.fmtMoney(dep) : '', e.staff50_price_incl ? 'على السعر قبل الخصم' : ''].filter(Boolean).join(' + '), cls: 'first' });
-      else if (!isDevice && e.period !== 'annual') boxes.push({ label: 'أول دفعة', value: S.fmtMoney(S.firstPayment(p)) + ' ج', sub: e.staff50_price_incl ? 'على السعر قبل الخصم' : '', cls: 'first' });
-      if (e.staff50_price_incl) boxes.push({ label: 'بعد خصم الموظفين 50%', value: S.fmtMoney(e.staff50_price_incl) + ' ج', sub: 'أول دفعة بعد الخصم: ' + S.fmtMoney(Math.round((e.staff50_price_incl + (S.setupOf(p) || 0) + pkgDeposit(p)) * 100) / 100) + ' ج', cls: 'staff' });
+      if (setup || dep) boxes.push({ label: 'أول دفعة', value: S.fmtMoney(pkgFirstDue(p)) + ' ج', nkey: priceNKey(p), derived: 'price', subHtml: [setup ? 'تعاقد ' + nspan('pkg:' + p.id + ':setup_incl', S.fmtMoney(setup)) : '', dep ? 'تأمين ' + nspan('pkg:' + p.id + ':deposit', S.fmtMoney(dep)) : '', e.staff50_price_incl ? 'على السعر قبل الخصم' : ''].filter(Boolean).join(' + '), cls: 'first' });
+      else if (!isDevice && e.period !== 'annual') boxes.push({ label: 'أول دفعة', value: S.fmtMoney(S.firstPayment(p)) + ' ج', nkey: priceNKey(p), derived: 'price', sub: e.staff50_price_incl ? 'على السعر قبل الخصم' : '', cls: 'first' });
+      if (e.staff50_price_incl) boxes.push({ label: 'بعد خصم الموظفين 50%', value: S.fmtMoney(e.staff50_price_incl) + ' ج', nkey: 'pkg:' + p.id + ':staff50_price_incl', subHtml: 'أول دفعة بعد الخصم: ' + nspan('pkg:' + p.id + ':staff50_price_incl', S.fmtMoney(Math.round((e.staff50_price_incl + (S.setupOf(p) || 0) + pkgDeposit(p)) * 100) / 100), 'staff') + ' ج', cls: 'staff' });
       else if (goldNoStaff(p, e)) boxes.push({ label: 'خصم الموظفين 50%', value: 'يبدأ من باقة 600', cls: 'staff' });
     }
     if (!boxes.length) return '';
     return '<div class="v8-strip">' + boxes.map(function (b) {
-      return '<div class="v8-box ' + esc(b.cls || '') + '"><span class="v8-box-l">' + esc(b.label) + '</span><span class="v8-box-v">' + esc(b.value) + '</span>' + (b.sub ? '<span class="v8-box-s">' + esc(b.sub) + '</span>' : '') + '</div>';
+      return '<div class="v8-box ' + esc(b.cls || '') + '"><span class="v8-box-l">' + esc(b.label) + '</span><span class="v8-box-v"' + (b.nkey ? ' data-nkey="' + esc(b.nkey) + '"' + (b.derived ? ' data-nderived="' + esc(b.derived) + '"' : '') : '') + '>' + esc(b.value) + '</span>' + (b.subHtml ? '<span class="v8-box-s">' + b.subHtml + '</span>' : (b.sub ? '<span class="v8-box-s">' + esc(b.sub) + '</span>' : '')) + '</div>';
     }).join('') + '</div>';
   }
 
@@ -1274,6 +1338,9 @@
   function dottedLine(label, valueHtml) {
     return '<div class="v8-line"><span class="v8-dot"></span><div class="v8-line-t">' + (label ? '<span class="v8-lbl">' + esc(label) + ':</span> ' : '') + '<b>' + valueHtml + '</b></div></div>';
   }
+  function dottedLineH(labelHtml, valueHtml) {
+    return '<div class="v8-line"><span class="v8-dot"></span><div class="v8-line-t">' + (labelHtml ? '<span class="v8-lbl">' + labelHtml + ':</span> ' : '') + '<b>' + valueHtml + '</b></div></div>';
+  }
   function detailSections(p, sys, compact) {
     var e = S.effectivePackage(p), price = S.priceOf(p);
     var rows = S.specRows(p).filter(function (r) { return !DETAIL_SKIP[r.key]; });
@@ -1283,27 +1350,27 @@
     rows.forEach(function (r) {
       if ((r.key === 'quota_gb' || r.key === 'quota_mb' || r.key === 'quota_total_gb') && q != null) return; /* replaced by quotaLabel line below */
       var sec = secs.find(function (s) { return s.re.test(r.key); }) || other;
-      sec.lines.push(dottedLine(r.label, esc(r.value)));
+      sec.lines.push(dottedLine(r.label, typeof r.raw === 'number' ? nspan('pkg:' + p.id + ':' + r.key, esc(r.value)) : esc(r.value)));
     });
-    if (q != null) secs[0].lines.unshift(dottedLine('السعة', esc(S.quotaLabel(p))));
+    if (q != null) secs[0].lines.unshift(dottedLine('السعة', nspan(quotaNKey(p), esc(S.quotaLabel(p)))));
     var unit = S.unitPriceLabel(p, price);
-    if (unit) secs[0].lines.push(dottedLine('سعر الوحدة', esc(unit)));
-    if (price != null && e.period !== 'once') secs[3].lines.push(dottedLine('تكلفة 12 شهر', S.fmtMoney(S.twelveMonth(p)) + ' ج'));
+    if (unit) secs[0].lines.push(dottedLine('سعر الوحدة', nspan(priceNKey(p), esc(unit), 'price')));
+    if (price != null && e.period !== 'once') secs[3].lines.push(dottedLine('تكلفة 12 شهر', nspan(priceNKey(p), S.fmtMoney(S.twelveMonth(p)) + ' ج', 'price')));
     /* WE Gold Home: per-tier Super matrix as card sub-sections (WE 2026 style) */
     var matrixHtml = '';
     if (sys && sys.id === 'we-gold' && e.variant === 'Home' && sys.matrices) {
       var tier = String(e.price_excl_nominal);
-      function matrixLines(m, title) {
+      function matrixLines(m, title, mName) {
         if (!m || !m.rows_super_gb) return '';
         var lines = Object.keys(m.rows_super_gb).sort(function (a, b) { return +a - +b; }).filter(function (gb) { return m.rows_super_gb[gb][tier] != null; })
-          .map(function (gb) { return dottedLine('سوبر ' + gb + ' جيجا', S.fmtMoney(m.rows_super_gb[gb][tier]) + ' ج'); });
+          .map(function (gb) { return dottedLine('سوبر ' + gb + ' جيجا', nspan('matrix:' + sys.id + ':' + mName + ':' + gb + ':' + tier, S.fmtMoney(m.rows_super_gb[gb][tier]) + ' ج')); });
         return lines.length ? '<div class="v8-dsec"><div class="v8-dsec-t">' + esc(title) + '</div>' + lines.join('') + '</div>' : '';
       }
-      matrixHtml = matrixLines(sys.matrices.gold_home_regular_price_incl, 'السعر قبل الخصم حسب سعة الإنترنت المنزلي') + matrixLines(sys.matrices.gold_home_staff50_price_incl, 'السعر بعد خصم الموظفين 50% حسب سعة الإنترنت المنزلي');
+      matrixHtml = matrixLines(sys.matrices.gold_home_regular_price_incl, 'السعر قبل الخصم حسب سعة الإنترنت المنزلي', 'gold_home_regular_price_incl') + matrixLines(sys.matrices.gold_home_staff50_price_incl, 'السعر بعد خصم الموظفين 50% حسب سعة الإنترنت المنزلي', 'gold_home_staff50_price_incl');
     }
     var featHtml = '';
     if ((e.features || []).length) {
-      featHtml = '<div class="v8-dsec"><div class="v8-dsec-t">✨ المزايا</div>' + e.features.map(function (f) { return dottedLine('', esc(f)); }).join('') + '</div>';
+      featHtml = '<div class="v8-dsec"><div class="v8-dsec-t">✨ المزايا</div>' + e.features.map(function (f, fi) { return dottedLine('', dtk('pkg:' + p.id + ':feat:' + fi, f)); }).join('') + '</div>';
     }
     var all = secs.concat([other]).filter(function (s) { return s.lines.length; });
     if (compact) {
@@ -1313,16 +1380,16 @@
     }
     return all.map(function (s) { return '<div class="v8-dsec"><div class="v8-dsec-t">' + esc(s.title) + '</div>' + s.lines.join('') + '</div>'; }).join('') + matrixHtml + featHtml;
   }
-  function codesTable(codes) {
+  function codesTable(codes, keyPrefix) {
     if (!codes || !codes.length) return '';
-    return '<div class="v8-codes"><table><tbody>' + codes.map(function (c) {
-      return '<tr><td class="v8-code-desc">' + esc(c.service || c.desc || '') + '</td><td class="v8-code-cell">' + ussdCopy(c.code) + '</td></tr>';
+    return '<div class="v8-codes"><table><tbody>' + codes.map(function (c, ci) {
+      return '<tr><td class="v8-code-desc">' + (keyPrefix ? dtk(keyPrefix + ':' + ci + ':service', c.service || c.desc || '') : esc(c.service || c.desc || '')) + '</td><td class="v8-code-cell">' + ussdCopy(c.code, c.nkey || (keyPrefix ? keyPrefix + ':' + ci + ':value' : null)) + '</td></tr>';
     }).join('') + '</tbody></table></div>';
   }
   function pkgCodes(p) {
     var e = S.effectivePackage(p), out = [];
-    if (e.code) out.push({ service: 'كود الاشتراك', code: e.code });
-    if (e.cancel_code) out.push({ service: 'كود الإلغاء', code: e.cancel_code });
+    if (e.code) out.push({ service: 'كود الاشتراك', code: e.code, nkey: 'pkg:' + p.id + ':code' });
+    if (e.cancel_code) out.push({ service: 'كود الإلغاء', code: e.cancel_code, nkey: 'pkg:' + p.id + ':cancel_code' });
     return out;
   }
   /* ONE te.eg statement per package (Amr 2026-12-07): the excl-VAT price, the
@@ -1346,7 +1413,7 @@
     if (S.isGrandfather(p)) {
       var succ = S.successorOf(p);
       html += '<div class="v8-note warn">🕰️ <b>باقة Grandfather موقوفة</b> — غير متاحة للبيع أو التحويل إليها؛ للعملاء الحاليين فقط كمرجع.' +
-        (succ ? '<br>البديل الحالي: <button class="btn sm" data-sys="' + esc(succ.id) + '">' + esc(succ.name_ar) + '</button>' : '') + '</div>';
+        (succ ? '<br>البديل الحالي: <button class="btn sm" data-sys="' + esc(succ.id) + '">' + dtk('sys:' + succ.id + ':name_ar', succ.name_ar) + '</button>' : '') + '</div>';
     }
     if (e.conflict_note) {
       var resolved = /^✅/.test(e.conflict_note);
@@ -1355,7 +1422,7 @@
     if (p.official) html += officialLine(p);
     if (p.official_note) html += '<div class="v8-note ok">📌 ' + esc(p.official_note) + '</div>';
     if (e.throttling_note) html += '<div class="v8-note warn">📌 ' + esc(e.throttling_note) + '</div>';
-    if (e.notes) html += '<p class="v8-notes">' + esc(e.notes) + '</p>';
+    if (e.notes) html += '<p class="v8-notes">' + dtk('pkg:' + p.id + ':notes', e.notes) + '</p>';
     return html;
   }
   function sourceLine(p, sys) {
@@ -1389,10 +1456,10 @@
   }
   function pkgSpecsLine(p) {
     var e = S.effectivePackage(p), items = [];
-    if (S.quotaGB(p) != null) items.push('<span class="we-spec">' + weIcon('layers') + esc(S.quotaLabel(p)) + '</span>');
-    if (e.speed_mbps) items.push('<span class="we-spec">' + weIcon('gauge') + esc(e.speed_mbps) + ' ميجا</span>');
+    if (S.quotaGB(p) != null) items.push('<span class="we-spec">' + weIcon('layers') + nspan(quotaNKey(p), esc(S.quotaLabel(p))) + '</span>');
+    if (e.speed_mbps) items.push('<span class="we-spec">' + weIcon('gauge') + nspan('pkg:' + p.id + ':speed_mbps', esc(e.speed_mbps) + ' ميجا') + '</span>');
     var mt = minutesText(p);
-    if (mt) items.push('<span class="we-spec">' + weIcon('phone') + mt + '</span>');
+    if (mt) items.push('<span class="we-spec">' + weIcon('phone') + nspan(minutesNKey(p), mt) + '</span>');
     /* phase 4: validity is key info — visible without opening details */
     if (e.validity) items.push('<span class="we-spec">' + weIcon('clock') + 'صلاحية ' + esc(e.validity) + '</span>');
     else if (e.validity_days != null) items.push('<span class="we-spec">' + weIcon('clock') + 'صلاحية ' + esc(e.validity_days) + ' يوم</span>');
@@ -1420,15 +1487,15 @@
     var gfNote = '';
     if (!full && S.isGrandfather(p)) {
       var succ = S.successorOf(p);
-      gfNote = '<div class="v8-note warn">🕰️ باقة موقوفة — للعملاء الحاليين فقط.' + (succ ? ' البديل الحالي: <button class="btn sm" data-sys="' + esc(succ.id) + '">' + esc(succ.name_ar) + '</button>' : '') + '</div>';
+      gfNote = '<div class="v8-note warn">🕰️ باقة موقوفة — للعملاء الحاليين فقط.' + (succ ? ' البديل الحالي: <button class="btn sm" data-sys="' + esc(succ.id) + '">' + dtk('sys:' + succ.id + ':name_ar', succ.name_ar) + '</button>' : '') + '</div>';
     }
     var firstLine = '';
     if (!full && price != null && price > 0 && e.period !== 'once') {
-      firstLine = '<div class="we-pkg-first">أول دفعة' + (e.staff50_price_incl ? ' (قبل الخصم)' : '') + ': <b>' + S.fmtMoney(pkgFirstDue(p)) + ' ج</b>' + (e.staff50_price_incl ? ' · بعد خصم الموظفين 50%: <b>' + S.fmtMoney(e.staff50_price_incl) + ' ج</b>' : (goldNoStaff(p, e) ? ' · خصم الموظفين 50% يبدأ من باقة 600' : '')) + '</div>';
+      firstLine = '<div class="we-pkg-first">أول دفعة' + (e.staff50_price_incl ? ' (قبل الخصم)' : '') + ': <b>' + nspan(priceNKey(p), S.fmtMoney(pkgFirstDue(p)) + ' ج', 'price') + '</b>' + (e.staff50_price_incl ? ' · بعد خصم الموظفين 50%: <b>' + nspan('pkg:' + p.id + ':staff50_price_incl', S.fmtMoney(e.staff50_price_incl) + ' ج') + '</b>' : (goldNoStaff(p, e) ? ' · خصم الموظفين 50% يبدأ من باقة 600' : '')) + '</div>';
     }
     return '<article class="we-pkg v8-card' + (full ? '' : ' compact') + (hidden ? ' dimmed' : '') + '" id="' + (opts.cardId || 'pkgcard-' + esc(p.id)) + '" data-pkgcard="' + esc(p.id) + '">' +
-      '<div class="we-pkg-head"><div class="we-pkg-head-main"><h3 class="we-pkg-name">' + esc(e.name) + '</h3>' +
-      '<div class="we-pkg-badges">' + (opts.showSys && sys ? '<span class="v8-badge sys">' + esc(sys.name_ar) + '</span>' : '') + cardBadges(p, sys, opts.bestEg != null ? opts.bestEg : null) + '</div></div>' +
+      '<div class="we-pkg-head"><div class="we-pkg-head-main"><h3 class="we-pkg-name">' + dtk('pkg:' + p.id + ':name', e.name) + '</h3>' +
+      '<div class="we-pkg-badges">' + (opts.showSys && sys ? '<span class="v8-badge sys">' + dtk('sys:' + sys.id + ':name_ar', sys.name_ar) + '</span>' : '') + cardBadges(p, sys, opts.bestEg != null ? opts.bestEg : null) + '</div></div>' +
       '<div class="we-pkg-tools">' +
       '<button class="we-iconbtn' + (fav ? ' fav' : '') + '" data-fav="' + esc(p.id) + '" title="مفضلة" aria-label="مفضلة" aria-pressed="' + (fav ? 'true' : 'false') + '">' + weIcon('star') + '</button>' +
       '<button class="we-iconbtn" data-sharepkg="' + esc(p.id) + '" title="نسخ رابط الباقة" aria-label="نسخ رابط الباقة">' + weIcon('share') + '</button>' +
@@ -1479,7 +1546,7 @@
     return '<div class="pkggrid">' + list.map(function (p) { return fullPkgCard(p, sys, { full: true, bestEg: bestEg }); }).join('') + '</div>';
   }
 
-  function matrixTable(m, title) {
+  function matrixTable(m, title, sysId, mName) {
     if (!m || !m.rows_super_gb) return '';
     var tiers = {};
     Object.keys(m.rows_super_gb).forEach(function (gb) { Object.keys(m.rows_super_gb[gb]).forEach(function (t) { tiers[t] = true; }); });
@@ -1488,12 +1555,12 @@
     return '<h3>' + esc(title) + '</h3>' + (m.note ? '<p class="muted small">' + esc(m.note) + '</p>' : '') +
       '<div class="tblwrap"><table class="tbl matrix-tbl"><tr><th>Super (جيجا)</th>' + tierList.map(function (t) { return '<th>Gold ' + esc(t) + '</th>'; }).join('') + '</tr>' +
       gbList.map(function (gb) {
-        return '<tr><td><b>' + esc(gb) + '</b></td>' + tierList.map(function (t) { var v = m.rows_super_gb[gb][t]; return '<td>' + (v != null ? S.fmtMoney(v) + ' ج' : '—') + '</td>'; }).join('') + '</tr>';
+        return '<tr><td><b>' + esc(gb) + '</b></td>' + tierList.map(function (t) { var v = m.rows_super_gb[gb][t]; return '<td>' + (v != null ? nspan('matrix:' + sysId + ':' + mName + ':' + gb + ':' + t, S.fmtMoney(v) + ' ج') : '—') + '</td>'; }).join('') + '</tr>';
       }).join('') + '</table></div>' +
       /* round-4: stacked mobile form — a 7-column matrix cannot fit the gutter width, and a
          horizontally scrolled table's rects would escape into the FAB gutter */
       '<div class="matrix-cards">' + gbList.map(function (gb) {
-        return '<div class="inst-card"><b>Super ' + esc(gb) + ' جيجا</b>' + tierList.map(function (t) { var v = m.rows_super_gb[gb][t]; return '<div class="kv"><span>Gold ' + esc(t) + '</span><b class="we-price-cell">' + (v != null ? money(v) + ' ج' : '—') + '</b></div>'; }).join('') + '</div>';
+        return '<div class="inst-card"><b>Super ' + esc(gb) + ' جيجا</b>' + tierList.map(function (t) { var v = m.rows_super_gb[gb][t]; return '<div class="kv"><span>Gold ' + esc(t) + '</span><b class="we-price-cell">' + (v != null ? nspan('matrix:' + sysId + ':' + mName + ':' + gb + ':' + t, money(v) + ' ج') : '—') + '</b></div>'; }).join('') + '</div>';
       }).join('') + '</div>';
   }
 
@@ -1579,7 +1646,7 @@
   function sysKeyStrip(sys, filteredCount, totalCount) {
     var d = S.divisionOf(sys);
     return '<div class="we-keystrip"><div class="we-keystrip-row">' +
-      '<span class="we-keystrip-div">' + weIcon(divisionIcon(d.id)) + esc(d.name_ar) + '</span>' +
+      '<span class="we-keystrip-div">' + weIcon(divisionIcon(d.id)) + dtk('div:' + d.id + ':name_ar', d.name_ar) + '</span>' +
       '<span class="we-keystrip-count">' + esc(filteredCount) + ' باقة' + (filteredCount !== totalCount ? ' من ' + esc(totalCount) : '') + '</span></div>' +
       trustSummaryHtml(sys) + '</div>';
   }
@@ -1592,8 +1659,8 @@
     var out = [];
     (pkgs || []).forEach(function (p) {
       var e = S.effectivePackage(p);
-      if (e.code) out.push({ service: 'اشتراك ' + e.name, code: e.code });
-      if (e.cancel_code) out.push({ service: 'إلغاء ' + e.name, code: e.cancel_code });
+      if (e.code) out.push({ service: 'اشتراك ' + e.name, code: e.code, nkey: 'pkg:' + p.id + ':code' });
+      if (e.cancel_code) out.push({ service: 'إلغاء ' + e.name, code: e.cancel_code, nkey: 'pkg:' + p.id + ':cancel_code' });
     });
     return out;
   }
@@ -1636,9 +1703,9 @@
     /* ---- organized sections: a group renders only when its data exists ---- */
     var secs = [];
     secs.push({ id: 'about', label: 'نبذة', html: sysSection('about', '📖 نبذة النظام', null,
-      '<div class="card"><p>' + esc(sys.description || '') + '</p>' +
-      (sys.source_notes || []).map(function (n) { return '<div class="alert ' + (/^✅/.test(String(n).trim()) ? 'ok' : 'warn') + '">📌 ' + esc(n) + '</div>'; }).join('') +
-      ((sys.system_features || []).length ? '<h3>✨ مزايا النظام</h3>' + sys.system_features.map(function (f) { return dottedLine('', esc(f)); }).join('') : '') +
+      '<div class="card"><p>' + dtk('sys:' + sys.id + ':description', sys.description || '') + '</p>' +
+      (sys.source_notes || []).map(function (n, ni) { return '<div class="alert ' + (/^✅/.test(String(n).trim()) ? 'ok' : 'warn') + '">📌 ' + dtk('sys:' + sys.id + ':snote:' + ni, n) + '</div>'; }).join('') +
+      ((sys.system_features || []).length ? '<h3>✨ مزايا النظام</h3>' + sys.system_features.map(function (f, fi) { return dottedLine('', dtk('sys:' + sys.id + ':feat:' + fi, f)); }).join('') : '') +
       (customSys.length ? '<h3>بيانات إضافية</h3>' + customSys.map(function (f) { return '<div class="kv"><span>' + esc(f.label) + '</span><b>' + esc(f.value) + '</b></div>'; }).join('') : '') + '</div>') });
 
     var devicesHtml = (sys.devices && sys.devices.length)
@@ -1656,48 +1723,48 @@
       devicesHtml) });
 
     var pricesInner = '';
-    if (sys.matrices) pricesInner += '<div class="card">' + matrixTable(sys.matrices.gold_home_regular_price_incl, '💰 أسعار WE Gold Home قبل الخصم حسب سعة Super') + matrixTable(sys.matrices.gold_home_staff50_price_incl, '🎓 أسعار WE Gold Home بعد خصم الموظفين 50% حسب سعة Super') + '</div>';
+    if (sys.matrices) pricesInner += '<div class="card">' + matrixTable(sys.matrices.gold_home_regular_price_incl, '💰 أسعار WE Gold Home قبل الخصم حسب سعة Super', sys.id, 'gold_home_regular_price_incl') + matrixTable(sys.matrices.gold_home_staff50_price_incl, '🎓 أسعار WE Gold Home بعد خصم الموظفين 50% حسب سعة Super', sys.id, 'gold_home_staff50_price_incl') + '</div>';
     if (sys.installments && sys.installments.length) pricesInner += '<div class="card"><h3>💳 التقسيط (12 شهر)</h3><div class="tblwrap"><table class="tbl inst-tbl"><tr><th>الجهاز</th><th>كاش</th><th>مقدم 20%</th><th>قسط شهري</th><th>مقدم 50%</th><th>قسط شهري</th></tr>' +
-      sys.installments.map(function (x) { return '<tr><td>' + esc(x.device) + '</td><td>' + S.fmtMoney(x.cash_incl) + '</td><td>' + S.fmtMoney(x.down20) + '</td><td>' + S.fmtMoney(x.monthly12_down20) + '</td><td>' + S.fmtMoney(x.down50) + '</td><td>' + S.fmtMoney(x.monthly12_down50) + (x.note ? '<br><span class="muted small">' + esc(x.note) + '</span>' : '') + '</td></tr>'; }).join('') + '</table></div>' +
-      '<div class="inst-cards">' + sys.installments.map(function (x) {
-        return '<div class="inst-card"><b>' + esc(x.device) + '</b>' +
-          '<div class="kv"><span>كاش</span><b class="we-price-cell">' + money(x.cash_incl) + ' ج</b></div>' +
-          '<div class="kv"><span>مقدم 20%</span><b class="we-price-cell">' + money(x.down20) + ' ج</b></div>' +
-          '<div class="kv"><span>قسط شهري (مقدم 20%)</span><b class="we-price-cell">' + money(x.monthly12_down20) + ' ج</b></div>' +
-          '<div class="kv"><span>مقدم 50%</span><b class="we-price-cell">' + money(x.down50) + ' ج</b></div>' +
-          '<div class="kv"><span>قسط شهري (مقدم 50%)</span><b class="we-price-cell">' + money(x.monthly12_down50) + ' ج</b></div>' +
-          (x.note ? '<p class="muted small">' + esc(x.note) + '</p>' : '') + '</div>';
+      sys.installments.map(function (x, xi) { return '<tr><td>' + dtk('inst:' + sys.id + ':' + xi + ':device', x.device) + '</td><td>' + nspan('inst:' + sys.id + ':' + xi + ':cash_incl', S.fmtMoney(x.cash_incl)) + '</td><td>' + nspan('inst:' + sys.id + ':' + xi + ':down20', S.fmtMoney(x.down20)) + '</td><td>' + nspan('inst:' + sys.id + ':' + xi + ':monthly12_down20', S.fmtMoney(x.monthly12_down20)) + '</td><td>' + nspan('inst:' + sys.id + ':' + xi + ':down50', S.fmtMoney(x.down50)) + '</td><td>' + nspan('inst:' + sys.id + ':' + xi + ':monthly12_down50', S.fmtMoney(x.monthly12_down50)) + (x.note ? '<br><span class="muted small">' + dtk('inst:' + sys.id + ':' + xi + ':note', x.note) + '</span>' : '') + '</td></tr>'; }).join('') + '</table></div>' +
+      '<div class="inst-cards">' + sys.installments.map(function (x, xi) {
+        return '<div class="inst-card"><b>' + dtk('inst:' + sys.id + ':' + xi + ':device', x.device) + '</b>' +
+          '<div class="kv"><span>كاش</span><b class="we-price-cell">' + nspan('inst:' + sys.id + ':' + xi + ':cash_incl', money(x.cash_incl) + ' ج') + '</b></div>' +
+          '<div class="kv"><span>مقدم 20%</span><b class="we-price-cell">' + nspan('inst:' + sys.id + ':' + xi + ':down20', money(x.down20) + ' ج') + '</b></div>' +
+          '<div class="kv"><span>قسط شهري (مقدم 20%)</span><b class="we-price-cell">' + nspan('inst:' + sys.id + ':' + xi + ':monthly12_down20', money(x.monthly12_down20) + ' ج') + '</b></div>' +
+          '<div class="kv"><span>مقدم 50%</span><b class="we-price-cell">' + nspan('inst:' + sys.id + ':' + xi + ':down50', money(x.down50) + ' ج') + '</b></div>' +
+          '<div class="kv"><span>قسط شهري (مقدم 50%)</span><b class="we-price-cell">' + nspan('inst:' + sys.id + ':' + xi + ':monthly12_down50', money(x.monthly12_down50) + ' ج') + '</b></div>' +
+          (x.note ? '<p class="muted small">' + dtk('inst:' + sys.id + ':' + xi + ':note', x.note) + '</p>' : '') + '</div>';
       }).join('') + '</div></div>';
-    if ((sys.fees || []).length) pricesInner += '<div class="card"><h3>💰 رسوم مرتبطة</h3>' + sys.fees.map(function (f) { return dottedLine(f.name, (f.amount_incl != null ? S.fmtMoney(f.amount_incl) + ' ج' : (typeof f.amount === 'number' ? S.fmtMoney(f.amount) + ' ج' : ((f.note || f.notes) ? 'حسب الشروط' : '—'))) + (f.note || f.notes ? ' <span class="v8-fee-note">(' + esc(f.note || f.notes) + ')</span>' : '')); }).join('') + '</div>';
+    if ((sys.fees || []).length) pricesInner += '<div class="card"><h3>💰 رسوم مرتبطة</h3>' + sys.fees.map(function (f, fi) { return dottedLineH(dtk('fee:' + sys.id + ':' + fi + ':name', f.name), (f.amount_incl != null ? nspan('fee:' + sys.id + ':' + fi + ':amount', S.fmtMoney(f.amount_incl) + ' ج') : (typeof f.amount === 'number' ? nspan('fee:' + sys.id + ':' + fi + ':amount', S.fmtMoney(f.amount) + ' ج') : ((f.note || f.notes) ? 'حسب الشروط' : '—'))) + (f.note || f.notes ? ' <span class="v8-fee-note">(' + dtk('fee:' + sys.id + ':' + fi + ':notes', f.note || f.notes) + ')</span>' : '')); }).join('') + '</div>';
     if (pricesInner) secs.push({ id: 'prices', label: 'الأسعار', html: sysSection('prices', '💰 الأسعار والرسوم', null, pricesInner) });
 
     if ((sys.conditions || []).length) secs.push({ id: 'conditions', label: 'الشروط', html: sysSection('conditions', '📜 شروط الاشتراك والأحكام', sys.conditions.length,
-      '<div class="card">' + sys.conditions.map(function (f) { return dottedLine('', esc(f)); }).join('') + '</div>') });
+      '<div class="card">' + sys.conditions.map(function (f, fi) { return dottedLine('', dtk('sys:' + sys.id + ':cond:' + fi, f)); }).join('') + '</div>') });
 
     if ((sys.codes || []).length || pkgCodesAll.length) secs.push({ id: 'codes', label: 'الأكواد', html: sysSection('codes', '📟 الأكواد', (sys.codes || []).length + pkgCodesAll.length,
       '<div class="card">' +
-      ((sys.codes || []).length ? '<h3>أكواد النظام</h3>' + codesTable(sys.codes) : '') +
+      ((sys.codes || []).length ? '<h3>أكواد النظام</h3>' + codesTable(sys.codes, 'code:' + sys.id) : '') +
       (pkgCodesAll.length ? '<h3>أكواد الباقات (اشتراك/إلغاء)</h3>' + codesTable(pkgCodesAll) : '') + '</div>') });
 
     if ((sys.procedures || []).length) secs.push({ id: 'procedures', label: 'الإجراءات', html: sysSection('procedures', '🧭 الإجراءات والأوراق', sys.procedures.length,
       '<div class="card">' + sys.procedures.map(function (p, i) {
-        return '<details class="acc"><summary>' + esc(p.title) + '</summary><div class="body">' +
-          ((p.steps || []).length ? '<h3>الخطوات</h3><ol>' + p.steps.map(function (s) { return '<li>' + esc(s) + '</li>'; }).join('') + '</ol>' : '') +
-          ((p.documents || []).length ? '<h3>الأوراق المطلوبة</h3>' + p.documents.map(function (d) { return '<label class="chk"><input type="checkbox"> ' + esc(d) + '</label>'; }).join('') : '') +
-          (p.notes ? '<p class="muted">' + esc(p.notes) + '</p>' : '') +
+        return '<details class="acc"><summary>' + dtk('proc:' + sys.id + ':' + i + ':title', p.title) + '</summary><div class="body">' +
+          ((p.steps || []).length ? '<h3>الخطوات</h3><ol>' + p.steps.map(function (s, j) { return '<li>' + dtk('proc:' + sys.id + ':' + i + ':step:' + j, s) + '</li>'; }).join('') + '</ol>' : '') +
+          ((p.documents || []).length ? '<h3>الأوراق المطلوبة</h3>' + p.documents.map(function (d, j) { return '<label class="chk"><input type="checkbox"> ' + dtk('proc:' + sys.id + ':' + i + ':doc:' + j, d) + '</label>'; }).join('') : '') +
+          (p.notes ? '<p class="muted">' + dtk('proc:' + sys.id + ':' + i + ':notes', p.notes) + '</p>' : '') +
           '<button class="btn sm" data-proccopy="' + esc(i) + '">📋 جهّز للعميل</button></div></details>';
       }).join('') + '</div>') });
 
     if (procDocs.length || divForms.length) secs.push({ id: 'docs', label: 'المستندات', html: sysSection('docs', '📄 المستندات والنماذج', divForms.length || null,
       '<div class="card">' +
       (procDocs.length ? '<h3>الأوراق المطلوبة في إجراءات النظام</h3>' + procDocs.map(function (d) { return '<label class="chk"><input type="checkbox"> ' + esc(d) + '</label>'; }).join('') : '') +
-      (divForms.length ? '<h3>نماذج قسم ' + esc(S.divisionOf(sys).name_ar) + ' (' + esc(divForms.length) + ' نموذج)</h3>' +
-        divForms.slice(0, 12).map(function (f) { return '<div class="kv"><span>' + esc(f.title) + ' <span class="muted small">' + esc(window.WEForms.fmtSize(f.size)) + '</span></span><button class="btn ghost sm" data-form="' + esc(f.id) + '">التفاصيل والتنزيل</button></div>'; }).join('') +
+      (divForms.length ? '<h3>نماذج قسم ' + dtk('div:' + S.divisionOf(sys).id + ':name_ar', S.divisionOf(sys).name_ar) + ' (' + esc(divForms.length) + ' نموذج)</h3>' +
+        divForms.slice(0, 12).map(function (f) { return '<div class="kv"><span>' + dtk('form:' + f.id + ':title', f.title) + ' <span class="muted small">' + esc(window.WEForms.fmtSize(f.size)) + '</span></span><button class="btn ghost sm" data-form="' + esc(f.id) + '">التفاصيل والتنزيل</button></div>'; }).join('') +
         '<div class="actions"><button class="btn secondary sm" data-docsforms="1">كل نماذج القسم في مكتبة النماذج</button></div>'
         : '<p class="muted">مفيش نماذج مسجلة لقسم النظام ده — شوف مكتبة النماذج العامة.</p><div class="actions"><button class="btn secondary sm" data-docsforms="1">مكتبة النماذج</button></div>') + '</div>') });
 
     if ((sys.faqs || []).length) secs.push({ id: 'faqs', label: 'الأسئلة', html: sysSection('faqs', '❓ أسئلة شائعة', sys.faqs.length,
-      '<div class="card">' + sys.faqs.map(function (f) { return '<details class="acc"><summary>' + esc(f.q) + '</summary><div class="body"><p>' + esc(f.a) + '</p></div></details>'; }).join('') + '</div>') });
+      '<div class="card">' + sys.faqs.map(function (f, fi) { return '<details class="acc"><summary>' + dtk('faq:' + sys.id + ':' + fi + ':q', f.q) + '</summary><div class="body"><p>' + dtk('faq:' + sys.id + ':' + fi + ':a', f.a) + '</p></div></details>'; }).join('') + '</div>') });
 
     var tr = systemTrust(sys);
     secs.push({ id: 'sources', label: 'المصادر', html: sysSection('sources', '📚 المصادر الرسمية', null,
@@ -1709,9 +1776,9 @@
 
     if (succSys || related.length || sameDiv.length) secs.push({ id: 'related', label: 'مرتبطة', html: sysSection('related', '🔗 أنظمة مرتبطة', null,
       '<div class="card">' +
-      (succSys ? '<div class="alert warn">🕰️ <b>نظام موقوف (Grandfather)</b> — البديل الحالي للبيع: <button class="btn sm" data-sys="' + esc(succSys.id) + '">' + esc(succSys.name_ar) + '</button></div>' : '') +
-      (related.length ? '<h3>مرتبطة في البيانات</h3>' + related.map(function (r) { return '<div class="kv" style="align-items:flex-start"><button class="chip" data-sys="' + esc(r.sys.id) + '">' + esc(r.sys.name_ar) + '</button>' + (r.note ? '<span class="muted small" style="text-align:left;flex:1">' + esc(r.note) + '</span>' : '') + '</div>'; }).join('') : '') +
-      (sameDiv.length ? '<h3>أنظمة أخرى في نفس القسم</h3><div class="chips">' + sameDiv.map(function (x) { return '<button class="chip" data-sys="' + esc(x.id) + '">' + esc(x.name_ar) + '</button>'; }).join('') + '</div>' : '') + '</div>') });
+      (succSys ? '<div class="alert warn">🕰️ <b>نظام موقوف (Grandfather)</b> — البديل الحالي للبيع: <button class="btn sm" data-sys="' + esc(succSys.id) + '">' + dtk('sys:' + succSys.id + ':name_ar', succSys.name_ar) + '</button></div>' : '') +
+      (related.length ? '<h3>مرتبطة في البيانات</h3>' + related.map(function (r, ri) { return '<div class="kv" style="align-items:flex-start"><button class="chip" data-sys="' + esc(r.sys.id) + '">' + dtk('sys:' + r.sys.id + ':name_ar', r.sys.name_ar) + '</button>' + (r.note ? '<span class="muted small" style="text-align:left;flex:1">' + dtk('xref:' + sys.id + ':' + ri + ':note', r.note) + '</span>' : '') + '</div>'; }).join('') : '') +
+      (sameDiv.length ? '<h3>أنظمة أخرى في نفس القسم</h3><div class="chips">' + sameDiv.map(function (x) { return '<button class="chip" data-sys="' + esc(x.id) + '">' + dtk('sys:' + x.id + ':name_ar', x.name_ar) + '</button>'; }).join('') + '</div>' : '') + '</div>') });
 
     var indexHtml = secs.length >= 4
       ? '<nav class="we-sysindex" aria-label="فهرس صفحة النظام">' + secs.map(function (s, i) {
@@ -1722,15 +1789,15 @@
     var oneLine = String(sys.description || '').split(/\.\s/)[0];
     if (oneLine.length > 170) oneLine = oneLine.slice(0, 170) + '…';
     el.innerHTML = breadcrumb(sys) +
-      '<div class="we-syshead"><h1>' + esc(sys.name_ar) + '</h1>' +
-      (sys.name_en ? '<div class="we-syshead-en">' + esc(sys.name_en) + '</div>' : '') +
-      (oneLine ? '<p class="we-syshead-desc">' + esc(oneLine) + '</p>' : '') +
+      '<div class="we-syshead"><h1>' + dtk('sys:' + sys.id + ':name_ar', sys.name_ar) + '</h1>' +
+      (sys.name_en ? '<div class="we-syshead-en">' + dtk('sys:' + sys.id + ':name_en', sys.name_en) + '</div>' : '') +
+      (oneLine ? '<p class="we-syshead-desc">' + dtk('sys:' + sys.id + ':description', oneLine, 170) + '</p>' : '') +
       '<div class="we-syshead-count">إجمالي العناصر: ' + filtered.length + (filtered.length !== pkgs.length ? ' من ' + pkgs.length : '') + '</div></div>' +
       sysKeyStrip(sys, filtered.length, pkgs.length) +
       sysSourceLinks(sys) +
       (sys._hidden ? '<div class="alert warn">النظام ده مخفي عن الزوار (يظهر لك كمدير فقط).</div>' : '') +
-      (sys.availability === 'grandfather' ? '<div class="alert warn">🕰️ <b>نظام Grandfather قديم</b> — غير متاح للاشتراك الجديد، بيخدم العملاء الحاليين فقط.' + (sys.availability_note ? '<br>الدليل: ' + esc(sys.availability_note) : '') + (succSys ? '<br>البديل الحالي: <button class="btn sm" data-sys="' + esc(succSys.id) + '">' + esc(succSys.name_ar) + '</button>' : '') + '</div>' : '') +
-      (sys.availability === 'check' ? '<div class="alert warn">⏳ <b>توفر النظام قيد التأكيد</b> — اتأكد من BSS قبل البيع.' + (sys.availability_note ? '<br>' + esc(sys.availability_note) : '') + '</div>' : '') +
+      (sys.availability === 'grandfather' ? '<div class="alert warn">🕰️ <b>نظام Grandfather قديم</b> — غير متاح للاشتراك الجديد، بيخدم العملاء الحاليين فقط.' + (sys.availability_note ? '<br>الدليل: ' + dtk('sys:' + sys.id + ':availability_note', sys.availability_note) : '') + (succSys ? '<br>البديل الحالي: <button class="btn sm" data-sys="' + esc(succSys.id) + '">' + dtk('sys:' + succSys.id + ':name_ar', succSys.name_ar) + '</button>' : '') + '</div>' : '') +
+      (sys.availability === 'check' ? '<div class="alert warn">⏳ <b>توفر النظام قيد التأكيد</b> — اتأكد من BSS قبل البيع.' + (sys.availability_note ? '<br>' + dtk('sys:' + sys.id + ':availability_note', sys.availability_note) : '') + '</div>' : '') +
       (isAdmin() ? '<div class="card adminbar"><b>🛠️ تحكم المدير:</b> <button class="btn sm" id="admEditSys">✏️ تعديل النظام</button> <button class="btn secondary sm" id="admAddPkg">➕ إضافة باقة</button> <button class="btn ghost sm" id="admCustomSys">➕ حقول مخصصة</button> <button class="btn ghost sm" id="admHideSys">' + (sys._hidden ? 'إظهار' : 'إخفاء') + '</button>' +
         (sys._adminAdded ? ' <button class="btn danger sm" id="admDelSys">حذف النظام</button>' : '') + '</div>' : '') +
       indexHtml +
@@ -1824,7 +1891,7 @@
   function whatsappSummary(p) {
     var e = S.effectivePackage(p), sys = S.systemOfPackage(p.id);
     var price = S.priceOf(p);
-    var L = ['🟣 *WE — المصرية للاتصالات*', '📌 *' + e.name + '*' + (sys ? ' (' + sys.name_ar + ')' : '')];
+    var L = ['🟣 *WE — المصرية للاتصالات*', '📌 *' + (window.WEText ? WEText.dataText('pkg:' + p.id + ':name', e.name) : e.name) + '*' + (sys ? ' (' + (window.WEText ? WEText.dataText('sys:' + sys.id + ':name_ar', sys.name_ar) : sys.name_ar) + ')' : '')];
     if (price != null) {
       L.push('💰 السعر' + (e.staff50_price_incl ? ' قبل الخصم' : '') + ': ' + S.fmtMoney(price) + ' ج ' + (e.period === 'annual' ? 'سنويًا' : e.period === 'once' ? '(مرة واحدة)' : 'شهريًا') + ' شامل الضريبة');
       if (e.period === 'annual') L.push('📅 المكافئ الشهري: ≈ ' + S.fmtMoney(Math.round(price / 12 * 100) / 100) + ' ج/شهر');
@@ -1887,23 +1954,23 @@
     if (sys && sys.id === 'we-space') {
       var ohSys = S.getSystem('we-onehome');
       var oh = ohSys ? S.visiblePackages(ohSys).filter(function (x) { return S.quotaGB(x) === S.quotaGB(p) && x.period === 'monthly'; }).sort(function (a, b) { return S.priceOf(a) - S.priceOf(b); })[0] : null;
-      if (oh) cross = '<div class="alert ok">💡 بيع مشترك: ' + esc(oh.name) + ' بـ' + S.fmtMoney(S.priceOf(oh)) + ' ج تشمل الخط الأرضي — تتحسب FBB + FV في التارجت.</div>';
+      if (oh) cross = '<div class="alert ok">💡 بيع مشترك: ' + dtk('pkg:' + oh.id + ':name', oh.name) + ' بـ' + nspan(priceNKey(oh), S.fmtMoney(S.priceOf(oh))) + ' ج تشمل الخط الأرضي — تتحسب FBB + FV في التارجت.</div>';
     }
     if (sys && sys.id === 'we-ardy-home') cross = '<div class="alert ok">💡 بيع مشترك: اسأل العميل عن الإنترنت — باقات WE OneHome تجمع الأرضي والإنترنت وتتحسب FBB + FV.</div>';
     openModal(
       (sys ? breadcrumb(sys, e) : '') +
-      '<div class="v8-head v8-modal-head"><div class="v8-head-main"><h2 class="v8-name">' + esc(e.name) + '</h2><div class="v8-badges">' +
-      (sys ? '<span class="v8-badge sys">' + esc(sys.name_ar) + '</span>' : '') + cardBadges(p, sys, null) +
+      '<div class="v8-head v8-modal-head"><div class="v8-head-main"><h2 class="v8-name">' + dtk('pkg:' + p.id + ':name', e.name) + '</h2><div class="v8-badges">' +
+      (sys ? '<span class="v8-badge sys">' + dtk('sys:' + sys.id + ':name_ar', sys.name_ar) + '</span>' : '') + cardBadges(p, sys, null) +
       trustPill(p) + (e._edited ? '<span class="v8-badge soft">معدّل يدويًا — ' + esc(e._updated_at || '') + '</span>' : '') +
       '</div></div></div>' +
       '<div class="v8-modal-body">' + priceBlock(p) + priceStrip(p) +
-      (price != null && e.period !== 'once' ? dottedLine('💰 العميل هيدفع أول مرة', S.fmtMoney(pkgFirstDue(p)) + ' ج' + (pkgDeposit(p) ? ' <span class="v8-fee-note">(تشمل التأمين ' + S.fmtMoney(pkgDeposit(p)) + ' ج)</span>' : '')) : '') +
+      (price != null && e.period !== 'once' ? dottedLine('💰 العميل هيدفع أول مرة', nspan(priceNKey(p), S.fmtMoney(pkgFirstDue(p)) + ' ج', 'price') + (pkgDeposit(p) ? ' <span class="v8-fee-note">(تشمل التأمين ' + nspan('pkg:' + p.id + ':deposit', S.fmtMoney(pkgDeposit(p))) + ' ج)</span>' : '')) : '') +
       noteBoxes(p, sys) +
       detailSections(p, sys, false) +
       (pkgCodes(p).length ? '<div class="v8-dsec"><div class="v8-dsec-t">📟 الأكواد</div>' + codesTable(pkgCodes(p)) + '</div>' : '') +
       (custom.length ? '<div class="v8-dsec"><div class="v8-dsec-t">بيانات إضافية</div>' + custom.map(function (f) { return dottedLine(f.label, esc(f.value)); }).join('') + '</div>' : '') +
       cross +
-      (upsell ? '<p>⬆️ ترقية مقترحة في نفس النظام: <b>' + esc(upsell.name) + '</b> بـ' + S.fmtMoney(S.priceOf(upsell)) + ' ج <button class="btn ghost sm" data-detail="' + esc(upsell.id) + '">عرض</button></p>' : '') +
+      (upsell ? '<p>⬆️ ترقية مقترحة في نفس النظام: <b>' + esc(upsell.name) + '</b> بـ' + nspan(priceNKey(upsell), S.fmtMoney(S.priceOf(upsell))) + ' ج <button class="btn ghost sm" data-detail="' + esc(upsell.id) + '">عرض</button></p>' : '') +
       '<p class="muted small">البيع ده بيتحسب في تارجت: ' + S.targetCats(p).map(function (c) { return esc(CAT_LABEL[c] || c); }).join(' + ') + '</p>' +
       sourceLine(p, sys) + officialLink(sys) +
       '<p class="muted small">' + esc(S.SOURCE_NOTE) + '</p>' +
@@ -1944,7 +2011,7 @@
     var inCompare = compareSet.indexOf(p.id) !== -1;
     var fromShown = !(res.intent && res.intent.type === 'cheapest');
     return '<section class="we-answer"><div class="we-answer-t">' + weIcon('check') + 'الإجابة في 3 ثواني — أرخص نتيجة مطابقة لبحثك' + (fromShown ? ' (من النتائج المعروضة)' : '') + '</div>' +
-      '<div class="we-answer-name">' + esc(S.effectivePackage(p).name) + (sys ? ' <span class="v8-badge sys">' + esc(sys.name_ar) + '</span>' : '') + '</div>' +
+      '<div class="we-answer-name">' + dtk('pkg:' + p.id + ':name', S.effectivePackage(p).name) + (sys ? ' <span class="v8-badge sys">' + dtk('sys:' + sys.id + ':name_ar', sys.name_ar) + '</span>' : '') + '</div>' +
       priceBlock(p) + pkgSpecsLine(p) + sourceLine(p, sys) +
       '<div class="we-actions"><button class="btn we-primary" data-detail="' + esc(p.id) + '">تفاصيل الباقة</button>' +
       '<button class="btn secondary" data-compare="' + esc(p.id) + '">' + (inCompare ? '✓ في المقارنة' : 'قارن') + '</button>' +
@@ -1955,7 +2022,7 @@
     var cheap = systemCheapest(sys);
     return '<div class="we-sys-row" data-sys="' + esc(sys.id) + '" role="button" tabindex="0">' +
       '<span class="we-sys-row-ic">' + weIcon(divisionIcon(d.id)) + '</span>' +
-      '<span class="we-sys-row-main"><b>' + esc(sys.name_ar) + '</b><span class="we-sys-row-sub">' + esc(d.name_ar) + ' — ' + esc(S.visiblePackages(sys).length) + ' باقة' + (sys.division !== 'GF' ? ' · ' + S.systemGroups(sys).map(function (g) { return esc(S.GROUP_SHORT[g]); }).join(' + ') : '') + '</span></span>' +
+      '<span class="we-sys-row-main"><b>' + dtk('sys:' + sys.id + ':name_ar', sys.name_ar) + '</b><span class="we-sys-row-sub">' + dtk('div:' + d.id + ':name_ar', d.name_ar) + ' — ' + esc(S.visiblePackages(sys).length) + ' باقة' + (sys.division !== 'GF' ? ' · ' + S.systemGroups(sys).map(function (g) { return esc(S.GROUP_SHORT[g]); }).join(' + ') : '') + '</span></span>' +
       (cheap ? '<span class="we-sys-cheap">' + esc(cheapestLine(cheap)) + '</span>' : '') + '</div>';
   }
   function renderSearch(el) {
@@ -2010,20 +2077,20 @@
       html += '<div class="card direct"><h2 class="h-sec">⚡ إجابة مباشرة</h2>';
       if (res.direct.type === 'codes') {
         var top = res.direct.items[0];
-        html += '<div class="bigcode" dir="ltr">' + esc(top.item.code) + '</div><p style="text-align:center">' + esc(top.item.service) + (top.item.system ? ' — نظام ' + esc(top.item.system.name_ar) : '') + '</p><div style="text-align:center"><button class="btn sm" data-copycode="' + esc(top.item.code) + '">📋 انسخ الكود</button></div>';
-        html += res.direct.items.slice(1).map(function (r) { return '<div class="kv"><span>' + esc(r.item.service) + (r.item.system ? ' <span class="badge">' + esc(r.item.system.name_ar) + '</span>' : '') + '</span><span>' + ussdCopy(r.item.code) + '</span></div>'; }).join('');
+        html += '<div class="bigcode" dir="ltr">' + esc(top.item.code) + '</div><p style="text-align:center">' + esc(top.item.service) + (top.item.system ? ' — نظام ' + dtk('sys:' + top.item.system.id + ':name_ar', top.item.system.name_ar) : '') + '</p><div style="text-align:center"><button class="btn sm" data-copycode="' + esc(top.item.code) + '">📋 انسخ الكود</button></div>';
+        html += res.direct.items.slice(1).map(function (r) { return '<div class="kv"><span>' + esc(r.item.service) + (r.item.system ? ' <span class="badge">' + dtk('sys:' + r.item.system.id + ':name_ar', r.item.system.name_ar) + '</span>' : '') + '</span><span>' + ussdCopy(r.item.code) + '</span></div>'; }).join('');
       } else if (res.direct.type === 'packages') {
         html += res.direct.items.map(function (r, i) {
-          return '<div class="kv"><span>' + (i === 0 ? '🏆 ' : '') + '<b>' + esc(r.item.name) + '</b> <span class="badge">' + esc(r.system.name_ar) + '</span>' + (S.quotaGB(r.item) ? ' — ' + valLine(S.quotaLabel(r.item)) : '') + (S.gfBadge(r.item) ? ' <span class="badge amber">' + esc(S.gfBadge(r.item)) + '</span>' : '') + (r.item.speed_mbps ? ' — ' + valLine(r.item.speed_mbps + ' ميجا') : '') + (S.unitPriceLabel(r.item, r.price) ? ' — ' + valLine(S.unitPriceLabel(r.item, r.price)) : '') + '</span><b class="we-price-cell">' + money(r.price) + ' ج</b></div>';
+          return '<div class="kv"><span>' + (i === 0 ? '🏆 ' : '') + '<b>' + dtk('pkg:' + r.item.id + ':name', r.item.name) + '</b> <span class="badge">' + dtk('sys:' + r.system.id + ':name_ar', r.system.name_ar) + '</span>' + (S.quotaGB(r.item) ? ' — ' + nspan(quotaNKey(r.item), valLine(S.quotaLabel(r.item))) : '') + (S.gfBadge(r.item) ? ' <span class="badge amber">' + esc(S.gfBadge(r.item)) + '</span>' : '') + (r.item.speed_mbps ? ' — ' + nspan('pkg:' + r.item.id + ':speed_mbps', valLine(r.item.speed_mbps + ' ميجا')) : '') + (S.unitPriceLabel(r.item, r.price) ? ' — ' + nspan(priceNKey(r.item), valLine(S.unitPriceLabel(r.item, r.price)), 'price') : '') + '</span><b class="we-price-cell">' + nspan(priceNKey(r.item), money(r.price) + ' ج') + '</b></div>';
         }).join('');
       } else if (res.direct.type === 'compare') {
-        html += res.direct.items.map(function (r) { return '<div class="kv"><span><b>' + esc(r.item.name) + '</b> <span class="badge">' + esc(r.system.name_ar) + '</span></span><b class="we-price-cell">' + money(r.price) + ' ج</b></div>'; }).join('') +
+        html += res.direct.items.map(function (r) { return '<div class="kv"><span><b>' + dtk('pkg:' + r.item.id + ':name', r.item.name) + '</b> <span class="badge">' + dtk('sys:' + r.system.id + ':name_ar', r.system.name_ar) + '</span></span><b class="we-price-cell">' + nspan(priceNKey(r.item), money(r.price) + ' ج') + '</b></div>'; }).join('') +
           '<div class="actions"><button class="btn sm" id="directCompare">⚖️ افتح المقارنة الكاملة</button></div>';
         compareSet = res.direct.items.map(function (r) { return r.item.id; });
       } else if (res.direct.type === 'procedure') {
-        html += res.direct.fees.map(function (r) { return '<div class="kv"><span>💰 ' + esc(r.item.fee.name) + '</span><b class="we-price-cell">' + (r.item.fee.amount_incl != null ? money(r.item.fee.amount_incl) + ' ج' : (typeof r.item.fee.amount === 'number' ? money(r.item.fee.amount) + ' ج' : ((r.item.fee.note || r.item.fee.notes) ? 'حسب الشروط' : '—'))) + '</b></div>'; }).join('');
+        html += res.direct.fees.map(function (r) { return '<div class="kv"><span>💰 ' + esc(r.item.fee.name) + '</span><b class="we-price-cell">' + (r.item.fee.amount_incl != null ? nspan(feeNKey(r.item.fee, r.item.system), money(r.item.fee.amount_incl) + ' ج') : (typeof r.item.fee.amount === 'number' ? nspan(feeNKey(r.item.fee, r.item.system), money(r.item.fee.amount) + ' ج') : ((r.item.fee.note || r.item.fee.notes) ? 'حسب الشروط' : '—'))) + '</b></div>'; }).join('');
         html += res.direct.forms.map(function (r) { return '<div class="kv"><span>📄 ' + esc(r.item.title) + '</span><button class="btn ghost sm" data-form="' + esc(r.item.id) + '">التفاصيل والتنزيل</button></div>'; }).join('');
-        html += res.direct.procs.map(function (r) { return '<div class="kv"><span>🧭 ' + esc(r.item.proc.title) + (r.item.system ? ' <span class="badge">' + esc(r.item.system.name_ar) + '</span>' : '') + '</span><button class="btn ghost sm" data-proc="' + esc(r.item.proc.title) + '" data-procsys="' + (r.item.system ? esc(r.item.system.id) : '') + '">الخطوات</button></div>'; }).join('');
+        html += res.direct.procs.map(function (r) { return '<div class="kv"><span>🧭 ' + esc(r.item.proc.title) + (r.item.system ? ' <span class="badge">' + dtk('sys:' + r.item.system.id + ':name_ar', r.item.system.name_ar) + '</span>' : '') + '</span><button class="btn ghost sm" data-proc="' + esc(r.item.proc.title) + '" data-procsys="' + (r.item.system ? esc(r.item.system.id) : '') + '">الخطوات</button></div>'; }).join('');
       }
       html += '</div>';
     }
@@ -2032,16 +2099,16 @@
     if (pick) html += answerCard(pick.item, res);
     res.groups.forEach(function (g) {
       var d = S.divisionOf(g.system);
-      html += '<h2 class="grouphead">' + esc(g.system.name_ar) + ' <span class="muted small">(' + esc(d.name_ar) + ')</span> <button class="btn ghost sm" data-sys="' + esc(g.system.id) + '">صفحة النظام</button></h2>' +
+      html += '<h2 class="grouphead">' + dtk('sys:' + g.system.id + ':name_ar', g.system.name_ar) + ' <span class="muted small">(' + dtk('div:' + d.id + ':name_ar', d.name_ar) + ')</span> <button class="btn ghost sm" data-sys="' + esc(g.system.id) + '">صفحة النظام</button></h2>' +
         '<div class="grid cols2">' + g.items.map(function (r) { return pkgCard(r.item, r.system, { showSys: true }); }).join('') + '</div>';
     });
     if (res.systems.length) {
       html += '<h2 class="grouphead">أنظمة مطابقة</h2><div class="we-sys-rows">' + res.systems.map(function (r) { return compactSystemRow(r.system); }).join('') + '</div>';
     }
-    if (res.codes.length) html += '<div class="card"><h2 class="h-sec">📟 أكواد</h2>' + res.codes.map(function (r) { return '<div class="kv"><span>' + esc(r.item.service) + (r.item.system ? ' <span class="badge">' + esc(r.item.system.name_ar) + '</span>' : (r.item.category ? ' <span class="badge">' + esc(r.item.category) + '</span>' : '')) + '</span><span>' + ussdCopy(r.item.code) + '</span></div>'; }).join('') + '</div>';
-    if (res.procedures.length) html += '<div class="card"><h2 class="h-sec">🧭 إجراءات</h2>' + res.procedures.map(function (r) { return '<div class="kv"><span>' + esc(r.item.proc.title) + (r.item.system ? ' <span class="badge">' + esc(r.item.system.name_ar) + '</span>' : '') + '</span><button class="btn ghost sm" data-proc="' + esc(r.item.proc.title) + '" data-procsys="' + (r.item.system ? esc(r.item.system.id) : '') + '">الخطوات والأوراق</button></div>'; }).join('') + '</div>';
+    if (res.codes.length) html += '<div class="card"><h2 class="h-sec">📟 أكواد</h2>' + res.codes.map(function (r) { return '<div class="kv"><span>' + esc(r.item.service) + (r.item.system ? ' <span class="badge">' + dtk('sys:' + r.item.system.id + ':name_ar', r.item.system.name_ar) + '</span>' : (r.item.category ? ' <span class="badge">' + esc(r.item.category) + '</span>' : '')) + '</span><span>' + ussdCopy(r.item.code) + '</span></div>'; }).join('') + '</div>';
+    if (res.procedures.length) html += '<div class="card"><h2 class="h-sec">🧭 إجراءات</h2>' + res.procedures.map(function (r) { return '<div class="kv"><span>' + esc(r.item.proc.title) + (r.item.system ? ' <span class="badge">' + dtk('sys:' + r.item.system.id + ':name_ar', r.item.system.name_ar) + '</span>' : '') + '</span><button class="btn ghost sm" data-proc="' + esc(r.item.proc.title) + '" data-procsys="' + (r.item.system ? esc(r.item.system.id) : '') + '">الخطوات والأوراق</button></div>'; }).join('') + '</div>';
     if (res.forms.length) html += '<div class="card"><h2 class="h-sec">📄 نماذج</h2>' + res.forms.map(function (r) { return '<div class="kv"><span>' + esc(r.item.title) + '</span><button class="btn ghost sm" data-form="' + esc(r.item.id) + '">التفاصيل والتنزيل</button></div>'; }).join('') + '</div>';
-    if (res.fees.length) html += '<div class="card"><h2 class="h-sec">💰 رسوم</h2>' + res.fees.map(function (r) { return '<div class="kv"><span>' + esc(r.item.fee.name) + (r.item.system ? ' <span class="badge">' + esc(r.item.system.name_ar) + '</span>' : '') + '</span><b class="we-price-cell">' + (r.item.fee.amount_incl != null ? money(r.item.fee.amount_incl) + ' ج' : (typeof r.item.fee.amount === 'number' ? money(r.item.fee.amount) + ' ج' : ((r.item.fee.note || r.item.fee.notes) ? 'حسب الشروط' : '—'))) + '</b></div>'; }).join('') + '</div>';
+    if (res.fees.length) html += '<div class="card"><h2 class="h-sec">💰 رسوم</h2>' + res.fees.map(function (r) { return '<div class="kv"><span>' + esc(r.item.fee.name) + (r.item.system ? ' <span class="badge">' + dtk('sys:' + r.item.system.id + ':name_ar', r.item.system.name_ar) + '</span>' : '') + '</span><b class="we-price-cell">' + (r.item.fee.amount_incl != null ? nspan(feeNKey(r.item.fee, r.item.system), money(r.item.fee.amount_incl) + ' ج') : (typeof r.item.fee.amount === 'number' ? nspan(feeNKey(r.item.fee, r.item.system), money(r.item.fee.amount) + ' ج') : ((r.item.fee.note || r.item.fee.notes) ? 'حسب الشروط' : '—'))) + '</b></div>'; }).join('') + '</div>';
     if (!html) {
       var dym = window.WEChat.didYouMean(S, q);
       html = emptyState('لا توجد نتائج لـ «' + q + '».', dym ? '<div class="actions" style="justify-content:center"><span>هل تقصد</span><button class="btn secondary sm" id="dymBtn">' + esc(dym) + '</button><span>؟</span></div>' : '<p>جرّب كلمات تانية أو اسأل المساعد الذكي.</p>');
@@ -2071,10 +2138,12 @@
   function openProcedure(title, sysId) {
     var f = findProcedure(title, sysId); if (!f) return;
     var p = f.proc;
-    openModal('<h2>' + esc(p.title) + '</h2>' + (f.system ? '<p class="muted">نظام ' + esc(f.system.name_ar) + '</p>' : '') +
-      ((p.steps || []).length ? '<h3>الخطوات</h3><ol>' + p.steps.map(function (s) { return '<li>' + esc(s) + '</li>'; }).join('') + '</ol>' : '') +
-      ((p.documents || []).length ? '<h3>الأوراق المطلوبة</h3>' + p.documents.map(function (d) { return '<label class="chk"><input type="checkbox"> ' + esc(d) + '</label>'; }).join('') : '') +
-      (p.notes ? '<p class="muted">' + esc(p.notes) + '</p>' : '') +
+    var pIdx = f.system ? (f.system.procedures || []).indexOf(p) : (state.K.general.procedures || []).indexOf(p);
+    var pKey = f.system ? 'proc:' + f.system.id + ':' + pIdx : 'genproc:' + pIdx;
+    openModal('<h2>' + dtk(pKey + ':title', p.title) + '</h2>' + (f.system ? '<p class="muted">نظام ' + dtk('sys:' + f.system.id + ':name_ar', f.system.name_ar) + '</p>' : '') +
+      ((p.steps || []).length ? '<h3>الخطوات</h3><ol>' + p.steps.map(function (s, j) { return '<li>' + dtk(pKey + ':step:' + j, s) + '</li>'; }).join('') + '</ol>' : '') +
+      ((p.documents || []).length ? '<h3>الأوراق المطلوبة</h3>' + p.documents.map(function (d, j) { return '<label class="chk"><input type="checkbox"> ' + dtk(pKey + ':doc:' + j, d) + '</label>'; }).join('') : '') +
+      (p.notes ? '<p class="muted">' + dtk(pKey + ':notes', p.notes) + '</p>' : '') +
       '<div class="actions"><button class="btn sm" id="procCopy">📋 جهّز للعميل</button></div>');
     $('#procCopy').onclick = function () {
       copyText('📋 الأوراق المطلوبة — ' + p.title + '\n' + (p.documents || []).map(function (d) { return '☐ ' + d; }).join('\n') + '\nالخطوات:\n' + (p.steps || []).map(function (s, i) { return (i + 1) + '. ' + s; }).join('\n'), 'اتنسخت قائمة الأوراق ✅');
@@ -2148,21 +2217,21 @@
     var firsts = ps.map(function (p) { return S.firstPayment(p); });
     var years = ps.map(function (p) { return S.twelveMonth(p); });
     return '<div class="tblwrap cmp-scroll"><table class="tbl we-compare cmp-n' + ps.length + '"><colgroup><col class="cmp-label">' + ps.map(function () { return '<col class="cmp-data">'; }).join('') + '</colgroup><thead><tr><th scope="col"><span class="ws-sr">وجه المقارنة</span></th>' +
-      ps.map(function (p) { var sys = S.systemOfPackage(p.id); return '<th scope="col"><span class="we-cmp-name">' + S.effectivePackage(p).name.split(' ').map(function (w) { return '<span class="we-namew">' + esc(w) + '</span>'; }).join(' ') + '</span><br><span class="badge">' + esc(sys ? sys.name_ar : '') + '</span><br><button class="btn ghost sm" data-rm="' + esc(p.id) + '">إزالة</button> <button class="btn ghost sm" data-detail="' + esc(p.id) + '">التفاصيل</button></th>'; }).join('') + '</tr></thead><tbody>' +
+      ps.map(function (p) { var sys = S.systemOfPackage(p.id); return '<th scope="col"><span class="we-cmp-name" data-tkey="pkg:' + esc(p.id) + ':name" data-dtext="1">' + S.effectivePackage(p).name.split(' ').map(function (w) { return '<span class="we-namew">' + esc(w) + '</span>'; }).join(' ') + '</span><br><span class="badge">' + (sys ? dtk('sys:' + sys.id + ':name_ar', sys.name_ar) : '') + '</span><br><button class="btn ghost sm" data-rm="' + esc(p.id) + '">إزالة</button> <button class="btn ghost sm" data-detail="' + esc(p.id) + '">التفاصيل</button></th>'; }).join('') + '</tr></thead><tbody>' +
       row(ps.some(function (p) { return !!S.effectivePackage(p).staff50_price_incl; }) ? 'السعر قبل الخصم شامل الضريبة' : 'السعر شامل الضريبة', prices.map(function (v, i) {
         var shown = displayPrice(ps[i]);
         if (shown.value == null) return '<span class="we-cmp-price">' + esc(shown.exclOnly ? 'الشامل غير مسجل' : 'السعر غير مسجل') + '</span>';
         if (shown.value === 0) return '<span class="we-cmp-price">بدون رسوم</span>';
-        return '<span class="we-cmp-price we-moneyline' + moneyCls(shown.value) + '">' + money(shown.value) + ' ج</span>' + (ps[i].period === 'annual' ? ' <span class="muted small">(≈ ' + money(Math.round(monthlyEq[i] * 100) / 100) + '/شهر)</span>' : ps[i].period === 'quarterly' ? ' <span class="muted small">(≈ ' + money(Math.round(monthlyEq[i] * 100) / 100) + '/شهر)</span>' : '') + (shown.derived ? ' <span class="muted small">(محسوب ×1.14)</span>' : '');
+        return '<span class="we-cmp-price we-moneyline' + moneyCls(shown.value) + '" data-nkey="' + esc(priceNKey(ps[i])) + '"' + (shown.derived ? ' data-nderived="vat"' : '') + '>' + money(shown.value) + ' ج</span>' + (ps[i].period === 'annual' ? ' <span class="muted small">(≈ ' + nspan(priceNKey(ps[i]), money(Math.round(monthlyEq[i] * 100) / 100), 'price') + '/شهر)</span>' : ps[i].period === 'quarterly' ? ' <span class="muted small">(≈ ' + nspan(priceNKey(ps[i]), money(Math.round(monthlyEq[i] * 100) / 100), 'price') + '/شهر)</span>' : '') + (shown.derived ? ' <span class="muted small">(محسوب ×1.14)</span>' : '');
       }), bestOf(monthlyEq, 'min')) +
-      (ps.some(function (p) { return !!S.effectivePackage(p).staff50_price_incl; }) ? row('بعد خصم الموظفين 50%', ps.map(function (p) { var st = S.effectivePackage(p).staff50_price_incl; return st ? moneyLine(st) : (goldNoStaff(p) ? 'يبدأ من باقة 600' : '—'); }), bestOf(ps.map(function (p) { return S.effectivePackage(p).staff50_price_incl || null; }), 'min')) : '') +
-      row('السعة', ps.map(function (p) { return S.quotaGB(p) != null ? cmpVal(S.quotaLabel(p)) : '—'; }), bestOf(quotas, 'max')) +
-      row('السرعة', speeds.map(function (v) { return v ? cmpVal(v + ' ميجا') : '—'; }), bestOf(speeds, 'max')) +
-      row('سعر الوحدة', ps.map(function (p) { var u = S.unitPriceLabel(p, S.priceOf(p)); return u ? cmpVal(u) : '—'; }), bestOf(egps, 'min')) +
+      (ps.some(function (p) { return !!S.effectivePackage(p).staff50_price_incl; }) ? row('بعد خصم الموظفين 50%', ps.map(function (p) { var st = S.effectivePackage(p).staff50_price_incl; return st ? moneyLine(st, 'pkg:' + p.id + ':staff50_price_incl') : (goldNoStaff(p) ? 'يبدأ من باقة 600' : '—'); }), bestOf(ps.map(function (p) { return S.effectivePackage(p).staff50_price_incl || null; }), 'min')) : '') +
+      row('السعة', ps.map(function (p) { return S.quotaGB(p) != null ? cmpVal(S.quotaLabel(p), quotaNKey(p)) : '—'; }), bestOf(quotas, 'max')) +
+      row('السرعة', ps.map(function (p) { var v = S.effectivePackage(p).speed_mbps; return v ? cmpVal(v + ' ميجا', 'pkg:' + p.id + ':speed_mbps') : '—'; }), bestOf(speeds, 'max')) +
+      row('سعر الوحدة', ps.map(function (p) { var u = S.unitPriceLabel(p, S.priceOf(p)); return u ? cmpVal(u, priceNKey(p), 'price') : '—'; }), bestOf(egps, 'min')) +
       row('الدقائق/الوحدات', ps.map(function (p) { return cmpMinutes(p); }), -1) +
-      row('تكلفة أول شهر', firsts.map(function (v) { return moneyLine(v); }), bestOf(firsts, 'min')) +
-      row('تكلفة 12 شهر', years.map(function (v) { return moneyLine(v); }), bestOf(years, 'min')) +
-      row('تكلفة التعاقد', ps.map(function (p) { return moneyLine(S.setupOf(p)); }), bestOf(ps.map(function (p) { return S.setupOf(p); }), 'min')) +
+      row('تكلفة أول شهر', firsts.map(function (v, i) { return moneyLine(v, priceNKey(ps[i]), 'price'); }), bestOf(firsts, 'min')) +
+      row('تكلفة 12 شهر', years.map(function (v, i) { return moneyLine(v, priceNKey(ps[i]), 'price'); }), bestOf(years, 'min')) +
+      row('تكلفة التعاقد', ps.map(function (p) { return moneyLine(S.setupOf(p), 'pkg:' + p.id + ':setup_incl'); }), bestOf(ps.map(function (p) { return S.setupOf(p); }), 'min')) +
       row('حالة التأكيد', ps.map(function (p) { return compareTrustCell(p); }), -1) +
       row('المصدر', ps.map(function (p) {
         var sys = S.systemOfPackage(p.id);
@@ -2172,9 +2241,9 @@
         var link = (sys && sys.official_url) ? '<br><a class="we-touch-link" href="' + safeUrl(sys.official_url) + '" target="_blank" rel="noopener">المصدر الرسمي te.eg</a>' : '';
         return '<span class="we-cmp-src">' + esc(full) + '</span>' + link;
       }), -1) +
-      row('الكود', ps.map(function (p) { return p.code ? ussd(p.code) : '—'; }), -1) +
+      row('الكود', ps.map(function (p) { return p.code ? ussd(p.code, 'pkg:' + p.id + ':code') : '—'; }), -1) +
       row('المزايا', ps.map(function (p) { return (p.features || []).slice(0, 4).map(esc).join('، ') || '—'; }), -1) +
-      row('قبل الضريبة (مرجعي)', ps.map(function (p) { var x = S.priceExclOf(p); return x == null ? '—' : moneyLine(x); }), -1, 'we-cmp-excl') +
+      row('قبل الضريبة (مرجعي)', ps.map(function (p) { var x = S.priceExclOf(p); var e2 = S.effectivePackage(p); return x == null ? '—' : moneyLine(x, 'pkg:' + p.id + ':' + (e2.price_excl != null ? 'price_excl' : 'price_excl_monthly')); }), -1, 'we-cmp-excl') +
       '</tbody></table></div>';
   }
   function renderCompare(el) {
@@ -2185,7 +2254,7 @@
         var sys = S.systemOfPackage(ps[0].id);
         if (sys) {
           var sibs = S.visiblePackages(sys).filter(function (p) { return p.id !== ps[0].id && p.period === ps[0].period; }).slice(0, 6);
-          suggestions = '<div class="card"><h2 class="h-sec">اقتراحات من نفس النظام (' + esc(sys.name_ar) + ')</h2><div class="grid cols2">' + sibs.map(function (p) { return pkgCard(p, sys, { showSys: true }); }).join('') + '</div></div>';
+          suggestions = '<div class="card"><h2 class="h-sec">اقتراحات من نفس النظام (' + dtk('sys:' + sys.id + ':name_ar', sys.name_ar) + ')</h2><div class="grid cols2">' + sibs.map(function (p) { return pkgCard(p, sys, { showSys: true }); }).join('') + '</div></div>';
         }
       }
       el.innerHTML = salesWsHead('compare', 'مقارنة الباقات', 'قارن لحد 4 باقات جنب بعض — السعر شامل الضريبة، والسعة، والسرعة، وأول دفعة.') + emptyState('اختار باقات للمقارنة من صفحة أي نظام أو من البحث (لحد 4 باقات).') +
@@ -2219,9 +2288,9 @@
   /* ---------- sales coach ---------- */
   var coachCat = 'all', coachQ = '', coachOpen = null;
   function coachTip() {
-    var co = S.coach(); if (!co || !co.daily_tips || !co.daily_tips.length) return '';
+    var co = S.coach(); if (!co || !co.daily_tips || !co.daily_tips.length) return { text: '', idx: 0 };
     var d = new Date(); var idx = (d.getFullYear() * 372 + (d.getMonth() + 1) * 31 + d.getDate()) % co.daily_tips.length;
-    return co.daily_tips[idx];
+    return { text: co.daily_tips[idx], idx: idx };
   }
   function renderCoach(el) {
     var co = S.coach();
@@ -2232,39 +2301,39 @@
       return true;
     });
     var h = salesWsHead('help', '🎓 مساعدة موظف المبيعات', 'مواقف بيع واعتراضات مرتبة حسب النوع، بعبارات جاهزة وتدريب تمثيلي.') +
-      '<div class="card coach-hero"><h2 class="h-sec">💡 نصيحة اليوم</h2><p>' + esc(coachTip()) + '</p>' +
+      '<div class="card coach-hero"><h2 class="h-sec">💡 نصيحة اليوم</h2><p>' + dtk('coach:tip:' + coachTip().idx, coachTip().text) + '</p>' +
       '<div class="actions"><button class="btn sm" id="coachRoleplay">🎭 اتدرب مع عميل افتراضي</button><button class="btn secondary sm" id="coachAsk">💬 اسأل المساعد عن موقف</button></div></div>' +
       '<div class="card"><span class="we-clearwrap"><input id="coachSearch" placeholder="ابحث في المواقف… مثال: عصبي، بتخلص، غالية" value="' + esc(coachQ) + '" autocomplete="off">' +
       '<button type="button" class="we-clear" id="coachClear" aria-label="مسح البحث" style="display:' + (coachQ ? '' : 'none') + '">×</button></span>' +
       '<div class="chips" style="margin-top:10px"><button class="chip' + (coachCat === 'all' ? ' sel' : '') + '" data-ccat="all">الكل</button>' +
-      (co.categories || []).map(function (c) { return '<button class="chip' + (coachCat === c.id ? ' sel' : '') + '" data-ccat="' + esc(c.id) + '">' + esc(c.icon) + ' ' + esc(c.name || c.label || c.id) + '</button>'; }).join('') + '</div></div>';
+      (co.categories || []).map(function (c) { return '<button class="chip' + (coachCat === c.id ? ' sel' : '') + '" data-ccat="' + esc(c.id) + '">' + esc(c.icon) + ' ' + dtk('coach:cat:' + c.id + ':name', c.name || c.label || c.id) + '</button>'; }).join('') + '</div></div>';
     function coachCard(sc) {
       var open = coachOpen === sc.id;
       var body = '';
       if (open) {
         body = '<div class="coach-body">' +
-          '<p class="muted"><b>علامات الموقف:</b> ' + esc(sc.signs) + '</p>' +
-          '<p><b>🎯 الهدف:</b> ' + esc(sc.goal) + '</p>' +
-          '<h4>اعمل كده خطوة خطوة</h4><ol class="coach-steps">' + sc.steps.map(function (s) { return '<li>' + esc(s) + '</li>'; }).join('') + '</ol>' +
-          '<h4>عبارات جاهزة تقولها</h4>' + sc.say.map(function (s) { return '<div class="coach-say">' + esc(s) + ' <button class="btn ghost sm" data-copysay="' + esc(s) + '" aria-label="نسخ العبارة">📋</button></div>'; }).join('') +
-          '<h4>تجنب</h4>' + sc.avoid.map(function (s) { return '<div class="coach-avoid">✖ ' + esc(s) + '</div>'; }).join('') +
+          '<p class="muted"><b>علامات الموقف:</b> ' + dtk('coach:' + sc.id + ':signs', sc.signs) + '</p>' +
+          '<p><b>🎯 الهدف:</b> ' + dtk('coach:' + sc.id + ':goal', sc.goal) + '</p>' +
+          '<h4>اعمل كده خطوة خطوة</h4><ol class="coach-steps">' + sc.steps.map(function (s, i) { return '<li>' + dtk('coach:' + sc.id + ':step:' + i, s) + '</li>'; }).join('') + '</ol>' +
+          '<h4>عبارات جاهزة تقولها</h4>' + sc.say.map(function (s, i) { return '<div class="coach-say">' + dtk('coach:' + sc.id + ':say:' + i, s) + ' <button class="btn ghost sm" data-copysay="' + esc(s) + '" aria-label="نسخ العبارة">📋</button></div>'; }).join('') +
+          '<h4>تجنب</h4>' + sc.avoid.map(function (s, i) { return '<div class="coach-avoid">✖ ' + dtk('coach:' + sc.id + ':avoid:' + i, s) + '</div>'; }).join('') +
           '<div class="actions"><button class="btn sm" data-roleplay="' + esc(sc.id) + '">🎭 اتدرب على الموقف ده</button>' +
-          (sc.packages && sc.packages.length ? sc.packages.map(function (pid) { var sys = S.getSystem(pid); return sys ? '<button class="btn secondary sm" data-sys="' + esc(pid) + '">' + esc(sys.name_ar) + '</button>' : ''; }).join('') : '') + '</div>' +
-          '<p class="muted small">المصدر: ' + esc(sc.source) + '</p></div>';
+          (sc.packages && sc.packages.length ? sc.packages.map(function (pid) { var sys = S.getSystem(pid); return sys ? '<button class="btn secondary sm" data-sys="' + esc(pid) + '">' + dtk('sys:' + sys.id + ':name_ar', sys.name_ar) + '</button>' : ''; }).join('') : '') + '</div>' +
+          '<p class="muted small">المصدر: ' + dtk('coach:' + sc.id + ':source', sc.source) + '</p></div>';
       }
-      return '<div class="card coach-card"><div class="coach-head" data-coachopen="' + esc(sc.id) + '" role="button" tabindex="0" aria-expanded="' + (open ? 'true' : 'false') + '"><span class="coach-ic">' + esc(sc.icon) + '</span><div><h3>' + esc(sc.title) + '</h3><p class="muted small">' + esc(sc.goal) + '</p></div><span class="coach-arrow">' + (open ? '▲' : '▼') + '</span></div>' + body + '</div>';
+      return '<div class="card coach-card"><div class="coach-head" data-coachopen="' + esc(sc.id) + '" role="button" tabindex="0" aria-expanded="' + (open ? 'true' : 'false') + '"><span class="coach-ic">' + esc(sc.icon) + '</span><div><h3>' + dtk('coach:' + sc.id + ':title', sc.title) + '</h3><p class="muted small">' + dtk("coach:" + sc.id + ":goal", sc.goal) + '</p></div><span class="coach-arrow">' + (open ? '▲' : '▼') + '</span></div>' + body + '</div>';
     }
     var coachCats = co.categories || [];
     var coachGrouped = coachCats.map(function (c) {
       var sub = list.filter(function (sc) { return sc.cat === c.id; });
       if (!sub.length) return '';
-      return '<h2 class="coach-cat-head">' + esc(c.icon || '') + ' ' + esc(c.name || c.label || c.id) + ' <span class="coach-cat-n">(' + esc(sub.length) + ')</span></h2>' + sub.map(coachCard).join('');
+      return '<h2 class="coach-cat-head">' + esc(c.icon || '') + ' ' + dtk('coach:cat:' + c.id + ':name', c.name || c.label || c.id) + ' <span class="coach-cat-n">(' + esc(sub.length) + ')</span></h2>' + sub.map(coachCard).join('');
     }).join('');
     var coachUncat = list.filter(function (sc) { return !coachCats.some(function (c) { return c.id === sc.cat; }); });
     if (coachUncat.length) coachGrouped += '<h2 class="coach-cat-head">مواقف أخرى <span class="coach-cat-n">(' + esc(coachUncat.length) + ')</span></h2>' + coachUncat.map(coachCard).join('');
     h += '<p class="muted small coach-count" role="status">' + esc(list.length) + ' موقف معروض' + (coachCat !== 'all' || coachQ ? ' بعد البحث والفلترة' : '') + '</p>' +
       (coachGrouped || '<div class="card"><p class="muted">مفيش مواقف مطابقة لبحثك — جرّب كلمة تانية أو اختر «الكل».</p></div>');
-    if (co.books && co.books.length) h += '<div class="card"><h2 class="h-sec">📚 كتب هتفرق معاك كبائع</h2>' + co.books.map(function (b) { return '<div class="kv"><span><b>' + esc(b.title) + '</b><br><span class="muted small">' + esc(b.lesson) + '</span></span><b>' + esc(b.order) + '</b></div>'; }).join('') + '</div>';
+    if (co.books && co.books.length) h += '<div class="card"><h2 class="h-sec">📚 كتب هتفرق معاك كبائع</h2>' + co.books.map(function (b, bi) { return '<div class="kv"><span><b>' + dtk('coach:book:' + bi + ':title', b.title) + '</b><br><span class="muted small">' + dtk('coach:book:' + bi + ':lesson', b.lesson) + '</span></span><b>' + esc(b.order) + '</b></div>'; }).join('') + '</div>';
     h += '<div class="card"><h2 class="h-sec">📚 مصادر الدليل</h2><p class="muted">الدليل مبني على أساليب بيع احترافية مجربة (البيع الاستشاري، SPIN، خفض التصعيد، استرداد الخدمة) ومتكيف مع السوق المصري وسلوك العميل المصري. كل موقف مذكور مصدره تحته.</p></div>';
     el.innerHTML = h;
     bindSalesWs(el);
@@ -2762,14 +2831,14 @@
     var _isWbHead = r && r.budgetState === 'shortfall' && r.withinBest && rec.p.id === r.withinBest.p.id;
     return '<div class="card" style="border:2px solid ' + (_trophy ? 'var(--purple2)' : 'var(--border)') + '">' +
       '<div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px"><h2 class="h-sec">' + (_trophy ? '🏆 ' : '') + esc(p.name) + '</h2>' + (rec.withinBudget ? '<span class="badge blue">تطابق ' + esc(rec.score) + '%</span>' : '') + '</div>' +
-      '<p><span class="badge">' + esc(rec.system.name_ar) + '</span>' + (rec.withinBudget ? ' <span class="badge green">جوه الميزانية</span>' + (_isWbHead ? ' <span class="badge blue">أكبر سعة جوه الميزانية</span>' : '') : ' <span class="badge amber">⚠️ فوق الميزانية بـ' + S.fmtMoney(rec.overAmount) + ' ج (' + esc(rec.overPct) + '%)</span>') + '</p>' +
-      '<div class="pkg-price">' + S.fmtMoney(rec.price) + ' ج <span class="per">/شهر شامل الضريبة</span></div>' +
-      '<div class="specrow">' + (rec.quota != null ? '<span class="we-val">📊 ' + esc(S.quotaLabel(p)) + '</span>' : '') + (p.speed_mbps ? '<span class="we-val">⚡ ' + esc(p.speed_mbps) + ' ميجا</span>' : '') + (rec.egpGB ? '<span class="we-val">💲 ' + esc(S.unitPriceLabel(p, rec.price)) + '</span>' : '') + '</div>' +
-      '<div class="kv"><span>أول دفعة</span><b>' + S.fmtMoney(rec.first) + ' ج</b></div>' +
-      '<div class="kv"><span>تكلفة 12 شهر</span><b>' + S.fmtMoney(rec.year) + ' ج</b></div>' +
+      '<p><span class="badge">' + dtk('sys:' + rec.system.id + ':name_ar', rec.system.name_ar) + '</span>' + (rec.withinBudget ? ' <span class="badge green">جوه الميزانية</span>' + (_isWbHead ? ' <span class="badge blue">أكبر سعة جوه الميزانية</span>' : '') : ' <span class="badge amber">⚠️ فوق الميزانية بـ' + S.fmtMoney(rec.overAmount) + ' ج (' + esc(rec.overPct) + '%)</span>') + '</p>' +
+      '<div class="pkg-price">' + nspan(priceNKey(p), S.fmtMoney(rec.price) + ' ج') + ' <span class="per">/شهر شامل الضريبة</span></div>' +
+      '<div class="specrow">' + (rec.quota != null ? '<span class="we-val">📊 ' + nspan(quotaNKey(p), esc(S.quotaLabel(p))) + '</span>' : '') + (p.speed_mbps ? '<span class="we-val">⚡ ' + nspan('pkg:' + p.id + ':speed_mbps', esc(p.speed_mbps) + ' ميجا') + '</span>' : '') + (rec.egpGB ? '<span class="we-val">💲 ' + nspan(priceNKey(p), esc(S.unitPriceLabel(p, rec.price)), 'price') + '</span>' : '') + '</div>' +
+      '<div class="kv"><span>أول دفعة</span><b>' + nspan(priceNKey(p), S.fmtMoney(rec.first) + ' ج', 'price') + '</b></div>' +
+      '<div class="kv"><span>تكلفة 12 شهر</span><b>' + nspan(priceNKey(p), S.fmtMoney(rec.year) + ' ج', 'price') + '</b></div>' +
       (rec.savingVsSeparate != null ? '<div class="kv"><span>التوفير مقابل الشراء منفصل</span><b>' + (rec.savingVsSeparate > 0 ? S.fmtMoney(rec.savingVsSeparate) + ' ج/شهر' : 'لا يوجد') + '</b></div>' + (rec.separateNote ? '<p class="muted small">' + esc(rec.separateNote) + '</p>' : '') : '') +
       '<h3>ليه دي؟</h3><ul>' + rec.reasons.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>' +
-      '<p class="muted small">🎯 البيع بيتحسب في تارجت: ' + rec.targets.map(function (c) { return esc(CAT_LABEL[c] || c); }).join(' + ') + (p.code ? ' — الكود: ' + ussd(p.code) : '') + '</p>' +
+      '<p class="muted small">🎯 البيع بيتحسب في تارجت: ' + rec.targets.map(function (c) { return esc(CAT_LABEL[c] || c); }).join(' + ') + (p.code ? ' — الكود: ' + ussd(p.code, 'pkg:' + p.id + ':code') : '') + '</p>' +
       '<div class="actions"><button class="btn sm" data-detail="' + esc(p.id) + '">تفاصيل الباقة</button><button class="btn ghost sm" data-sys="' + esc(rec.system.id) + '">صفحة النظام</button></div></div>';
   }
 
@@ -3116,7 +3185,7 @@
       (state.K.general.codes || []).filter(function (c) { return match(c.code + ' ' + c.service + ' ' + c.category); }).forEach(function (c) { (groups[c.category] = groups[c.category] || []).push(c); });
       box.innerHTML = '<p class="muted small">دي الأكواد العامة. أكواد كل نظام هتلاقيها في صفحة النظام نفسه.</p>' + (Object.keys(groups).map(function (g) {
         return '<div class="card"><h2 class="h-sec">' + esc(g) + '</h2>' + groups[g].map(function (c) {
-          return '<div class="kv"><span>' + esc(c.service) + '</span><span>' + ussdCopy(c.code) + '</span></div>';
+          return '<div class="kv"><span>' + esc(c.service) + '</span><span>' + ussdCopy(c.code, 'gencode:' + (state.K.general.codes || []).indexOf(c) + ':value') + '</span></div>';
         }).join('') + '</div>';
       }).join('') || '<div class="empty">لا توجد أكواد مطابقة.</div>');
     } else if (generalTab === 'procs') {
@@ -3129,7 +3198,7 @@
       }).join('') || '<div class="empty">لا توجد إجراءات مطابقة.</div>');
     } else {
       box.innerHTML = '<div class="card"><h2 class="h-sec">رسوم عامة</h2><div class="tblwrap"><table class="tbl"><tr><th>الخدمة</th><th>المبلغ شامل الضريبة</th><th>ملاحظات</th></tr>' +
-        (state.K.general.fees || []).filter(function (f) { return match(f.name); }).map(function (f) { return '<tr><td>' + esc(f.name) + '</td><td>' + (f.amount_incl != null ? S.fmtMoney(f.amount_incl) + ' ج' : (typeof f.amount === 'number' ? S.fmtMoney(f.amount) + ' ج' : ((f.note || f.notes) ? 'حسب الشروط' : '—'))) + '</td><td>' + esc(f.notes || f.note || '') + '</td></tr>'; }).join('') + '</table></div></div>';
+        (state.K.general.fees || []).filter(function (f) { return match(f.name); }).map(function (f) { return '<tr><td>' + esc(f.name) + '</td><td>' + (f.amount_incl != null ? nspan(feeNKey(f, null), S.fmtMoney(f.amount_incl) + ' ج') : (typeof f.amount === 'number' ? nspan(feeNKey(f, null), S.fmtMoney(f.amount) + ' ج') : ((f.note || f.notes) ? 'حسب الشروط' : '—'))) + '</td><td>' + esc(f.notes || f.note || '') + '</td></tr>'; }).join('') + '</table></div></div>';
     }
     bindCopyCodes(box);
     $all('[data-proccopy]', box).forEach(function (b) { b.onclick = function () { openProcedure(b.dataset.proccopy, ''); }; });
@@ -3166,9 +3235,9 @@
   }
   function formCard(f, cloud) {
     var docs = (f.documents || []).slice(0, 3);
-    return '<div class="card form-card"><h3>' + esc(f.title) + (cloud ? ' <span class="badge blue">☁️ سحابي</span>' : ' <span class="badge green">رسمي مدمج</span>') + '</h3>' +
+    return '<div class="card form-card"><h3>' + dtk('form:' + f.id + ':title', f.title) + (cloud ? ' <span class="badge blue">☁️ سحابي</span>' : ' <span class="badge green">رسمي مدمج</span>') + '</h3>' +
       formMetaHtml(f, cloud) +
-      (f.purpose ? '<p class="small">' + esc(f.purpose.slice(0, 220)) + '</p>' : '') +
+      (f.purpose ? '<p class="small">' + dtk('form:' + f.id + ':purpose', f.purpose.slice(0, 220), 220) + '</p>' : '') +
       (docs.length ? '<p class="muted small">المستندات: ' + docs.map(esc).join('، ') + ((f.documents || []).length > 3 ? '…' : '') + '</p>' : '') +
       '<div class="actions">' +
       (cloud
@@ -3303,12 +3372,12 @@
       ? cloudFormsCache.find(function (x) { return x.id === id; })
       : (state.K.general.forms || []).find(function (x) { return x.id === id; });
     if (!f) return;
-    openModal('<h2>' + esc(f.title) + '</h2>' + (cloud ? '<p><span class="badge blue">☁️ سحابي</span></p>' : '<p><span class="badge green">رسمي مدمج</span></p>') +
+    openModal('<h2>' + dtk('form:' + f.id + ':title', f.title) + '</h2>' + (cloud ? '<p><span class="badge blue">☁️ سحابي</span></p>' : '<p><span class="badge green">رسمي مدمج</span></p>') +
       formMetaHtml(f, cloud) +
-      (f.purpose ? '<p>' + esc(f.purpose) + '</p>' : '') +
-      ((f.documents || []).length ? '<h3>المستندات المطلوبة</h3>' + f.documents.map(function (d) { return '<label class="chk"><input type="checkbox"> ' + esc(d) + '</label>'; }).join('') : '') +
-      ((f.fields || []).length ? '<h3>أهم الحقول</h3><ul>' + f.fields.slice(0, 15).map(function (d) { return '<li>' + esc(d) + '</li>'; }).join('') + '</ul>' : '') +
-      (f.notes ? '<p class="muted">' + esc(f.notes) + '</p>' : '') +
+      (f.purpose ? '<p>' + dtk('form:' + f.id + ':purpose', f.purpose) + '</p>' : '') +
+      ((f.documents || []).length ? '<h3>المستندات المطلوبة</h3>' + f.documents.map(function (d, j) { return '<label class="chk"><input type="checkbox"> ' + dtk('form:' + f.id + ':doc:' + j, d) + '</label>'; }).join('') : '') +
+      ((f.fields || []).length ? '<h3>أهم الحقول</h3><ul>' + f.fields.slice(0, 15).map(function (d, j) { return '<li>' + dtk('form:' + f.id + ':field:' + j, d) + '</li>'; }).join('') + '</ul>' : '') +
+      (f.notes ? '<p class="muted">' + dtk('form:' + f.id + ':notes', f.notes) + '</p>' : '') +
       '<div class="actions">' +
       (cloud
         ? '<button class="btn" id="formCloudDl">⬇️ تنزيل النموذج</button>' + (isAdmin() ? '<button class="btn danger sm" id="formCloudDel">حذف سحابي</button>' : '')
@@ -3363,7 +3432,7 @@
       var first = S.setupOf(p) + S.priceOf(p) + (pay === 'cash' ? devicePrice : downAmt) + extra;
       var monthly = S.priceOf(p) + monthlyDevice;
       $('#calcOut').innerHTML = '<div class="kv"><span>تكلفة تعاقد الباقة</span><b>' + S.fmtMoney(S.setupOf(p)) + ' ج</b></div>' +
-        '<div class="kv"><span>أول فاتورة باقة</span><b>' + S.fmtMoney(S.priceOf(p)) + ' ج</b></div>' +
+        '<div class="kv"><span>أول فاتورة باقة</span><b>' + nspan(priceNKey(p), S.fmtMoney(S.priceOf(p)) + ' ج') + '</b></div>' +
         (r ? '<div class="kv"><span>الجهاز (' + esc(r.name) + ')</span><b>' + S.fmtMoney(devicePrice) + ' ج' + (pay !== 'cash' ? ' — مقدم ' + S.fmtMoney(downAmt) + ' ج' : ' كاش') + '</b></div>' : '') +
         '<div class="kv"><span>💰 إجمالي أول دفعة</span><b>' + S.fmtMoney(first) + ' ج</b></div>' +
         '<div class="kv"><span>الشهري بعد كده</span><b>' + S.fmtMoney(monthly) + ' ج</b></div>' +
@@ -3385,7 +3454,7 @@
       var shown = fits.slice(0, 5);
       $('#capOut').innerHTML = (rawU !== u ? '<p class="muted small">عدد المستخدمين اتظبط لـ ' + esc(u) + ' (الحد المسموح 1–50).</p>' : '') +
         '<p>الاحتياج التقديري: <b>' + S.fmtQuota(need) + '/شهر</b> (' + esc(u) + ' × ' + esc(prof.gb_per_user_month) + ')</p>' +
-        (shown.length ? shown.map(function (x) { return '<div class="kv"><span>' + esc(x.p.name) + ' <span class="badge">' + esc(x.s.name_ar) + '</span> — ' + S.quotaLabel(x.p) + '</span><b>' + S.fmtMoney(S.priceOf(x.p)) + ' ج</b></div>'; }).join('') : '<p class="muted">مفيش باقة شهرية بتغطي الاحتياج ده — شوف الباقات الأكبر أو أضف باقة إضافية.</p>') +
+        (shown.length ? shown.map(function (x) { return '<div class="kv"><span>' + esc(x.p.name) + ' <span class="badge">' + esc(x.s.name_ar) + '</span> — ' + nspan(quotaNKey(x.p), S.quotaLabel(x.p)) + '</span><b>' + nspan(priceNKey(x.p), S.fmtMoney(S.priceOf(x.p)) + ' ج') + '</b></div>'; }).join('') : '<p class="muted">مفيش باقة شهرية بتغطي الاحتياج ده — شوف الباقات الأكبر أو أضف باقة إضافية.</p>') +
         '<button class="btn ghost sm" id="capCopy">📋 انسخ نتيجة السعة</button>';
       $('#capCopy').onclick = function () {
         var L = ['📊 مقدّر السعة — الاحتياج التقديري: ' + S.fmtQuota(need) + '/شهر (' + u + ' × ' + prof.gb_per_user_month + ' جيجا)'];
@@ -3409,7 +3478,7 @@
       }).filter(Boolean);
       if (!annRows.length) { $('#annOut').innerHTML = '<p class="muted">لا توجد سعات متطابقة للمقارنة.</p>'; return; }
       $('#annOut').innerHTML = annRows.map(function (r) {
-        return '<div class="kv"><span>' + esc(r.a.name) + ' سنوي ' + S.fmtMoney(S.priceOf(r.a)) + ' ج مقابل ' + esc(r.m.name) + ' شهري ×12 = ' + S.fmtMoney(S.priceOf(r.m) * 12) + ' ج</span><b>' + (r.save > 0 ? 'توفر ' + S.fmtMoney(r.save) + ' ج' : 'الشهري أوفر') + '</b></div>';
+        return '<div class="kv"><span>' + esc(r.a.name) + ' سنوي ' + nspan(priceNKey(r.a), S.fmtMoney(S.priceOf(r.a))) + ' ج مقابل ' + esc(r.m.name) + ' شهري ×12 = ' + nspan(priceNKey(r.m), S.fmtMoney(S.priceOf(r.m) * 12), 'price') + ' ج</span><b>' + (r.save > 0 ? 'توفر ' + nspan(priceNKey(r.a), S.fmtMoney(r.save), 'price') + ' ج' : 'الشهري أوفر') + '</b></div>';
       }).join('') + '<button class="btn ghost sm" id="annCopy">📋 انسخ المقارنة السنوية</button>';
       $('#annCopy').onclick = function () {
         var L = ['📅 شهري مقابل سنوي — ' + sys.name_ar];
@@ -3460,7 +3529,7 @@
       '<p class="muted">أسعار الموقع الرسمي بدون ضريبة، محولة ×1.14 للمقارنة.' + (lastChk ? ' آخر فحص: ' + esc(S.fmtDate(lastChk)) + '.' : '') + ' الاعتماد يغير السعر المعروض عندك فقط (تعديل مدير) ولا يغير البيانات الأصلية.</p>';
     if (!diffs.length) h += '<p class="muted">لا توجد فروقات أكبر من جنيه واحد.</p>';
     else h += diffs.map(function (x) {
-      return '<div class="kv"><span><b>' + esc(x.p.name) + '</b> <span class="muted small">' + esc(x.sys.name_ar) + '</span><br><span class="muted small">عندنا ' + S.fmtMoney(S.priceOf(x.p)) + ' ج — الرسمي ' + S.fmtMoney(x.p.official.incl) + ' ج شامل الضريبة (' + S.fmtMoney(x.p.official.excl) + ' بدون)</span></span>' +
+      return '<div class="kv"><span><b>' + esc(x.p.name) + '</b> <span class="muted small">' + esc(x.sys.name_ar) + '</span><br><span class="muted small">عندنا ' + nspan(priceNKey(x.p), S.fmtMoney(S.priceOf(x.p))) + ' ج — الرسمي ' + S.fmtMoney(x.p.official.incl) + ' ج شامل الضريبة (' + S.fmtMoney(x.p.official.excl) + ' بدون)</span></span>' +
         (isAdmin() ? '<button class="btn sm" data-offaccept="' + esc(x.p.id) + '">اعتماد الرسمي</button>' : '') + '</div>';
     }).join('');
     return h + '</div>';
@@ -3762,7 +3831,7 @@
     if (it.type === 'system') {
       var sys = S.getSystem(it.sysId);
       return '<article class="kh-item">' + head + '<h3 class="kh-title">' + esc(it.title) + '</h3><p class="kh-sub">' + esc(it.sub) + '</p>' +
-        (sys && sys.availability === 'grandfather' ? '<div class="v8-note warn">🕰️ نظام موقوف (Grandfather) — للعملاء الحاليين فقط.' + (sys.successor && S.getSystem(sys.successor) ? ' البديل الحالي: <button class="btn sm" data-sys="' + esc(sys.successor) + '">' + esc(S.getSystem(sys.successor).name_ar) + '</button>' : '') + '</div>' : '') +
+        (sys && sys.availability === 'grandfather' ? '<div class="v8-note warn">🕰️ نظام موقوف (Grandfather) — للعملاء الحاليين فقط.' + (sys.successor && S.getSystem(sys.successor) ? ' البديل الحالي: <button class="btn sm" data-sys="' + esc(sys.successor) + '">' + dtk('sys:' + sys.successor + ':name_ar', S.getSystem(sys.successor).name_ar) + '</button>' : '') + '</div>' : '') +
         khMeta(it) + '<div class="actions"><button class="btn sm" data-sys="' + esc(it.sysId) + '">افتح صفحة النظام</button></div></article>';
     }
     if (it.type === 'code') {
@@ -3779,7 +3848,7 @@
     }
     if (it.type === 'fee') {
       var f = it.fee;
-      return '<article class="kh-item">' + head + '<div class="kv kh-fee"><span><b>' + esc(it.title) + '</b><br><span class="muted small">' + esc(it.sub) + ((f.note || f.notes) ? ' — ' + esc(f.note || f.notes) : '') + '</span></span><b class="we-price-cell">' + khFeeAmount(f) + '</b></div>' +
+      return '<article class="kh-item">' + head + '<div class="kv kh-fee"><span><b>' + esc(it.title) + '</b><br><span class="muted small">' + esc(it.sub) + ((f.note || f.notes) ? ' — ' + esc(f.note || f.notes) : '') + '</span></span><b class="we-price-cell">' + nspan(feeNKey(f, it.sysId ? S.getSystem(it.sysId) : null), khFeeAmount(f)) + '</b></div>' +
         khMeta(it) + (it.sysId ? '<div class="actions">' + khSysLink(it) + '</div>' : '') + '</article>';
     }
     if (it.type === 'form') {
@@ -3860,7 +3929,7 @@
         return '<button class="chip' + (khFilter.type === t[0] ? ' active' : '') + '" data-khtype="' + esc(t[0]) + '">' + esc(t[1]) + (t[0] !== 'all' ? ' (' + esc(typeCount(t[0])) + ')' : '') + '</button>';
       }).join('') + '</div>' +
       '<div class="kh-filters" role="group" aria-label="فلترة حسب الخدمة أو القسم"><button class="chip' + (khFilter.div === 'all' ? ' active' : '') + '" data-khdiv="all">كل الخدمات</button>' +
-      divs.map(function (d) { return '<button class="chip' + (khFilter.div === d.id ? ' active' : '') + '" data-khdiv="' + esc(d.id) + '">' + esc(d.name_ar) + '</button>'; }).join('') + '</div>' +
+      divs.map(function (d) { return '<button class="chip' + (khFilter.div === d.id ? ' active' : '') + '" data-khdiv="' + esc(d.id) + '">' + dtk('div:' + d.id + ':name_ar', d.name_ar) + '</button>'; }).join('') + '</div>' +
       '<p class="muted small" id="khCount"></p><div id="khResults"></div>' +
       '<div class="actions" style="justify-content:center;margin-top:14px"><button class="btn secondary" id="khMore">عرض المزيد</button></div>' +
       '<section class="we-sec"><h2 class="sec-title">📚 مصادر البيانات</h2><div class="card">' +
@@ -3940,7 +4009,7 @@
           '<div class="actions"><button class="btn sm" data-khopen="' + esc(f.id) + '">افتح</button></div></article>';
       }).join('') + '</div>' : '<div class="card"><p class="muted">لسه مفيش عناصر من مركز المعرفة — دوس نجمة أي كود أو إجراء أو نظام في مركز المعرفة عشان يظهر هنا.</p><div class="actions"><button class="btn secondary" id="favHub">افتح مركز المعرفة</button></div></div>') + '</section>' +
       (recentSys.length ? '<section class="we-sec"><h2 class="sec-title">أنظمة شفتها قريبًا</h2><div class="we-sys-grid">' + recentSys.map(function (s) { return systemCard(s); }).join('') + '</div></section>' : '') +
-      (recentPkgs.length ? '<section class="we-sec"><h2 class="sec-title">باقات شفتها قريبًا</h2><div class="ia-tiles">' + recentPkgs.map(function (p) { var sys = S.systemOfPackage(p.id); return '<button class="ia-tile" data-detail="' + esc(p.id) + '"><span class="ia-tile-ic">' + weIcon('tag') + '</span><span><b>' + esc(S.effectivePackage(p).name) + '</b><span class="ia-tile-sub">' + esc(sys ? sys.name_ar : '') + '</span></span></button>'; }).join('') + '</div></section>' : '') +
+      (recentPkgs.length ? '<section class="we-sec"><h2 class="sec-title">باقات شفتها قريبًا</h2><div class="ia-tiles">' + recentPkgs.map(function (p) { var sys = S.systemOfPackage(p.id); return '<button class="ia-tile" data-detail="' + esc(p.id) + '"><span class="ia-tile-ic">' + weIcon('tag') + '</span><span><b>' + dtk('pkg:' + p.id + ':name', S.effectivePackage(p).name) + '</b><span class="ia-tile-sub">' + (sys ? dtk('sys:' + sys.id + ':name_ar', sys.name_ar) : '') + '</span></span></button>'; }).join('') + '</div></section>' : '') +
       (state.recentSearches.length ? '<section class="we-sec"><h2 class="sec-title">عمليات بحث أخيرة</h2><div class="chips">' + state.recentSearches.map(function (q) { return '<button class="chip" data-favsearch="' + esc(q) + '">' + esc(q) + '</button>'; }).join('') + '</div></section>' : '');
     bindPkgCards(el); bindSysCards(el);
     $all('[data-khopen]', el).forEach(function (b) { b.onclick = function () { var f = khFavs().find(function (x) { return x.id === b.dataset.khopen; }); if (f) khOpenFav(f); }; });

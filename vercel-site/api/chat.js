@@ -39,6 +39,9 @@ module.exports = async (req, res) => {
      text is ignored so forged prices can never enter the prompt. If the KB
      copy is unavailable, facts='' and the SYSTEM prompt yields the honest
      admission — never invented numbers. */
+  /* numeric overrides (admin number edits) overlay the KB before facts
+     are built, so answers and the guard use Amr's live company figures */
+  try { await _kb.refreshNumOverrides(); } catch (e) {}
   const facts = _kb.factsForRequest(q, body && body.meta);
   if (!q) { res.status(400).json(Object.assign({ ok: false, reason: 'empty' }, _warn)); return; }
   let prompt;

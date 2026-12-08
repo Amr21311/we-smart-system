@@ -193,6 +193,54 @@ function t(name, cond) { if (cond) pass++; else { fail++; console.log('FAIL:', n
   t('no VIEWER_PW_HASH: viewer 503, never default', r.statusCode === 503);
   process.env.VIEWER_PW_HASH = hashPassword('viewer-test-pw');
 
+  /* ---------- text overrides (universal admin text editing) ---------- */
+  const textApi = require(path.join(API, 'text-overrides.js'));
+  const textStore = require(path.join(API, '_textstore.js'));
+  textStore._reset();
+  r = mockRes(); await textApi(req('GET', null, {}), r);
+  t('/api/text-overrides GET without token -> 401', r.statusCode === 401);
+  r = mockRes(); await textApi(req('GET', null, bearer(VT)), r);
+  t('/api/text-overrides GET as viewer -> 200', r.statusCode === 200 && r.body.ok === true);
+  r = mockRes(); await textApi(req('POST', { key: 't-sec', text: 'x' }, bearer(VT)), r);
+  t('/api/text-overrides viewer POST -> 403', r.statusCode === 403);
+  r = mockRes(); await textApi(req('POST', { key: 't-sec', text: 'x' }, bearer(forged)), r);
+  t('/api/text-overrides forged-token POST -> 401', r.statusCode === 401);
+  r = mockRes(); await textApi(req('POST', { key: 't-sec', text: '<script>alert(1)</script>', size: 2, color: '#5125A8' }, bearer(AT)), r);
+  t('/api/text-overrides admin POST ok, size floor 11 enforced', r.statusCode === 200 && r.body.value.size === 11);
+  r = mockRes(); await textApi(req('POST', { key: 't-sec2', color: 'javascript:alert(1)' }, bearer(AT)), r);
+  t('/api/text-overrides rejects non-color style value -> 400', r.statusCode === 400);
+  r = mockRes(); await textApi(req('DELETE', { key: 't-sec' }, bearer(VT)), r);
+  t('/api/text-overrides viewer DELETE -> 403', r.statusCode === 403);
+  r = mockRes(); await textApi(req('DELETE', { key: 't-sec' }, bearer(AT)), r);
+  t('/api/text-overrides admin DELETE ok', r.statusCode === 200 && r.body.removed === true);
+  r = mockRes(); await auditApi(req('GET', null, bearer(AT), { limit: '50' }), r);
+  t('text override changes land in audit log', (r.body.entries || []).some(function (e) { return e.action === 'text_override_set' && e.target === 't-sec'; }) && (r.body.entries || []).some(function (e) { return e.action === 'text_override_reset' && e.target === 't-sec'; }));
+
+  /* ---------- numeric overrides (admin number editing) ---------- */
+  const numApi = require(path.join(API, 'num-overrides.js'));
+  const numStore = require(path.join(API, '_numstore.js'));
+  numStore._reset();
+  r = mockRes(); await numApi(req('GET', null, {}), r);
+  t('/api/num-overrides GET without token -> 401', r.statusCode === 401);
+  r = mockRes(); await numApi(req('GET', null, bearer(VT)), r);
+  t('/api/num-overrides GET as viewer -> 200', r.statusCode === 200 && r.body.ok === true);
+  r = mockRes(); await numApi(req('POST', { key: 'pkg:gold-home-600:price_incl', value: 1 }, bearer(VT)), r);
+  t('/api/num-overrides viewer POST -> 403', r.statusCode === 403);
+  r = mockRes(); await numApi(req('POST', { key: 'pkg:gold-home-600:price_incl', value: 1 }, bearer(forged)), r);
+  t('/api/num-overrides forged-token POST -> 401', r.statusCode === 401);
+  r = mockRes(); await numApi(req('POST', { key: 'pkg:gold-home-600:price_incl', value: '751.86; DROP' }, bearer(AT)), r);
+  t('/api/num-overrides rejects non-numeric payload -> 400', r.statusCode === 400);
+  r = mockRes(); await numApi(req('POST', { key: 'pkg:gold-home-600:price_incl', value: -1 }, bearer(AT)), r);
+  t('/api/num-overrides rejects negative -> 400', r.statusCode === 400);
+  r = mockRes(); await numApi(req('POST', { key: 'pkg:gold-home-600:price_incl', value: 700 }, bearer(AT)), r);
+  t('/api/num-overrides admin POST ok', r.statusCode === 200 && r.body.value.value === 700);
+  r = mockRes(); await numApi(req('DELETE', { key: 'pkg:gold-home-600:price_incl' }, bearer(VT)), r);
+  t('/api/num-overrides viewer DELETE -> 403', r.statusCode === 403);
+  r = mockRes(); await numApi(req('DELETE', { key: 'pkg:gold-home-600:price_incl' }, bearer(AT)), r);
+  t('/api/num-overrides admin DELETE ok', r.statusCode === 200 && r.body.removed === true);
+  r = mockRes(); await auditApi(req('GET', null, bearer(AT), { limit: '50' }), r);
+  t('numeric override changes land in audit log with old->new', (r.body.entries || []).some(function (e) { return e.action === 'num_override_set' && /751\.86 -> 700/.test(e.target || ''); }));
+
   console.log('security-test: ' + pass + '/' + (pass + fail) + ' passed');
   process.exit(fail ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(1); });

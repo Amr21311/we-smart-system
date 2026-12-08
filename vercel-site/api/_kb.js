@@ -17,7 +17,7 @@ function loadKb() {
   _kbTried = true;
   if (process.env.WE_KB_DISABLE === '1') { _kb = null; return _kb; }
   try { _kb = require('./_kb-data.json'); } catch (e) { _kb = null; }
-  if (_kb) buildIndexes(_kb);
+  if (_kb) { buildIndexes(_kb); snapshotBaseValues(); }
   return _kb;
 }
 var _sysById = {}, _pkgById = {}, _pkgSys = {}, _codeByKey = {}, _procByKey = {}, _feeByKey = {}, _coachById = {};
@@ -95,6 +95,73 @@ function voiceMins(p) { return p.minutes_local_gov || p.minutes_local || p.base_
 function coachFacts(sc) {
   return 'موقف بيعي من دليل مساعدة موظف المبيعات:\nالموقف: ' + sc.title + '\nالهدف: ' + sc.goal + '\nالخطوات: ' + sc.steps.join(' | ') + '\nعبارات جاهزة: ' + sc.say.join(' | ') + '\nتجنب: ' + sc.avoid.join(' | ') + '\nالمصدر: ' + sc.source;
 }
+
+/* ---- category + billing-group classification, ported with identical
+   semantics from js/store.js + js/chat.js categoryOf (parity contract:
+   server facts must equal client facts byte-for-byte) ---- */
+var GROUP_LABELS_KB = { card: 'أنظمة الكارت', bill: 'أنظمة الفاتورة', corp: 'أنظمة الشركات' };
+var CAT_LABEL_KB = { mobile: 'موبايل', home: 'إنترنت منزلي', landline: 'خط أرضي', wallet: 'محفظة WE Pay', gold: 'WE Gold (فاتورة موبايل)', business: 'شركات', grandfather: 'باقة موقوفة', general: 'خدمات عامة' };
+function categoryOfKb(p, sys) {
+  if (!sys) return 'general';
+  if (sys.id === 'we-pay') return 'wallet';
+  if (sys.availability === 'grandfather' || availabilityOf(p) === 'grandfather') return 'grandfather';
+  if (sys.id === 'we-gold') return 'gold';
+  if (/business|enterprise/.test(sys.id) || /شركات|تجاري/.test(sys.name_ar || '')) return 'business';
+  if (sys.division === 'Mobile') return 'mobile';
+  if (sys.division === 'FBB') return 'home';
+  if (sys.division === 'FV') return 'landline';
+  return 'general';
+}
+var CORP_NAME_RX_KB = /business|enterprise|corporate|etit|شركات|تجاري/i;
+var CORP_PHRASE_RX_KB = /للشركات|للتجاري|موجهة أساساً للتجاري|العميل التجاري|الخط الأرضي التجاري|للمؤسسات|المكالمات التسويقية/;
+function systemCorporateKb(sys) {
+  if (!sys) return false;
+  if (CORP_NAME_RX_KB.test((sys.name_en || '') + ' ' + (sys.name_ar || ''))) return true;
+  return CORP_PHRASE_RX_KB.test(sys.description || '');
+}
+function divisionDefaultGroupKb(div) { return (div === 'FV' || div === 'GEN') ? 'bill' : 'card'; }
+function groupOfPackageKb(p, sys) {
+  var e = p;
+  if (e.category === 'business-mobile' || e.category === 'wireless-business' || e.category === 'bundle-business') return 'corp';
+  if (e.family && /business|enterprise/i.test(e.family)) return 'corp';
+  if (e.name && /corporate/i.test(e.name)) return 'corp';
+  if (systemCorporateKb(sys)) return 'corp';
+  if (e.billing === 'prepaid') return 'card';
+  if (e.billing === 'postpaid') return 'bill';
+  if (e.billing === 'prepaid/postpaid add-on') return 'bill';
+  if (e.billing === 'cash' || e.billing === 'cash/installment') return 'bill';
+  if (e.category === 'mobile-prepaid' || e.category === 'recharge' || e.category === 'mobile-data') return 'card';
+  if (e.category === 'device') return 'bill';
+  if (e.category === 'addon' && sys) {
+    var pre = 0, post = 0;
+    (sys.packages || []).forEach(function (q) { if (q.billing === 'prepaid') pre++; else if (q.billing === 'postpaid') post++; });
+    if (pre > post) return 'card';
+    if (post > pre) return 'bill';
+  }
+  if (e.family && /nitro/i.test(e.family)) return 'card';
+  if (e.family && /onehome/i.test(e.family)) return 'card';
+  if (e.family && /sonic/i.test(e.family)) return 'card';
+  if (sys && sys.id === 'we-mix') return 'bill';
+  if (sys && /nitro|mifi|recharge/i.test(sys.id)) return 'card';
+  if (sys && /شحن|لخطوط الكارت/.test((sys.name_ar || '') + ' ' + (sys.description || ''))) return 'card';
+  if (sys && /آجل الدفع/.test(sys.description || '')) return 'bill';
+  if (sys && sys.id === 'we-vouchers') return 'card';
+  if (sys && /^indigo-/.test(sys.id)) return 'bill';
+  if (sys && (sys.id === 'fv-international' || sys.id === 'fv-marketing-calls')) return 'corp';
+  if (sys && sys.id === 'email-accounts') return 'corp';
+  if (sys && (sys.id === 'nitro-x' || sys.id === 'nitro-extra')) return 'card';
+  if (sys && sys.id === 'we-mix-plus') return 'bill';
+  if (sys && sys.id === 'roaming') return 'bill';
+  if (sys && sys.id === 'mifi-devices') return 'bill';
+  if (sys && sys.division === 'FV') return 'bill';
+  if (sys) {
+    var _pre = 0, _post = 0;
+    (sys.packages || []).forEach(function (q) { if (q.billing === 'prepaid') _pre++; else if (q.billing === 'postpaid') _post++; });
+    if (_pre >= 3 && _pre >= _post * 4) return 'card';
+    if (_post >= 3 && _post >= _pre * 4) return 'bill';
+  }
+  return divisionDefaultGroupKb(sys ? sys.division : null);
+}
 function renderFacts(meta) {
   var K = loadKb(); if (!K || !meta) return '';
   if (meta.coach && _coachById[meta.coach]) return coachFacts(_coachById[meta.coach]);
@@ -103,9 +170,13 @@ function renderFacts(meta) {
     var p = _pkgById[id]; if (!p) return;
     var sys = _pkgSys[id]; if (!sys) return;
     var pr = priceOf(p);
-    lines.push('باقة: ' + p.name + ' | نظام: ' + sys.name_ar + ' | السعر شامل الضريبة: ' + (pr != null ? pr : 'غير محدد') + ' جنيه' + perTxt(p) +
+    /* Mission Phase 3: every fact line carries its category + billing type so
+       phrasing can never present a home package as a mobile one (or كارت as فاتورة) */
+    var _catL = CAT_LABEL_KB[categoryOfKb(p, sys)];
+    var _billL = GROUP_LABELS_KB[groupOfPackageKb(p, sys)];
+    lines.push('باقة: ' + p.name + ' | نظام: ' + sys.name_ar + ' | الفئة: ' + _catL + ' | نوع الخط: ' + _billL + ' | ' + (p.staff50_price_incl ? 'السعر قبل الخصم شامل الضريبة: ' + (pr != null ? pr : 'غير محدد') + ' جنيه' + perTxt(p) + ' | السعر بعد خصم الموظفين 50%: ' + p.staff50_price_incl + ' جنيه شامل الضريبة (اعرض السعرين دايمًا بالتسمية دي)' : 'السعر شامل الضريبة: ' + (pr != null ? pr : 'غير محدد') + ' جنيه' + perTxt(p)) +
       (quotaGB(p) ? ' | السعة: ' + quotaLabel(p) : '') + (availabilityOf(p) === 'grandfather' ? ' | التوفر: Grandfather موقوف — ممنوع عرضه أو ترشيحه للبيع أو التحويل إليه لأي عميل؛ يُذكر فقط كمرجع للمشتركين فيه فعليًا مع توجيه العميل للبديل الحالي' : (availabilityOf(p) === 'check' ? ' | التوفر: قيد التأكيد — لا ترشحه قبل التأكد' : '')) + (p.speed_mbps ? ' | السرعة: ' + p.speed_mbps + ' ميجا' : '') +
-      ' | أول فاتورة: ' + firstPayment(p) + ' جنيه' + (p.price_confirmed ? ' | سعر البيع مؤكد من ' + p.price_confirmed + ' — اعرضه كسعر نهائي ولا تحذر منه' : '') + (p.official ? ' | سعر الموقع الرسمي te.eg: ' + p.official.excl + ' جنيه قبل الضريبة (وعلى الموقع ' + p.official.incl + ' شامل الضريبة، فحص ' + p.official.checked + ') — مرجع فقط ولا يعادل سعر البيع عندنا' + (p.price_confirmed ? ' — سعر باقة فقط على الموقع للمراجعة، لا يلغي سعر البيع المؤكد' : '') : '') +
+      ' | أول فاتورة: ' + firstPayment(p) + ' جنيه' + (p.staff50_price_incl ? ' (على السعر قبل الخصم)' : '') + (p.price_confirmed ? ' | سعر البيع مؤكد من ' + p.price_confirmed + ' — اعرضه كسعر نهائي ولا تحذر منه' : '') + (p.official ? ' | سعر الموقع الرسمي te.eg: ' + p.official.excl + ' جنيه قبل الضريبة (×1.14 ≈ ' + p.official.incl + ' حسابيًا للمراجعة فقط — مش سعر البيع، فحص ' + p.official.checked + ') — مرجع فقط ولا يعادل سعر البيع عندنا' + (p.price_confirmed ? ' — لا يلغي سعر البيع المؤكد' : '') : '') +
       (p.conflict_note ? (p.price_confirmed ? ' | تأكيد سعر (محسوم): ' : ' | تنبيه تعارض: ') + p.conflict_note : ''));
   });
   (meta.systems || []).slice(0, 3).forEach(function (id) {
@@ -115,7 +186,7 @@ function renderFacts(meta) {
   var fsys = meta.listSystem ? _sysById[meta.listSystem] : null;
   if (fsys) {
     var pk = (fsys.packages || []).filter(function (p) { return priceOf(p) != null; }).sort(function (a, b) { return priceOf(a) - priceOf(b); }).slice(0, 14);
-    if (pk.length) lines.push('باقات ' + fsys.name_ar + ': ' + pk.map(function (p) { var qq = quotaGB(p); var mm = voiceMins(p); return p.name + ' = ' + fmtMoney(priceOf(p)) + ' ج' + perTxt(p) + (qq ? ' (' + quotaLabel(p) + ')' : '') + (mm ? ' (' + fmtNum(mm) + ' دقيقة)' : ''); }).join('؛ '));
+    if (pk.length) lines.push('باقات ' + fsys.name_ar + ': ' + pk.map(function (p) { var qq = quotaGB(p); var mm = voiceMins(p); return p.name + ' = ' + fmtMoney(priceOf(p)) + ' ج' + perTxt(p) + (p.staff50_price_incl ? ' قبل الخصم (بعد خصم الموظفين 50%: ' + fmtMoney(p.staff50_price_incl) + ' ج)' : '') + (qq ? ' (' + quotaLabel(p) : '') + (qq ? ')' : '') + (mm ? ' (' + fmtNum(mm) + ' دقيقة)' : ''); }).join('؛ '));
   }
   (meta.codes || []).slice(0, 3).forEach(function (k) { var c = _codeByKey[k]; if (c) lines.push('كود: ' + c.service + ' = ' + c.code); });
   (meta.procedures || []).slice(0, 2).forEach(function (k) { var pr = _procByKey[k]; if (pr) lines.push('إجراء: ' + pr.title + ((pr.documents || []).length ? ' | الأوراق: ' + pr.documents.join('، ') : '')); });
@@ -321,4 +392,198 @@ function factsForRequest(q, meta) {
   return renderFacts(m);
 }
 
-module.exports = { factsForRequest: factsForRequest, renderFacts: renderFacts, retrieveMeta: retrieveMeta, sanitizeMeta: sanitizeMeta, _priceOf: priceOf, _loadKb: loadKb };
+
+/* ---------- numeric overrides overlay (admin number editing) ----------
+   Amr edits numbers (prices/quotas/fees/codes/installments/matrix cells)
+   from live company data. Overrides persist server-side (api/_numstore.js)
+   and are overlaid HERE onto the in-memory KB copy so every fact the
+   assistant prints — and therefore every number the numeric guard accepts
+   — reflects the edited values. _kb-data.json on disk is never mutated;
+   reverting an override restores the audited base value exactly.
+   Key grammar:
+     pkg:<id>:<field>            package numeric field (or code/cancel_code)
+     fee:<sysId>:<i>:amount      system fee amount
+     genfee:<i>:amount           general fee amount
+     inst:<sysId>:<i>:<field>    installment figure
+     code:<sysId>:<i>:value      system USSD code value
+     gencode:<i>:value           general USSD code value
+     matrix:<sysId>:<name>:<gb>:<tier>   Gold Home matrix cell
+   Logical keys pkg:<id>:quota_gb / quota_mb / deposit resolve to the
+   concrete data field the quota/deposit readers actually consult. */
+var _numstore = null;
+try { _numstore = require('./_numstore'); } catch (e) { _numstore = null; }
+var _baseVals = {};
+var _appliedNums = {};
+var _numRefreshAt = 0;
+var NUM_PKG_FILLABLE = { price_incl: 1, price_egp: 1, price_excl: 1, price_excl_monthly: 1, setup_incl: 1, deposit: 1, deposit_egp: 1, staff50_price_incl: 1, quota_gb: 1, quota_total_gb: 1, quota_mb: 1, mobile_internet_gb: 1, mobile_internet_mb: 1, home_internet_gb: 1, home_internet_super_gb: 1, adsl_gb: 1, speed_mbps: 1 };
+var NUM_DENY_FIELDS = { id: 1, source_page: 1, period: 1, billing: 1, category: 1, family: 1, variant: 1 };
+
+function quotaFieldFor(p, logical) {
+  if (logical === 'quota_mb') return p.quota_mb != null ? 'quota_mb' : (p.mobile_internet_mb != null ? 'mobile_internet_mb' : 'quota_mb');
+  return p.quota_total_gb != null ? 'quota_total_gb' : 'quota_gb';
+}
+function depositFieldFor(p) { return p.deposit_egp != null ? 'deposit_egp' : 'deposit'; }
+function feeAmountField(f) { return f.amount_incl != null ? 'amount_incl' : 'amount'; }
+
+/* Resolve a num key to {obj, field, kind:'number'|'code'} on the KB copy,
+   or null when the key/entity/field is not addressable. */
+function resolveNumTarget(key) {
+  var K = _kb; if (!K || typeof key !== 'string') return null;
+  var parts = key.split(':');
+  var kind = parts[0];
+  if (kind === 'pkg' && parts.length === 3) {
+    var p = _pkgById[parts[1]]; if (!p) return null;
+    var f = parts[2];
+    if (f === 'code' || f === 'cancel_code') return { obj: p, field: f, kind: 'code' };
+    if (NUM_DENY_FIELDS[f]) return null;
+    if (f === 'quota_gb' || f === 'quota_mb') return { obj: p, field: quotaFieldFor(p, f), kind: 'number', logical: f };
+    if (f === 'deposit') return { obj: p, field: depositFieldFor(p), kind: 'number', logical: f };
+    if (typeof p[f] === 'number' || NUM_PKG_FILLABLE[f]) return { obj: p, field: f, kind: 'number' };
+    return null;
+  }
+  if (kind === 'fee' && parts.length === 4 && parts[3] === 'amount') {
+    var s1 = _sysById[parts[1]]; if (!s1) return null;
+    var i1 = Number(parts[2]); var f1 = (s1.fees || [])[i1];
+    if (!f1 || !Number.isInteger(i1)) return null;
+    return { obj: f1, field: feeAmountField(f1), kind: 'number' };
+  }
+  if (kind === 'genfee' && parts.length === 3 && parts[2] === 'amount') {
+    var i2 = Number(parts[1]); var f2 = ((K.general || {}).fees || [])[i2];
+    if (!f2 || !Number.isInteger(i2)) return null;
+    return { obj: f2, field: feeAmountField(f2), kind: 'number' };
+  }
+  if (kind === 'inst' && parts.length === 4) {
+    var s3 = _sysById[parts[1]]; if (!s3) return null;
+    var i3 = Number(parts[2]); var x = (s3.installments || [])[i3];
+    if (!x || !Number.isInteger(i3)) return null;
+    if (typeof x[parts[3]] !== 'number') return null;
+    return { obj: x, field: parts[3], kind: 'number' };
+  }
+  if (kind === 'code' && parts.length === 4 && parts[3] === 'value') {
+    var s4 = _sysById[parts[1]]; if (!s4) return null;
+    var i4 = Number(parts[2]); var c4 = (s4.codes || [])[i4];
+    if (!c4 || !Number.isInteger(i4)) return null;
+    return { obj: c4, field: 'code', kind: 'code' };
+  }
+  if (kind === 'gencode' && parts.length === 3 && parts[2] === 'value') {
+    var i5 = Number(parts[1]); var c5 = ((K.general || {}).codes || [])[i5];
+    if (!c5 || !Number.isInteger(i5)) return null;
+    return { obj: c5, field: 'code', kind: 'code' };
+  }
+  if (kind === 'matrix' && parts.length === 5) {
+    var s6 = _sysById[parts[1]]; if (!s6 || !s6.matrices) return null;
+    var m = s6.matrices[parts[2]]; if (!m || !m.rows_super_gb) return null;
+    var row = m.rows_super_gb[parts[3]]; if (!row || typeof row[parts[4]] !== 'number') return null;
+    return { obj: row, field: parts[4], kind: 'number' };
+  }
+  return null;
+}
+
+function snapshotBaseValues() {
+  _baseVals = {};
+  var K = _kb; if (!K) return;
+  function snap(key) {
+    var t = resolveNumTarget(key);
+    _baseVals[key] = t ? (t.obj[t.field] != null ? t.obj[t.field] : null) : undefined;
+  }
+  (K.systems || []).forEach(function (s) {
+    (s.packages || []).concat(s.devices || []).forEach(function (p) {
+      Object.keys(p).forEach(function (f) { if (typeof p[f] === 'number' && !NUM_DENY_FIELDS[f]) snap('pkg:' + p.id + ':' + f); });
+      Object.keys(NUM_PKG_FILLABLE).forEach(function (f) { snap('pkg:' + p.id + ':' + f); });
+      snap('pkg:' + p.id + ':quota_gb'); snap('pkg:' + p.id + ':quota_mb'); snap('pkg:' + p.id + ':deposit');
+      snap('pkg:' + p.id + ':code'); snap('pkg:' + p.id + ':cancel_code');
+    });
+    (s.fees || []).forEach(function (f, i) { snap('fee:' + s.id + ':' + i + ':amount'); });
+    (s.installments || []).forEach(function (x, i) {
+      Object.keys(x).forEach(function (f) { if (typeof x[f] === 'number') snap('inst:' + s.id + ':' + i + ':' + f); });
+    });
+    (s.codes || []).forEach(function (c, i) { snap('code:' + s.id + ':' + i + ':value'); });
+    if (s.matrices) Object.keys(s.matrices).forEach(function (mn) {
+      var m = s.matrices[mn];
+      if (m && m.rows_super_gb) Object.keys(m.rows_super_gb).forEach(function (gb) {
+        Object.keys(m.rows_super_gb[gb]).forEach(function (tier) { snap('matrix:' + s.id + ':' + mn + ':' + gb + ':' + tier); });
+      });
+    });
+  });
+  var g = K.general || {};
+  (g.fees || []).forEach(function (f, i) { snap('genfee:' + i + ':amount'); });
+  (g.codes || []).forEach(function (c, i) { snap('gencode:' + i + ':value'); });
+}
+
+function baseValue(key) { loadKb(); return _baseVals[key]; }
+
+/* The same real-world fee can be recorded twice (system fees + general
+   fees, e.g. نقل الخط داخل العقار). Editing its amount edits every
+   same-named entry so answers never show two different figures. */
+function feeNameForKey(key) {
+  var t = resolveNumTarget(key);
+  if (!t) return null;
+  var parts = key.split(':');
+  if (parts[0] !== 'fee' && parts[0] !== 'genfee') return null;
+  return t.obj && t.obj.name ? String(t.obj.name).trim() : null;
+}
+function sameNameFeeKeys(key) {
+  var name = feeNameForKey(key);
+  if (!name) return [key];
+  var out = [];
+  var K = _kb; if (!K) return [key];
+  (K.systems || []).forEach(function (s) {
+    (s.fees || []).forEach(function (f, i) { if (String(f.name || '').trim() === name) out.push('fee:' + s.id + ':' + i + ':amount'); });
+  });
+  ((K.general || {}).fees || []).forEach(function (f, i) { if (String(f.name || '').trim() === name) out.push('genfee:' + i + ':amount'); });
+  return out.length ? out : [key];
+}
+function effectiveValue(key, overrides) {
+  var ov = overrides && overrides[key];
+  if (ov && ov.value != null) return ov.value;
+  return baseValue(key);
+}
+
+function revertNumOverrides() {
+  Object.keys(_appliedNums).forEach(function (k) {
+    var a = _appliedNums[k];
+    if (a.base === undefined) delete a.obj[a.field]; else a.obj[a.field] = a.base;
+  });
+  _appliedNums = {};
+}
+
+function applyNumOverrides(map) {
+  loadKb(); if (!_kb) return 0;
+  revertNumOverrides();
+  var n = 0;
+  Object.keys(map || {}).forEach(function (key) {
+    var ov = map[key]; if (!ov || ov.value == null) return;
+    var t = resolveNumTarget(key); if (!t) return;
+    _appliedNums[key] = { obj: t.obj, field: t.field, base: t.obj[t.field] };
+    t.obj[t.field] = ov.value;
+    n++;
+  });
+  /* excl-only packages: client display derives incl = excl x1.14; mirror
+     that existing derivation server-side when only price_excl is edited */
+  Object.keys(map || {}).forEach(function (key) {
+    var parts = key.split(':');
+    if (parts[0] !== 'pkg' || (parts[2] !== 'price_excl' && parts[2] !== 'price_excl_monthly')) return;
+    var p = _pkgById[parts[1]]; if (!p) return;
+    if (map['pkg:' + parts[1] + ':price_incl']) return;
+    if (_baseVals['pkg:' + parts[1] + ':price_incl'] != null) return;
+    var ex = map[key].value;
+    if (typeof ex !== 'number') return;
+    _appliedNums[key + ':derived-incl'] = { obj: p, field: 'price_incl', base: p.price_incl };
+    p.price_incl = Math.round(ex * 1.14 * 100) / 100;
+  });
+  return n;
+}
+
+async function refreshNumOverrides(force) {
+  if (!_numstore) return false;
+  var now = Date.now();
+  if (!force && now - _numRefreshAt < 15000) return false;
+  _numRefreshAt = now;
+  try {
+    var map = await _numstore.getAll();
+    applyNumOverrides(map || {});
+    return true;
+  } catch (e) { return false; }
+}
+
+module.exports = { factsForRequest: factsForRequest, renderFacts: renderFacts, retrieveMeta: retrieveMeta, sanitizeMeta: sanitizeMeta, _priceOf: priceOf, _loadKb: loadKb, refreshNumOverrides: refreshNumOverrides, _applyNumOverrides: applyNumOverrides, _resolveNumTarget: resolveNumTarget, _baseValue: baseValue, _effectiveValue: effectiveValue, _sameNameFeeKeys: sameNameFeeKeys, _feeNameForKey: feeNameForKey };

@@ -18,7 +18,9 @@
     package_add: 'إضافة باقة', package_delete: 'حذف باقة', package_reset: 'استعادة باقة',
     system_add: 'إضافة نظام', system_edit: 'تعديل نظام', system_delete: 'حذف نظام', system_reset: 'استعادة نظام',
     visibility_change: 'إظهار/إخفاء', reset_all: 'استعادة البيانات الأصلية',
-    form_upload: 'رفع نموذج سحابي', form_delete: 'حذف نموذج سحابي'
+    form_upload: 'رفع نموذج سحابي', form_delete: 'حذف نموذج سحابي',
+    text_override_set: 'تعديل نص', text_override_reset: 'استعادة نص',
+    num_override_set: 'تعديل رقم', num_override_reset: 'استعادة رقم'
   };
   function auditHeaders() {
     var h = { 'Content-Type': 'application/json' };
@@ -488,6 +490,7 @@
     ['prices', 'الأسعار'],
     ['sources', 'المصادر والتعارضات'],
     ['forms', 'النماذج'],
+    ['texts', 'النصوص والأرقام'],
     ['settings', 'الإعدادات']
   ];
 
@@ -566,7 +569,9 @@
       '<p class="muted">أسعار الموقع الرسمي بدون ضريبة، محولة ×1.14 للمقارنة. ' + (last ? 'آخر فحص: ' + esc(S.fmtDate(last)) + '. ' : '') + 'الاعتماد يغير السعر المعروض عندك فقط (تعديل مدير) ولا يغير البيانات الأصلية — والسعر المعتمد بيظهر في «الأسعار المعدّلة» تحت وتقدر ترجعه في أي وقت. الباقات اللي سعرها مؤكد من جداولك الرسمية مش بتدخل القائمة دي.</p>';
     if (!diffs.length) h += '<p class="muted">لا توجد فروقات أكبر من جنيه واحد.</p>';
     else h += diffs.map(function (x) {
-      return '<div class="kv"><span><b>' + esc(x.p.name) + '</b> <span class="muted small">' + esc(x.sys.name_ar) + '</span><br><span class="muted small">عندنا ' + S.fmtMoney(S.priceOf(x.p)) + ' ج — الرسمي ' + S.fmtMoney(x.p.official.incl) + ' ج شامل الضريبة (' + S.fmtMoney(x.p.official.excl) + ' بدون)</span></span>' +
+      var _e = S.effectivePackage(x.p);
+      var _pf = _e.price_incl != null ? 'price_incl' : (_e.price_egp != null ? 'price_egp' : (_e.price_excl != null ? 'price_excl' : 'price_excl_monthly'));
+      return '<div class="kv"><span><b>' + esc(x.p.name) + '</b> <span class="muted small">' + esc(x.sys.name_ar) + '</span><br><span class="muted small">عندنا <span data-nkey="pkg:' + esc(x.p.id) + ':' + _pf + '">' + S.fmtMoney(S.priceOf(x.p)) + '</span> ج — الرسمي ' + S.fmtMoney(x.p.official.incl) + ' ج شامل الضريبة (' + S.fmtMoney(x.p.official.excl) + ' بدون)</span></span>' +
         '<button class="btn sm" data-offaccept="' + esc(x.p.id) + '">اعتماد الرسمي</button></div>';
     }).join('');
     h += '</div>';
@@ -628,10 +633,105 @@
       '<div class="actions"><button class="btn ghost sm" id="admThemeBtn">تبديل الوضع الليلي/النهاري</button></div></div>';
   }
 
+
+  /* ---------- universal text editing (2026-12-08): admin text manager ---------- */
+  function txStyleSummary(ov) {
+    var bits = [];
+    if (ov.color) bits.push('لون ' + ov.color);
+    if (ov.size != null) bits.push('حجم ' + ov.size + 'px');
+    if (ov.underline != null) bits.push(ov.underline ? 'تحته سطر' : 'بدون سطر');
+    if (ov.bold != null) bits.push(ov.bold ? 'عريض' : 'غير عريض');
+    return bits.join(' · ');
+  }
+  function textsHtml() {
+    var T = root.WEText;
+    var ovs = T ? T.getOverrides() : {};
+    var keys = Object.keys(ovs);
+    var h = '<div class="card"><h2 class="h-sec">✏️ تحرير النصوص</h2>' +
+      '<p class="muted">تقدر تعدّل أي نص مكتوب في النظام: الصياغة، اللون، حجم الخط (11–32)، السطر اللي تحت النص، والخط العريض. التعديلات بتظهر لكل الموظفين فورًا وبتتسجل في سجل التدقيق.</p>' +
+      '<p class="muted small">أسهل طريقة: فعّل زر «✏️ تحرير النصوص» في الشريط العلوي ودوس على أي نص في أي صفحة. أو دور هنا على النص وعدّله من القائمة. الأرقام والأسعار والأكواد نفسها مش نصوص حرة — دي بتتعدل من صفحات الباقات والأنظمة زي ما هي.</p>' +
+      '<h3>تعديلاتك الحالية (' + esc(keys.length) + ')</h3>';
+    if (!T) h += '<p class="muted">محرك النصوص غير متاح على الجهاز ده.</p>';
+    else if (!keys.length) h += '<p class="muted">لسه مفيش تعديلات نصوص محفوظة.</p>';
+    else h += keys.map(function (k) {
+      var ov = ovs[k] || {};
+      var cur = ov.text != null ? String(ov.text) : (T.defaultFor(k) || '');
+      var st = txStyleSummary(ov);
+      return '<div class="kv"><span><b>' + esc(cur.slice(0, 90)) + '</b><br><span class="muted small">' + esc(k) + (st ? ' · ' + esc(st) : '') + '</span></span>' +
+        '<span><button class="btn ghost sm" data-txedit="' + esc(k) + '">تعديل</button> <button class="btn danger sm" data-txreset="' + esc(k) + '">استعادة</button></span></div>';
+    }).join('');
+    h += '</div>';
+    var nums = T ? T.getNumOverrides() : {};
+    var nkeys = Object.keys(nums);
+    h += '<div class="card"><h2 class="h-sec">🔢 الأرقام المعدّلة (' + esc(nkeys.length) + ')</h2>' +
+      '<p class="muted small">الأرقام اللي عدّلتها من بيانات الشركة الحية (أسعار، سعات، رسوم، أكواد، أقساط). بتظهر لكل الموظفين، والمساعد الذكي بيجاوب بيها، وكل تعديل متسجل في سجل التدقيق بالقيمة القديمة والجديدة. لتعديل أي رقم: فعّل «✏️ تحرير النصوص» ودوس على الرقم في أي صفحة.</p>';
+    if (!T) h += '<p class="muted">محرك التحرير غير متاح على الجهاز ده.</p>';
+    else if (!nkeys.length) h += '<p class="muted">لسه مفيش أرقام معدّلة.</p>';
+    else h += nkeys.map(function (k) {
+      var m = T.numFieldMeta(k);
+      var cur = nums[k] && nums[k].value != null ? nums[k].value : '';
+      var base = m && m.base != null ? m.base : '—';
+      var title = m ? ((m.entity ? m.entity + ' — ' : '') + m.label) : k;
+      return '<div class="kv"><span><b>' + esc(title) + '</b><br><span class="muted small">' + esc(k) + ' · الأصلي: ' + esc(base) + ' ← الحالي: ' + esc(cur) + (m && m.unit ? ' ' + esc(m.unit) : '') + '</span></span>' +
+        '<span><button class="btn ghost sm" data-nxedit="' + esc(k) + '">تعديل</button> <button class="btn danger sm" data-nxreset="' + esc(k) + '">استعادة</button></span></div>';
+    }).join('');
+    h += '</div>';
+    h += '<div class="card"><h2 class="h-sec">🔎 كل نصوص النظام</h2>' +
+      '<div class="field"><label for="txSearch">دور على نص أو مفتاح</label><input id="txSearch" type="search" placeholder="مثال: تفاصيل الباقة"></div>' +
+      '<div id="txResults"><p class="muted small">اكتب كلمة للبحث في نصوص الواجهة ونصوص البيانات (أسماء ووصف الأنظمة والباقات ونصوص المدرب).</p></div></div>';
+    return h;
+  }
+  function bindTexts(el) {
+    var T = root.WEText; if (!T) return;
+    var box = $('#txResults', el); var inp = $('#txSearch', el);
+    function row(e) {
+      var ov = T.getOverrides()[e.key];
+      return '<div class="kv"><span><b>' + esc(String(e.def || '').slice(0, 90)) + '</b><br><span class="muted small">' + esc(e.key) + (ov ? ' · معدّل' : '') + '</span></span>' +
+        '<span><button class="btn ghost sm" data-txedit="' + esc(e.key) + '">تعديل</button>' + (ov ? ' <button class="btn danger sm" data-txreset="' + esc(e.key) + '">استعادة</button>' : '') + '</span></div>';
+    }
+    function bindRows(scope) {
+      $all('[data-txedit]', scope).forEach(function (b) {
+        b.onclick = function () { T.openEditor(b.dataset.txedit, null, null, function () { U().rerender(); }); };
+      });
+      $all('[data-txreset]', scope).forEach(function (b) {
+        b.onclick = function () {
+          b.disabled = true;
+          T.resetKey(b.dataset.txreset).then(function (out) {
+            if (out && out.ok) { U().toast('رجع النص للافتراضي ✅'); U().rerender(); }
+            else { b.disabled = false; U().toast('تعذر الاستعادة'); }
+          }).catch(function () { b.disabled = false; U().toast('تعذر الاستعادة — اتأكد من الاتصال'); });
+        };
+      });
+    }
+    function renderResults() {
+      if (!box) return;
+      var q = inp ? String(inp.value || '').trim() : '';
+      if (!q) { box.innerHTML = '<p class="muted small">اكتب كلمة للبحث في نصوص الواجهة ونصوص البيانات (أسماء ووصف الأنظمة والباقات ونصوص المدرب).</p>'; return; }
+      var all = T.registryEntries().concat(T.dataEntries());
+      var hits = all.filter(function (e) { return String(e.def || '').indexOf(q) !== -1 || e.key.indexOf(q) !== -1; }).slice(0, 80);
+      box.innerHTML = hits.length ? hits.map(row).join('') : '<p class="muted">لا توجد نصوص مطابقة.</p>';
+      bindRows(box);
+    }
+    if (inp) inp.addEventListener('input', renderResults);
+    bindRows(el);
+    $all('[data-nxedit]', el).forEach(function (b) {
+      b.onclick = function () { T.openNumEditor(b.dataset.nxedit, null, function () { U().rerender(); }); };
+    });
+    $all('[data-nxreset]', el).forEach(function (b) {
+      b.onclick = function () {
+        b.disabled = true;
+        T.resetNumKey(b.dataset.nxreset).then(function (out) {
+          if (out && out.ok) { U().toast('رجع الرقم للافتراضي ✅'); U().rerender(); }
+          else { b.disabled = false; U().toast('تعذر الاستعادة'); }
+        }).catch(function () { b.disabled = false; U().toast('تعذر الاستعادة — اتأكد من الاتصال'); });
+      };
+    });
+  }
+
   function renderAdminPanel(el) {
     var sections = {
       overview: overviewHtml(), content: contentHtml(), prices: pricesHtml(),
-      sources: sourcesHtml(), forms: formsAdminHtml(), settings: settingsAdminHtml()
+      sources: sourcesHtml(), forms: formsAdminHtml(), texts: textsHtml(), settings: settingsAdminHtml()
     };
     el.innerHTML = '<header class="ws-head"><p class="ws-eyebrow">إدارة النظام</p><h1 class="view-title ws-title">🛠️ لوحة الإدارة</h1>' +
       '<p class="ws-sub">كل وظائف المدير الحالية في مكان واحد: حالة البيانات، تعديل المحتوى والأسعار، مراجعة المصادر، النماذج، والإعدادات. الصلاحيات زي ما هي — المشاهد مش بيشوف اللوحة دي.</p>' +
@@ -671,6 +771,7 @@
     });
     var ra = $('#admResetAll', el); if (ra) ra.onclick = resetAllAdmin;
     var tb = $('#admThemeBtn', el); if (tb) tb.onclick = function () { var t = document.getElementById('themeBtn'); if (t) t.click(); };
+    bindTexts(el);
     loadAudit(el);
     /* build stamp + cloud forms count: real values, filled when readable */
     if (typeof fetch === 'function') {

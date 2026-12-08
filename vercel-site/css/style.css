@@ -1879,3 +1879,48 @@ html:not([data-theme="dark"]) .coach-hero h2{color:var(--text)}
 /* chat h1: visually hidden in chat mode (layout unchanged) but present
    for screen readers and heading navigation — was display:none */
 body.chat-mode .view-title{display:block;position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap;border:0}
+
+/* ============================================================
+   Universal admin text editing (Amr, 2026-12-08)
+   Edit-mode affordances + editor sheet. Presentation only;
+   overrides themselves are inline styles applied by js/textedit.js.
+   ============================================================ */
+.te-toggle-btn{align-items:center;gap:6px}
+.te-toggle-btn.te-on{background:var(--accent);color:var(--on-brand);border-color:var(--accent)}
+@media (max-width:640px){.te-toggle-lbl{display:none}}
+body.textedit-on [data-tkey]{outline:1px dashed var(--accent);outline-offset:1px;cursor:pointer;border-radius:2px}
+body.textedit-on [data-tkey]:hover,body.textedit-on [data-tkey]:active{outline:2px solid var(--accent);background:rgba(181,42,134,.10)}
+body.textedit-on [data-tkey]:hover::after{content:'✏️';font-size:11px;vertical-align:super;opacity:.85;margin-inline-start:2px}
+body.textedit-on [data-tkey-ph],body.textedit-on [data-tkey-title],body.textedit-on [data-tkey-al]{outline:1px dashed var(--accent);outline-offset:1px;cursor:pointer}
+.te-overlay{position:fixed;inset:0;z-index:400;background:rgba(10,6,24,.55);display:flex;align-items:flex-end;justify-content:center;padding:0}
+@media (min-width:700px){.te-overlay{align-items:center;padding:20px}}
+.te-sheet{width:min(560px,100%);max-height:92vh;overflow:auto;border-radius:16px 16px 0 0;padding:16px;display:flex;flex-direction:column;gap:12px}
+@media (min-width:700px){.te-sheet{border-radius:16px}}
+.te-head{display:flex;align-items:center;gap:8px}
+.te-head b{font-size:16px}
+.te-key{flex:1;direction:ltr;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.te-text{width:100%;min-height:72px;font-size:15px;line-height:1.6;padding:10px;border:1px solid var(--border);border-radius:10px;background:var(--surface,var(--card));color:inherit;resize:vertical}
+.te-preview-wrap{border:1px dashed var(--border);border-radius:10px;padding:10px}
+.te-preview{font-size:16px}
+.te-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.te-lbl{font-weight:700;font-size:13px;min-width:64px}
+.te-swatches{display:inline-flex;gap:6px;flex-wrap:wrap;align-items:center}
+.te-sw{width:30px;height:30px;border-radius:50%;border:2px solid var(--border);cursor:pointer;padding:0}
+.te-sw.sel{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent)}
+.te-custom{width:34px;height:30px;border:none;background:none;cursor:pointer;padding:0}
+.te-range{flex:1;min-width:140px;accent-color:var(--accent)}
+.te-sizeval{min-width:44px;text-align:center}
+.te-check{display:inline-flex;align-items:center;gap:6px;font-size:14px;cursor:pointer;min-height:44px}
+.te-check input{width:20px;height:20px;accent-color:var(--accent)}
+.te-actions{gap:8px;flex-wrap:wrap}
+.te-admin-list{display:flex;flex-direction:column;gap:6px;max-height:420px;overflow:auto}
+.te-admin-row{display:flex;align-items:center;gap:8px;border:1px solid var(--border);border-radius:10px;padding:8px 10px}
+.te-admin-row .te-admin-txt{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.te-admin-row .te-admin-key{direction:ltr;font-size:11px;opacity:.75;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:180px}
+
+/* numeric editing (admin number edits): same affordance as texts */
+body.textedit-on [data-nkey] { outline: 1px dashed var(--accent); outline-offset: 2px; border-radius: 4px; cursor: pointer; }
+body.textedit-on [data-nkey]:hover { outline-style: solid; }
+.te-num-entity { font-weight: 700; margin: 0 0 4px; }
+.te-num-input { width: 100%; box-sizing: border-box; font-size: 20px; font-weight: 700; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); color: var(--text); text-align: center; }
+.te-num-err { color: var(--danger-text); font-size: 13px; min-height: 18px; margin: 4px 0 0; }
