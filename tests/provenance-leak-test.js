@@ -90,7 +90,8 @@ function deepHasKey(node, keys) {
   /* live employee payload + server facts are clean */
   const login = require(path.join(API, 'login.js'));
   const data = require(path.join(API, 'data.js'));
-  const kbMeta = require(path.join(API, 'kb-meta.js'));
+  const factApiMeta = require(path.join(API, 'fact-overrides.js'));
+  const kbMeta = (rq, rs) => factApiMeta(Object.assign({}, rq, { query: Object.assign({}, rq.query, { action: 'meta' }) }), rs);
   const factstore = require(path.join(API, '_factstore.js'));
   const KB = require(path.join(API, '_kb.js'));
   factstore._reset(); await KB.refreshFactOverrides(true);

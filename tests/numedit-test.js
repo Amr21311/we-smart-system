@@ -43,7 +43,8 @@ function strip(h) { return String(h || '').replace(/<[^>]+>/g, ' '); }
 (async () => {
   /* ================= 1) API: auth, validation, linking, audit ================= */
   const login = require(path.join(API, 'login.js'));
-  const numApi = require(path.join(API, 'num-overrides.js'));
+  const factApiNum = require(path.join(API, 'fact-overrides.js'));
+  const numApi = (rq, rs) => factApiNum(Object.assign({}, rq, { query: Object.assign({}, rq.query, { action: 'num' }) }), rs);
   const numStore = require(path.join(API, '_numstore.js'));
   const auditApi = require(path.join(API, 'audit.js'));
   const audit = require(path.join(API, '_audit.js'));

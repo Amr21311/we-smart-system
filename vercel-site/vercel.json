@@ -70,5 +70,15 @@
         }
       ]
     }
+  ],
+  "rewrites": [
+    {
+      "source": "/api/kb-meta",
+      "destination": "/api/fact-overrides?action=meta"
+    },
+    {
+      "source": "/api/num-overrides",
+      "destination": "/api/fact-overrides?action=num"
+    }
   ]
 }

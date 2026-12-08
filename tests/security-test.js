@@ -229,7 +229,8 @@ function t(name, cond) { if (cond) pass++; else { fail++; console.log('FAIL:', n
   t('text override changes land in audit log with old->new', (r.body.entries || []).some(function (e) { return e.action === 'text_override_set' && e.target.indexOf('t-sec ') === 0 && e.target.includes('->') && e.kb_version; }) && (r.body.entries || []).some(function (e) { return e.action === 'text_override_reset' && e.target.indexOf('t-sec ') === 0; }));
 
   /* ---------- numeric overrides (admin number editing) ---------- */
-  const numApi = require(path.join(API, 'num-overrides.js'));
+  const factApiNum = require(path.join(API, 'fact-overrides.js'));
+  const numApi = (rq, rs) => factApiNum(Object.assign({}, rq, { query: Object.assign({}, rq.query, { action: 'num' }) }), rs);
   const numStore = require(path.join(API, '_numstore.js'));
   numStore._reset();
   r = mockRes(); await numApi(req('GET', null, {}), r);

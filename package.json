@@ -10,7 +10,7 @@
   "private": true,
   "scripts": {
     "build": "node scripts/build.js",
-    "test": "node tests/ai-eval.js && node tests/fuzz-overnight.js && node tests/qa-sweep.js && node tests/qa-sweep2.js && node tests/chat-test.js && node tests/guard-test.js && node tests/api-test.js && node tests/xss-test.js && node tests/advisor-budget-test.js && node tests/dialect-eval.js && node tests/server-facts-test.js && node tests/gold-prices-test.js && node tests/security-test.js && node tests/textedit-test.js && node tests/numedit-test.js && node tests/gold-standard-eval.js && node tests/kb-unification-test.js && node tests/provenance-leak-test.js && node tests/billing-materialization-test.js && node tests/conflict-registry-test.js && node tests/update-pipeline-test.js",
+    "test": "node tests/ai-eval.js && node tests/fuzz-overnight.js && node tests/qa-sweep.js && node tests/qa-sweep2.js && node tests/chat-test.js && node tests/guard-test.js && node tests/api-test.js && node tests/xss-test.js && node tests/advisor-budget-test.js && node tests/dialect-eval.js && node tests/server-facts-test.js && node tests/gold-prices-test.js && node tests/security-test.js && node tests/textedit-test.js && node tests/numedit-test.js && node tests/gold-standard-eval.js && node tests/kb-unification-test.js && node tests/provenance-leak-test.js && node tests/billing-materialization-test.js && node tests/conflict-registry-test.js && node tests/update-pipeline-test.js && node tests/fn-consolidation-test.js",
     "test:ai": "node tests/ai-eval.js",
     "test:api": "node tests/api-test.js",
     "test:chat": "node tests/chat-test.js",

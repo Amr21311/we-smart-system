@@ -1,4 +1,7 @@
 /* /api/fact-overrides — WE Smart 3.0 Phase 2 unified fact store API.
+   Also serves (via vercel.json rewrites) /api/kb-meta (?action=meta)
+   and /api/num-overrides (?action=num) — merged to stay within the
+   Vercel Hobby 12-serverless-function deployment limit.
    GET    (any valid token): kb_version + admin layer + projections;
           admin tokens also get full records (history, source, why).
           ?view=layer → layer only. ?key=<key> → one record.
@@ -25,7 +28,7 @@ const { denyUnlessAuthed, requireAuth } = require('./_auth');
 const audit = require('./_audit');
 const factstore = require('./_factstore');
 const kb = require('./_kb');
-const numApi = require('./num-overrides');
+const numStore = require('./_numstore');
 const textApi = require('./text-overrides');
 
 const MAX_BODY = 600000;
@@ -46,6 +49,164 @@ function fmtVal(v) {
   return s.length > 120 ? s.slice(0, 120) + '…' : s;
 }
 function clone(x) { return x == null ? x : JSON.parse(JSON.stringify(x)); }
+
+
+/* ---------- merged routes (Vercel Hobby 12-function limit) ----------
+   /api/kb-meta and /api/num-overrides were separate functions; both now
+   live here and are reached via vercel.json rewrites:
+     /api/kb-meta       -> /api/fact-overrides?action=meta
+     /api/num-overrides -> /api/fact-overrides?action=num
+   Behavior, auth gates, responses and audit logging are unchanged. */
+function routeAction(req) {
+  const q = req.query || {};
+  if (q.action) return String(q.action);
+  const url = String(req.url || '');
+  const m = url.match(/[?&]action=([^&]+)/);
+  return m ? decodeURIComponent(m[1]) : '';
+}
+
+/* ----- numeric overrides (ex /api/num-overrides) ----- */
+const SOURCE_TAG = 'تعديل أدمن — بيانات الشركة';
+const MAX_NUM = 10000000;
+const CODE_RE = /^[^\s<>"'&\\]{2,40}$/;
+function validCodeValue(v) {
+  return typeof v === 'string' && CODE_RE.test(v.trim()) && /[\d*]/.test(v);
+}
+function buildNumValue(kind, raw) {
+  if (kind === 'billing') {
+    const v = String(raw == null ? '' : raw).trim();
+    if (['card', 'bill', 'corp'].indexOf(v) === -1) return { error: 'مجموعة الفوترة لازم تكون كارت أو فاتورة أو شركات' };
+    return { value: v };
+  }
+  if (kind === 'billing-raw') {
+    const v = String(raw == null ? '' : raw).trim();
+    if (['prepaid', 'postpaid', 'cash', 'cash/installment', 'prepaid/postpaid add-on'].indexOf(v) === -1) return { error: 'نظام الدفع غير صالح — اختر كارت أو فاتورة أو كاش' };
+    return { value: v };
+  }
+  if (kind === 'code') {
+    if (!validCodeValue(raw)) return { error: 'قيمة الكود غير صالحة — اكتب الكود زي ما هو في السيستم (أرقام و* و#)' };
+    return { value: String(raw).trim() };
+  }
+  if (kind !== 'number') return { error: 'الحقل ده مش حقل أرقام — عدّله من محرر الباقة' };
+  if (raw == null || (typeof raw === 'string' && raw.trim() === '')) {
+    return { error: 'القيمة مطلوبة — ماينفعش تتساب فاضية' };
+  }
+  let str = String(raw).trim()
+    .replace(/[٠-٩]/g, function (d) { return String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)); })
+    .replace(/٫/g, '.').replace(/٬/g, '').replace(/[\s,]+/g, '');
+  if (!/^-?(\d+(\.\d*)?|\.\d+)$/.test(str)) return { error: 'القيمة لازم تكون رقمًا صحيحًا — راجعها وحاول تاني' };
+  const n = Number(str);
+  if (!isFinite(n)) return { error: 'القيمة لازم تكون رقمًا صحيحًا — راجعها وحاول تاني' };
+  if (n < 0) return { error: 'القيمة لازم تكون صفر أو أكبر — القيم السالبة مش مسموحة' };
+  if (n > MAX_NUM) return { error: 'القيمة أكبر من الحد المسموح — راجع الرقم' };
+  return { value: Math.round(n * 100) / 100 };
+}
+function fmtNumVal(v) { return v == null ? '—' : String(v); }
+async function numHandler(req, res) {
+  const method = req.method;
+  if (method === 'GET') {
+    if (denyUnlessAuthed(req, res)) return;
+    const overrides = await numStore.getAll();
+    res.status(200).json({ ok: true, overrides: overrides, backend: numStore.backend(), kb_version: await factstore.kbVersion() });
+    return;
+  }
+  if (method === 'POST' || method === 'DELETE') {
+    if (denyUnlessAuthed(req, res, 'admin')) return;
+    const auth = requireAuth(req, 'admin');
+    const body = req.body || {};
+    const key = body.key != null ? body.key : (req.query && req.query.key);
+    kb._loadKb();
+    let target = typeof key === 'string' ? (kb._resolveNumTarget(key) || kb._resolveFactTarget(key)) : null;
+    if (target && ['number', 'code', 'billing', 'billing-raw'].indexOf(target.kind) === -1) target = null;
+    if (!target) { res.status(400).json({ ok: false, reason: 'bad_key', error: 'مفتاح الرقم غير صالح أو الحقل غير قابل للتعديل' }); return; }
+    try {
+      const current = await numStore.getAll();
+      const oldVal = kb._effectiveValue(key, current);
+      if (method === 'POST') {
+        const built = buildNumValue(target.kind, body.value);
+        if (built.error) { res.status(400).json({ ok: false, reason: 'bad_value', error: built.error }); return; }
+        const value = { value: built.value, source: SOURCE_TAG, updated_at: new Date().toISOString(), updated_by: auth.role };
+        const linked = (target.kind === 'billing' || target.kind === 'billing-raw') ? [key] : kb._sameNameFeeKeys(key);
+        let kbv = null;
+        for (const lk of linked) {
+          const lOld = kb._effectiveValue(lk, current);
+          const out = await factstore.setFact(lk, {
+            value: built.value, old_value: lOld == null ? null : lOld,
+            source_type: body.source_type || 'admin-manual', why: body.why || 'تعديل رقم من بيانات الشركة'
+          }, auth.role);
+          kbv = out.kb_version;
+          await audit.log(auth.role, 'num_override_set', lk + ' ' + fmtNumVal(lOld) + ' -> ' + fmtNumVal(built.value),
+            { old: fmtNumVal(lOld), new: fmtNumVal(built.value), why: body.why || '', kb_version: kbv, source_type: body.source_type || 'admin-manual' });
+        }
+        try { await kb.refreshFactOverrides(true); } catch (e) {}
+        res.status(200).json({ ok: true, key: key, value: value, old: oldVal == null ? null : oldVal, linked: linked, kb_version: kbv });
+        return;
+      }
+      const linkedR = (target.kind === 'billing' || target.kind === 'billing-raw') ? [key] : kb._sameNameFeeKeys(key);
+      let removed = false;
+      let kbvR = null;
+      for (const lk of linkedR) {
+        const lOld = kb._effectiveValue(lk, current);
+        const arc = await factstore.archiveFact(lk, auth.role, 'استعادة الرقم الأصلي');
+        if (arc.removed) removed = true;
+        kbvR = arc.kb_version;
+        await audit.log(auth.role, 'num_override_reset', lk + ' ' + fmtNumVal(lOld) + ' -> ' + fmtNumVal(kb._baseValue(lk)),
+          { old: fmtNumVal(lOld), new: fmtNumVal(kb._baseValue(lk)), kb_version: kbvR });
+      }
+      const baseVal = kb._baseValue(key);
+      try { await kb.refreshFactOverrides(true); } catch (e) {}
+      res.status(200).json({ ok: true, key: key, removed: removed, old: oldVal == null ? null : oldVal, base: baseVal == null ? null : baseVal, linked: linkedR, kb_version: kbvR });
+      return;
+    } catch (e) {
+      res.status(500).json({ ok: false, reason: 'store_unavailable', error: 'تعذر حفظ التعديل — حاول تاني' });
+      return;
+    }
+  }
+  res.status(405).json({ ok: false, reason: 'method' });
+}
+
+/* ----- KB metadata (ex /api/kb-meta, admin-only) ----- */
+let META_DOC = null;
+function metaDoc() {
+  if (!META_DOC) {
+    try { META_DOC = require('./_kb-metadata.json'); } catch (e) { META_DOC = null; }
+  }
+  return META_DOC;
+}
+async function metaHandler(req, res) {
+  res.setHeader('Cache-Control', 'no-store');
+  if (req.method !== 'GET') { res.status(405).json({ ok: false, reason: 'method' }); return; }
+  if (denyUnlessAuthed(req, res, 'admin')) return;
+  requireAuth(req, 'admin');
+  const d = metaDoc();
+  if (!d) { res.status(503).json({ ok: false, reason: 'metadata_unavailable', error: 'بيانات قاعدة المعرفة الوصفية غير متاحة' }); return; }
+  try {
+    const records = await factstore.getAllRecords();
+    const statusOverrides = {};
+    Object.keys(records).forEach(function (k) {
+      if (k.indexOf('meta:') === 0 && records[k].value && records[k].value.approval_status) {
+        statusOverrides[k.slice(5)] = records[k].value.approval_status;
+      }
+    });
+    const facts = (d.metadata.facts || []).map(function (f) {
+      const ov = statusOverrides[f.fact_key];
+      return ov ? Object.assign({}, f, { approval_status: ov, approval_status_overridden: true }) : f;
+    });
+    res.status(200).json({
+      ok: true,
+      kb_version: await factstore.kbVersion(),
+      kb_version_base: d.kb_version_base,
+      counts: d.metadata.counts,
+      packages: d.metadata.packages,
+      facts: facts,
+      registry: d.registry,
+      records: records,
+      backend: factstore.backend()
+    });
+  } catch (e) {
+    res.status(500).json({ ok: false, reason: 'store_unavailable', error: 'تعذر تحميل البيانات الوصفية' });
+  }
+}
 
 /* ---------- validation ---------- */
 const DENY_PKG_FIELDS = { id: 1, source_page: 1, source_pages: 1, source_ref: 1, source_notes: 1, tags: 1, official: 1, _edited: 1, _updated_at: 1, _hidden: 1, _adminAdded: 1, _source: 1 };
@@ -80,12 +241,12 @@ function validateFieldValue(field, value, baseVal) {
     if (!validStringArray(value, 60, 500)) return { error: 'قيمة «' + field + '» لازم تكون قائمة نصوص' };
     return { value: value.slice() };
   }
-  if (typeof baseVal === 'number') return numApi._buildNumValue('number', value);
+  if (typeof baseVal === 'number') return buildNumValue('number', value);
   if (typeof baseVal === 'boolean') {
     if (typeof value !== 'boolean') return { error: 'قيمة «' + field + '» لازم تكون نعم/لا' };
     return { value: value };
   }
-  if (typeof value === 'number') return numApi._buildNumValue('number', value);
+  if (typeof value === 'number') return buildNumValue('number', value);
   if (typeof value === 'boolean') return { value: value };
   if (typeof value === 'string') {
     const max = field === 'description' ? 5000 : 2000;
@@ -134,16 +295,16 @@ async function validateFact(key, value) {
       if (DENY_PKG_FIELDS[f] || f === 'id') continue;
       /* validate against a synthetic base: numbers must be numbers */
       if (typeof value[f] === 'number' || /price|quota|speed|setup|deposit|minutes|units/.test(f)) {
-        const b = numApi._buildNumValue(f === 'code' || f === 'cancel_code' ? 'code' : 'number', value[f]);
+        const b = buildNumValue(f === 'code' || f === 'cancel_code' ? 'code' : 'number', value[f]);
         if (b.error) return { error: 'حقل «' + f + '»: ' + b.error };
         clean[f] = b.value;
       } else if (ARRAY_FIELDS[f]) {
         if (!validStringArray(value[f], 60, 500)) return { error: 'حقل «' + f + '» لازم يكون قائمة نصوص' };
         clean[f] = value[f].slice();
       } else if (f === 'billing_group') {
-        const b = numApi._buildNumValue('billing', value[f]); if (b.error) return b; clean[f] = b.value;
+        const b = buildNumValue('billing', value[f]); if (b.error) return b; clean[f] = b.value;
       } else if (f === 'billing') {
-        const b = numApi._buildNumValue('billing-raw', value[f]); if (b.error) return b; clean[f] = b.value;
+        const b = buildNumValue('billing-raw', value[f]); if (b.error) return b; clean[f] = b.value;
       } else if (f === 'availability' || f === 'period') {
         const b = validateFieldValue(f, value[f], null); if (b.error) return b; clean[f] = b.value;
       } else if (typeof value[f] === 'string' || typeof value[f] === 'boolean' || value[f] === null) {
@@ -190,16 +351,16 @@ async function validateFact(key, value) {
   kb._loadKb();
   const numT = kb._resolveNumTarget(key);
   const factT = kb._resolveFactTarget(key);
-  if (numT) return numApi._buildNumValue(numT.kind, value);
+  if (numT) return buildNumValue(numT.kind, value);
   if (factT) {
-    if (factT.kind === 'billing' || factT.kind === 'billing-raw') return numApi._buildNumValue(factT.kind, value);
+    if (factT.kind === 'billing' || factT.kind === 'billing-raw') return buildNumValue(factT.kind, value);
     return validateFieldValue(factT.field, value, kb._factBaseValue(key));
   }
   /* pkg field on an admin-added package (not in the base KB indexes yet) */
   if (p[0] === 'pkg' && p.length === 3 && !DENY_PKG_FIELDS[p[2]] && (await entityExists('pkg', p[1]))) {
-    if (p[2] === 'billing_group') return numApi._buildNumValue('billing', value);
-    if (p[2] === 'billing') return numApi._buildNumValue('billing-raw', value);
-    if (p[2] === 'code' || p[2] === 'cancel_code') return numApi._buildNumValue('code', value);
+    if (p[2] === 'billing_group') return buildNumValue('billing', value);
+    if (p[2] === 'billing') return buildNumValue('billing-raw', value);
+    if (p[2] === 'code' || p[2] === 'cancel_code') return buildNumValue('code', value);
     return validateFieldValue(p[2], value, null);
   }
   if (p[0] === 'sys' && p.length === 3 && (await entityExists('sys', p[1]))) {
@@ -379,6 +540,9 @@ async function applyLayer(layer, actor, opts) {
 /* ---------- handler ---------- */
 async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
+  const act = routeAction(req);
+  if (act === 'meta') return metaHandler(req, res);
+  if (act === 'num') return numHandler(req, res);
   const method = req.method;
   if (method === 'GET') {
     if (denyUnlessAuthed(req, res)) return;
@@ -512,5 +676,11 @@ async function handler(req, res) {
 
 module.exports = handler;
 module.exports._validateFact = validateFact;
+module.exports._buildNumValue = buildNumValue;
+module.exports._validCodeValue = validCodeValue;
+module.exports.SOURCE_TAG = SOURCE_TAG;
+module.exports._numHandler = numHandler;
+module.exports._metaHandler = metaHandler;
+module.exports._routeAction = routeAction;
 module.exports._applyLayer = applyLayer;
 module.exports._layerToDesired = layerToDesired;
