@@ -637,11 +637,11 @@
       openDetail(m[2], { fromHash: true }); return true;
     }
     var key = h.replace(/^#/, '');
-    var map = { dashboard: 'dashboard', assistant: 'advisor', support: 'advisor', search: 'search', systems: 'systems', offers: 'offers', knowledge: 'knowledge', general: 'general', compare: 'compare', 'sales-tools': 'sales-tools', calculators: 'calculators', targets: 'target', forms: 'forms', coach: 'coach', updates: 'updates', favorites: 'favorites', settings: 'settings', admin: 'admin', more: 'more' };
+    var map = { dashboard: 'dashboard', assistant: 'advisor', support: 'advisor', recommender: 'advisor', search: 'search', systems: 'systems', offers: 'offers', knowledge: 'knowledge', general: 'general', compare: 'compare', 'sales-tools': 'sales-tools', calculators: 'calculators', targets: 'target', forms: 'forms', coach: 'coach', updates: 'updates', favorites: 'favorites', settings: 'settings', admin: 'admin', more: 'more' };
     if (map[key]) {
       closeModal(true);
       if (key === 'assistant') advMode = 'chat';
-      if (key === 'support') advMode = 'wizard';
+      if (key === 'support' || key === 'recommender') advMode = 'wizard';
       go(map[key], { fromHash: true });
       return true;
     }
