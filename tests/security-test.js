@@ -94,7 +94,17 @@ function t(name, cond) { if (cond) pass++; else { fail++; console.log('FAIL:', n
   }
   const K = JSON.parse(joined);
   t('reassembled KB parses: 63 systems', K.systems.length === 63);
-  t('reassembled KB sha256 == merged-v4 fingerprint', crypto.createHash('sha256').update(Buffer.from(joined, 'utf8')).digest('hex').indexOf('284e53c7') === 0);
+  /* Phase 2: the served payload is the provenance-scrubbed employee KB
+     plus the unified fact-store overlay — it is no longer byte-identical
+     to merged-v4 (that identity WAS the L1 provenance leak). The contract
+     now: served text matches its own manifest sha, carries kb_version +
+     overlay keys, contains zero provenance markers, and the merged-v4
+     base file itself stays untouched. */
+  t('reassembled KB sha256 == manifest sha256', crypto.createHash('sha256').update(Buffer.from(joined, 'utf8')).digest('hex') === manifest.sha256);
+  t('manifest + payload carry kb_version', !!manifest.kb_version && K.kb_version === manifest.kb_version);
+  t('payload carries unified overlay keys', K.admin_layer && typeof K.admin_layer === 'object' && K.num_overrides && typeof K.num_overrides === 'object');
+  t('employee payload zero provenance markers', !/"source_page"\s*:/.test(joined) && !/"source_ref"\s*:/.test(joined) && !/صفحة\s*\d/.test(joined) && !/merged-v4/.test(joined));
+  t('merged-v4 base file untouched (sha 284e53c7…)', crypto.createHash('sha256').update(fs.readFileSync(path.join(__dirname, '..', 'data', 'merged-v4.json'))).digest('hex').indexOf('284e53c7') === 0);
   r = mockRes(); await data(req('GET', null, bearer(VT), { part: 'coach' }), r);
   t('coach with token -> 200', r.statusCode === 200 && r.body && Array.isArray(r.body.scenarios));
   r = mockRes(); await data(req('GET', null, bearer(VT), { part: '../../etc' }), r);
@@ -214,7 +224,9 @@ function t(name, cond) { if (cond) pass++; else { fail++; console.log('FAIL:', n
   r = mockRes(); await textApi(req('DELETE', { key: 't-sec' }, bearer(AT)), r);
   t('/api/text-overrides admin DELETE ok', r.statusCode === 200 && r.body.removed === true);
   r = mockRes(); await auditApi(req('GET', null, bearer(AT), { limit: '50' }), r);
-  t('text override changes land in audit log', (r.body.entries || []).some(function (e) { return e.action === 'text_override_set' && e.target === 't-sec'; }) && (r.body.entries || []).some(function (e) { return e.action === 'text_override_reset' && e.target === 't-sec'; }));
+  /* Phase 2 (L11): text audit targets now carry old→new, and entries
+     carry structured old/new/why/kb_version detail */
+  t('text override changes land in audit log with old->new', (r.body.entries || []).some(function (e) { return e.action === 'text_override_set' && e.target.indexOf('t-sec ') === 0 && e.target.includes('->') && e.kb_version; }) && (r.body.entries || []).some(function (e) { return e.action === 'text_override_reset' && e.target.indexOf('t-sec ') === 0; }));
 
   /* ---------- numeric overrides (admin number editing) ---------- */
   const numApi = require(path.join(API, 'num-overrides.js'));

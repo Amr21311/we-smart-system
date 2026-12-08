@@ -17,10 +17,19 @@ function loadKb() {
   _kbTried = true;
   if (process.env.WE_KB_DISABLE === '1') { _kb = null; return _kb; }
   try { _kb = require('./_kb-data.json'); } catch (e) { _kb = null; }
-  if (_kb) { buildIndexes(_kb); snapshotBaseValues(); }
+  if (_kb) { buildIndexes(_kb); snapshotBaseValues(); snapshotFactKeys(); }
   return _kb;
 }
 var _sysById = {}, _pkgById = {}, _pkgSys = {}, _codeByKey = {}, _procByKey = {}, _feeByKey = {}, _coachById = {};
+/* Phase 2: base fact keys (pre-override) so client meta keys built from
+   base service/title/name still resolve after a text override renames
+   them — the object references are shared, so edited values render. */
+var _codeBaseByKey = {}, _procBaseByKey = {}, _feeBaseByKey = {};
+function snapshotFactKeys() {
+  _codeBaseByKey = Object.assign({}, _codeByKey);
+  _procBaseByKey = Object.assign({}, _procByKey);
+  _feeBaseByKey = Object.assign({}, _feeByKey);
+}
 function codeKey(sysId, c) { return (sysId || 'gen') + '#' + c.code + '#' + c.service; }
 function procKey(sysId, p) { return (sysId || 'gen') + '#' + (p.id || p.title); }
 function feeKey(sysId, f) { return (sysId || 'gen') + '#' + (f.id || f.name); }
@@ -120,7 +129,15 @@ function systemCorporateKb(sys) {
   return CORP_PHRASE_RX_KB.test(sys.description || '');
 }
 function divisionDefaultGroupKb(div) { return (div === 'FV' || div === 'GEN') ? 'bill' : 'card'; }
+/* Phase 2 (M1): stored billing_group is authoritative (materialized in
+   the KB metadata layer, baked into _kb-data.json; admin corrections
+   arrive via fact application). The classifier below is the
+   suggestion-only fallback, mirroring js/store.js groupBasis. */
 function groupOfPackageKb(p, sys) {
+  if (p.billing_group === 'card' || p.billing_group === 'bill' || p.billing_group === 'corp') return p.billing_group;
+  return suggestGroupOfPackageKb(p, sys);
+}
+function suggestGroupOfPackageKb(p, sys) {
   var e = p;
   if (e.category === 'business-mobile' || e.category === 'wireless-business' || e.category === 'bundle-business') return 'corp';
   if (e.family && /business|enterprise/i.test(e.family)) return 'corp';
@@ -162,6 +179,48 @@ function groupOfPackageKb(p, sys) {
   }
   return divisionDefaultGroupKb(sys ? sys.division : null);
 }
+/* Phase 2: registry-driven conflict disclosure — identical derivation
+   to js/store.js disclosureFor (parity contract). Gold staff-50% field
+   vs matrix cell (H2) and Mix Plus 400 VAT inconsistency (M5). Prices
+   are never changed; disclosure only warns and stops firing once an
+   admin correction makes the values agree. */
+function goldStaffMatrixCellKb(p, sys) {
+  if (!sys || !sys.matrices) return null;
+  var m = sys.matrices.gold_home_staff50_price_incl;
+  if (!m || !m.rows_super_gb) return null;
+  var tier = p.price_excl_nominal;
+  if (tier == null) return null;
+  var rows = m.rows_super_gb;
+  var sup = p.home_internet_super_gb;
+  if (sup != null && rows[String(sup)] && rows[String(sup)][String(tier)] != null) return rows[String(sup)][String(tier)];
+  var keys = Object.keys(rows).sort(function (a, b) { return Number(a) - Number(b); });
+  for (var i = 0; i < keys.length; i++) {
+    if (rows[keys[i]][String(tier)] != null) return rows[keys[i]][String(tier)];
+  }
+  return null;
+}
+function disclosureForKb(p, sys) {
+  if (!sys) return null;
+  if (sys.id === 'we-gold' && p.staff50_price_incl != null) {
+    var cell = goldStaffMatrixCellKb(p, sys);
+    if (cell != null && Math.abs(cell - p.staff50_price_incl) > 0.01) {
+      return 'سعر الموظفين بعد خصم 50% قيد التأكيد من السيستم الحي: المعروض ' + fmtMoney(p.staff50_price_incl) + ' ج وجدول WE Gold ' + fmtMoney(cell) + ' ج — أكّد الرقم قبل البيع للموظفين.';
+    }
+  }
+  if (sys.id === 'we-mix-plus' && p.price_excl != null && p.price_incl != null) {
+    var calc = Math.round(p.price_excl * 1.14 * 100) / 100;
+    if (Math.abs(p.price_incl - calc) > 1) {
+      var sibOk = 0;
+      (sys.packages || []).forEach(function (q) {
+        if (q.price_excl != null && q.price_incl != null && Math.abs(q.price_incl - Math.round(q.price_excl * 1.14 * 100) / 100) <= 1) sibOk++;
+      });
+      if (sibOk >= 2) {
+        return 'السعر الشامل المعروض ' + fmtMoney(p.price_incl) + ' ج لا يساوي ' + fmtMoney(p.price_excl) + '×1.14 = ' + fmtMoney(calc) + ' ج — تعارض في بيانات الشركة، أكّد السعر من السيستم الحي قبل البيع.';
+      }
+    }
+  }
+  return null;
+}
 function renderFacts(meta) {
   var K = loadKb(); if (!K || !meta) return '';
   if (meta.coach && _coachById[meta.coach]) return coachFacts(_coachById[meta.coach]);
@@ -177,7 +236,8 @@ function renderFacts(meta) {
     lines.push('باقة: ' + p.name + ' | نظام: ' + sys.name_ar + ' | الفئة: ' + _catL + ' | نوع الخط: ' + _billL + ' | ' + (p.staff50_price_incl ? 'السعر قبل الخصم شامل الضريبة: ' + (pr != null ? pr : 'غير محدد') + ' جنيه' + perTxt(p) + ' | السعر بعد خصم الموظفين 50%: ' + p.staff50_price_incl + ' جنيه شامل الضريبة (اعرض السعرين دايمًا بالتسمية دي)' : 'السعر شامل الضريبة: ' + (pr != null ? pr : 'غير محدد') + ' جنيه' + perTxt(p)) +
       (quotaGB(p) ? ' | السعة: ' + quotaLabel(p) : '') + (availabilityOf(p) === 'grandfather' ? ' | التوفر: Grandfather موقوف — ممنوع عرضه أو ترشيحه للبيع أو التحويل إليه لأي عميل؛ يُذكر فقط كمرجع للمشتركين فيه فعليًا مع توجيه العميل للبديل الحالي' : (availabilityOf(p) === 'check' ? ' | التوفر: قيد التأكيد — لا ترشحه قبل التأكد' : '')) + (p.speed_mbps ? ' | السرعة: ' + p.speed_mbps + ' ميجا' : '') +
       ' | أول فاتورة: ' + firstPayment(p) + ' جنيه' + (p.staff50_price_incl ? ' (على السعر قبل الخصم)' : '') + (p.price_confirmed ? ' | سعر البيع مؤكد من ' + p.price_confirmed + ' — اعرضه كسعر نهائي ولا تحذر منه' : '') + (p.official ? ' | سعر الموقع الرسمي te.eg: ' + p.official.excl + ' جنيه قبل الضريبة (×1.14 ≈ ' + p.official.incl + ' حسابيًا للمراجعة فقط — مش سعر البيع، فحص ' + p.official.checked + ') — مرجع فقط ولا يعادل سعر البيع عندنا' + (p.price_confirmed ? ' — لا يلغي سعر البيع المؤكد' : '') : '') +
-      (p.conflict_note ? (p.price_confirmed ? ' | تأكيد سعر (محسوم): ' : ' | تنبيه تعارض: ') + p.conflict_note : ''));
+      (p.conflict_note ? (p.price_confirmed ? ' | تأكيد سعر (محسوم): ' : ' | تنبيه تعارض: ') + p.conflict_note : '') +
+      (disclosureForKb(p, sys) ? ' | تنبيه تعارض: ' + disclosureForKb(p, sys) : ''));
   });
   (meta.systems || []).slice(0, 3).forEach(function (id) {
     var s = _sysById[id]; if (!s) return;
@@ -185,12 +245,12 @@ function renderFacts(meta) {
   });
   var fsys = meta.listSystem ? _sysById[meta.listSystem] : null;
   if (fsys) {
-    var pk = (fsys.packages || []).filter(function (p) { return priceOf(p) != null; }).sort(function (a, b) { return priceOf(a) - priceOf(b); }).slice(0, 14);
+    var pk = (fsys.packages || []).filter(function (p) { return priceOf(p) != null && !p._hidden; }).sort(function (a, b) { return priceOf(a) - priceOf(b); }).slice(0, 14);
     if (pk.length) lines.push('باقات ' + fsys.name_ar + ': ' + pk.map(function (p) { var qq = quotaGB(p); var mm = voiceMins(p); return p.name + ' = ' + fmtMoney(priceOf(p)) + ' ج' + perTxt(p) + (p.staff50_price_incl ? ' قبل الخصم (بعد خصم الموظفين 50%: ' + fmtMoney(p.staff50_price_incl) + ' ج)' : '') + (qq ? ' (' + quotaLabel(p) : '') + (qq ? ')' : '') + (mm ? ' (' + fmtNum(mm) + ' دقيقة)' : ''); }).join('؛ '));
   }
-  (meta.codes || []).slice(0, 3).forEach(function (k) { var c = _codeByKey[k]; if (c) lines.push('كود: ' + c.service + ' = ' + c.code); });
-  (meta.procedures || []).slice(0, 2).forEach(function (k) { var pr = _procByKey[k]; if (pr) lines.push('إجراء: ' + pr.title + ((pr.documents || []).length ? ' | الأوراق: ' + pr.documents.join('، ') : '')); });
-  (meta.fees || []).slice(0, 3).forEach(function (k) { var f = _feeByKey[k]; if (f) lines.push('رسم: ' + f.name + ' = ' + (f.amount_incl != null ? f.amount_incl + ' جنيه' : 'حسب الشروط')); });
+  (meta.codes || []).slice(0, 3).forEach(function (k) { var c = _codeByKey[k] || _codeBaseByKey[k]; if (c) lines.push('كود: ' + c.service + ' = ' + c.code); });
+  (meta.procedures || []).slice(0, 2).forEach(function (k) { var pr = _procByKey[k] || _procBaseByKey[k]; if (pr) lines.push('إجراء: ' + pr.title + ((pr.documents || []).length ? ' | الأوراق: ' + pr.documents.join('، ') : '')); });
+  (meta.fees || []).slice(0, 3).forEach(function (k) { var f = _feeByKey[k] || _feeBaseByKey[k]; if (f) lines.push('رسم: ' + f.name + ' = ' + (f.amount_incl != null ? f.amount_incl + ' جنيه' : 'حسب الشروط')); });
   if (meta.usage) {
     var all = [];
     (K.systems || []).forEach(function (sys) {
@@ -340,7 +400,9 @@ function retrieveMeta(q) {
   function pkgText(p, s) { return [p.name, p.family || '', s.name_ar, s.name_en, (p.tags || []).join(' '), (p.features || []).join(' '), p.notes || '', p.code || '', p.variant || '', p.voice_variant || ''].join(' '); }
   var pkgHits = [];
   (K.systems || []).forEach(function (s) {
+    if (s._hidden) return;
     (s.packages || []).concat(s.devices || []).forEach(function (p) {
+      if (p._hidden) return;
       var sc = docScore(expanded, tokens(pkgText(p, s)));
       if (hintSys && (s.id === hintSys || s.id.indexOf(hintSys) === 0)) sc += 6;
       if (sc >= 8) pkgHits.push({ id: p.id, sysId: s.id, score: sc });
@@ -348,7 +410,7 @@ function retrieveMeta(q) {
   });
   pkgHits.sort(function (a, b) { return b.score - a.score; });
   meta.packages = pkgHits.slice(0, 5).map(function (x) { return x.id; });
-  var sysHits = (K.systems || []).map(function (s) { return { id: s.id, score: docScore(expanded, tokens(s.name_ar + ' ' + s.name_en + ' ' + (s.description || ''))) }; })
+  var sysHits = (K.systems || []).filter(function (s) { return !s._hidden; }).map(function (s) { return { id: s.id, score: docScore(expanded, tokens(s.name_ar + ' ' + s.name_en + ' ' + (s.description || ''))) }; })
     .filter(function (x) { return x.score >= 6; }).sort(function (a, b) { return b.score - a.score; });
   meta.systems = sysHits.slice(0, 3).map(function (x) { return x.id; });
   if (pkgHits.length && pkgHits[0].score >= 12) meta.listSystem = pkgHits[0].sysId;
@@ -412,11 +474,52 @@ function factsForRequest(q, meta) {
    concrete data field the quota/deposit readers actually consult. */
 var _numstore = null;
 try { _numstore = require('./_numstore'); } catch (e) { _numstore = null; }
+var _factstore = null;
+try { _factstore = require('./_factstore'); } catch (e) { _factstore = null; }
 var _baseVals = {};
 var _appliedNums = {};
 var _numRefreshAt = 0;
 var NUM_PKG_FILLABLE = { price_incl: 1, price_egp: 1, price_excl: 1, price_excl_monthly: 1, setup_incl: 1, deposit: 1, deposit_egp: 1, staff50_price_incl: 1, quota_gb: 1, quota_total_gb: 1, quota_mb: 1, mobile_internet_gb: 1, mobile_internet_mb: 1, home_internet_gb: 1, home_internet_super_gb: 1, adsl_gb: 1, speed_mbps: 1 };
-var NUM_DENY_FIELDS = { id: 1, source_page: 1, period: 1, billing: 1, category: 1, family: 1, variant: 1 };
+/* Phase 2: `billing` left the deny list — billing corrections are a
+   first-class fact (M1), resolved by resolveFactTarget as enums. */
+var NUM_DENY_FIELDS = { id: 1, source_page: 1, source_pages: 1, source_ref: 1, billing_group: 1, period: 1, category: 1, family: 1, variant: 1 };
+var FACT_DENY_FIELDS = { id: 1, source_page: 1, source_pages: 1, source_ref: 1, source_notes: 1, tags: 1, packages: 1, devices: 1, codes: 1, procedures: 1, fees: 1, matrices: 1, installments: 1, official: 1, _edited: 1, _updated_at: 1, _hidden: 1, _adminAdded: 1 };
+var SYS_FACT_FIELDS = { name_ar: 1, name_en: 1, description: 1, system_features: 1, conditions: 1, availability: 1, availability_note: 1, division: 1, official_url: 1, successor: 1 };
+
+/* Resolve a unified fact key to {obj, field, kind} on the KB copy.
+   kind: 'number'|'code' (num grammar) | 'billing'|'billing-raw' |
+   'field' (pkg/sys scalar/array fields). Null when not addressable. */
+function resolveFactTarget(key) {
+  var K = _kb; if (!K || typeof key !== 'string') return null;
+  var parts = key.split(':');
+  if (parts[0] === 'pkg' && parts.length === 3) {
+    var p = _pkgById[parts[1]]; if (!p) return null;
+    var f = parts[2];
+    if (FACT_DENY_FIELDS[f]) return null;
+    if (f === 'billing_group') return { obj: p, field: 'billing_group', kind: 'billing' };
+    if (f === 'billing') return { obj: p, field: 'billing', kind: 'billing-raw' };
+    return { obj: p, field: f, kind: 'field' };
+  }
+  if (parts[0] === 'sys' && parts.length === 3) {
+    var s = _sysById[parts[1]]; if (!s) return null;
+    if (!SYS_FACT_FIELDS[parts[2]]) return null;
+    return { obj: s, field: parts[2], kind: 'field' };
+  }
+  return null;
+}
+function factBaseValue(key) {
+  var t = resolveFactTarget(key);
+  if (t) return t.obj[t.field] !== undefined ? t.obj[t.field] : null;
+  return baseValue(key);
+}
+function factEffectiveValue(key, bundle) {
+  if (bundle) {
+    var f = (bundle.fields || []).find(function (x) { return x.key === key; });
+    if (f) return f.value;
+    if (bundle.num && bundle.num[key] && bundle.num[key].value != null) return bundle.num[key].value;
+  }
+  return factBaseValue(key);
+}
 
 function quotaFieldFor(p, logical) {
   if (logical === 'quota_mb') return p.quota_mb != null ? 'quota_mb' : (p.mobile_internet_mb != null ? 'mobile_internet_mb' : 'quota_mb');
@@ -536,7 +639,8 @@ function sameNameFeeKeys(key) {
 function effectiveValue(key, overrides) {
   var ov = overrides && overrides[key];
   if (ov && ov.value != null) return ov.value;
-  return baseValue(key);
+  var bv = baseValue(key);
+  return bv !== undefined ? bv : factBaseValue(key);
 }
 
 function revertNumOverrides() {
@@ -575,15 +679,156 @@ function applyNumOverrides(map) {
 }
 
 async function refreshNumOverrides(force) {
-  if (!_numstore) return false;
+  return refreshFactOverrides(force);
+}
+
+/* ---------- Phase 2: unified fact application ----------
+   The whole admin layer (classic editor fields, added packages/systems,
+   visibility, billing corrections, text data-overrides, numeric edits)
+   overlays the in-memory KB copy from the unified fact store bundle, so
+   server facts always match what employees see. Every mutation is
+   tracked and reverted before the next application; _kb-data.json on
+   disk is never mutated. */
+var _appliedFacts = [];
+var _addedEntities = [];
+var _hiddenMarks = [];
+function cloneJsonKb(x) { return x == null ? x : JSON.parse(JSON.stringify(x)); }
+function setFactField(obj, field, value) {
+  _appliedFacts.push({ obj: obj, field: field, base: obj[field] });
+  if (value === undefined) delete obj[field]; else obj[field] = value;
+}
+function revertFactOverrides() {
+  revertNumOverrides();
+  for (var i = _appliedFacts.length - 1; i >= 0; i--) {
+    var a = _appliedFacts[i];
+    if (a.base === undefined) delete a.obj[a.field]; else a.obj[a.field] = a.base;
+  }
+  _appliedFacts = [];
+  _addedEntities.forEach(function (e) {
+    var idx = e.arr.indexOf(e.obj);
+    if (idx !== -1) e.arr.splice(idx, 1);
+  });
+  _addedEntities = [];
+  _hiddenMarks.forEach(function (o) { delete o._hidden; });
+  _hiddenMarks = [];
+  if (_kb) buildIndexes(_kb);
+}
+function billingGroupFromRawKb(billing) {
+  if (billing === 'prepaid') return 'card';
+  if (billing === 'postpaid') return 'bill';
+  if (billing === 'prepaid/postpaid add-on') return 'bill';
+  if (billing === 'cash' || billing === 'cash/installment') return 'bill';
+  return null;
+}
+function applyTextDataOverrides(textMap) {
+  var K = _kb; if (!K) return 0;
+  var n = 0;
+  Object.keys(textMap || {}).forEach(function (key) {
+    var ov = textMap[key];
+    if (!ov || ov.text == null) return;
+    var text = String(ov.text);
+    var p = key.split(':');
+    if (p[0] === 'sys' && p.length === 3 && _sysById[p[1]]) {
+      if (['name_ar', 'name_en', 'description', 'availability_note'].indexOf(p[2]) !== -1) { setFactField(_sysById[p[1]], p[2], text); n++; }
+    } else if (p[0] === 'sys' && p.length === 4 && _sysById[p[1]]) {
+      var s = _sysById[p[1]];
+      if (p[2] === 'feat' && (s.system_features || [])[Number(p[3])] !== undefined) { setFactField(s.system_features, Number(p[3]), text); n++; }
+      if (p[2] === 'cond' && (s.conditions || [])[Number(p[3])] !== undefined) { setFactField(s.conditions, Number(p[3]), text); n++; }
+    } else if (p[0] === 'pkg' && p.length === 3 && _pkgById[p[1]]) {
+      if (p[2] === 'name' || p[2] === 'notes') { setFactField(_pkgById[p[1]], p[2], text); n++; }
+    } else if (p[0] === 'pkg' && p.length === 4 && p[2] === 'feat' && _pkgById[p[1]]) {
+      var pk = _pkgById[p[1]];
+      if ((pk.features || [])[Number(p[3])] !== undefined) { setFactField(pk.features, Number(p[3]), text); n++; }
+    } else if (p[0] === 'fee' && p.length === 4 && _sysById[p[1]]) {
+      var f = (_sysById[p[1]].fees || [])[Number(p[2])];
+      if (f && p[3] === 'name') { setFactField(f, 'name', text); n++; }
+    } else if (p[0] === 'genfee' && p.length === 3) {
+      var gf = ((K.general || {}).fees || [])[Number(p[1])];
+      if (gf && p[2] === 'name') { setFactField(gf, 'name', text); n++; }
+    } else if (p[0] === 'code' && p.length === 4 && _sysById[p[1]]) {
+      var c = (_sysById[p[1]].codes || [])[Number(p[2])];
+      if (c && p[3] === 'service') { setFactField(c, 'service', text); n++; }
+    } else if (p[0] === 'gencode' && p.length === 3) {
+      var gc = ((K.general || {}).codes || [])[Number(p[1])];
+      if (gc && p[2] === 'service') { setFactField(gc, 'service', text); n++; }
+    } else if (p[0] === 'proc' && p.length === 4 && _sysById[p[1]]) {
+      var pr = (_sysById[p[1]].procedures || [])[Number(p[2])];
+      if (pr && p[3] === 'title') { setFactField(pr, 'title', text); n++; }
+    } else if (p[0] === 'proc' && p.length === 5 && _sysById[p[1]]) {
+      var pr2 = (_sysById[p[1]].procedures || [])[Number(p[2])];
+      if (pr2 && p[3] === 'doc' && (pr2.documents || [])[Number(p[4])] !== undefined) { setFactField(pr2.documents, Number(p[4]), text); n++; }
+    } else if (p[0] === 'genproc' && p.length === 3) {
+      var gp = ((K.general || {}).procedures || [])[Number(p[1])];
+      if (gp && p[2] === 'title') { setFactField(gp, 'title', text); n++; }
+    } else if (p[0] === 'genproc' && p.length === 4) {
+      var gp2 = ((K.general || {}).procedures || [])[Number(p[1])];
+      if (gp2 && p[2] === 'doc' && (gp2.documents || [])[Number(p[3])] !== undefined) { setFactField(gp2.documents, Number(p[3]), text); n++; }
+    }
+  });
+  return n;
+}
+function applyFactOverrides(bundle) {
+  loadKb(); if (!_kb || !bundle) return 0;
+  revertFactOverrides();
+  var n = 0;
+  /* 1) added systems/packages first so field records can address them */
+  (bundle.addedSystems || []).forEach(function (sys) {
+    var c = cloneJsonKb(sys);
+    c.packages = c.packages || [];
+    _kb.systems.push(c);
+    _addedEntities.push({ arr: _kb.systems, obj: c });
+    n++;
+  });
+  buildIndexes(_kb);
+  Object.keys(bundle.addedPackages || {}).forEach(function (sid) {
+    var s = _sysById[sid]; if (!s) return;
+    (bundle.addedPackages[sid] || []).forEach(function (p) {
+      var c = cloneJsonKb(p);
+      s.packages.push(c);
+      _addedEntities.push({ arr: s.packages, obj: c });
+      n++;
+    });
+  });
+  buildIndexes(_kb);
+  /* 2) pkg/sys field records (billing_group applied after raw billing) */
+  var fields = (bundle.fields || []).slice().sort(function (a, b) {
+    var aw = /:billing_group$/.test(a.key) ? 1 : 0, bw = /:billing_group$/.test(b.key) ? 1 : 0;
+    return aw - bw;
+  });
+  fields.forEach(function (f) {
+    var t = resolveFactTarget(f.key); if (!t) return;
+    setFactField(t.obj, t.field, cloneJsonKb(f.value));
+    if (t.kind === 'billing-raw') {
+      var g = billingGroupFromRawKb(f.value);
+      var hasGroupRecord = fields.some(function (x) { return x.key === f.key.replace(/:billing$/, ':billing_group'); });
+      if (g && !hasGroupRecord) setFactField(t.obj, 'billing_group', g);
+    }
+    n++;
+  });
+  /* 3) numeric layer (existing overlay, incl. derived incl prices) */
+  n += applyNumOverrides(bundle.num || {});
+  /* 4) text data-overrides reach server facts (H1c) */
+  n += applyTextDataOverrides(bundle.text || {});
+  /* 5) visibility */
+  (bundle.hiddenPackages || []).forEach(function (id) {
+    var p = _pkgById[id]; if (p) { p._hidden = true; _hiddenMarks.push(p); n++; }
+  });
+  (bundle.hiddenSystems || []).forEach(function (id) {
+    var s = _sysById[id]; if (s) { s._hidden = true; _hiddenMarks.push(s); n++; }
+  });
+  buildIndexes(_kb);
+  return n;
+}
+async function refreshFactOverrides(force) {
+  if (!_factstore) return false;
   var now = Date.now();
   if (!force && now - _numRefreshAt < 15000) return false;
   _numRefreshAt = now;
   try {
-    var map = await _numstore.getAll();
-    applyNumOverrides(map || {});
+    var bundle = await _factstore.getBundle();
+    applyFactOverrides(bundle);
     return true;
   } catch (e) { return false; }
 }
 
-module.exports = { factsForRequest: factsForRequest, renderFacts: renderFacts, retrieveMeta: retrieveMeta, sanitizeMeta: sanitizeMeta, _priceOf: priceOf, _loadKb: loadKb, refreshNumOverrides: refreshNumOverrides, _applyNumOverrides: applyNumOverrides, _resolveNumTarget: resolveNumTarget, _baseValue: baseValue, _effectiveValue: effectiveValue, _sameNameFeeKeys: sameNameFeeKeys, _feeNameForKey: feeNameForKey };
+module.exports = { factsForRequest: factsForRequest, renderFacts: renderFacts, retrieveMeta: retrieveMeta, sanitizeMeta: sanitizeMeta, _priceOf: priceOf, _loadKb: loadKb, refreshNumOverrides: refreshNumOverrides, refreshFactOverrides: refreshFactOverrides, _applyNumOverrides: applyNumOverrides, _applyFactOverrides: applyFactOverrides, _resolveNumTarget: resolveNumTarget, _resolveFactTarget: resolveFactTarget, _baseValue: baseValue, _factBaseValue: factBaseValue, _effectiveValue: effectiveValue, _factEffectiveValue: factEffectiveValue, _sameNameFeeKeys: sameNameFeeKeys, _feeNameForKey: feeNameForKey, _disclosureFor: disclosureForKb, _groupOfPackage: groupOfPackageKb };

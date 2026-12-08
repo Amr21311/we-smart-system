@@ -129,8 +129,9 @@ t('shipped text-registry.js matches a fresh build', shipped.indexOf('WETextRegis
   r = mockRes(); await auditApi(req('GET', null, bearer(AT), { limit: '50' }), r);
   const actions = (r.body.entries || []).map(function (e) { return e.action + ':' + (e.target || ''); });
   t('audit log records text_override_set', actions.some(function (a) { return a.indexOf('text_override_set') === 0; }));
-  t('audit log records text_override_reset for t-abc', actions.indexOf('text_override_reset:t-abc') !== -1);
-  t('audit log records data-key set', actions.indexOf('text_override_set:pkg:we-ardy-40:name') !== -1);
+  /* Phase 2 (L11): audit targets carry old→new after the key */
+  t('audit log records text_override_reset for t-abc', actions.some(function (a) { return a.indexOf('text_override_reset:t-abc ') === 0 && a.includes('->'); }));
+  t('audit log records data-key set', actions.some(function (a) { return a.indexOf('text_override_set:pkg:we-ardy-40:name ') === 0 && a.includes('->'); }));
 
   /* validator units */
   t('_validColor hex ok / junk rejected', textApi._validColor('#5125A8') && textApi._validColor('rgb(81, 37, 168)') && !textApi._validColor('expression(x)') && !textApi._validColor('#12'));

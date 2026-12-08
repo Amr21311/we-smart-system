@@ -42,7 +42,135 @@
     LS.set('favorites', state.favorites); LS.set('recent', state.recentSearches);
     LS.set('admin', state.admin);
   }
-  function saveAdmin() { LS.set('admin', state.admin); }
+  /* Phase 2 (H1): the SERVER fact store is the single source of truth for
+     admin data edits. localStorage `admin` is only a cache of the last
+     server layer — saveAdmin() writes that cache, it never publishes.
+     Publishing happens exclusively through persistAdmin() below. */
+  function saveAdmin() { LS.set('admin', state.admin); if (state.kbVersion != null) LS.set('kbVersion', state.kbVersion); }
+
+  function emptyAdminLayer() {
+    return { pkgOverrides: {}, pkgCustomFields: {}, sysCustomFields: {}, sysOverrides: {}, addedPackages: {}, addedSystems: [], hiddenPackages: {}, hiddenSystems: {} };
+  }
+  function normalizeLayer(l) {
+    var out = emptyAdminLayer();
+    if (!l || typeof l !== 'object') return out;
+    ['pkgOverrides', 'pkgCustomFields', 'sysCustomFields', 'sysOverrides', 'addedPackages', 'hiddenPackages', 'hiddenSystems'].forEach(function (k) {
+      if (l[k] && typeof l[k] === 'object' && !Array.isArray(l[k])) out[k] = l[k];
+    });
+    if (Array.isArray(l.addedSystems)) out.addedSystems = l.addedSystems;
+    return out;
+  }
+  function layerNonEmpty(l) {
+    if (!l) return false;
+    return Object.keys(l.pkgOverrides || {}).length > 0 || Object.keys(l.sysOverrides || {}).length > 0 ||
+      Object.keys(l.pkgCustomFields || {}).length > 0 || Object.keys(l.sysCustomFields || {}).length > 0 ||
+      Object.keys(l.addedPackages || {}).length > 0 || (l.addedSystems || []).length > 0 ||
+      Object.keys(l.hiddenPackages || {}).length > 0 || Object.keys(l.hiddenSystems || {}).length > 0;
+  }
+  function layersEqual(a, b) {
+    try { return JSON.stringify(normalizeLayer(a)) === JSON.stringify(normalizeLayer(b)); } catch (e) { return false; }
+  }
+  function isAdminSession() {
+    try { var s = root.WEAuth && WEAuth.getSession && WEAuth.getSession(); return !!(s && s.role === 'admin'); } catch (e) { return false; }
+  }
+  function cloneJson(x) { return x == null ? x : JSON.parse(JSON.stringify(x)); }
+
+  /* Last layer known to match the server (incl. the numeric mirror that
+     textedit.js applies on top). persistAdmin() reverts to it on failure
+     so a failed save never leaves a silent local-only publish behind. */
+  var _serverBaseline = null;
+  function noteServerBaseline() { _serverBaseline = cloneJson(state.admin); }
+  function applyServerLayer(layer, kbVersion) {
+    state.admin = normalizeLayer(layer);
+    if (kbVersion != null) state.kbVersion = kbVersion;
+    saveAdmin(); refreshIndex(); noteServerBaseline();
+  }
+
+  /* Publish the current admin layer to the unified server fact store.
+     The server diffs it against its own layer and writes audited fact
+     records (old→new, who/when/why, kb_version bump). Resolves true only
+     after the server confirms; on failure the local layer reverts to the
+     last server baseline and resolves false. */
+  function persistAdmin(why) {
+    if (!isAdminSession()) return Promise.resolve(false);
+    if (typeof fetch !== 'function') return Promise.resolve(false);
+    var headers = {};
+    try { if (root.WEAuth && WEAuth.authHeaders) headers = WEAuth.authHeaders({ 'Content-Type': 'application/json' }); } catch (e) {}
+    return fetch('api/fact-overrides', {
+      method: 'POST', headers: headers,
+      body: JSON.stringify({ action: 'apply-layer', layer: state.admin, numSynced: !!state._numSynced, why: String(why || 'admin_edit') })
+    }).then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { return { ok: r.ok && j.ok, j: j }; }); })
+      .then(function (out) {
+        if (!out.ok) {
+          if (_serverBaseline) { state.admin = cloneJson(_serverBaseline); saveAdmin(); refreshIndex(); }
+          return false;
+        }
+        state.admin = normalizeLayer(out.j.admin_layer);
+        if (out.j.kb_version != null) state.kbVersion = out.j.kb_version;
+        /* re-apply the numeric mirror on top of the fresh server layer */
+        if (root.WEText && WEText.reapplyNums) { try { WEText.reapplyNums(); } catch (e) {} }
+        saveAdmin(); refreshIndex(); noteServerBaseline();
+        return true;
+      }).catch(function () {
+        if (_serverBaseline) { state.admin = cloneJson(_serverBaseline); saveAdmin(); refreshIndex(); }
+        return false;
+      });
+  }
+
+  /* Re-fetch the server layer (after external changes / migration). */
+  function refreshAdminLayer() {
+    if (typeof fetch !== 'function') return Promise.resolve(false);
+    var headers = {};
+    try { if (root.WEAuth && WEAuth.authHeaders) headers = WEAuth.authHeaders({}); } catch (e) {}
+    return fetch('api/fact-overrides?view=layer', { headers: headers })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (j) {
+        if (!j || !j.ok) return false;
+        state.admin = normalizeLayer(j.admin_layer);
+        if (j.kb_version != null) state.kbVersion = j.kb_version;
+        if (root.WEText && WEText.reapplyNums) { try { WEText.reapplyNums(); } catch (e) {} }
+        saveAdmin(); refreshIndex(); noteServerBaseline();
+        return true;
+      }).catch(function () { return false; });
+  }
+
+  /* One-time migration of pre-Phase-2 local overrides (H1): push the
+     device-local layer to the server fact store. The server merges
+     (its own records win conflicts) and reports every conflict — local
+     edits are never silently dropped. On failure the local layer stays
+     applied on this device and migration retries on the next load. */
+  function migrateLocalAdmin(localLayer) {
+    if (!isAdminSession() || typeof fetch !== 'function') return Promise.resolve(false);
+    var headers = {};
+    try { if (root.WEAuth && WEAuth.authHeaders) headers = WEAuth.authHeaders({ 'Content-Type': 'application/json' }); } catch (e) {}
+    return fetch('api/fact-overrides', {
+      method: 'POST', headers: headers,
+      body: JSON.stringify({ action: 'migrate-local', layer: localLayer, why: 'ترحيل تعديلات محلية سابقة (Phase 2)' })
+    }).then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { return { ok: r.ok && j.ok, j: j }; }); })
+      .then(function (out) {
+        if (!out.ok) {
+          state.admin = normalizeLayer(localLayer); saveAdmin(); refreshIndex(); noteServerBaseline();
+          if (root.WEUI) WEUI.toast('تعذر ترحيل تعديلاتك المحلية للسيرفر — هتتحاول تاني عند الدخول الجاي');
+          return false;
+        }
+        LS.set('kbMigratedV3', true);
+        if (out.j.conflicts && out.j.conflicts.length) LS.set('kbMigrationConflicts', out.j.conflicts);
+        else LS.set('kbMigrationConflicts', []);
+        state.admin = normalizeLayer(out.j.admin_layer);
+        if (out.j.kb_version != null) state.kbVersion = out.j.kb_version;
+        if (root.WEText && WEText.reapplyNums) { try { WEText.reapplyNums(); } catch (e) {} }
+        saveAdmin(); refreshIndex(); noteServerBaseline();
+        if (root.WEUI) {
+          var n = (out.j.migrated || []).length, c = (out.j.conflicts || []).length;
+          WEUI.toast('اترحلت تعديلاتك المحلية للسيرفر ✅ (' + n + ' تعديل' + (c ? ' · ' + c + ' تعارض محتاج مراجعة في لوحة الإدارة' : '') + ')');
+          if (WEUI.rerender) WEUI.rerender();
+        }
+        return true;
+      }).catch(function () {
+        state.admin = normalizeLayer(localLayer); saveAdmin(); refreshIndex(); noteServerBaseline();
+        return false;
+      });
+  }
 
   /* Knowledge delivery is authenticated (Phase 4): chunks come from
      /api/data with the signed token; the service worker caches those
@@ -61,15 +189,42 @@
         if (manifest && Array.isArray(manifest.systems)) return mt;
         var parts = (manifest && manifest.parts) || [];
         if (!parts.length) throw 0;
+        /* Phase 2: chunk URLs are keyed by kb_version so a version bump
+           invalidates any service-worker-cached chunk from an older KB. */
+        var vq = manifest.kb_version != null ? '&v=' + encodeURIComponent(manifest.kb_version) : '';
+        if (manifest.kb_version != null) state.kbVersion = manifest.kb_version;
         return Promise.all(parts.map(function (p, i) {
-          return fetchText('api/data?part=' + i).then(function (t) {
+          return fetchText('api/data?part=' + i + vq).then(function (t) {
             if (t.length !== p.chars) throw new Error('chunk size ' + p.file);
             return t;
           });
         })).then(function (texts) { return texts.join(''); });
       });
     }
-    return manifestChunks().then(function (txt) { state.K = JSON.parse(txt); buildIndex(); return state.K; }).then(function (K) {
+    var preLocalAdmin = cloneJson(state.admin);
+    return manifestChunks().then(function (txt) {
+      state.K = JSON.parse(txt);
+      /* Phase 2 (H1): the payload carries the server admin layer + numeric
+         overrides. The server layer replaces the local cache wholesale;
+         pre-existing local-only edits are migrated (admin only), never
+         silently dropped. Payloads without a layer (test stubs, very old
+         offline cache) keep the cached layer as a read cache. */
+      if (state.K && state.K.admin_layer) {
+        var serverLayer = normalizeLayer(state.K.admin_layer);
+        if (state.K.kb_version != null) state.kbVersion = state.K.kb_version;
+        if (state.K.num_overrides) { try { LS.set('numOverrides', state.K.num_overrides); } catch (e) {} }
+        state.admin = serverLayer;
+        saveAdmin(); buildIndex(); noteServerBaseline();
+        if (isAdminSession() && !LS.get('kbMigratedV3', false) && layerNonEmpty(preLocalAdmin) && !layersEqual(preLocalAdmin, serverLayer)) {
+          state._migrationPromise = migrateLocalAdmin(preLocalAdmin);
+        } else if (isAdminSession() && !LS.get('kbMigratedV3', false)) {
+          LS.set('kbMigratedV3', true);
+        }
+      } else {
+        buildIndex(); noteServerBaseline();
+      }
+      return state.K;
+    }).then(function (K) {
       return authFetch('api/data?part=coach').then(function (r) { return r.ok ? r.json() : null; }).then(function (c) { state.coach = c; return K; }).catch(function () { return K; });
     });
   }
@@ -361,7 +516,32 @@
   }
   function divisionDefaultGroup(div) { return (div === 'FV' || div === 'GEN') ? 'bill' : 'card'; }
   function groupOfPackage(p, sys) { return groupBasis(p, sys).group; }
+  /* Phase 2 (M1): the runtime classifier below is now SUGGESTION-ONLY.
+     The stored billing_group (materialized in the KB metadata layer and
+     baked into the payload) is authoritative; an admin billing correction
+     in the unified override store outranks it. suggestGroupBasis keeps
+     the original evidence classifier for admin-added packages and for
+     generating the materialized values. */
+  var BILLING_GROUPS = { card: 1, bill: 1, corp: 1 };
+  function billingGroupFromRaw(billing) {
+    if (billing === 'prepaid') return 'card';
+    if (billing === 'postpaid') return 'bill';
+    if (billing === 'prepaid/postpaid add-on') return 'bill';
+    if (billing === 'cash' || billing === 'cash/installment') return 'bill';
+    return null;
+  }
   function groupBasis(p, sys) {
+    var e = effectivePackage(p);
+    var ov = (state.admin && state.admin.pkgOverrides && state.admin.pkgOverrides[p.id]) || {};
+    if (BILLING_GROUPS[ov.billing_group]) return { group: ov.billing_group, basis: 'تصحيح أدمن مخزن في قاعدة المعرفة', stored: true };
+    if (ov.billing) {
+      var og = billingGroupFromRaw(ov.billing);
+      if (og) return { group: og, basis: 'billing=' + ov.billing + ' (تصحيح أدمن مخزن)', stored: true };
+    }
+    if (BILLING_GROUPS[e.billing_group]) return { group: e.billing_group, basis: e.billing_basis || 'تصنيف فوترة مخزن في قاعدة المعرفة', stored: true, uncertain: !!e.billing_uncertain };
+    return suggestGroupBasis(p, sys);
+  }
+  function suggestGroupBasis(p, sys) {
     var e = effectivePackage(p);
     sys = sys || systemOfPackage(p);
     /* 1) corporate evidence wins over billing (شركات is its own group) */
@@ -467,10 +647,62 @@
     return out;
   }
 
+  /* ---------- Phase 2: registry-driven conflict disclosure ----------
+     Two open price conflicts are derivable from the data itself, so the
+     disclosure fires identically on client and server (parity contract
+     with api/_kb.js disclosureForKb) and stops firing the moment an
+     admin correction makes the values agree:
+     (1) WE Gold staff-50% price: package field vs Gold Home matrix cell
+         (H2 — 600: 452.41 vs 451.86; 890: 664.72 vs 663.90;
+          1200: 891.67 vs 890.58), awaiting Amr's BSS numbers.
+     (2) WE Mix Plus 400: shown incl 802.70 vs excl×1.14 = 674.75 while
+         every sibling Mix Plus package follows ×1.14 exactly (M5).
+     Displayed prices are NEVER changed by disclosure — it only warns. */
+  function goldStaffMatrixCell(e, sys) {
+    if (!sys || !sys.matrices) return null;
+    var m = sys.matrices.gold_home_staff50_price_incl;
+    if (!m || !m.rows_super_gb) return null;
+    var tier = e.price_excl_nominal;
+    if (tier == null) return null;
+    var rows = m.rows_super_gb;
+    var sup = e.home_internet_super_gb;
+    if (sup != null && rows[String(sup)] && rows[String(sup)][String(tier)] != null) return rows[String(sup)][String(tier)];
+    var keys = Object.keys(rows).sort(function (a, b) { return Number(a) - Number(b); });
+    for (var i = 0; i < keys.length; i++) {
+      if (rows[keys[i]][String(tier)] != null) return rows[keys[i]][String(tier)];
+    }
+    return null;
+  }
+  function disclosureFor(p, sys) {
+    var e = effectivePackage(p);
+    sys = sys || systemOfPackage(p.id);
+    if (!sys) return null;
+    if (sys.id === 'we-gold' && e.staff50_price_incl != null) {
+      var cell = goldStaffMatrixCell(e, sys);
+      if (cell != null && Math.abs(cell - e.staff50_price_incl) > 0.01) {
+        return 'سعر الموظفين بعد خصم 50% قيد التأكيد من السيستم الحي: المعروض ' + fmtMoney(e.staff50_price_incl) + ' ج وجدول WE Gold ' + fmtMoney(cell) + ' ج — أكّد الرقم قبل البيع للموظفين.';
+      }
+    }
+    if (sys.id === 'we-mix-plus' && e.price_excl != null && e.price_incl != null) {
+      var calc = Math.round(e.price_excl * 1.14 * 100) / 100;
+      if (Math.abs(e.price_incl - calc) > 1) {
+        var sibOk = 0;
+        (sys.packages || []).forEach(function (q) {
+          var qe = effectivePackage(q);
+          if (qe.price_excl != null && qe.price_incl != null && Math.abs(qe.price_incl - Math.round(qe.price_excl * 1.14 * 100) / 100) <= 1) sibOk++;
+        });
+        if (sibOk >= 2) {
+          return 'السعر الشامل المعروض ' + fmtMoney(e.price_incl) + ' ج لا يساوي ' + fmtMoney(e.price_excl) + '×1.14 = ' + fmtMoney(calc) + ' ج — تعارض في بيانات الشركة، أكّد السعر من السيستم الحي قبل البيع.';
+        }
+      }
+    }
+    return null;
+  }
+
   var api = {
     LS: LS, state: state, saveAll: saveAll, saveAdmin: saveAdmin, loadKnowledge: loadKnowledge, clearKnowledge: clearKnowledge,
     GROUP_LABELS: GROUP_LABELS, GROUP_SHORT: GROUP_SHORT, GROUP_ORDER: GROUP_ORDER,
-    groupOfPackage: groupOfPackage, groupBasis: groupBasis, systemCorporate: systemCorporate,
+    groupOfPackage: groupOfPackage, groupBasis: groupBasis, suggestGroupBasis: suggestGroupBasis, disclosureFor: disclosureFor, systemCorporate: systemCorporate,
     systemGroupCounts: systemGroupCounts, systemGroups: systemGroups, systemGroupOf: systemGroupOf,
     divisionGroupCounts: divisionGroupCounts,
     coach: function () { return state.coach || null; },
@@ -481,6 +713,8 @@
     targetCats: targetCats, fmtMoney: fmtMoney, fmtQuota: fmtQuota, fmtNum: fmtNum, fmtDate: fmtDate,
     periodLabel: periodLabel, billingLabel: billingLabel, specRows: specRows, fieldValueText: fieldValueText,
     FIELD_LABELS: FIELD_LABELS, priceRange: priceRange, refreshIndex: refreshIndex,
+    persistAdmin: persistAdmin, refreshAdminLayer: refreshAdminLayer, noteServerBaseline: noteServerBaseline,
+    normalizeLayer: normalizeLayer, isAdminSession: isAdminSession,
     SOURCE_NOTE: 'المعلومات المعروضة قد لا تكون دقيقة بالكامل — يُرجى مراجعة المواقع الرسمية للشركة مثل WE Wiki للتأكد من المعلومة قبل التعاقد.'
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

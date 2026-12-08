@@ -943,9 +943,21 @@
 
     if (S.saveAdmin) S.saveAdmin();
     if (S.refreshIndex) S.refreshIndex();
+    /* Phase 2: the numeric mirror is part of the server-synced baseline,
+       so classic-editor persists never mistake mirrored numbers for
+       local edits (and never archive them server-side) */
+    if (S.noteServerBaseline) S.noteServerBaseline();
+    if (S.state) S.state._numSynced = true;
     cacheNums();
     numsApplied = true;
     return true;
+  }
+
+  /* Re-mirror the current numeric map after the store replaces the admin
+     layer with a fresh server copy (persistAdmin / refreshAdminLayer). */
+  function reapplyNums() {
+    appliedPkgNumFields = {};
+    return applyNumOverrides(numOverrides);
   }
 
   function loadNums() {
@@ -1227,7 +1239,7 @@
     init: init, load: load, loadCached: loadCached, afterRender: afterRender,
     annotate: annotate, apply: apply, str: str, dataText: dataText,
     openEditor: openEditor, closeEditor: closeEditor, setEditMode: setEditMode,
-    openNumEditor: openNumEditor, loadNums: loadNums, resetNumKey: resetNumKey,
+    openNumEditor: openNumEditor, loadNums: loadNums, resetNumKey: resetNumKey, reapplyNums: reapplyNums,
     getNumOverrides: function () { return numOverrides; },
     setNumOverrides: function (o) { numOverrides = o || {}; numsApplied = false; },
     numFieldMeta: numFieldMeta,

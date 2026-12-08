@@ -41,7 +41,7 @@ module.exports = async (req, res) => {
      admission — never invented numbers. */
   /* numeric overrides (admin number edits) overlay the KB before facts
      are built, so answers and the guard use Amr's live company figures */
-  try { await _kb.refreshNumOverrides(); } catch (e) {}
+  try { await _kb.refreshFactOverrides(); } catch (e) {}
   const facts = _kb.factsForRequest(q, body && body.meta);
   if (!q) { res.status(400).json(Object.assign({ ok: false, reason: 'empty' }, _warn)); return; }
   let prompt;

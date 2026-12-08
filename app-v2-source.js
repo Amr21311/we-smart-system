@@ -182,6 +182,9 @@
     }
     if (e.conflict_note && /^✅/.test(String(e.conflict_note).trim())) return Object.assign(base, { cls: 'ok', dot: 'ok', state: 'conflict_resolved', label: String(e.conflict_note) });
     if (e.conflict_note) return Object.assign(base, { cls: 'warn', dot: 'warn', state: 'conflict_open', label: '⚠️ تعارض — راجع BSS' });
+    /* Phase 2: registry-driven disclosure (Gold staff price / Mix Plus 400) */
+    var _disc = S.disclosureFor ? S.disclosureFor(p) : null;
+    if (_disc) return Object.assign(base, { cls: 'warn', dot: 'warn', state: 'conflict_open', label: '⚠️ تعارض — راجع BSS', note: _disc });
     if (e.price_confirmed) return Object.assign(base, { cls: 'ok', dot: 'ok', state: 'price_confirmed', label: '✅ مؤكد — ' + e.price_confirmed });
     if (shown.derived) return Object.assign(base, { cls: 'warn', dot: 'warn', state: 'derived', label: 'سعر محسوب من قبل الضريبة ×1.14' });
     if (off && recorded == null) return Object.assign(base, { cls: 'warn', dot: 'warn', state: 'official_only', label: '⚠️ سعرنا غير مسجل' });
@@ -382,7 +385,10 @@
   /* Text-edit mirror: scalar data-text edits (system/package names,
      descriptions, notes) also write through the existing admin override
      system (state.admin) so the package/system editors show the same
-     values. merged-v4.json itself is never mutated. */
+     values. merged-v4.json itself is never mutated.
+     Phase 2: the mirror publishes through the unified server fact store
+     (S.persistAdmin) like every other admin edit — on failure the
+     baseline revert in persistAdmin undoes the mirror locally too. */
   window.WETextMirror = function (key, value) {
     try {
       var cm = /^cust:(sys|pkg):([^:]+):(\d+):(label|value)$/.exec(key || '');
@@ -393,7 +399,8 @@
         if (carr[Number(cm[3])] && ctext != null) {
           carr[Number(cm[3])][cm[4]] = ctext;
           cbucket[cm[2]] = carr;
-          S.saveAdmin(); S.refreshIndex();
+          S.refreshIndex();
+          S.persistAdmin('text_mirror').then(function (ok) { if (!ok) toast('تعذر حفظ تعديل النص على السيرفر'); render(); });
         }
         return;
       }
@@ -410,7 +417,8 @@
         delete bucket[id][field];
         if (!Object.keys(bucket[id]).filter(function (k) { return k.charAt(0) !== '_'; }).length) delete bucket[id];
       }
-      S.saveAdmin(); S.refreshIndex();
+      S.refreshIndex();
+      S.persistAdmin('text_mirror').then(function (ok) { if (!ok) toast('تعذر حفظ تعديل النص على السيرفر'); render(); });
     } catch (e) {}
   };
   window.WEUI = {
@@ -1452,6 +1460,8 @@
       var resolved = /^✅/.test(e.conflict_note);
       html += '<div class="v8-note ' + (resolved ? 'ok' : 'warn') + '">' + (resolved ? '' : '⚠️ ') + esc(e.conflict_note) + '</div>';
     }
+    var _discN = S.disclosureFor ? S.disclosureFor(p, sys) : null;
+    if (_discN) html += '<div class="v8-note warn">⚠️ ' + esc(_discN) + '</div>';
     if (p.official) html += officialLine(p);
     if (p.official_note) html += '<div class="v8-note ok">📌 ' + esc(p.official_note) + '</div>';
     if (e.throttling_note) html += '<div class="v8-note warn">📌 ' + esc(e.throttling_note) + '</div>';
@@ -1941,6 +1951,8 @@
     pkgCodes(p).forEach(function (c) { L.push('📟 ' + c.service + ': ' + c.code); });
     if (S.isGrandfather(p)) L.push('⚠️ ملاحظة: باقة قديمة موقوفة — غير متاحة للاشتراك الجديد');
     else if (e.conflict_note && !/^✅/.test(e.conflict_note)) L.push('⚠️ ملاحظة: ' + e.conflict_note);
+    var _discW = S.disclosureFor ? S.disclosureFor(p, sys) : null;
+    if (_discW && !S.isGrandfather(p)) L.push('⚠️ ملاحظة: ' + _discW);
     if (e.price_confirmed) L.push('✅ السعر مؤكد: ' + e.price_confirmed);
     if (sys && sys.official_url) L.push('🔗 المصدر الرسمي: ' + sys.official_url);
     L.push(S.SOURCE_NOTE);
@@ -3574,8 +3586,11 @@
         var p = S.getPackage(b.dataset.offaccept); if (!p || !p.official) return;
         var o = state.admin.pkgOverrides[p.id] || {};
         o.price_incl = p.official.incl; o._updated_at = new Date().toISOString().slice(0, 10); o._source = 'te.eg';
-        state.admin.pkgOverrides[p.id] = o; S.saveAdmin();
-        toast('اتعمد السعر الرسمي لـ' + p.name + ' ✅'); render();
+        state.admin.pkgOverrides[p.id] = o;
+        S.persistAdmin('price_accept').then(function (ok) {
+          toast(ok ? 'اتعمد السعر الرسمي لـ' + p.name + ' ✅' : 'تعذر اعتماد السعر على السيرفر — حاول تاني');
+          render();
+        });
       };
     });
   }
@@ -3670,7 +3685,15 @@
           }
           if (d.adminHash) { try { localStorage.setItem('wesmart.adminHash', d.adminHash); } catch (e2) {} }
           S.saveAll(); S.refreshIndex();
-          toast('اترجعت النسخة الاحتياطية ✅'); renderSettings(el);
+          /* Phase 2: restored admin edits publish to the server fact store */
+          if (isAdmin()) {
+            S.persistAdmin('backup_restore').then(function (ok) {
+              toast(ok ? 'اترجعت النسخة الاحتياطية واتنشرت تعديلاتها ✅' : 'اترجعت النسخة الاحتياطية محليًا — تعذر نشر تعديلاتها على السيرفر');
+              renderSettings(el);
+            });
+          } else {
+            toast('اترجعت النسخة الاحتياطية ✅'); renderSettings(el);
+          }
           });
         } catch (err) { toast('الملف مش نسخة احتياطية صالحة'); }
       };

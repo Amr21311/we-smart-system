@@ -258,11 +258,18 @@
     }
     return h + '</div>';
   }
-  function conflictHtml(p) {
+  function conflictHtml(p, S) {
+    /* Phase 2: registry-driven disclosure (Gold staff price / Mix Plus
+       400) warns even when the main price is confirmed — the disputed
+       figure is scoped (staff price / shown incl), never the whole sale */
+    var disc = null;
+    var _store = S || root.WEStore;
+    try { if (_store && _store.disclosureFor) disc = _store.disclosureFor(p); } catch (e) {}
+    var discHtml = disc ? '<div class="chat-warn">⚠️ ملاحظة على السعر: ' + esc(disc) + '</div>' : '';
     /* resolved conflicts (confirmed prices) are confirmations, not warnings */
-    if (p.price_confirmed) return '<div class="chat-ok">✅ ' + esc(p.conflict_note ? p.conflict_note.replace(/^✅\s*/, '') : 'سعر البيع مؤكد من ' + p.price_confirmed + '.') + '</div>';
-    if (!p.conflict_note) return '';
-    return '<div class="chat-warn">⚠️ ملاحظة على السعر: ' + esc(p.conflict_note) + '</div>';
+    if (p.price_confirmed) return '<div class="chat-ok">✅ ' + esc(p.conflict_note ? p.conflict_note.replace(/^✅\s*/, '') : 'سعر البيع مؤكد من ' + p.price_confirmed + '.') + '</div>' + discHtml;
+    if (!p.conflict_note) return discHtml;
+    return '<div class="chat-warn">⚠️ ملاحظة على السعر: ' + esc(p.conflict_note) + '</div>' + discHtml;
   }
   /* effective incl price: recorded incl, else excl×1.14 for VAT-only divisions (FV/FBB/GEN — the established
      incl=excl×1.14 convention; Mobile prepaid ratios are printed per system, never derived). */
@@ -2749,6 +2756,8 @@
         else hs += 'السعر من بيانات الشركة الرسمية المتاحة عندي، ولسه مش مؤكد بتاريخ رسمي في البيانات — أكّده من السيستم الحي قبل التأكيد النهائي للعميل.';
         if (p2.official && pr2 != null && Math.abs(pr2 - p2.official.incl) > 1) hs += '<br>🌐 على te.eg الأساسي ' + money(S, p2.official.excl) + ' قبل الضريبة (×1.14 ≈ ' + money(S, p2.official.incl) + ' حسابيًا) — ده للمراجعة بس، وسعر البيع الشامل عندنا هو ' + money(S, pr2) + (p2.price_confirmed ? ' المؤكد.' : ' — أكّده من السيستم الحي.');
         if (p2.conflict_note && !p2.price_confirmed) hs += '<br>⚠️ ملاحظة على السعر: ' + esc(p2.conflict_note);
+        var _disc2 = S.disclosureFor ? S.disclosureFor(p2, cur.sys) : null;
+        if (_disc2) hs += '<br>⚠️ ملاحظة على السعر: ' + esc(_disc2);
         return { html: hs + srcLine(S, cur.sys), ctx: { lastPackages: [p2.id], lastSystem: cur.sys.id } };
       }
       var _sysS = ctx.lastSystem && S.getSystem(ctx.lastSystem);
@@ -3713,7 +3722,8 @@
       lines.push('باقة: ' + p.name + ' | نظام: ' + r.system.name_ar + ' | الفئة: ' + CAT_LABEL[categoryOf(S, p, r.system)] + ' | نوع الخط: ' + S.GROUP_LABELS[S.groupOfPackage(p, r.system)] + ' | ' + (p.staff50_price_incl ? 'السعر قبل الخصم شامل الضريبة: ' + (pr != null ? pr : 'غير محدد') + ' جنيه' + perTxt(p) + ' | السعر بعد خصم الموظفين 50%: ' + p.staff50_price_incl + ' جنيه شامل الضريبة (اعرض السعرين دايمًا بالتسمية دي)' : 'السعر شامل الضريبة: ' + (pr != null ? pr : 'غير محدد') + ' جنيه' + perTxt(p)) +
         (S.quotaGB(p) ? ' | السعة: ' + S.quotaLabel(p) : '') + (S.availabilityOf(p) === 'grandfather' ? ' | التوفر: Grandfather موقوف — ممنوع عرضه أو ترشيحه للبيع أو التحويل إليه لأي عميل؛ يُذكر فقط كمرجع للمشتركين فيه فعليًا مع توجيه العميل للبديل الحالي' : (S.availabilityOf(p) === 'check' ? ' | التوفر: قيد التأكيد — لا ترشحه قبل التأكد' : '')) + (p.speed_mbps ? ' | السرعة: ' + p.speed_mbps + ' ميجا' : '') +
         ' | أول فاتورة: ' + S.firstPayment(p) + ' جنيه' + (p.staff50_price_incl ? ' (على السعر قبل الخصم)' : '') + (p.price_confirmed ? ' | سعر البيع مؤكد من ' + p.price_confirmed + ' — اعرضه كسعر نهائي ولا تحذر منه' : '') + (p.official ? ' | سعر الموقع الرسمي te.eg: ' + p.official.excl + ' جنيه قبل الضريبة (×1.14 ≈ ' + p.official.incl + ' حسابيًا للمراجعة فقط — مش سعر البيع، فحص ' + p.official.checked + ') — مرجع فقط ولا يعادل سعر البيع عندنا' + (p.price_confirmed ? ' — لا يلغي سعر البيع المؤكد' : '') : '') +
-        (p.conflict_note ? (p.price_confirmed ? ' | تأكيد سعر (محسوم): ' : ' | تنبيه تعارض: ') + p.conflict_note : ''));
+        (p.conflict_note ? (p.price_confirmed ? ' | تأكيد سعر (محسوم): ' : ' | تنبيه تعارض: ') + p.conflict_note : '') +
+        ((S.disclosureFor && S.disclosureFor(p, r.system)) ? ' | تنبيه تعارض: ' + S.disclosureFor(p, r.system) : ''));
     });
     res.systems.filter(function (r) { return (r.score || 0) >= 6; }).slice(0, 3).forEach(function (r) { meta.systems.push(r.system.id); lines.push('نظام: ' + r.system.name_ar + ' — ' + (r.system.description || '').slice(0, 160) + (r.system.official_url ? ' | الرابط الرسمي: ' + r.system.official_url : '')); });
     var _rl2 = resolveSystemForList(S, q, N(q), {}), _fs2 = findSystem(S, q);
@@ -3723,9 +3733,53 @@
       var _pk = S.visiblePackages(_fsys).filter(function (p) { return S.priceOf(p) != null; }).sort(function (a, b) { return S.priceOf(a) - S.priceOf(b); }).slice(0, 14);
       if (_pk.length) lines.push('باقات ' + _fsys.name_ar + ': ' + _pk.map(function (p) { var qq = S.quotaGB(p); var mm = voiceMins(p); return p.name + ' = ' + S.fmtMoney(S.priceOf(p)) + ' ج' + perTxt(p) + (p.staff50_price_incl ? ' قبل الخصم (بعد خصم الموظفين 50%: ' + S.fmtMoney(p.staff50_price_incl) + ' ج)' : '') + (qq ? ' (' + S.quotaLabel(p) : '') + (qq ? ')' : '') + (mm ? ' (' + S.fmtNum(mm) + ' دقيقة)' : ''); }).join('؛ '));
     }
-    res.codes.filter(function (r) { return (r.score || 0) >= 5.5; }).slice(0, 3).forEach(function (r) { meta.codes.push((r.item.system ? r.item.system.id : 'gen') + '#' + r.item.code + '#' + r.item.service); lines.push('كود: ' + r.item.service + ' = ' + r.item.code); });
-    res.procedures.filter(function (r) { return (r.score || 0) >= 5.5; }).slice(0, 2).forEach(function (r) { meta.procedures.push((r.item.system ? r.item.system.id : 'gen') + '#' + (r.item.proc.id || r.item.proc.title)); lines.push('إجراء: ' + r.item.proc.title + ((r.item.proc.documents || []).length ? ' | الأوراق: ' + r.item.proc.documents.join('، ') : '')); });
-    res.fees.filter(function (r) { return (r.score || 0) >= 5.5; }).slice(0, 3).forEach(function (r) { meta.fees.push((r.item.system ? r.item.system.id : 'gen') + '#' + (r.item.fee.id || r.item.fee.name)); lines.push('رسم: ' + r.item.fee.name + ' = ' + (r.item.fee.amount_incl != null ? r.item.fee.amount_incl + ' جنيه' : 'حسب الشروط')); });
+    /* Phase 2: data-text overrides reach facts on both sides (server
+       applies them in api/_kb.js; here WEText.dataText resolves the same
+       keys). Without WEText (node harnesses) base text is used. */
+    var _dt = function (key, fallback) {
+      try { if (root.WEText && WEText.dataText) return WEText.dataText(key, fallback); } catch (e) {}
+      return fallback;
+    };
+    var _idxOf = function (arr, obj, nameOf) {
+      if (!arr) return -1;
+      var i = arr.indexOf(obj);
+      if (i !== -1) return i;
+      for (var j = 0; j < arr.length; j++) { if (nameOf(arr[j]) === nameOf(obj)) return j; }
+      return -1;
+    };
+    res.codes.filter(function (r) { return (r.score || 0) >= 5.5; }).slice(0, 3).forEach(function (r) {
+      var _svc = r.item.service;
+      if (r.item.system) { var _ci = _idxOf(r.item.system.codes, r.item, function (c) { return c.code + '#' + c.service; }); if (_ci !== -1) _svc = _dt('code:' + r.item.system.id + ':' + _ci + ':service', _svc); }
+      else { var _gi = _idxOf((S.state.K.general || {}).codes, r.item, function (c) { return c.code + '#' + c.service; }); if (_gi !== -1) _svc = _dt('gencode:' + _gi + ':service', _svc); }
+      meta.codes.push((r.item.system ? r.item.system.id : 'gen') + '#' + r.item.code + '#' + r.item.service);
+      lines.push('كود: ' + _svc + ' = ' + r.item.code);
+    });
+    res.procedures.filter(function (r) { return (r.score || 0) >= 5.5; }).slice(0, 2).forEach(function (r) {
+      var _title = r.item.proc.title;
+      var _docs = (r.item.proc.documents || []).slice();
+      if (r.item.system) {
+        var _pi = _idxOf(r.item.system.procedures, r.item.proc, function (x) { return x.title; });
+        if (_pi !== -1) {
+          _title = _dt('proc:' + r.item.system.id + ':' + _pi + ':title', _title);
+          _docs = _docs.map(function (d, j) { return _dt('proc:' + r.item.system.id + ':' + _pi + ':doc:' + j, d); });
+        }
+      } else {
+        var _gpi = _idxOf((S.state.K.general || {}).procedures, r.item.proc, function (x) { return x.title; });
+        if (_gpi !== -1) {
+          _title = _dt('genproc:' + _gpi + ':title', _title);
+          _docs = _docs.map(function (d, j) { return _dt('genproc:' + _gpi + ':doc:' + j, d); });
+        }
+      }
+      meta.procedures.push((r.item.system ? r.item.system.id : 'gen') + '#' + (r.item.proc.id || r.item.proc.title));
+      lines.push('إجراء: ' + _title + (_docs.length ? ' | الأوراق: ' + _docs.join('، ') : ''));
+    });
+    res.fees.filter(function (r) { return (r.score || 0) >= 5.5; }).slice(0, 3).forEach(function (r) {
+      var _fname = r.item.fee.name;
+      if (r.item.system) { var _fi = _idxOf(r.item.system.fees, r.item.fee, function (f) { return f.name; }); if (_fi !== -1) _fname = _dt('fee:' + r.item.system.id + ':' + _fi + ':name', _fname); }
+      else { var _gfi = _idxOf((S.state.K.general || {}).fees, r.item.fee, function (f) { return f.name; }); if (_gfi !== -1) _fname = _dt('genfee:' + _gfi + ':name', _fname); }
+      meta.fees.push((r.item.system ? r.item.system.id : 'gen') + '#' + (r.item.fee.id || r.item.fee.name));
+      lines.push('رسم: ' + _fname + ' = ' + (r.item.fee.amount_incl != null ? r.item.fee.amount_incl + ' جنيه' : 'حسب الشروط'));
+    });
     var nq = WS.normalize(q);
     if (/(يوتيوب|فيديو|نتفليكس|استريم|مشاهد|تفرج|العاب|جيمينج|تنصح|انصح|رشح)/.test(nq)) {
       meta.usage = true;
