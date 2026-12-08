@@ -35,14 +35,24 @@ async function blobWrite(entries) {
   await put(BLOB_PATH, JSON.stringify(entries), { access: 'public', contentType: 'application/json', allowOverwrite: true });
 }
 
-/* Appends one entry. Never throws (auditing must not break the action). */
-async function log(actor, action, target) {
+/* Appends one entry. Never throws (auditing must not break the action).
+   Phase 2: optional detail {old, new, why, kb_version, source_type} is
+   stored alongside (closes L11 — every fact edit logs old→new with
+   who/when/why). Existing 3-arg callers are unaffected. */
+async function log(actor, action, target, detail) {
   const entry = {
     at: new Date().toISOString(),
     actor: String(actor || 'unknown').slice(0, 60),
     action: String(action || '').slice(0, 60),
     target: String(target == null ? '' : target).slice(0, 200)
   };
+  if (detail && typeof detail === 'object') {
+    if (detail.old !== undefined) entry.old = String(detail.old == null ? '—' : detail.old).slice(0, 200);
+    if (detail.new !== undefined) entry.new = String(detail.new == null ? '—' : detail.new).slice(0, 200);
+    if (detail.why) entry.why = String(detail.why).slice(0, 300);
+    if (detail.kb_version) entry.kb_version = String(detail.kb_version).slice(0, 80);
+    if (detail.source_type) entry.source_type = String(detail.source_type).slice(0, 40);
+  }
   try {
     const b = backend();
     if (b === 'kv') {

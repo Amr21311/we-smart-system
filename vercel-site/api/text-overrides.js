@@ -9,6 +9,8 @@
 const { denyUnlessAuthed, requireAuth } = require('./_auth');
 const audit = require('./_audit');
 const store = require('./_textstore');
+const factstore = require('./_factstore');
+const kb = require('./_kb');
 
 const KEY_RE = /^[A-Za-z0-9][A-Za-z0-9:_.\-]{0,119}$/;
 const HEX_RE = /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/;
@@ -65,7 +67,7 @@ async function handler(req, res) {
   if (method === 'GET') {
     if (denyUnlessAuthed(req, res)) return;
     const overrides = await store.getAll();
-    res.status(200).json({ ok: true, overrides: overrides, backend: store.backend() });
+    res.status(200).json({ ok: true, overrides: overrides, backend: store.backend(), kb_version: await factstore.kbVersion() });
     return;
   }
   if (method === 'POST' || method === 'DELETE') {
@@ -75,6 +77,12 @@ async function handler(req, res) {
     const key = body.key != null ? body.key : (req.query && req.query.key);
     if (!validKey(key)) { res.status(400).json({ ok: false, reason: 'bad_key', error: 'مفتاح النص غير صالح' }); return; }
     try {
+      /* Phase 2 (L11): audit old→new for text edits too, via the unified
+         fact store (history + kb_version). Data-text overrides now reach
+         server facts through api/_kb.js fact application. */
+      const current = await store.getAll();
+      const prev = current[key] || null;
+      const oldText = prev && prev.text != null ? String(prev.text) : '(النص الافتراضي)';
       if (method === 'POST') {
         const built = buildValue(body);
         if (built.error) { res.status(400).json({ ok: false, reason: 'bad_value', error: built.error }); return; }
@@ -82,14 +90,22 @@ async function handler(req, res) {
           updated_at: new Date().toISOString(),
           updated_by: auth.role
         });
-        await store.set(key, value);
-        await audit.log(auth.role, 'text_override_set', key);
-        res.status(200).json({ ok: true, key: key, value: value });
+        const newText = built.value.text != null ? String(built.value.text) : oldText;
+        const out = await factstore.setFact('text:' + key, {
+          value: built.value, old_value: prev ? prev : null,
+          source_type: body.source_type || 'admin-manual', why: body.why || 'تعديل نص'
+        }, auth.role);
+        await audit.log(auth.role, 'text_override_set', key + ' ' + oldText.slice(0, 60) + ' -> ' + newText.slice(0, 60),
+          { old: oldText.slice(0, 200), new: newText.slice(0, 200), why: body.why || '', kb_version: out.kb_version, source_type: body.source_type || 'admin-manual' });
+        try { await kb.refreshFactOverrides(true); } catch (e) {}
+        res.status(200).json({ ok: true, key: key, value: value, old: prev, kb_version: out.kb_version });
         return;
       }
-      const removed = await store.remove(key);
-      await audit.log(auth.role, 'text_override_reset', key);
-      res.status(200).json({ ok: true, key: key, removed: removed });
+      const arc = await factstore.archiveFact('text:' + key, auth.role, 'استعادة النص الافتراضي');
+      await audit.log(auth.role, 'text_override_reset', key + ' ' + oldText.slice(0, 60) + ' -> (النص الافتراضي)',
+        { old: oldText.slice(0, 200), new: '(النص الافتراضي)', kb_version: arc.kb_version });
+      try { await kb.refreshFactOverrides(true); } catch (e) {}
+      res.status(200).json({ ok: true, key: key, removed: !!arc.removed, old: prev, kb_version: arc.kb_version });
       return;
     } catch (e) {
       res.status(500).json({ ok: false, reason: 'store_unavailable', error: 'تعذر حفظ التعديل — حاول تاني' });

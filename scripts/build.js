@@ -49,19 +49,44 @@ async function buildApp() {
 /* Phase 4 security closure: the KB is no longer emitted as public static
    files. The build writes it server-only to api/_client-kb.json (bundled
    into the /api/data function via require) and removes every stale public
-   data file so the static output exposes no knowledge data. */
+   data file so the static output exposes no knowledge data.
+   Phase 2 (L1/M1/M3): the employee base is PROVENANCE-SCRUBBED (no
+   source_page/pages/internal notes), carries the materialized
+   billing_group per package and the conflict-registry employee
+   projection. merged-v4.json itself is never modified — its SHA is
+   verified here and the build fails if it drifted. The leak check
+   fails the build if any provenance marker survives the scrub. */
+const MERGED_V4_SHA = '284e53c74633e35fa3787acad2073eb8a13e3a4d86934b4d86ede5da9abc8a30';
 function buildData() {
   const raw = fs.readFileSync(path.join(ROOT, 'data/merged-v4.json'), 'utf8');
+  const rawSha = sha256(Buffer.from(raw, 'utf8'));
+  if (rawSha !== MERGED_V4_SHA) {
+    throw new Error('merged-v4.json SHA drifted: expected ' + MERGED_V4_SHA + ', got ' + rawSha + ' — the base layer must stay untouched (Phase 2 constraint).');
+  }
+  const K = JSON.parse(raw);
+  const { buildKbMetadata, writeKbFiles } = require('./build-kb-metadata');
+  const { scrubKb, leakCheck } = require('./kb-scrub');
+  const built = buildKbMetadata(K);
+  const employee = scrubKb(K, { billingByPkg: built.billingByPkg, conflicts: built.employeeConflicts });
+  const text = JSON.stringify(employee);
+  leakCheck(text, 'employee KB payload (_client-kb.json)');
+  const kbVersionBase = 'kb-' + sha256(Buffer.from(text, 'utf8')).slice(0, 12);
+  writeKbFiles(kbVersionBase);
   const coach = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/sales-coach.json'), 'utf8'));
-  const manifest = { chars: raw.length, sha256: sha256(Buffer.from(raw, 'utf8')) };
-  const out = { text: raw, coach: coach, sha256: manifest.sha256, chars: raw.length };
+  const manifest = { chars: text.length, sha256: sha256(Buffer.from(text, 'utf8')) };
+  const out = { text: text, coach: coach, sha256: manifest.sha256, chars: text.length, kb_version_base: kbVersionBase };
   fs.writeFileSync(path.join(ROOT, 'vercel-site/api/_client-kb.json'), JSON.stringify(out), 'utf8');
   const dataDir = path.join(ROOT, 'vercel-site/data');
   if (fs.existsSync(dataDir)) {
     fs.readdirSync(dataDir).forEach((f) => fs.unlinkSync(path.join(dataDir, f)));
     try { fs.rmdirSync(dataDir); } catch (e) {}
   }
-  return manifest;
+  return Object.assign(manifest, {
+    kbVersionBase: kbVersionBase,
+    facts: built.metadata.counts.facts,
+    conflictsOpen: built.metadata.counts.conflicts_open,
+    billingMaterialized: built.metadata.counts.billing_null_materialized
+  });
 }
 
 function stampSw() {
@@ -105,19 +130,30 @@ function verifyCspHashes() {
 function buildKbData() {
   const K = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/merged-v4.json'), 'utf8'));
   const coach = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/sales-coach.json'), 'utf8'));
+  const { buildKbMetadata } = require('./build-kb-metadata');
+  const { scrubKb, leakCheck } = require('./kb-scrub');
+  const built = buildKbMetadata(K);
+  /* server KB copy: same scrub + billing bake as the employee payload
+     (facts rendered from it must never carry provenance either) */
+  const scrubbed = scrubKb(K, { billingByPkg: built.billingByPkg, conflicts: built.employeeConflicts });
   const out = {
-    systems: K.systems,
-    general: { codes: (K.general || {}).codes || [], procedures: (K.general || {}).procedures || [], fees: (K.general || {}).fees || [] },
-    synonyms: K.synonyms || {},
+    systems: scrubbed.systems,
+    general: { codes: (scrubbed.general || {}).codes || [], procedures: (scrubbed.general || {}).procedures || [], fees: (scrubbed.general || {}).fees || [] },
+    divisions: (scrubbed.divisions || []).map((d) => ({ id: d.id, name_ar: d.name_ar })),
+    synonyms: scrubbed.synonyms || {},
+    conflicts: scrubbed.conflicts || [],
     coach: (coach.scenarios || []).map((s) => ({ id: s.id, title: s.title, goal: s.goal, steps: s.steps, say: s.say, avoid: s.avoid, source: s.source }))
   };
   const txt = JSON.stringify(out);
+  leakCheck(txt, 'server KB copy (_kb-data.json)');
   fs.writeFileSync(path.join(ROOT, 'vercel-site/api/_kb-data.json'), txt, 'utf8');
   return { bytes: Buffer.byteLength(txt, 'utf8'), systems: out.systems.length, coach: out.coach.length };
 }
 
 (async () => {
   const textReg = require('./build-text-registry').writeRegistry();
+  /* Phase 2: the employee-facing text registry must carry no provenance */
+  require('./kb-scrub').leakCheck(fs.readFileSync(path.join(ROOT, 'vercel-site/js/text-registry.js'), 'utf8'), 'employee text registry (text-registry.js)');
   const cspScripts = verifyCspHashes();
   const app = await buildApp();
   const data = buildData();
@@ -125,8 +161,9 @@ function buildKbData() {
   const stamp = stampSw();
   console.log('csp: inline-script hashes verified (' + cspScripts + ' inline script(s))');
   console.log('app: ' + app.parts.length + ' parts, ' + app.totalBytes + ' bytes');
-  console.log('data: api/_client-kb.json (server-only), ' + data.chars + ' chars, sha256 ' + data.sha256.slice(0, 8));
+  console.log('data: api/_client-kb.json (server-only, provenance-scrubbed), ' + data.chars + ' chars, sha256 ' + data.sha256.slice(0, 8) + ', kb ' + data.kbVersionBase);
   console.log('kb: api/_kb-data.json ' + kb.bytes + ' bytes (' + kb.systems + ' systems, ' + kb.coach + ' coach scenarios)');
+  console.log('kb-meta: ' + data.facts + ' facts, billing materialized ' + data.billingMaterialized + ', open conflicts ' + data.conflictsOpen + ' (registry-generated)');
   console.log('sw: ' + stamp);
   console.log('text-registry: ' + textReg.keys + ' keys from ' + textReg.totalSegments + ' static segments');
 })().catch((e) => { console.error(e); process.exit(1); });
