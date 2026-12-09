@@ -11,6 +11,41 @@
 const crypto = require('crypto');
 const { denyUnlessAuthed } = require('./_auth');
 const factstore = require('./_factstore');
+const audit = require('./_audit');
+
+/* Phase 4: expiry materialization on the read path. Effective status
+   is computed on every read, but materializing Published→Expired
+   bumps kb_version so client chunk caches invalidate the day an
+   offer expires. Runs at most once per Cairo calendar day per
+   instance; every materialized expiry is audit-logged. */
+let _sweepDay = '';
+async function sweepIfNewDay() {
+  const today = factstore.todayCairo();
+  if (_sweepDay === today) return;
+  _sweepDay = today;
+  try {
+    const swept = await factstore.sweepExpired('system');
+    for (const k of swept) await audit.log('system', 'fact_expire', k, { fact_key: k.replace(/^meta:/, ''), why: 'انتهاء صلاحية تلقائي بتاريخ ' + today });
+  } catch (e) { _sweepDay = ''; }
+}
+
+/* Employee-safe conflict overlay: registry projection + admin
+   resolutions (status/adopted/resolution only — evidence stays
+   internal to the admin worklist). */
+function overlayConflicts(baseConflicts, resolutions) {
+  return (baseConflicts || []).map(function (c) {
+    const r = resolutions && resolutions[c.id];
+    if (!r) return c;
+    if (r.status === 'resolved') {
+      return Object.assign({}, c, {
+        status: 'resolved',
+        adopted: r.adopted != null ? r.adopted : c.adopted,
+        resolution: r.resolution != null ? r.resolution : c.resolution
+      });
+    }
+    return Object.assign({}, c, { status: 'open' });
+  });
+}
 
 let KB = null;
 function kb() {
@@ -26,16 +61,23 @@ function chunkOf(text, n) {
 
 let _servedCache = null;
 async function servedText() {
+  await sweepIfNewDay();
   const counter = await factstore.getVersion();
   const version = factstore.kbVersionString(counter);
-  if (_servedCache && _servedCache.version === version) return _servedCache;
+  const cacheKey = version + '|' + factstore.todayCairo();
+  if (_servedCache && _servedCache.version === cacheKey) return _servedCache;
   const base = JSON.parse(kb().text);
   base.kb_version = version;
   base.admin_layer = await factstore.adminLayer();
   base.num_overrides = await factstore.numProjection();
+  /* Phase 4: validity projection + conflict-resolution overlay */
+  const records = await factstore.getAllRecords();
+  base.fact_validity = factstore.validityProjection(records, factstore.metaFacts(), factstore.recordKeyForFact);
+  base.conflicts = overlayConflicts(base.conflicts, factstore.conflictResolutions(records));
   const text = JSON.stringify(base);
   _servedCache = {
-    version: version,
+    version: cacheKey,
+    kb_version: version,
     text: text,
     sha256: crypto.createHash('sha256').update(Buffer.from(text, 'utf8')).digest('hex')
   };
@@ -50,7 +92,7 @@ async function manifest() {
     const slice = chunkOf(text, n);
     parts.push({ file: 'systems.json.' + n, chars: slice.length, sha256: crypto.createHash('sha256').update(Buffer.from(slice, 'utf8')).digest('hex') });
   }
-  return { parts: parts, chars: text.length, sha256: served.sha256, kb_version: served.version };
+  return { parts: parts, chars: text.length, sha256: served.sha256, kb_version: served.kb_version || served.version };
 }
 
 async function handler(req, res) {

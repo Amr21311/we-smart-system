@@ -23,7 +23,8 @@ var DEFAULT_SUITES = [
   'tests/provenance-leak-test.js',
   'tests/billing-materialization-test.js',
   'tests/conflict-registry-test.js',
-  'tests/update-pipeline-test.js'
+  'tests/update-pipeline-test.js',
+  'tests/kb-admin-test.js'
 ];
 
 function suitesFromEnv() {

@@ -52,6 +52,8 @@ async function log(actor, action, target, detail) {
     if (detail.why) entry.why = String(detail.why).slice(0, 300);
     if (detail.kb_version) entry.kb_version = String(detail.kb_version).slice(0, 80);
     if (detail.source_type) entry.source_type = String(detail.source_type).slice(0, 40);
+    if (detail.fact_key) entry.fact_key = String(detail.fact_key).slice(0, 200);
+    if (detail.conflict_id) entry.conflict_id = String(detail.conflict_id).slice(0, 80);
   }
   try {
     const b = backend();

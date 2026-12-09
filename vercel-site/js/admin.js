@@ -26,7 +26,9 @@
     kb_migrate: 'ترحيل تعديلات محلية للسيرفر',
     doc_preflight: 'بدء رفع مستند', doc_register: 'تسجيل مستند مصدر', doc_extract: 'استخراج بيانات من مستند',
     doc_fact_publish: 'اعتماد حقيقة مستخرجة', doc_review_reject: 'رفض مرشح استخراج',
-    doc_review_duplicate: 'اعتماد مرشح مكرر (بدون تغيير)', doc_archive: 'أرشفة مستند'
+    doc_review_duplicate: 'اعتماد مرشح مكرر (بدون تغيير)', doc_archive: 'أرشفة مستند',
+    fact_publish_direct: 'نشر مباشر', fact_validity: 'تحديد صلاحية', fact_expire: 'انتهاء صلاحية تلقائي',
+    conflict_resolve: 'حسم تعارض', conflict_reopen: 'إعادة فتح تعارض', teeg_dismiss: 'تجاهل فرق te.eg'
   };
   /* Phase 2 (H1): every classic-editor mutation publishes through the
      unified server fact store (S.persistAdmin). The success toast/close
@@ -504,12 +506,15 @@
   /* ---------- Phase 7: Admin Dashboard ---------- */
   var ADMIN_SECTIONS = [
     ['overview', 'نظرة عامة'],
+    ['kbm', '🧠 إدارة المعرفة'],
+    ['queue', '📥 قائمة المراجعة'],
     ['content', 'المحتوى'],
     ['prices', 'الأسعار'],
     ['sources', 'المصادر والتعارضات'],
     ['docs', 'المستندات والمراجعة'],
     ['forms', 'النماذج'],
     ['texts', 'النصوص والأرقام'],
+    ['audit', '🛡️ سجل التدقيق'],
     ['settings', 'الإعدادات']
   ];
 
@@ -551,9 +556,13 @@
         return '<div class="kv"><span><b>' + esc(im.filename || 'شيت BSS') + '</b> <span class="muted small">' + esc(S.fmtDate(String(im.imported_at || '').slice(0, 10))) + '</span></span>' +
           '<span class="muted small">' + esc(im.rows_total != null ? im.rows_total + ' صف' : '') + (im.events_created != null ? ' · ' + im.events_created + ' عملية' : '') + (im.duplicates_skipped ? ' · اتخطى ' + im.duplicates_skipped + ' مكرر' : '') + '</span></div>';
       }).join('') : '<p class="muted">لسه مفيش استيراد مسجل على الجهاز ده.</p>') +
+      '<div id="admKbKpis"></div>' +
       '<h3 class="h-sec" style="margin-top:14px">🛡️ سجل تدقيق الأدمن</h3><div id="admAudit"><p class="muted small">⏳ جارٍ تحميل سجل التدقيق…</p></div>' +
       '<p class="muted small" id="admBuildStamp">ختم إصدار الموقع: جارٍ القراءة…</p></div>';
     h += '<div class="card"><h2 class="h-sec">روابط سريعة</h2><div class="actions">' +
+      '<button class="btn secondary sm" data-admgo="kbm">🧠 إدارة المعرفة</button>' +
+      '<button class="btn secondary sm" data-admgo="queue">📥 قائمة المراجعة</button>' +
+      '<button class="btn secondary sm" data-admgo="audit">🛡️ سجل التدقيق</button>' +
       '<button class="btn secondary sm" data-admgo="prices">🌐 مراجعة أسعار te.eg (' + esc(diffs.length) + ')</button>' +
       '<button class="btn secondary sm" data-admgo="content">🛠️ تعديل المحتوى</button>' +
       '<button class="btn secondary sm" data-admgo="sources">📌 التعارضات (' + esc(openCf) + ' مفتوح)</button>' +
@@ -622,22 +631,12 @@
   }
 
   function sourcesHtml() {
-    var cf = S.state.K.conflicts || [];
-    var open = cf.filter(function (c) { return c.status !== 'resolved'; });
-    var resolved = cf.filter(function (c) { return c.status === 'resolved'; });
-    function row(c) {
-      return '<div class="kv"><span><b>' + esc(c.topic) + '</b><br><span class="muted small">' + esc(c.detail) + '</span>' +
-        (c.adopted ? '<br><span class="muted small">المعتمد: ' + esc(c.adopted) + '</span>' : '') +
-        (c.resolution ? '<br><span class="muted small">' + esc(c.resolution) + '</span>' : '') + '</span>' +
-        '<b>' + (c.status === 'resolved' ? '✅ محسوم' : '⏳ قيد التأكيد') + '</b></div>';
-    }
-    return '<div class="card"><h2 class="h-sec">📌 مصادر البيانات وملاحظات الأسعار</h2>' +
+    /* Phase 4: the conflicts registry is now a resolution worklist
+       (values side-by-side, BSS evidence, recorded resolution). */
+    return '<div class="card"><h2 class="h-sec">📌 مصادر البيانات</h2>' +
       '<p class="muted">' + esc(S.SOURCE_NOTE) + '</p>' +
-      '<p class="muted small">المصدر: ' + esc(S.state.K.meta.source || '') + '</p>' +
-      (cf.length
-        ? '<h3>⏳ قيد التأكيد (' + esc(open.length) + ')</h3>' + (open.length ? open.map(row).join('') : '<p class="muted">لا توجد ملاحظات مفتوحة.</p>') +
-          '<h3>✅ محسوم (' + esc(resolved.length) + ')</h3>' + (resolved.length ? resolved.map(row).join('') : '<p class="muted">لا توجد ملاحظات محسومة بعد.</p>')
-        : '<p class="muted">لا توجد ملاحظات مسجلة.</p>') + '</div>';
+      '<p class="muted small">المصدر: ' + esc(S.state.K.meta.source || '') + '</p></div>' +
+      '<div id="admConflicts"></div>';
   }
 
   function formsAdminHtml() {
@@ -760,8 +759,8 @@
 
   function renderAdminPanel(el) {
     var sections = {
-      overview: overviewHtml(), content: contentHtml(), prices: pricesHtml(),
-      sources: sourcesHtml(), docs: '<div id="admDocs"></div>', forms: formsAdminHtml(), texts: textsHtml(), settings: settingsAdminHtml()
+      overview: overviewHtml(), kbm: '<div id="admKbm"></div>', queue: '<div id="admQueue"></div>', content: contentHtml(), prices: pricesHtml(),
+      sources: sourcesHtml(), docs: '<div id="admDocs"></div>', forms: formsAdminHtml(), texts: textsHtml(), audit: '<div id="admAuditFull"></div>', settings: settingsAdminHtml()
     };
     el.innerHTML = '<header class="ws-head"><p class="ws-eyebrow">إدارة النظام</p><h1 class="view-title ws-title">🛠️ لوحة الإدارة</h1>' +
       '<p class="ws-sub">كل وظائف المدير الحالية في مكان واحد: حالة البيانات، تعديل المحتوى والأسعار، مراجعة المصادر، النماذج، والإعدادات. الصلاحيات زي ما هي — المشاهد مش بيشوف اللوحة دي.</p>' +
@@ -801,6 +800,20 @@
     var ra = $('#admResetAll', el); if (ra) ra.onclick = resetAllAdmin;
     var tb = $('#admThemeBtn', el); if (tb) tb.onclick = function () { var t = document.getElementById('themeBtn'); if (t) t.click(); };
     bindTexts(el);
+    /* Phase 4: Knowledge Manager + conflicts worklist + unified review
+       queue + audit viewer (all server-enforced admin via /api/kb-admin) */
+    if (root.WEKbAdmin) {
+      var kbCtx = {
+        esc: esc, $: $, $all: $all,
+        toast: function (m) { U().toast(m); },
+        goDocs: function () { showSection('docs'); }
+      };
+      var kbmBox = $('#admKbm', el); if (kbmBox) root.WEKbAdmin.renderKbManager(kbmBox, kbCtx);
+      var cfBox = $('#admConflicts', el); if (cfBox) root.WEKbAdmin.renderConflicts(cfBox, kbCtx);
+      var qBox = $('#admQueue', el); if (qBox) root.WEKbAdmin.renderQueue(qBox, kbCtx);
+      var auBox = $('#admAuditFull', el); if (auBox) root.WEKbAdmin.renderAudit(auBox, kbCtx);
+      var kpiBox = $('#admKbKpis', el); if (kpiBox) root.WEKbAdmin.renderKbKpis(kpiBox);
+    }
     /* Phase 3: document intelligence panel (upload + extraction review) */
     var docsBox = $('#admDocs', el);
     if (docsBox && root.WEDocs) {

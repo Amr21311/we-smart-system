@@ -180,6 +180,11 @@
       var checking = S.availabilityOf(p) === 'check';
       return Object.assign(base, { cls: 'soft', dot: 'amber', state: 'gf', label: checking ? '⏳ قيد التأكيد — تأكد من التوفر قبل البيع' : '🕰️ Grandfather — للعملاء الحاليين' });
     }
+    /* Phase 4: non-current offers never read as current prices */
+    var _vs = S.validityState ? S.validityState(p) : 'current';
+    if (_vs === 'expired') { var _v = S.validityOf(p); return Object.assign(base, { cls: 'warn', dot: 'warn', state: 'expired', label: '⌛ عرض منتهي' + (_v && _v.valid_to ? ' — ' + _v.valid_to : '') + ' — السعر آخر سعر معروف' }); }
+    if (_vs === 'future') { var _vf = S.validityOf(p); return Object.assign(base, { cls: 'soft', dot: 'amber', state: 'future', label: '🗓️ عرض مستقبلي' + (_vf && _vf.valid_from ? ' يبدأ ' + _vf.valid_from : '') }); }
+    if (_vs === 'withdrawn') return Object.assign(base, { cls: 'warn', dot: 'warn', state: 'withdrawn', label: '⏸️ غير منشور حاليًا — قيد المراجعة' });
     if (e.conflict_note && /^✅/.test(String(e.conflict_note).trim())) return Object.assign(base, { cls: 'ok', dot: 'ok', state: 'conflict_resolved', label: String(e.conflict_note) });
     if (e.conflict_note) return Object.assign(base, { cls: 'warn', dot: 'warn', state: 'conflict_open', label: '⚠️ تعارض — راجع BSS' });
     /* Phase 2: registry-driven disclosure (Gold staff price / Mix Plus 400) */
@@ -1456,6 +1461,14 @@
       html += '<div class="v8-note warn">🕰️ <b>باقة Grandfather موقوفة</b> — غير متاحة للبيع أو التحويل إليها؛ للعملاء الحاليين فقط كمرجع.' +
         (succ ? '<br>البديل الحالي: <button class="btn sm" data-sys="' + esc(succ.id) + '">' + dtk('sys:' + succ.id + ':name_ar', succ.name_ar) + '</button>' : '') + '</div>';
     }
+    /* Phase 4: validity disclosure — expired/future/withdrawn */
+    var _vstate = S.validityState ? S.validityState(p) : 'current';
+    if (_vstate !== 'current') {
+      var _vv = S.validityOf ? S.validityOf(p) : null;
+      if (_vstate === 'expired') html += '<div class="v8-note warn">⌛ <b>عرض منتهي الصلاحية' + (_vv && _vv.valid_to ? ' بتاريخ ' + esc(_vv.valid_to) : '') + '</b> — غير متاح للبيع حاليًا؛ السعر المعروض آخر سعر معروف للمرجع فقط.</div>';
+      else if (_vstate === 'future') html += '<div class="v8-note warn">🗓️ <b>عرض مستقبلي' + (_vv && _vv.valid_from ? ' يبدأ بتاريخ ' + esc(_vv.valid_from) : '') + '</b> — غير متاح للبيع قبل تاريخ البدء.</div>';
+      else html += '<div class="v8-note warn">⏸️ <b>غير منشور حاليًا (قيد المراجعة)</b> — لا تعرض السعر كسعر حالي قبل التأكد من السيستم الحي.</div>';
+    }
     if (e.conflict_note) {
       var resolved = /^✅/.test(e.conflict_note);
       html += '<div class="v8-note ' + (resolved ? 'ok' : 'warn') + '">' + (resolved ? '' : '⚠️ ') + esc(e.conflict_note) + '</div>';
@@ -1484,6 +1497,10 @@
     if (S.billingLabel(e)) out += '<span class="v8-badge soft">' + esc(S.billingLabel(e)) + '</span>';
     var eg = S.egpPerGB(p, S.priceOf(p));
     if (bestEg != null && eg != null && eg === bestEg) out += '<span class="v8-badge best">🏆 الأفضل سعر وحدة</span>';
+    var _cvs = S.validityState ? S.validityState(p) : 'current';
+    if (_cvs === 'expired') out += '<span class="badge red">منتهية</span>';
+    else if (_cvs === 'future') out += '<span class="badge amber">مستقبلية</span>';
+    else if (_cvs === 'withdrawn') out += '<span class="badge amber">قيد المراجعة</span>';
     if (e._edited) out += '<span class="badge amber">معدّل</span>';
     if (p._adminAdded) out += '<span class="badge green">مضافة</span>';
     if (state.admin.hiddenPackages[p.id]) out += '<span class="badge red">مخفية</span>';
@@ -1951,6 +1968,10 @@
     pkgCodes(p).forEach(function (c) { L.push('📟 ' + c.service + ': ' + c.code); });
     if (S.isGrandfather(p)) L.push('⚠️ ملاحظة: باقة قديمة موقوفة — غير متاحة للاشتراك الجديد');
     else if (e.conflict_note && !/^✅/.test(e.conflict_note)) L.push('⚠️ ملاحظة: ' + e.conflict_note);
+    var _wvs = S.validityState ? S.validityState(p) : 'current';
+    if (_wvs === 'expired') { var _wv = S.validityOf(p); L.push('⌛ ملاحظة: العرض منتهي الصلاحية' + (_wv && _wv.valid_to ? ' بتاريخ ' + _wv.valid_to : '') + ' — السعر آخر سعر معروف'); }
+    else if (_wvs === 'future') { var _wvf = S.validityOf(p); L.push('🗓️ ملاحظة: عرض مستقبلي' + (_wvf && _wvf.valid_from ? ' يبدأ ' + _wvf.valid_from : '')); }
+    else if (_wvs === 'withdrawn') L.push('⏸️ ملاحظة: الباقة قيد المراجعة حاليًا — السعر يحتاج تأكيد');
     var _discW = S.disclosureFor ? S.disclosureFor(p, sys) : null;
     if (_discW && !S.isGrandfather(p)) L.push('⚠️ ملاحظة: ' + _discW);
     if (e.price_confirmed) L.push('✅ السعر مؤكد: ' + e.price_confirmed);
@@ -2262,7 +2283,7 @@
     var firsts = ps.map(function (p) { return S.firstPayment(p); });
     var years = ps.map(function (p) { return S.twelveMonth(p); });
     return '<div class="tblwrap cmp-scroll"><table class="tbl we-compare cmp-n' + ps.length + '"><colgroup><col class="cmp-label">' + ps.map(function () { return '<col class="cmp-data">'; }).join('') + '</colgroup><thead><tr><th scope="col"><span class="ws-sr">وجه المقارنة</span></th>' +
-      ps.map(function (p) { var sys = S.systemOfPackage(p.id); return '<th scope="col"><span class="we-cmp-name" data-tkey="pkg:' + esc(p.id) + ':name" data-dtext="1">' + S.effectivePackage(p).name.split(' ').map(function (w) { return '<span class="we-namew">' + esc(w) + '</span>'; }).join(' ') + '</span><br><span class="badge">' + (sys ? dtk('sys:' + sys.id + ':name_ar', sys.name_ar) : '') + '</span><br><button class="btn ghost sm" data-rm="' + esc(p.id) + '">إزالة</button> <button class="btn ghost sm" data-detail="' + esc(p.id) + '">التفاصيل</button></th>'; }).join('') + '</tr></thead><tbody>' +
+      ps.map(function (p) { var sys = S.systemOfPackage(p.id); var _cvs2 = S.validityState ? S.validityState(p) : 'current'; var _vb = _cvs2 === 'expired' ? '<br><span class="badge red">منتهية</span>' : (_cvs2 === 'future' ? '<br><span class="badge amber">مستقبلية</span>' : (_cvs2 === 'withdrawn' ? '<br><span class="badge amber">قيد المراجعة</span>' : '')); return '<th scope="col"><span class="we-cmp-name" data-tkey="pkg:' + esc(p.id) + ':name" data-dtext="1">' + S.effectivePackage(p).name.split(' ').map(function (w) { return '<span class="we-namew">' + esc(w) + '</span>'; }).join(' ') + '</span><br><span class="badge">' + (sys ? dtk('sys:' + sys.id + ':name_ar', sys.name_ar) : '') + '</span>' + _vb + '<br><button class="btn ghost sm" data-rm="' + esc(p.id) + '">إزالة</button> <button class="btn ghost sm" data-detail="' + esc(p.id) + '">التفاصيل</button></th>'; }).join('') + '</tr></thead><tbody>' +
       row(ps.some(function (p) { return !!S.effectivePackage(p).staff50_price_incl; }) ? 'السعر قبل الخصم شامل الضريبة' : 'السعر شامل الضريبة', prices.map(function (v, i) {
         var shown = displayPrice(ps[i]);
         if (shown.value == null) return '<span class="we-cmp-price">' + esc(shown.exclOnly ? 'الشامل غير مسجل' : 'السعر غير مسجل') + '</span>';

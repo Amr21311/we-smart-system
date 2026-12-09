@@ -681,17 +681,49 @@
     }
     return null;
   }
+  /* Phase 4: validity + conflict-resolution awareness. The server
+     ships state.K.fact_validity (packages/facts that are NOT current)
+     and the conflict registry with admin resolutions applied.
+     A resolved conflict stops its disclosure; a non-current package
+     is never sellable. */
+  function validityOf(p) {
+    var fv = state.K && state.K.fact_validity;
+    if (!fv || !p) return null;
+    return (fv.packages && fv.packages[p.id]) || null;
+  }
+  function validityState(p) { var v = validityOf(p); return v ? v.state : 'current'; }
+  function isSellable(p) { return validityState(p) === 'current'; }
+  function factValidity(key) {
+    var fv = state.K && state.K.fact_validity;
+    if (!fv || !key) return null;
+    return (fv.facts && fv.facts[key]) || null;
+  }
+  function validityNote(p) {
+    var v = validityOf(p);
+    if (!v || v.state === 'current') return '';
+    if (v.state === 'expired') return ' | الصلاحية: عرض منتهي' + (v.valid_to ? ' بتاريخ ' + v.valid_to : '') + ' — لا ترشحه للبيع؛ اذكره فقط كمرجع منتهي مع توجيه العميل لبديل حالي';
+    if (v.state === 'future') return ' | الصلاحية: عرض مستقبلي يبدأ' + (v.valid_from ? ' ' + v.valid_from : '') + ' — لا ترشحه كعرض حالي قبل تاريخ البدء';
+    return ' | الصلاحية: غير منشور حاليًا (قيد المراجعة) — لا ترشحه ولا تعرض سعره كسعر حالي';
+  }
+  function conflictResolved(id) {
+    var cs = (state.K && state.K.conflicts) || [];
+    for (var i = 0; i < cs.length; i++) if (cs[i].id === id) return cs[i].status === 'resolved';
+    return false;
+  }
+
   function disclosureFor(p, sys) {
     var e = effectivePackage(p);
     sys = sys || systemOfPackage(p.id);
     if (!sys) return null;
     if (sys.id === 'we-gold' && e.staff50_price_incl != null) {
+      if (conflictResolved('gold-staff-' + e.price_excl_nominal)) return null;
       var cell = goldStaffMatrixCell(e, sys);
       if (cell != null && Math.abs(cell - e.staff50_price_incl) > 0.01) {
         return 'سعر الموظفين بعد خصم 50% قيد التأكيد من السيستم الحي: المعروض ' + fmtMoney(e.staff50_price_incl) + ' ج وجدول WE Gold ' + fmtMoney(cell) + ' ج — أكّد الرقم قبل البيع للموظفين.';
       }
     }
     if (sys.id === 'we-mix-plus' && e.price_excl != null && e.price_incl != null) {
+      if (conflictResolved('conflict-10')) return null;
       var calc = Math.round(e.price_excl * 1.14 * 100) / 100;
       if (Math.abs(e.price_incl - calc) > 1) {
         var sibOk = 0;
@@ -711,6 +743,7 @@
     LS: LS, state: state, saveAll: saveAll, saveAdmin: saveAdmin, loadKnowledge: loadKnowledge, clearKnowledge: clearKnowledge,
     GROUP_LABELS: GROUP_LABELS, GROUP_SHORT: GROUP_SHORT, GROUP_ORDER: GROUP_ORDER,
     groupOfPackage: groupOfPackage, groupBasis: groupBasis, suggestGroupBasis: suggestGroupBasis, disclosureFor: disclosureFor, systemCorporate: systemCorporate,
+    validityOf: validityOf, validityState: validityState, isSellable: isSellable, factValidity: factValidity, validityNote: validityNote, conflictResolved: conflictResolved,
     systemGroupCounts: systemGroupCounts, systemGroups: systemGroups, systemGroupOf: systemGroupOf,
     divisionGroupCounts: divisionGroupCounts,
     coach: function () { return state.coach || null; },

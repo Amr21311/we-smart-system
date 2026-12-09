@@ -1949,3 +1949,9 @@ body.textedit-on [data-nkey]:hover { outline-style: solid; }
 .doc-filters label{display:inline-flex;gap:6px;align-items:center;font-size:13px;margin:4px 6px 4px 0;min-height:44px}
 .doc-filters select,.doc-filters input[type="search"]{min-height:44px;font-size:14px;padding:8px;border:1px solid var(--border);border-radius:10px;background:var(--surface);color:var(--text)}
 @media (max-width:560px){.doc-compare{grid-template-columns:1fr}}
+
+/* Phase 4: Knowledge Manager (kbadmin) — radio choices + modal fields */
+.modal .field label{display:block;margin-bottom:6px}
+.modal .field label input[type="radio"]{width:auto;margin-inline-end:6px;min-height:0}
+.modal .field input[type="radio"]{width:auto}
+#kbmList .kv,#cfList .kv,#rqBox .kv,#auList .kv{align-items:flex-start}

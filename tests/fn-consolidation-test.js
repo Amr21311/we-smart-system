@@ -50,6 +50,9 @@ function t(name, cond, extra) { if (cond) pass++; else { fail++; console.log('FA
   (vj.rewrites || []).forEach(r => { rw[r.source] = r.destination; });
   t('rewrite /api/kb-meta -> fact-overrides?action=meta', rw['/api/kb-meta'] === '/api/fact-overrides?action=meta', JSON.stringify(rw));
   t('rewrite /api/num-overrides -> fact-overrides?action=num', rw['/api/num-overrides'] === '/api/fact-overrides?action=num');
+  t('rewrite /api/kb-docs -> fact-overrides?action=docs', rw['/api/kb-docs'] === '/api/fact-overrides?action=docs');
+  t('rewrite /api/kb-doc-upload -> fact-overrides?action=doc-upload', rw['/api/kb-doc-upload'] === '/api/fact-overrides?action=doc-upload');
+  t('rewrite /api/kb-admin -> fact-overrides?action=kb-admin (Phase 4)', rw['/api/kb-admin'] === '/api/fact-overrides?action=kb-admin');
   t('security headers intact after vercel.json edit', JSON.stringify(vj).includes('Content-Security-Policy') && JSON.stringify(vj).includes('Strict-Transport-Security'));
 
   const login = require(path.join(API, 'login.js'));
@@ -104,6 +107,16 @@ function t(name, cond, extra) { if (cond) pass++; else { fail++; console.log('FA
   /* ---- url-parsed action (rewrite arrives as ?action= in url) ---- */
   r = mockRes(); await factApi({ method: 'GET', body: null, query: {}, url: '/api/fact-overrides?action=meta', headers: { 'x-forwarded-for': '10.9.1.1' } }, r);
   t('url action=meta unauthenticated -> 401 (dispatch works)', r.statusCode === 401);
+
+  /* ---- Phase 4 merged kb-admin route ---- */
+  r = mockRes(); await factApi(req('GET', null, {}, { action: 'kb-admin', view: 'counts' }), r);
+  t('kb-admin unauthenticated -> 401', r.statusCode === 401);
+  r = mockRes(); await factApi(req('GET', null, bearer(VT), { action: 'kb-admin', view: 'counts' }), r);
+  t('kb-admin viewer -> 403', r.statusCode === 403);
+  r = mockRes(); await factApi(req('POST', { op: 'set-fact', fact_key: 'pkg:nitro-29:price', value: 1, why: 'x' }, bearer(VT), { action: 'kb-admin' }), r);
+  t('kb-admin viewer POST -> 403', r.statusCode === 403);
+  r = mockRes(); await factApi(req('GET', null, bearer(AT), { action: 'kb-admin', view: 'counts' }), r);
+  t('kb-admin admin counts -> 200', r.statusCode === 200 && r.body.ok === true && r.body.counts.facts_total === 1994);
 
   /* ---- base fact route unaffected ---- */
   r = mockRes(); await factApi(req('GET', null, {}, {}), r);

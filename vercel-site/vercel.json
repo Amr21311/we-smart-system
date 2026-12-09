@@ -90,6 +90,10 @@
     {
       "source": "/api/kb-doc-upload",
       "destination": "/api/fact-overrides?action=doc-upload"
+    },
+    {
+      "source": "/api/kb-admin",
+      "destination": "/api/fact-overrides?action=kb-admin"
     }
   ]
 }

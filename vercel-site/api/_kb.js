@@ -199,15 +199,27 @@ function goldStaffMatrixCellKb(p, sys) {
   }
   return null;
 }
+/* Phase 4: conflict resolutions suppress the derived disclosure once
+   Amr has resolved the registry conflict (values may still differ
+   arithmetically when he confirms the shown BSS figure). Resolutions
+   arrive via the fact-store bundle; client parity reads the same
+   state from the /api/data conflicts overlay. */
+var _conflictResolutions = {};
+function conflictResolvedKb(id) {
+  const r = _conflictResolutions[id];
+  return !!(r && r.status === 'resolved');
+}
 function disclosureForKb(p, sys) {
   if (!sys) return null;
   if (sys.id === 'we-gold' && p.staff50_price_incl != null) {
+    if (conflictResolvedKb('gold-staff-' + p.price_excl_nominal)) return null;
     var cell = goldStaffMatrixCellKb(p, sys);
     if (cell != null && Math.abs(cell - p.staff50_price_incl) > 0.01) {
       return 'سعر الموظفين بعد خصم 50% قيد التأكيد من السيستم الحي: المعروض ' + fmtMoney(p.staff50_price_incl) + ' ج وجدول WE Gold ' + fmtMoney(cell) + ' ج — أكّد الرقم قبل البيع للموظفين.';
     }
   }
   if (sys.id === 'we-mix-plus' && p.price_excl != null && p.price_incl != null) {
+    if (conflictResolvedKb('conflict-10')) return null;
     var calc = Math.round(p.price_excl * 1.14 * 100) / 100;
     if (Math.abs(p.price_incl - calc) > 1) {
       var sibOk = 0;
@@ -221,6 +233,18 @@ function disclosureForKb(p, sys) {
   }
   return null;
 }
+/* Phase 4: validity note — byte-identical wording to js/chat.js
+   factsMeta (parity contract). Expired/future/withdrawn offers are
+   disclosed, never presented as current. */
+function validityNoteKb(p) {
+  var v = p && p._validity;
+  if (!v || v.state === 'current') return '';
+  if (v.state === 'expired') return ' | الصلاحية: عرض منتهي' + (v.valid_to ? ' بتاريخ ' + v.valid_to : '') + ' — لا ترشحه للبيع؛ اذكره فقط كمرجع منتهي مع توجيه العميل لبديل حالي';
+  if (v.state === 'future') return ' | الصلاحية: عرض مستقبلي يبدأ' + (v.valid_from ? ' ' + v.valid_from : '') + ' — لا ترشحه كعرض حالي قبل تاريخ البدء';
+  return ' | الصلاحية: غير منشور حاليًا (قيد المراجعة) — لا ترشحه ولا تعرض سعره كسعر حالي';
+}
+function isCurrentKb(p) { return !p._validity || p._validity.state === 'current'; }
+
 function renderFacts(meta) {
   var K = loadKb(); if (!K || !meta) return '';
   if (meta.coach && _coachById[meta.coach]) return coachFacts(_coachById[meta.coach]);
@@ -234,7 +258,7 @@ function renderFacts(meta) {
     var _catL = CAT_LABEL_KB[categoryOfKb(p, sys)];
     var _billL = GROUP_LABELS_KB[groupOfPackageKb(p, sys)];
     lines.push('باقة: ' + p.name + ' | نظام: ' + sys.name_ar + ' | الفئة: ' + _catL + ' | نوع الخط: ' + _billL + ' | ' + (p.staff50_price_incl ? 'السعر قبل الخصم شامل الضريبة: ' + (pr != null ? pr : 'غير محدد') + ' جنيه' + perTxt(p) + ' | السعر بعد خصم الموظفين 50%: ' + p.staff50_price_incl + ' جنيه شامل الضريبة (اعرض السعرين دايمًا بالتسمية دي)' : 'السعر شامل الضريبة: ' + (pr != null ? pr : 'غير محدد') + ' جنيه' + perTxt(p)) +
-      (quotaGB(p) ? ' | السعة: ' + quotaLabel(p) : '') + (availabilityOf(p) === 'grandfather' ? ' | التوفر: Grandfather موقوف — ممنوع عرضه أو ترشيحه للبيع أو التحويل إليه لأي عميل؛ يُذكر فقط كمرجع للمشتركين فيه فعليًا مع توجيه العميل للبديل الحالي' : (availabilityOf(p) === 'check' ? ' | التوفر: قيد التأكيد — لا ترشحه قبل التأكد' : '')) + (p.speed_mbps ? ' | السرعة: ' + p.speed_mbps + ' ميجا' : '') +
+      (quotaGB(p) ? ' | السعة: ' + quotaLabel(p) : '') + (availabilityOf(p) === 'grandfather' ? ' | التوفر: Grandfather موقوف — ممنوع عرضه أو ترشيحه للبيع أو التحويل إليه لأي عميل؛ يُذكر فقط كمرجع للمشتركين فيه فعليًا مع توجيه العميل للبديل الحالي' : (availabilityOf(p) === 'check' ? ' | التوفر: قيد التأكيد — لا ترشحه قبل التأكد' : '')) + validityNoteKb(p) + (p.speed_mbps ? ' | السرعة: ' + p.speed_mbps + ' ميجا' : '') +
       ' | أول فاتورة: ' + firstPayment(p) + ' جنيه' + (p.staff50_price_incl ? ' (على السعر قبل الخصم)' : '') + (p.price_confirmed ? ' | سعر البيع مؤكد من ' + p.price_confirmed + ' — اعرضه كسعر نهائي ولا تحذر منه' : '') + (p.official ? ' | سعر الموقع الرسمي te.eg: ' + p.official.excl + ' جنيه قبل الضريبة (×1.14 ≈ ' + p.official.incl + ' حسابيًا للمراجعة فقط — مش سعر البيع، فحص ' + p.official.checked + ') — مرجع فقط ولا يعادل سعر البيع عندنا' + (p.price_confirmed ? ' — لا يلغي سعر البيع المؤكد' : '') : '') +
       (p.conflict_note ? (p.price_confirmed ? ' | تأكيد سعر (محسوم): ' : ' | تنبيه تعارض: ') + p.conflict_note : '') +
       (disclosureForKb(p, sys) ? ' | تنبيه تعارض: ' + disclosureForKb(p, sys) : ''));
@@ -245,17 +269,17 @@ function renderFacts(meta) {
   });
   var fsys = meta.listSystem ? _sysById[meta.listSystem] : null;
   if (fsys) {
-    var pk = (fsys.packages || []).filter(function (p) { return priceOf(p) != null && !p._hidden; }).sort(function (a, b) { return priceOf(a) - priceOf(b); }).slice(0, 14);
+    var pk = (fsys.packages || []).filter(function (p) { return priceOf(p) != null && !p._hidden && isCurrentKb(p); }).sort(function (a, b) { return priceOf(a) - priceOf(b); }).slice(0, 14);
     if (pk.length) lines.push('باقات ' + fsys.name_ar + ': ' + pk.map(function (p) { var qq = quotaGB(p); var mm = voiceMins(p); return p.name + ' = ' + fmtMoney(priceOf(p)) + ' ج' + perTxt(p) + (p.staff50_price_incl ? ' قبل الخصم (بعد خصم الموظفين 50%: ' + fmtMoney(p.staff50_price_incl) + ' ج)' : '') + (qq ? ' (' + quotaLabel(p) : '') + (qq ? ')' : '') + (mm ? ' (' + fmtNum(mm) + ' دقيقة)' : ''); }).join('؛ '));
   }
-  (meta.codes || []).slice(0, 3).forEach(function (k) { var c = _codeByKey[k] || _codeBaseByKey[k]; if (c) lines.push('كود: ' + c.service + ' = ' + c.code); });
+  (meta.codes || []).slice(0, 3).forEach(function (k) { var c = _codeByKey[k] || _codeBaseByKey[k]; if (c) lines.push('كود: ' + c.service + ' = ' + c.code + (c._validity && c._validity.state === 'expired' ? ' (منتهي الصلاحية — لا تعرضه ككود حالي)' : '')); });
   (meta.procedures || []).slice(0, 2).forEach(function (k) { var pr = _procByKey[k] || _procBaseByKey[k]; if (pr) lines.push('إجراء: ' + pr.title + ((pr.documents || []).length ? ' | الأوراق: ' + pr.documents.join('، ') : '')); });
-  (meta.fees || []).slice(0, 3).forEach(function (k) { var f = _feeByKey[k] || _feeBaseByKey[k]; if (f) lines.push('رسم: ' + f.name + ' = ' + (f.amount_incl != null ? f.amount_incl + ' جنيه' : 'حسب الشروط')); });
+  (meta.fees || []).slice(0, 3).forEach(function (k) { var f = _feeByKey[k] || _feeBaseByKey[k]; if (f) lines.push('رسم: ' + f.name + ' = ' + (f.amount_incl != null ? f.amount_incl + ' جنيه' : 'حسب الشروط') + (f._validity && f._validity.state === 'expired' ? ' (منتهي الصلاحية — لا تعرضه كرسم حالي)' : '')); });
   if (meta.usage) {
     var all = [];
     (K.systems || []).forEach(function (sys) {
       if (sys.division !== 'FBB' || /addon/.test(sys.id)) return;
-      (sys.packages || []).forEach(function (p) { var g = quotaGB(p), pr = priceOf(p); if (g && pr) all.push({ p: p, sys: sys, g: g, pr: pr }); });
+      (sys.packages || []).forEach(function (p) { var g = quotaGB(p), pr = priceOf(p); if (g && pr && isCurrentKb(p)) all.push({ p: p, sys: sys, g: g, pr: pr }); });
     });
     all.sort(function (a, b) { return b.g - a.g; });
     lines.push('معلومة استخدام: مشاهدة الفيديو واليوتيوب تستهلك سعة كبيرة، فكلما زادت السعة كانت الباقة أنسب للمشاهدة الكثيفة، والسعر لكل جيجا يوضح القيمة مقابل السعر.');
@@ -692,6 +716,7 @@ async function refreshNumOverrides(force) {
 var _appliedFacts = [];
 var _addedEntities = [];
 var _hiddenMarks = [];
+var _validityMarks = [];
 function cloneJsonKb(x) { return x == null ? x : JSON.parse(JSON.stringify(x)); }
 function setFactField(obj, field, value) {
   _appliedFacts.push({ obj: obj, field: field, base: obj[field] });
@@ -711,6 +736,9 @@ function revertFactOverrides() {
   _addedEntities = [];
   _hiddenMarks.forEach(function (o) { delete o._hidden; });
   _hiddenMarks = [];
+  _validityMarks.forEach(function (o) { delete o._validity; });
+  _validityMarks = [];
+  _conflictResolutions = {};
   if (_kb) buildIndexes(_kb);
 }
 function billingGroupFromRawKb(billing) {
@@ -832,6 +860,28 @@ function applyFactOverrides(bundle) {
   n += applyNumOverrides(bundle.num || {});
   /* 4) text data-overrides reach server facts (H1c) */
   n += applyTextDataOverrides(bundle.text || {});
+  /* 4b) Phase 4: validity marks + conflict resolutions */
+  _conflictResolutions = bundle.conflicts || {};
+  var _val = bundle.validity || {};
+  Object.keys(_val.packages || {}).forEach(function (id) {
+    var p = _pkgById[id]; if (p) { p._validity = _val.packages[id]; _validityMarks.push(p); n++; }
+  });
+  Object.keys(_val.facts || {}).forEach(function (fk) {
+    var fp = fk.split(':');
+    if (fp[0] === 'code' && fp.length === 4 && _sysById[fp[1]]) {
+      var c = (_sysById[fp[1]].codes || [])[Number(fp[2])];
+      if (c) { c._validity = _val.facts[fk]; _validityMarks.push(c); }
+    } else if (fp[0] === 'gencode' && fp.length === 3) {
+      var gc = ((_kb.general || {}).codes || [])[Number(fp[1])];
+      if (gc) { gc._validity = _val.facts[fk]; _validityMarks.push(gc); }
+    } else if (fp[0] === 'fee' && fp.length === 4 && _sysById[fp[1]]) {
+      var f = (_sysById[fp[1]].fees || [])[Number(fp[2])];
+      if (f) { f._validity = _val.facts[fk]; _validityMarks.push(f); }
+    } else if (fp[0] === 'genfee' && fp.length === 3) {
+      var gf = ((_kb.general || {}).fees || [])[Number(fp[1])];
+      if (gf) { gf._validity = _val.facts[fk]; _validityMarks.push(gf); }
+    }
+  });
   /* 5) visibility */
   (bundle.hiddenPackages || []).forEach(function (id) {
     var p = _pkgById[id]; if (p) { p._hidden = true; _hiddenMarks.push(p); n++; }
@@ -854,4 +904,29 @@ async function refreshFactOverrides(force) {
   } catch (e) { return false; }
 }
 
-module.exports = { factsForRequest: factsForRequest, renderFacts: renderFacts, retrieveMeta: retrieveMeta, sanitizeMeta: sanitizeMeta, _priceOf: priceOf, _loadKb: loadKb, refreshNumOverrides: refreshNumOverrides, refreshFactOverrides: refreshFactOverrides, _applyNumOverrides: applyNumOverrides, _applyFactOverrides: applyFactOverrides, _resolveNumTarget: resolveNumTarget, _resolveFactTarget: resolveFactTarget, _baseValue: baseValue, _factBaseValue: factBaseValue, _effectiveValue: effectiveValue, _factEffectiveValue: factEffectiveValue, _sameNameFeeKeys: sameNameFeeKeys, _feeNameForKey: feeNameForKey, _disclosureFor: disclosureForKb, _groupOfPackage: groupOfPackageKb };
+/* Phase 4: te.eg price diffs (server mirror of admin reviewDiffs):
+   official price differs from our effective price by > 1 EGP and the
+   package price is not wiki/BSS-confirmed. Dismissals (admin, per
+   official.checked date) hide a diff until te.eg re-checks. */
+function listTeegDiffs(dismissals) {
+  var K = loadKb(); if (!K) return [];
+  var out = [];
+  (K.systems || []).forEach(function (s) {
+    if (s._hidden) return;
+    (s.packages || []).concat(s.devices || []).forEach(function (p) {
+      if (p._hidden || !p.official || p.price_confirmed) return;
+      var pr = priceOf(p);
+      if (pr == null || Math.abs(pr - p.official.incl) <= 1) return;
+      var dis = dismissals && dismissals[p.id];
+      if (dis && dis.checked === p.official.checked) return;
+      out.push({
+        pkg_id: p.id, name: p.name, system_id: s.id, system_name: s.name_ar,
+        current_incl: pr, official_excl: p.official.excl, official_incl: p.official.incl,
+        checked: p.official.checked || null, diff: Math.round((pr - p.official.incl) * 100) / 100
+      });
+    });
+  });
+  return out;
+}
+
+module.exports = { factsForRequest: factsForRequest, renderFacts: renderFacts, retrieveMeta: retrieveMeta, sanitizeMeta: sanitizeMeta, _priceOf: priceOf, _loadKb: loadKb, refreshNumOverrides: refreshNumOverrides, refreshFactOverrides: refreshFactOverrides, _applyNumOverrides: applyNumOverrides, _applyFactOverrides: applyFactOverrides, _resolveNumTarget: resolveNumTarget, _resolveFactTarget: resolveFactTarget, _baseValue: baseValue, _factBaseValue: factBaseValue, _effectiveValue: effectiveValue, _factEffectiveValue: factEffectiveValue, _sameNameFeeKeys: sameNameFeeKeys, _feeNameForKey: feeNameForKey, _disclosureFor: disclosureForKb, _groupOfPackage: groupOfPackageKb, _listTeegDiffs: listTeegDiffs, _validityNote: validityNoteKb, _isCurrent: isCurrentKb };

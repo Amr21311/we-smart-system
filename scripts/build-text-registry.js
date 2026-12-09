@@ -19,6 +19,7 @@ const ROOT = path.join(__dirname, '..');
 const SOURCES = [
   'app-v2-source.js',
   'vercel-site/js/admin.js',
+  'vercel-site/js/kbadmin.js',
   'vercel-site/js/advisor.js',
   'vercel-site/js/forms.js',
   'vercel-site/js/search.js',

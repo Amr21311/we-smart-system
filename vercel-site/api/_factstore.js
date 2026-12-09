@@ -129,6 +129,8 @@ async function readLegacy(kind) {
 /* ---------- key grammar / kinds ---------- */
 function kindOf(key) {
   const p = String(key).split(':');
+  if (p[0] === 'conflict') return 'conflict';
+  if (p[0] === 'teeg') return 'teeg';
   if (p[0] === 'text') return 'text';
   if (p[0] === 'pkg-add') return 'pkg-add';
   if (p[0] === 'sys-add') return 'sys-add';
@@ -173,9 +175,201 @@ function publishedRecords(records) {
   return out;
 }
 
+/* ---------- Phase 4: validity windows + effective status ----------
+   A fact is SERVED AS CURRENT only when Published AND inside its
+   validity window. Dates are YYYY-MM-DD strings compared against the
+   Africa/Cairo calendar day, so an offer expiring "2026-12-31" stops
+   being current on 2027-01-01 Cairo time. Effective status is computed
+   on every read (correct even before materialization); sweepExpired()
+   materializes Published→Expired transitions (audit + version bump)
+   when an admin or /api/data read observes a new day. */
+function todayCairo(now) {
+  try {
+    return new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit', day: '2-digit' }).format(now || new Date());
+  } catch (e) { return new Date().toISOString().slice(0, 10); }
+}
+function dateOk(d) { return typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d); }
+function inWindow(validFrom, validTo, today) {
+  if (dateOk(validFrom) && today < validFrom) return 'future';
+  if (dateOk(validTo) && today > validTo) return 'expired';
+  return 'current';
+}
+/* meta: records carry base-fact approval/validity overrides:
+   value {approval_status, valid_from, valid_to}. The meta record itself
+   is a Published container; the VALUE is the base fact's lifecycle. */
+function metaOverrides(records) {
+  const out = {};
+  Object.keys(records || {}).forEach(function (k) {
+    if (k.indexOf('meta:') !== 0) return;
+    const r = records[k];
+    const v = (r && r.value) || {};
+    out[k.slice(5)] = {
+      approval_status: STATUSES.indexOf(v.approval_status) !== -1 ? v.approval_status : null,
+      valid_from: dateOk(v.valid_from) ? v.valid_from : null,
+      valid_to: dateOk(v.valid_to) ? v.valid_to : null,
+      admin_set: true,
+      updated_at: r.updated_at, updated_by: r.updated_by
+    };
+  });
+  return out;
+}
+/* Effective lifecycle of one fact.
+   - Override record present: its status/validity govern.
+   - Else meta override present: admin-set status/validity govern
+     (admin-managed facts serve only when Published + in window).
+   - Else base metadata status: the audited base serves as-is
+     (Published/Verified/Pending Review base facts are the audited KB);
+     only an admin-set validity window or status changes that.
+   Returns {status, state: current|expired|future|withdrawn,
+   valid_from, valid_to, admin_set}. */
+function factLifecycle(factKey, recordKey, records, baseFact, today) {
+  today = today || todayCairo();
+  const metas = metaOverrides(records);
+  const meta = metas[factKey] || null;
+  const rec = recordKey ? records[recordKey] : null;
+  let status, validFrom = null, validTo = null, adminSet = false;
+  if (rec) {
+    status = rec.approval_status;
+    validFrom = dateOk(rec.valid_from) ? rec.valid_from : null;
+    validTo = dateOk(rec.valid_to) ? rec.valid_to : null;
+    adminSet = true;
+    if (meta) { /* meta validity can narrow the window further */
+      if (meta.valid_from && (!validFrom || meta.valid_from > validFrom)) validFrom = meta.valid_from;
+      if (meta.valid_to && (!validTo || meta.valid_to < validTo)) validTo = meta.valid_to;
+    }
+  } else if (meta) {
+    status = meta.approval_status || (baseFact ? baseFact.approval_status : 'Published');
+    validFrom = meta.valid_from; validTo = meta.valid_to; adminSet = true;
+  } else {
+    status = baseFact ? baseFact.approval_status : 'Published';
+    validFrom = baseFact && dateOk(baseFact.valid_from) ? baseFact.valid_from : null;
+    validTo = baseFact && dateOk(baseFact.valid_to) ? baseFact.valid_to : null;
+  }
+  const win = inWindow(validFrom, validTo, today);
+  let state;
+  if (status === 'Expired' || win === 'expired') state = 'expired';
+  else if (win === 'future') state = 'future';
+  else if (adminSet && status !== 'Published') state = 'withdrawn';
+  else if (status === 'Archived' || status === 'Draft') state = 'withdrawn';
+  else state = 'current';
+  return { status: status, state: state, valid_from: validFrom, valid_to: validTo, admin_set: adminSet };
+}
+/* Serving projection: only records whose lifecycle is current reach
+   employees/assistant as current values. Expired/future/withdrawn
+   override records fall back to the base value (which the validity
+   projection then marks non-current at the entity level). */
+function servedRecords(records, today) {
+  today = today || todayCairo();
+  const out = {};
+  Object.keys(records || {}).forEach(function (k) {
+    const r = records[k];
+    if (!r || r.approval_status !== 'Published') return;
+    if (inWindow(r.valid_from, r.valid_to, today) !== 'current') return;
+    out[k] = r;
+  });
+  return out;
+}
+/* Employee-safe validity projection (no provenance): non-current
+   packages + non-current facts, keyed for client/server marking. */
+function validityProjection(records, metaFacts, recordKeyFor, today) {
+  today = today || todayCairo();
+  const packages = {};
+  const facts = {};
+  (metaFacts || []).forEach(function (f) {
+    const rk = recordKeyFor ? recordKeyFor(f) : null;
+    const lc = factLifecycle(f.fact_key, rk, records, f, today);
+    if (lc.state !== 'current') {
+      facts[f.fact_key] = { state: lc.state, status: lc.status, valid_from: lc.valid_from, valid_to: lc.valid_to };
+      if (f.kind === 'price' && f.entity_type === 'package') {
+        packages[f.entity_id] = { state: lc.state, status: lc.status, valid_from: lc.valid_from, valid_to: lc.valid_to };
+      }
+    }
+  });
+  /* admin-added packages: lifecycle from their pkg-add record */
+  Object.keys(records || {}).forEach(function (k) {
+    if (k.indexOf('pkg-add:') !== 0) return;
+    const r = records[k];
+    const pkgId = k.split(':')[2];
+    if (!pkgId || packages[pkgId]) return;
+    const win = inWindow(r.valid_from, r.valid_to, today);
+    let state = null;
+    if (r.approval_status === 'Expired' || win === 'expired') state = 'expired';
+    else if (win === 'future') state = 'future';
+    else if (r.approval_status !== 'Published') state = 'withdrawn';
+    if (state) packages[pkgId] = { state: state, status: r.approval_status, valid_from: dateOk(r.valid_from) ? r.valid_from : null, valid_to: dateOk(r.valid_to) ? r.valid_to : null };
+  });
+  return { packages: packages, facts: facts, today: today };
+}
+/* Conflict-resolution records (Phase 4): conflict:<id> → resolution. */
+function conflictResolutions(records) {
+  const out = {};
+  Object.keys(records || {}).forEach(function (k) {
+    if (k.indexOf('conflict:') !== 0) return;
+    const r = records[k];
+    if (r && r.value && r.value.status) out[k.slice(9)] = Object.assign({}, r.value, { updated_at: r.updated_at, updated_by: r.updated_by });
+  });
+  return out;
+}
+function teegDismissals(records) {
+  const out = {};
+  Object.keys(records || {}).forEach(function (k) {
+    if (k.indexOf('teeg:') !== 0) return;
+    const r = records[k];
+    if (r && r.approval_status === 'Published' && r.value && r.value.dismissed) out[k.slice(5)] = r.value;
+  });
+  return out;
+}
+/* Materialize expiry: Published records / meta statuses past valid_to
+   become Expired (history + version bump). Returns swept keys. */
+async function sweepExpired(actor) {
+  const today = todayCairo();
+  const records = await getAllRecords();
+  const swept = [];
+  for (const k of Object.keys(records)) {
+    const r = records[k];
+    if (!r) continue;
+    if (k.indexOf('meta:') === 0) {
+      const v = r.value || {};
+      if (dateOk(v.valid_to) && today > v.valid_to && v.approval_status !== 'Expired' && v.approval_status !== 'Archived') {
+        await setFact(k, {
+          value: { approval_status: 'Expired', valid_from: v.valid_from || null, valid_to: v.valid_to },
+          old_value: clone(v), approval_status: 'Published',
+          why: 'انتهاء صلاحية تلقائي — تجاوز تاريخ النهاية ' + v.valid_to
+        }, actor || 'system');
+        swept.push(k);
+      }
+      continue;
+    }
+    if (r.approval_status === 'Published' && dateOk(r.valid_to) && today > r.valid_to) {
+      const out = await transitionFact(k, 'Expired', actor || 'system', 'انتهاء صلاحية تلقائي — تجاوز تاريخ النهاية ' + r.valid_to);
+      if (!out.error) swept.push(k);
+    }
+  }
+  return swept;
+}
+
+/* Metadata fact → override record key (Phase 4 knowledge manager). */
+function recordKeyForFact(f) {
+  if (!f || !f.fact_key) return null;
+  if (f.kind === 'price') return 'pkg:' + f.entity_id + ':' + (f.field || 'price_incl');
+  if (f.kind === 'quota') return 'pkg:' + f.entity_id + ':' + ((f.field === 'quota_mb' || f.field === 'mobile_internet_mb') ? 'quota_mb' : 'quota_gb');
+  if (f.kind === 'billing' || f.kind === 'fee' || f.kind === 'code') return f.fact_key;
+  return null; /* procedure/term facts are governed by meta + text/sys facts */
+}
+let _metaFactsCache = null;
+function metaFacts() {
+  if (_metaFactsCache) return _metaFactsCache;
+  try {
+    const doc = require('./_kb-metadata.json');
+    _metaFactsCache = (doc && doc.metadata && doc.metadata.facts) || [];
+  } catch (e) { _metaFactsCache = []; }
+  return _metaFactsCache;
+}
+
 /* Numeric projection in the legacy _numstore shape {key:{value,...}}:
    unified Published num records merged over legacy entries that no
-   unified record shadows. */
+   unified record shadows. Phase 4: only records inside their validity
+   window are served as current. */
 async function numProjection() {
   const records = await getAllRecords();
   const legacy = await readLegacy('num');
@@ -183,7 +377,7 @@ async function numProjection() {
   Object.keys(legacy).forEach(function (k) {
     if (!records[k]) out[k] = legacy[k];
   });
-  Object.keys(publishedRecords(records)).forEach(function (k) {
+  Object.keys(servedRecords(records)).forEach(function (k) {
     if (!isNumKey(k)) return;
     const r = records[k];
     out[k] = { value: r.value, source: r.source_type === 'te.eg' ? 'te.eg' : SOURCE_TAG, updated_at: r.updated_at, updated_by: r.updated_by };
@@ -199,7 +393,7 @@ async function textProjection() {
   Object.keys(legacy).forEach(function (k) {
     if (!records['text:' + k]) out[k] = legacy[k];
   });
-  Object.keys(publishedRecords(records)).forEach(function (k) {
+  Object.keys(servedRecords(records)).forEach(function (k) {
     if (k.indexOf('text:') !== 0) return;
     const r = records[k];
     out[k.slice(5)] = Object.assign({}, r.value, { updated_at: r.updated_at, updated_by: r.updated_by });
@@ -212,7 +406,7 @@ async function textProjection() {
    are mirrored client-side by textedit.js, exactly as before. */
 function layerFromRecords(records) {
   const layer = { pkgOverrides: {}, pkgCustomFields: {}, sysCustomFields: {}, sysOverrides: {}, addedPackages: {}, addedSystems: [], addedCodes: {}, addedFees: {}, addedProcedures: {}, hiddenPackages: {}, hiddenSystems: {} };
-  const pub = publishedRecords(records);
+  const pub = servedRecords(records);
   Object.keys(pub).sort().forEach(function (key) {
     const r = pub[key];
     const p = key.split(':');
@@ -252,7 +446,7 @@ async function adminLayer() {
 /* Bundle consumed by api/_kb.js to overlay the server KB copy. */
 async function getBundle() {
   const records = await getAllRecords();
-  const pub = publishedRecords(records);
+  const pub = servedRecords(records);
   const fields = [];
   const addedSystems = [];
   const addedPackages = {};
@@ -283,6 +477,9 @@ async function getBundle() {
     addedProcedures: addedProcedures,
     hiddenPackages: hiddenPackages,
     hiddenSystems: hiddenSystems,
+    validity: validityProjection(records, metaFacts(), recordKeyForFact),
+    conflicts: conflictResolutions(records),
+    teeg_dismissals: teegDismissals(records),
     kb_version: kbVersionString(await getVersion())
   };
 }
@@ -421,5 +618,9 @@ module.exports = {
   kindOf: kindOf, isNumKey: isNumKey, deepEqual: deepEqual, publishedRecords: publishedRecords,
   cleanProvenance: cleanProvenance, cleanSourceType: cleanSourceType,
   STATUSES: STATUSES, TRANSITIONS: TRANSITIONS, SOURCE_TAG: SOURCE_TAG, KV_HASH: KV_HASH,
+  todayCairo: todayCairo, dateOk: dateOk, inWindow: inWindow, metaOverrides: metaOverrides,
+  factLifecycle: factLifecycle, servedRecords: servedRecords, validityProjection: validityProjection,
+  conflictResolutions: conflictResolutions, teegDismissals: teegDismissals, sweepExpired: sweepExpired,
+  recordKeyForFact: recordKeyForFact, metaFacts: metaFacts,
   _reset: _reset
 };

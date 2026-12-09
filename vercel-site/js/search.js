@@ -163,6 +163,7 @@
         var text = pkgText(p, s);
         var sc = docScore(expanded, tokens(text)) + sysBoost;
         if (S.isGrandfather(p) && !sysBoost) sc -= 3; /* grandfather packages rank after current ones unless their system is named */
+        if (S.validityState && S.validityState(p) !== 'current' && !sysBoost) sc -= 3; /* Phase 4: non-current offers stay findable but rank after current ones */
         if (normalize(p.name).indexOf(normalize(query)) !== -1 && normalize(query).length > 3) sc += 6;
         return { kind: 'package', item: p, system: s, price: price, score: sc };
       }).filter(function (r) { return r.score > 0.8; });

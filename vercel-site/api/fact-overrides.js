@@ -103,7 +103,7 @@ function buildNumValue(kind, raw) {
   if (n > MAX_NUM) return { error: 'القيمة أكبر من الحد المسموح — راجع الرقم' };
   return { value: Math.round(n * 100) / 100 };
 }
-function fmtNumVal(v) { return v == null ? '—' : String(v); }
+function fmtVal(v) { return v == null ? '—' : String(v); }
 async function numHandler(req, res) {
   const method = req.method;
   if (method === 'GET') {
@@ -137,8 +137,8 @@ async function numHandler(req, res) {
             source_type: body.source_type || 'admin-manual', why: body.why || 'تعديل رقم من بيانات الشركة'
           }, auth.role);
           kbv = out.kb_version;
-          await audit.log(auth.role, 'num_override_set', lk + ' ' + fmtNumVal(lOld) + ' -> ' + fmtNumVal(built.value),
-            { old: fmtNumVal(lOld), new: fmtNumVal(built.value), why: body.why || '', kb_version: kbv, source_type: body.source_type || 'admin-manual' });
+          await audit.log(auth.role, 'num_override_set', lk + ' ' + fmtVal(lOld) + ' -> ' + fmtVal(built.value),
+            { old: fmtVal(lOld), new: fmtVal(built.value), why: body.why || '', kb_version: kbv, source_type: body.source_type || 'admin-manual' });
         }
         try { await kb.refreshFactOverrides(true); } catch (e) {}
         res.status(200).json({ ok: true, key: key, value: value, old: oldVal == null ? null : oldVal, linked: linked, kb_version: kbv });
@@ -152,8 +152,8 @@ async function numHandler(req, res) {
         const arc = await factstore.archiveFact(lk, auth.role, 'استعادة الرقم الأصلي');
         if (arc.removed) removed = true;
         kbvR = arc.kb_version;
-        await audit.log(auth.role, 'num_override_reset', lk + ' ' + fmtNumVal(lOld) + ' -> ' + fmtNumVal(kb._baseValue(lk)),
-          { old: fmtNumVal(lOld), new: fmtNumVal(kb._baseValue(lk)), kb_version: kbvR });
+        await audit.log(auth.role, 'num_override_reset', lk + ' ' + fmtVal(lOld) + ' -> ' + fmtVal(kb._baseValue(lk)),
+          { old: fmtVal(lOld), new: fmtVal(kb._baseValue(lk)), kb_version: kbvR });
       }
       const baseVal = kb._baseValue(key);
       try { await kb.refreshFactOverrides(true); } catch (e) {}
@@ -981,11 +981,821 @@ async function applyLayer(layer, actor, opts) {
   };
 }
 
+/* ---------- Phase 4: Knowledge Manager (merged route, admin-only) -----
+   /api/kb-admin -> ?action=kb-admin
+   GET views: counts | facts | fact | entities | conflicts |
+              review-queue | expired
+   POST ops: set-fact | transition | set-validity | restore | archive |
+             add-package | add-system | add-fact | resolve-conflict |
+             reopen-conflict | teeg-accept | teeg-dismiss | review-draft
+   Every mutation is audit-logged old→new with who/when/why; price and
+   code edits require a reason; conflict resolutions require evidence.
+   Provenance (source file/page/confidence) is admin-only here and
+   never reaches employee projections. */
+const STALE_DAYS = 180;
+function metaFactsAll() {
+  const d = metaDoc();
+  return (d && d.metadata && d.metadata.facts) || [];
+}
+function registryAll() {
+  const d = metaDoc();
+  return (d && d.registry && d.registry.conflicts) || [];
+}
+function kbSystems() {
+  const K = kb._loadKb();
+  return (K && K.systems) || [];
+}
+function entityNameFor(f) {
+  const systems = kbSystems();
+  const sys = systems.find(function (s) { return s.id === f.system; });
+  if (f.entity_type === 'package') {
+    const p = sys && (sys.packages || []).concat(sys.devices || []).find(function (x) { return x.id === f.entity_id; });
+    return p ? p.name : f.entity_id;
+  }
+  if (f.entity_type === 'fee') {
+    const i = Number(String(f.entity_id).split('#')[1]);
+    const fee = sys && (sys.fees || [])[i];
+    return fee ? fee.name : f.entity_id;
+  }
+  if (f.entity_type === 'code') {
+    const i = Number(String(f.entity_id).split('#')[1]);
+    const c = sys && (sys.codes || [])[i];
+    return c ? c.service + ' (' + c.code + ')' : f.entity_id;
+  }
+  if (f.entity_type === 'procedure') {
+    const i = Number(String(f.entity_id).split('#')[1]);
+    const pr = sys && (sys.procedures || [])[i];
+    return pr ? pr.title : f.entity_id;
+  }
+  if (f.entity_type === 'term') {
+    const i = Number(String(f.entity_id).split('#')[1]);
+    const t = sys && (sys.conditions || [])[i];
+    return t ? String(t).slice(0, 80) : f.entity_id;
+  }
+  return f.entity_id;
+}
+function factValueFor(f, bundle) {
+  const rk = factstore.recordKeyForFact(f);
+  if (f.kind === 'procedure') {
+    const sys = kbSystems().find(function (s) { return s.id === f.system; });
+    const i = Number(String(f.entity_id).split('#')[1]);
+    const pr = sys && (sys.procedures || [])[i];
+    if (!pr) return null;
+    const t = bundle && bundle.text ? bundle.text['proc:' + f.system + ':' + i + ':title'] : null;
+    return t && t.text != null ? t.text : pr.title;
+  }
+  if (f.kind === 'term') {
+    const arr = kb._factEffectiveValue('sys:' + f.system + ':conditions', bundle);
+    const i = Number(String(f.entity_id).split('#')[1]);
+    return Array.isArray(arr) ? (arr[i] != null ? arr[i] : null) : null;
+  }
+  if (!rk) return null;
+  if (factstore.isNumKey(rk)) {
+    const v = kb._effectiveValue(rk, bundle ? bundle.num : null);
+    return v === undefined ? null : v;
+  }
+  const v2 = kb._factEffectiveValue(rk, bundle);
+  return v2 === undefined ? null : v2;
+}
+function factBaseValueFor(f) {
+  const rk = factstore.recordKeyForFact(f);
+  if (f.kind === 'procedure' || f.kind === 'term') return factValueFor(f, null);
+  if (!rk) return null;
+  if (factstore.isNumKey(rk)) {
+    const v = kb._baseValue(rk);
+    return v === undefined ? null : v;
+  }
+  const v2 = kb._factBaseValue(rk);
+  return v2 === undefined ? null : v2;
+}
+function conflictGroupOf(c) {
+  if (c.id.indexOf('gold-staff-') === 0) return 'gold-staff';
+  if (c.id.indexOf('billing-') === 0) return 'billing';
+  return 'bss';
+}
+function effectiveConflicts(records) {
+  const res = factstore.conflictResolutions(records);
+  return registryAll().map(function (c) {
+    const r = res[c.id];
+    const out = Object.assign({}, c);
+    out.group = conflictGroupOf(c);
+    if (r) {
+      out.status = r.status;
+      if (r.status === 'resolved') {
+        out.adopted = r.adopted != null ? r.adopted : c.adopted;
+        out.resolution = r.resolution != null ? r.resolution : c.resolution;
+        out.resolved_by = r.resolved_by || r.updated_by;
+        out.resolved_at = r.resolved_at || r.updated_at;
+        out.evidence = r.evidence || null;
+        out.chosen = r.chosen || null;
+      }
+    }
+    return out;
+  });
+}
+function conflictedFactMap(records) {
+  const map = {};
+  effectiveConflicts(records).forEach(function (c) {
+    if (c.status === 'resolved') return;
+    const pkgs = (c.affected && c.affected.packages) || [];
+    pkgs.forEach(function (pid) {
+      if (c.group === 'billing') map['pkg:' + pid + ':billing_group'] = (map['pkg:' + pid + ':billing_group'] || []).concat(c.id);
+      else map['pkg:' + pid + ':price'] = (map['pkg:' + pid + ':price'] || []).concat(c.id);
+    });
+  });
+  return map;
+}
+function isStaleFact(f, today) {
+  if (!f.last_reviewed) return true;
+  const ms = Date.parse(today) - Date.parse(f.last_reviewed);
+  return isFinite(ms) && ms > STALE_DAYS * 86400000;
+}
+function buildFactRow(f, ctx) {
+  const rk = factstore.recordKeyForFact(f);
+  const lc = factstore.factLifecycle(f.fact_key, rk, ctx.records, f, ctx.today);
+  const rec = rk ? ctx.records[rk] : null;
+  const metaRec = ctx.records['meta:' + f.fact_key];
+  const sys = ctx.sysById[f.system];
+  return {
+    fact_key: f.fact_key, kind: f.kind, entity_type: f.entity_type, entity_id: f.entity_id,
+    entity_name: entityNameFor(f), system_id: f.system, system_name: sys ? sys.name_ar : f.system,
+    division: sys ? sys.division : null, field: f.field, record_key: rk,
+    value: factValueFor(f, ctx.bundle), base_value: factBaseValueFor(f),
+    status: lc.status, state: lc.state, valid_from: lc.valid_from, valid_to: lc.valid_to,
+    fact_type: f.fact_type, source_type: rec ? rec.source_type : f.source_type,
+    confidence: f.confidence, last_reviewed: f.last_reviewed,
+    stale: isStaleFact(f, ctx.today), low_confidence: (f.confidence != null && f.confidence < 0.75),
+    conflicted: !!(ctx.conflicted[f.fact_key] && ctx.conflicted[f.fact_key].length),
+    conflict_ids: ctx.conflicted[f.fact_key] || [],
+    has_override: !!rec, admin_set: lc.admin_set,
+    history_count: (rec && rec.history ? rec.history.length : 0) + (metaRec && metaRec.history ? metaRec.history.length : 0),
+    updated_at: rec ? rec.updated_at : (metaRec ? metaRec.updated_at : null),
+    updated_by: rec ? rec.updated_by : (metaRec ? metaRec.updated_by : null)
+  };
+}
+async function kbAdminContext() {
+  const records = await factstore.getAllRecords();
+  const bundle = await factstore.getBundle();
+  const sysById = {};
+  kbSystems().forEach(function (s) { sysById[s.id] = s; });
+  return {
+    records: records, bundle: bundle, today: factstore.todayCairo(),
+    sysById: sysById, conflicted: conflictedFactMap(records)
+  };
+}
+function missingPricePackages(ctx) {
+  const out = [];
+  kbSystems().forEach(function (s) {
+    (s.packages || []).concat(s.devices || []).forEach(function (p) {
+      if (kb._priceOf(p) == null) out.push({ pkg_id: p.id, name: p.name, system_id: s.id, system_name: s.name_ar, division: s.division });
+    });
+  });
+  return out;
+}
+async function sweepAndAudit() {
+  const swept = await factstore.sweepExpired('system');
+  for (const k of swept) {
+    await audit.log('system', 'fact_expire', k, { fact_key: k.replace(/^meta:/, ''), why: 'انتهاء صلاحية تلقائي' });
+  }
+  if (swept.length) { try { await kb.refreshFactOverrides(true); } catch (e) {} }
+  return swept;
+}
+async function writeMeta(factKey, patch, actor, why) {
+  const records = await factstore.getAllRecords();
+  const prev = records['meta:' + factKey];
+  const prevVal = prev && prev.value ? prev.value : {};
+  const merged = {
+    approval_status: patch.approval_status != null ? patch.approval_status : (prevVal.approval_status || null),
+    valid_from: patch.valid_from !== undefined ? patch.valid_from : (prevVal.valid_from || null),
+    valid_to: patch.valid_to !== undefined ? patch.valid_to : (prevVal.valid_to || null)
+  };
+  return factstore.setFact('meta:' + factKey, {
+    value: merged, old_value: clone(prevVal), approval_status: 'Published', why: why || ''
+  }, actor);
+}
+function factByKey(factKey) {
+  return metaFactsAll().find(function (f) { return f.fact_key === factKey; }) || null;
+}
+const WHY_REQUIRED_KINDS = { price: 1, code: 1, fee: 1 };
+
+async function kbAdminHandler(req, res) {
+  res.setHeader('Cache-Control', 'no-store');
+  if (denyUnlessAuthed(req, res, 'admin')) return;
+  const auth = requireAuth(req, 'admin');
+  kb._loadKb();
+  if (req.method === 'GET') {
+    try {
+      await sweepAndAudit();
+      const ctx = await kbAdminContext();
+      const q = req.query || {};
+      const view = String(q.view || 'counts');
+      const facts = metaFactsAll();
+      if (view === 'counts') {
+        const rows = facts.map(function (f) { return buildFactRow(f, ctx); });
+        const byStatus = {}, byState = {}, byKind = {};
+        rows.forEach(function (r) {
+          byStatus[r.status] = (byStatus[r.status] || 0) + 1;
+          byState[r.state] = (byState[r.state] || 0) + 1;
+          byKind[r.kind] = (byKind[r.kind] || 0) + 1;
+        });
+        const conflicts = effectiveConflicts(ctx.records);
+        const docCounts = await docstore.candidateCounts();
+        const teeg = kb._listTeegDiffs(factstore.teegDismissals(ctx.records));
+        const drafts = rows.filter(function (r) { return r.state === 'withdrawn'; });
+        res.status(200).json({
+          ok: true, kb_version: await factstore.kbVersion(), today: ctx.today,
+          counts: {
+            facts_total: rows.length, by_status: byStatus, by_state: byState, by_kind: byKind,
+            stale: rows.filter(function (r) { return r.stale; }).length,
+            low_confidence: rows.filter(function (r) { return r.low_confidence; }).length,
+            conflicted: rows.filter(function (r) { return r.conflicted; }).length,
+            overridden: rows.filter(function (r) { return r.has_override; }).length,
+            missing_price: missingPricePackages(ctx).length,
+            conflicts_open: conflicts.filter(function (c) { return c.status !== 'resolved'; }).length,
+            conflicts_resolved: conflicts.filter(function (c) { return c.status === 'resolved'; }).length,
+            queue: { docs_pending: docCounts.pending || 0, teeg: teeg.length, drafts: drafts.length }
+          }
+        });
+        return;
+      }
+      if (view === 'facts') {
+        let rows = facts.map(function (f) { return buildFactRow(f, ctx); });
+        /* override records that are not metadata facts (admin facts) */
+        const knownRk = {};
+        facts.forEach(function (f) { const rk = factstore.recordKeyForFact(f); if (rk) knownRk[rk] = 1; });
+        Object.keys(ctx.records).forEach(function (k) {
+          const r = ctx.records[k];
+          if (!r || knownRk[k]) return;
+          if (k.indexOf('meta:') === 0 || k.indexOf('conflict:') === 0 || k.indexOf('teeg:') === 0 || k.indexOf('text:') === 0) return;
+          const lc = factstore.factLifecycle(k, k, ctx.records, null, ctx.today);
+          rows.push({
+            fact_key: k, kind: 'admin-fact', entity_type: factstore.kindOf(k), entity_id: k.split(':')[1] || k,
+            entity_name: k, system_id: null, system_name: null, division: null, field: k.split(':')[2] || null,
+            record_key: k, value: r.value, base_value: null, status: lc.status, state: lc.state,
+            valid_from: lc.valid_from, valid_to: lc.valid_to, fact_type: 'current',
+            source_type: r.source_type, confidence: null, last_reviewed: String(r.updated_at || '').slice(0, 10),
+            stale: false, low_confidence: false, conflicted: false, conflict_ids: [],
+            has_override: true, admin_set: true, history_count: (r.history || []).length,
+            updated_at: r.updated_at, updated_by: r.updated_by
+          });
+        });
+        const totalAll = rows.length;
+        if (q.q) {
+          const t = String(q.q).toLowerCase();
+          rows = rows.filter(function (r) {
+            return (r.fact_key + ' ' + r.entity_name + ' ' + (r.system_name || '') + ' ' + String(r.value == null ? '' : r.value)).toLowerCase().indexOf(t) !== -1;
+          });
+        }
+        if (q.status) rows = rows.filter(function (r) { return r.status === q.status; });
+        if (q.state) rows = rows.filter(function (r) { return r.state === q.state; });
+        if (q.kind) rows = rows.filter(function (r) { return r.kind === q.kind; });
+        if (q.division) rows = rows.filter(function (r) { return r.division === q.division; });
+        if (q.source) rows = rows.filter(function (r) { return r.source_type === q.source; });
+        if (q.flag === 'stale') rows = rows.filter(function (r) { return r.stale; });
+        if (q.flag === 'conflicted') rows = rows.filter(function (r) { return r.conflicted; });
+        if (q.flag === 'low_confidence') rows = rows.filter(function (r) { return r.low_confidence; });
+        if (q.flag === 'overridden') rows = rows.filter(function (r) { return r.has_override; });
+        if (q.flag === 'expired') rows = rows.filter(function (r) { return r.state !== 'current'; });
+        rows.sort(function (a, b) { return String(a.fact_key).localeCompare(String(b.fact_key)); });
+        const limit = Math.min(Math.max(parseInt(q.limit, 10) || 50, 1), 200);
+        const offset = Math.max(parseInt(q.offset, 10) || 0, 0);
+        const out = { ok: true, total: rows.length, total_all: totalAll, facts: rows.slice(offset, offset + limit), kb_version: await factstore.kbVersion() };
+        if (q.flag === 'missing_price') out.missing_price = missingPricePackages(ctx);
+        res.status(200).json(out);
+        return;
+      }
+      if (view === 'fact') {
+        const key = String(q.key || '');
+        const f = factByKey(key);
+        const recKey = f ? factstore.recordKeyForFact(f) : (ctx.records[key] ? key : null);
+        if (!f && !recKey) { res.status(404).json({ ok: false, reason: 'not_found', error: 'الحقيقة غير موجودة' }); return; }
+        const row = f ? buildFactRow(f, ctx) : null;
+        const rec = recKey ? ctx.records[recKey] : null;
+        const metaRec = ctx.records['meta:' + key];
+        const timeline = [];
+        if (rec) (rec.history || []).forEach(function (h, i) {
+          timeline.push({ source: 'value', index: i, at: h.at, by: h.by, old: h.old_value, new: h.value, why: h.why, status: h.status, kb_version: h.kb_version });
+        });
+        if (metaRec) (metaRec.history || []).forEach(function (h, i) {
+          timeline.push({ source: 'meta', index: i, at: h.at, by: h.by, old: h.old_value, new: h.value, why: h.why, status: h.value && h.value.approval_status, kb_version: h.kb_version });
+        });
+        timeline.sort(function (a, b) { return String(b.at).localeCompare(String(a.at)); });
+        const lc = factstore.factLifecycle(key, recKey, ctx.records, f, ctx.today);
+        const allowed = factstore.TRANSITIONS[lc.status] || [];
+        const siblings = f ? facts.filter(function (x) { return x.entity_id === f.entity_id && x.fact_key !== f.fact_key; }).map(function (x) { return buildFactRow(x, ctx); }) : [];
+        const related = effectiveConflicts(ctx.records).filter(function (c) {
+          return ((c.affected && c.affected.packages) || []).indexOf(f ? f.entity_id : '') !== -1;
+        });
+        res.status(200).json({
+          ok: true, fact: row, record_key: recKey,
+          record: rec || null, meta_record: metaRec || null,
+          base_fact: f || null, lifecycle: lc, allowed_transitions: allowed,
+          timeline: timeline, siblings: siblings, related_conflicts: related,
+          provenance: rec ? rec.provenance : null,
+          kb_version: await factstore.kbVersion()
+        });
+        return;
+      }
+      if (view === 'entities') {
+        const systems = kbSystems().map(function (s) {
+          const sFacts = facts.filter(function (f) { return f.system === s.id; });
+          const states = {};
+          sFacts.forEach(function (f) {
+            const lc = factstore.factLifecycle(f.fact_key, factstore.recordKeyForFact(f), ctx.records, f, ctx.today);
+            states[lc.state] = (states[lc.state] || 0) + 1;
+          });
+          return {
+            id: s.id, name_ar: s.name_ar, name_en: s.name_en || '', division: s.division,
+            packages: (s.packages || []).length, devices: (s.devices || []).length,
+            codes: (s.codes || []).length, fees: (s.fees || []).length, procedures: (s.procedures || []).length,
+            facts: sFacts.length, states: states, hidden: !!s._hidden
+          };
+        });
+        let pkgs = [];
+        kbSystems().forEach(function (s) {
+          (s.packages || []).concat(s.devices || []).forEach(function (p) {
+            const pf = facts.find(function (f) { return f.kind === 'price' && f.entity_id === p.id; });
+            const lc = pf ? factstore.factLifecycle(pf.fact_key, factstore.recordKeyForFact(pf), ctx.records, pf, ctx.today) : { state: 'current', status: 'Published' };
+            pkgs.push({
+              id: p.id, name: p.name, system_id: s.id, system_name: s.name_ar, division: s.division,
+              price: kb._priceOf(p), state: lc.state, status: lc.status,
+              conflicted: !!(ctx.conflicted['pkg:' + p.id + ':price'] || ctx.conflicted['pkg:' + p.id + ':billing_group'])
+            });
+          });
+        });
+        if (q.q) {
+          const t = String(q.q).toLowerCase();
+          pkgs = pkgs.filter(function (p) { return (p.name + ' ' + p.id + ' ' + p.system_name).toLowerCase().indexOf(t) !== -1; });
+        }
+        if (q.division) pkgs = pkgs.filter(function (p) { return p.division === q.division; });
+        if (q.state) pkgs = pkgs.filter(function (p) { return p.state === q.state; });
+        const limit = Math.min(Math.max(parseInt(q.limit, 10) || 100, 1), 300);
+        res.status(200).json({ ok: true, systems: systems, packages: pkgs.slice(0, limit), packages_total: pkgs.length, kb_version: await factstore.kbVersion() });
+        return;
+      }
+      if (view === 'conflicts') {
+        const all = effectiveConflicts(ctx.records);
+        const groups = [
+          { id: 'gold-staff', label: 'أسعار موظفي WE Gold (خصم 50%)' },
+          { id: 'billing', label: 'تصنيف فوترة غير مؤكد' },
+          { id: 'bss', label: 'تعارضات بيانات تحتاج BSS' }
+        ].map(function (g) {
+          const items = all.filter(function (c) { return c.group === g.id && !c.duplicate_of; });
+          return {
+            id: g.id, label: g.label,
+            open: items.filter(function (c) { return c.status !== 'resolved'; }).length,
+            resolved: items.filter(function (c) { return c.status === 'resolved'; }).length,
+            items: q.status === 'resolved' ? items.filter(function (c) { return c.status === 'resolved'; })
+              : q.status === 'open' ? items.filter(function (c) { return c.status !== 'resolved'; }) : items
+          };
+        });
+        res.status(200).json({ ok: true, groups: groups, kb_version: await factstore.kbVersion() });
+        return;
+      }
+      if (view === 'review-queue') {
+        const docCounts = await docstore.candidateCounts();
+        const pending = await docstore.listCandidates({ status: 'Pending Review', limit: 50, offset: 0 });
+        const teeg = kb._listTeegDiffs(factstore.teegDismissals(ctx.records));
+        const drafts = facts.map(function (f) { return buildFactRow(f, ctx); }).filter(function (r) { return r.state === 'withdrawn'; });
+        Object.keys(ctx.records).forEach(function (k) {
+          const r = ctx.records[k];
+          if (!r || ['Draft', 'Pending Review', 'Verified'].indexOf(r.approval_status) === -1) return;
+          if (k.indexOf('meta:') === 0) return;
+          drafts.push({
+            fact_key: k, kind: 'admin-fact', entity_name: k, value: r.value, status: r.approval_status,
+            state: 'withdrawn', record_key: k, updated_at: r.updated_at, updated_by: r.updated_by, has_override: true
+          });
+        });
+        res.status(200).json({
+          ok: true,
+          counts: { docs_pending: docCounts.pending || 0, teeg: teeg.length, drafts: drafts.length, total: (docCounts.pending || 0) + teeg.length + drafts.length },
+          docs: { counts: docCounts, pending: pending.items, pending_total: pending.total },
+          teeg: teeg, drafts: drafts,
+          kb_version: await factstore.kbVersion()
+        });
+        return;
+      }
+      if (view === 'expired') {
+        const rows = facts.map(function (f) { return buildFactRow(f, ctx); }).filter(function (r) { return r.state !== 'current'; });
+        res.status(200).json({ ok: true, facts: rows, total: rows.length, today: ctx.today, kb_version: await factstore.kbVersion() });
+        return;
+      }
+      res.status(400).json({ ok: false, reason: 'bad_view', error: 'عرض غير معروف' });
+      return;
+    } catch (e) {
+      res.status(500).json({ ok: false, reason: 'store_unavailable', error: 'تعذر تحميل إدارة المعرفة' });
+      return;
+    }
+  }
+  if (req.method !== 'POST') { res.status(405).json({ ok: false, reason: 'method' }); return; }
+  if (rateLimited(req)) { res.status(429).json({ ok: false, reason: 'rate_limited', error: 'محاولات كتير في وقت قصير — استنى دقيقة وحاول تاني' }); return; }
+  let body = req.body;
+  if (typeof body === 'string') { try { body = JSON.parse(body || '{}'); } catch (e) { res.status(400).json({ ok: false, reason: 'bad_json' }); return; } }
+  body = body || {};
+  if (JSON.stringify(body).length > MAX_BODY) { res.status(413).json({ ok: false, reason: 'too_large', error: 'حجم الطلب أكبر من الحد المسموح' }); return; }
+  const op = String(body.op || '');
+  const why = String(body.why || '').trim();
+  try {
+    await sweepAndAudit();
+    const ctx = await kbAdminContext();
+    async function done(payload) {
+      try { await kb.refreshFactOverrides(true); } catch (e) {}
+      res.status(200).json(Object.assign({ ok: true, kb_version: await factstore.kbVersion() }, payload || {}));
+    }
+    function bad(reason, error, code) { res.status(code || 400).json({ ok: false, reason: reason, error: error }); }
+
+    if (op === 'set-fact') {
+      const key = String(body.fact_key || '');
+      const f = factByKey(key);
+      const recKey = f ? factstore.recordKeyForFact(f) : (body.record_key || null);
+      if (!f && !recKey) return bad('not_found', 'الحقيقة غير موجودة');
+      const kind = f ? f.kind : 'admin-fact';
+      if (WHY_REQUIRED_KINDS[kind] && !why) return bad('why_required', 'سبب التعديل مطلوب لتعديل الأسعار والأكواد والرسوم — اكتب مصدر الرقم الصحيح');
+      if (body.valid_from !== undefined && body.valid_from !== null && !factstore.dateOk(body.valid_from)) return bad('bad_date', 'تاريخ البدء غير صالح');
+      if (body.valid_to !== undefined && body.valid_to !== null && !factstore.dateOk(body.valid_to)) return bad('bad_date', 'تاريخ الانتهاء غير صالح');
+      if (body.valid_from && body.valid_to && body.valid_from > body.valid_to) return bad('bad_date', 'تاريخ البدء بعد تاريخ الانتهاء');
+      const publish = body.mode !== 'draft';
+      let out;
+      if (f && f.kind === 'term') {
+        const i = Number(String(f.entity_id).split('#')[1]);
+        const arr = kb._factEffectiveValue('sys:' + f.system + ':conditions', ctx.bundle);
+        const next = Array.isArray(arr) ? arr.slice() : [];
+        const txt = String(body.value == null ? '' : body.value).trim();
+        if (!txt) return bad('bad_value', 'نص الشرط مطلوب');
+        if (i >= next.length) return bad('bad_index', 'الشرط غير موجود');
+        next[i] = txt.slice(0, 500);
+        const v = await validateFact('sys:' + f.system + ':conditions', next);
+        if (v.error) return bad('bad_value', v.error);
+        const old = await oldValueFor('sys:' + f.system + ':conditions', ctx.bundle);
+        out = await factstore.setFact('sys:' + f.system + ':conditions', {
+          value: v.value, old_value: old === undefined ? null : old, source_type: body.source_type || 'admin-manual',
+          why: why || 'تعديل شرط من إدارة المعرفة', approval_status: publish ? 'Published' : 'Draft',
+          valid_from: body.valid_from, valid_to: body.valid_to
+        }, auth.role);
+        await audit.log(auth.role, 'fact_override_set', key + ' ' + fmtVal(arr[i]) + ' -> ' + fmtVal(txt), { old: fmtVal(arr[i]), new: fmtVal(txt), why: why, fact_key: key, kb_version: out.kb_version });
+      } else if (f && f.kind === 'procedure') {
+        const i = Number(String(f.entity_id).split('#')[1]);
+        const title = String(body.value == null ? '' : body.value).trim();
+        if (!title) return bad('bad_value', 'عنوان الإجراء مطلوب');
+        const tk = 'text:proc:' + f.system + ':' + i + ':title';
+        const v = await validateFact(tk, { text: title });
+        if (v.error) return bad('bad_value', v.error);
+        const oldT = factValueFor(f, ctx.bundle);
+        out = await factstore.setFact(tk, {
+          value: v.value, old_value: { text: oldT }, source_type: body.source_type || 'admin-manual',
+          why: why || 'تعديل إجراء من إدارة المعرفة', approval_status: publish ? 'Published' : 'Draft',
+          valid_from: body.valid_from, valid_to: body.valid_to
+        }, auth.role);
+        await audit.log(auth.role, 'fact_override_set', key + ' ' + fmtVal(oldT) + ' -> ' + fmtVal(title), { old: fmtVal(oldT), new: fmtVal(title), why: why, fact_key: key, kb_version: out.kb_version });
+      } else {
+        if (!recKey) return bad('not_editable', 'الحقيقة دي بتتعدل من مكانها الأصلي');
+        const v = await validateFact(recKey, body.value);
+        if (v.error) return bad('bad_value', v.error);
+        const old = await oldValueFor(recKey, ctx.bundle);
+        out = await factstore.setFact(recKey, {
+          value: v.value, old_value: old === undefined ? null : old,
+          source_type: body.source_type || 'admin-manual', source_ref: body.source_ref,
+          why: why || 'تعديل من إدارة المعرفة', approval_status: publish ? 'Published' : 'Draft',
+          valid_from: body.valid_from, valid_to: body.valid_to
+        }, auth.role);
+        await audit.log(auth.role, 'fact_override_set', recKey + ' ' + fmtVal(old) + ' -> ' + fmtVal(v.value),
+          { old: fmtVal(old), new: fmtVal(v.value), why: why, fact_key: key, kb_version: out.kb_version, source_type: body.source_type || 'admin-manual' });
+      }
+      if (publish && f) {
+        /* a published edit must not stay blocked by an older meta state */
+        const lc = factstore.factLifecycle(key, recKey, ctx.records, f, ctx.today);
+        if (lc.admin_set && lc.status !== 'Published') await writeMeta(key, { approval_status: 'Published' }, auth.role, why || 'نشر تعديل إدارة المعرفة');
+        if (body.valid_from !== undefined || body.valid_to !== undefined) {
+          await writeMeta(key, { valid_from: body.valid_from || null, valid_to: body.valid_to || null }, auth.role, why || 'تحديد صلاحية');
+        }
+      }
+      const ctx2 = await kbAdminContext();
+      return done({ fact: f ? buildFactRow(f, ctx2) : null, record: out.record });
+    }
+
+    if (op === 'transition') {
+      const key = String(body.fact_key || '');
+      const to = String(body.to_status || '');
+      const f = factByKey(key);
+      const recKey = f ? factstore.recordKeyForFact(f) : (ctx.records[key] ? key : null);
+      if (!f && !recKey) return bad('not_found', 'الحقيقة غير موجودة');
+      if (factstore.STATUSES.indexOf(to) === -1) return bad('bad_status', 'حالة الاعتماد غير صالحة');
+      const lc = factstore.factLifecycle(key, recKey, ctx.records, f, ctx.today);
+      if (body.publish_direct) {
+        if (to !== 'Published') return bad('bad_transition', 'النشر المباشر بيروح لحالة «منشور» بس');
+        if (!why) return bad('why_required', 'النشر المباشر محتاج سبب مكتوب');
+        let out;
+        if (recKey && ctx.records[recKey]) {
+          const prev = ctx.records[recKey];
+          out = await factstore.setFact(recKey, { value: prev.value, old_value: prev.value, approval_status: 'Published', why: 'نشر مباشر: ' + why }, auth.role);
+        }
+        if (f) out = await writeMeta(key, { approval_status: 'Published' }, auth.role, 'نشر مباشر: ' + why);
+        await audit.log(auth.role, 'fact_publish_direct', key + ' ' + lc.status + ' -> Published', { fact_key: key, why: why, kb_version: out.kb_version });
+        const ctx2 = await kbAdminContext();
+        return done({ fact: f ? buildFactRow(f, ctx2) : null, from: lc.status, to_status: 'Published' });
+      }
+      const allowed = factstore.TRANSITIONS[lc.status] || [];
+      if (allowed.indexOf(to) === -1) return bad('bad_transition', 'انتقال حالة غير مسموح: ' + lc.status + ' → ' + to + ' (المسموح: ' + allowed.join('، ') + ')');
+      let out;
+      if (recKey && ctx.records[recKey]) {
+        out = await factstore.transitionFact(recKey, to, auth.role, why || ('حالة الاعتماد: ' + lc.status + ' → ' + to));
+        if (out.error) return bad(out.error, 'انتقال حالة غير مسموح');
+      }
+      if (f) out = await writeMeta(key, { approval_status: to }, auth.role, why || ('حالة الاعتماد: ' + lc.status + ' → ' + to));
+      await audit.log(auth.role, 'fact_transition', key + ' ' + lc.status + ' -> ' + to, { fact_key: key, why: why, kb_version: out.kb_version });
+      const ctx2 = await kbAdminContext();
+      return done({ fact: f ? buildFactRow(f, ctx2) : null, from: lc.status, to_status: to });
+    }
+
+    if (op === 'set-validity') {
+      const key = String(body.fact_key || '');
+      const f = factByKey(key);
+      const recKey = f ? factstore.recordKeyForFact(f) : (ctx.records[key] ? key : null);
+      if (!f && !recKey) return bad('not_found', 'الحقيقة غير موجودة');
+      const vf = body.valid_from || null, vt = body.valid_to || null;
+      if (vf && !factstore.dateOk(vf)) return bad('bad_date', 'تاريخ البدء غير صالح');
+      if (vt && !factstore.dateOk(vt)) return bad('bad_date', 'تاريخ الانتهاء غير صالح');
+      if (vf && vt && vf > vt) return bad('bad_date', 'تاريخ البدء بعد تاريخ الانتهاء');
+      let out;
+      if (recKey && ctx.records[recKey]) {
+        const prev = ctx.records[recKey];
+        out = await factstore.setFact(recKey, { value: prev.value, old_value: prev.value, approval_status: prev.approval_status, valid_from: vf, valid_to: vt, why: why || 'تحديد صلاحية' }, auth.role);
+      }
+      if (f) out = await writeMeta(key, { valid_from: vf, valid_to: vt }, auth.role, why || 'تحديد صلاحية');
+      await audit.log(auth.role, 'fact_validity', key + ' [' + (vf || '—') + ' .. ' + (vt || '—') + ']', { fact_key: key, why: why, kb_version: out.kb_version });
+      const ctx2 = await kbAdminContext();
+      return done({ fact: f ? buildFactRow(f, ctx2) : null });
+    }
+
+    if (op === 'restore') {
+      const key = String(body.fact_key || '');
+      const f = factByKey(key);
+      const recKey = f ? factstore.recordKeyForFact(f) : (ctx.records[key] ? key : null);
+      const source = String(body.source || 'value');
+      const idx = Number(body.history_index);
+      let out;
+      if (source === 'meta') {
+        const metaRec = ctx.records['meta:' + key];
+        if (!metaRec || !Array.isArray(metaRec.history) || !Number.isInteger(idx) || idx < 0 || idx >= metaRec.history.length) return bad('bad_history_index', 'رقم النسخة غير صالح');
+        const target = metaRec.history[idx].value || {};
+        out = await writeMeta(key, {
+          approval_status: target.approval_status || null,
+          valid_from: target.valid_from || null, valid_to: target.valid_to || null
+        }, auth.role, why || ('استعادة حالة سابقة #' + idx));
+      } else {
+        if (!recKey) return bad('not_found', 'الحقيقة غير موجودة');
+        out = await factstore.restoreFact(recKey, idx, auth.role);
+        if (out.error) return bad(out.error, 'تعذر الاستعادة — راجع رقم النسخة');
+      }
+      await audit.log(auth.role, 'fact_restore', key + ' ' + source + ' #' + idx, { fact_key: key, why: why, kb_version: out.kb_version });
+      const ctx2 = await kbAdminContext();
+      return done({ fact: f ? buildFactRow(f, ctx2) : null, record: out.record });
+    }
+
+    if (op === 'archive') {
+      const key = String(body.fact_key || '');
+      const f = factByKey(key);
+      const recKey = f ? factstore.recordKeyForFact(f) : (ctx.records[key] ? key : null);
+      if (!f && !recKey) return bad('not_found', 'الحقيقة غير موجودة');
+      let out = null;
+      if (recKey && ctx.records[recKey]) out = await factstore.archiveFact(recKey, auth.role, why || 'أرشفة من إدارة المعرفة');
+      if (f) out = await writeMeta(key, { approval_status: 'Archived' }, auth.role, why || 'أرشفة من إدارة المعرفة');
+      await audit.log(auth.role, 'fact_override_archive', key, { fact_key: key, why: why, kb_version: out && out.kb_version });
+      const ctx2 = await kbAdminContext();
+      return done({ fact: f ? buildFactRow(f, ctx2) : null });
+    }
+
+    if (op === 'add-package' || op === 'add-system' || op === 'add-fact') {
+      const publish = !!body.publish;
+      if (publish && !why) return bad('why_required', 'النشر المباشر محتاج سبب مكتوب');
+      const status = publish ? 'Published' : 'Draft';
+      let key, value;
+      if (op === 'add-package') {
+        const sysId = String(body.system_id || '');
+        const pkg = body.package || {};
+        const id = 'adm-pkg-' + Date.now().toString(36) + crypto.randomBytes(2).toString('hex');
+        key = 'pkg-add:' + sysId + ':' + id;
+        value = Object.assign({}, pkg, { id: id });
+      } else if (op === 'add-system') {
+        const sys = body.system || {};
+        const id = 'adm-sys-' + Date.now().toString(36) + crypto.randomBytes(2).toString('hex');
+        key = 'sys-add:' + id;
+        value = Object.assign({}, sys, { id: id });
+      } else {
+        const kind = String(body.kind || '');
+        const sysId = String(body.system_id || '');
+        const id = 'adm-' + kind + '-' + Date.now().toString(36) + crypto.randomBytes(2).toString('hex');
+        if (kind === 'code') key = 'code-add:' + sysId + ':' + id;
+        else if (kind === 'fee') key = 'fee-add:' + sysId + ':' + id;
+        else if (kind === 'procedure') key = 'proc-add:' + sysId + ':' + id;
+        else return bad('bad_kind', 'نوع الحقيقة غير صالح');
+        value = Object.assign({}, body.value || {}, { id: id });
+      }
+      const v = await validateFact(key, value);
+      if (v.error) return bad('bad_value', v.error);
+      const out = await factstore.setFact(key, {
+        value: v.value, old_value: null, source_type: body.source_type || 'admin-manual',
+        why: why || 'إضافة من إدارة المعرفة', approval_status: status,
+        valid_from: body.valid_from || null, valid_to: body.valid_to || null
+      }, auth.role);
+      await audit.log(auth.role, publish ? 'fact_publish_direct' : 'fact_override_set', key + ' -> ' + status,
+        { fact_key: key, why: why, kb_version: out.kb_version, source_type: body.source_type || 'admin-manual' });
+      return done({ key: key, record: out.record, status: status });
+    }
+
+    if (op === 'resolve-conflict') {
+      const cid = String(body.conflict_id || '');
+      const evidence = String(body.evidence || '').trim();
+      if (!evidence) return bad('evidence_required', 'دليل الحسم مطلوب — اكتب مصدر الرقم الصحيح (BSS/السيستم الحي)');
+      const conflicts = effectiveConflicts(ctx.records);
+      const c = conflicts.find(function (x) { return x.id === cid; });
+      if (!c) return bad('not_found', 'التعارض غير موجود');
+      if (c.status === 'resolved') return bad('already_resolved', 'التعارض ده محسوم خلاص — افتحه تاني لو عايز تغير الحسم', 409);
+      const choice = body.choice || {};
+      const writes = [];
+      let adopted = choice.adopted != null ? String(choice.adopted).slice(0, 300) : null;
+      let resolution = choice.resolution != null ? String(choice.resolution).slice(0, 1000) : null;
+      if (c.group === 'gold-staff') {
+        let V;
+        if (choice.mode === 'field') V = c.values.package_field;
+        else if (choice.mode === 'matrix') V = c.values.matrix_cell;
+        else {
+          const built = buildNumValue('number', choice.value);
+          if (built.error) return bad('bad_value', 'قيمة BSS: ' + built.error);
+          V = built.value;
+        }
+        const tier = cid.replace('gold-staff-', '');
+        for (const pid of (c.affected.packages || [])) {
+          const rk = 'pkg:' + pid + ':staff50_price_incl';
+          const old = await oldValueFor(rk, ctx.bundle);
+          const out = await factstore.setFact(rk, {
+            value: V, old_value: old === undefined ? null : old, source_type: 'bss',
+            why: 'حسم تعارض ' + cid + ': ' + evidence, approval_status: 'Published'
+          }, auth.role);
+          writes.push(rk);
+          await audit.log(auth.role, 'fact_override_set', rk + ' ' + fmtVal(old) + ' -> ' + fmtVal(V),
+            { old: fmtVal(old), new: fmtVal(V), why: evidence, fact_key: 'pkg:' + pid + ':price', conflict_id: cid, kb_version: out.kb_version, source_type: 'bss' });
+          /* align the matrix cell this package reads so disclosure stops */
+          const sys = ctx.sysById['we-gold'];
+          const pkg = sys && (sys.packages || []).find(function (x) { return x.id === pid; });
+          const rows = sys && sys.matrices && sys.matrices.gold_home_staff50_price_incl && sys.matrices.gold_home_staff50_price_incl.rows_super_gb;
+          if (pkg && rows) {
+            let gb = pkg.home_internet_super_gb != null && rows[String(pkg.home_internet_super_gb)] && rows[String(pkg.home_internet_super_gb)][tier] != null
+              ? String(pkg.home_internet_super_gb)
+              : Object.keys(rows).sort(function (a, b) { return Number(a) - Number(b); }).find(function (g) { return rows[g][tier] != null; });
+            if (gb) {
+              const mk = 'matrix:we-gold:gold_home_staff50_price_incl:' + gb + ':' + tier;
+              if (writes.indexOf(mk) !== -1) continue;
+              const mOld = kb._baseValue(mk);
+              const mOut = await factstore.setFact(mk, {
+                value: V, old_value: mOld === undefined ? null : mOld, source_type: 'bss',
+                why: 'حسم تعارض ' + cid + ': ' + evidence, approval_status: 'Published'
+              }, auth.role);
+              writes.push(mk);
+              await audit.log(auth.role, 'fact_override_set', mk + ' ' + fmtVal(mOld) + ' -> ' + fmtVal(V),
+                { old: fmtVal(mOld), new: fmtVal(V), why: evidence, conflict_id: cid, kb_version: mOut.kb_version, source_type: 'bss' });
+            }
+          }
+        }
+        adopted = adopted || (fmtVal(V) + ' ج — مؤكد من BSS');
+        resolution = resolution || ('حُسم: سعر الموظفين الصحيح ' + fmtVal(V) + ' ج (الدليل: ' + evidence + ') — اتظبط حقل الباقة وخلية الجدول على نفس الرقم.');
+      } else if (c.id === 'conflict-10') {
+        let V;
+        if (choice.mode === 'computed') V = c.values.computed_incl;
+        else if (choice.mode === 'shown') V = c.values.shown_incl;
+        else {
+          const built = buildNumValue('number', choice.value);
+          if (built.error) return bad('bad_value', 'قيمة BSS: ' + built.error);
+          V = built.value;
+        }
+        const rk = 'pkg:mixplus-400:price_incl';
+        const old = await oldValueFor(rk, ctx.bundle);
+        const out = await factstore.setFact(rk, {
+          value: V, old_value: old === undefined ? null : old, source_type: 'bss',
+          why: 'حسم تعارض conflict-10: ' + evidence, approval_status: 'Published'
+        }, auth.role);
+        writes.push(rk);
+        await audit.log(auth.role, 'fact_override_set', rk + ' ' + fmtVal(old) + ' -> ' + fmtVal(V),
+          { old: fmtVal(old), new: fmtVal(V), why: evidence, fact_key: 'pkg:mixplus-400:price', conflict_id: cid, kb_version: out.kb_version, source_type: 'bss' });
+        adopted = adopted || (fmtVal(V) + ' ج شامل الضريبة — مؤكد من BSS');
+        resolution = resolution || ('حُسم: السعر الشامل الصحيح ' + fmtVal(V) + ' ج (الدليل: ' + evidence + ').');
+      } else if (c.group === 'billing') {
+        const grp = String(choice.group || '');
+        if (['card', 'bill', 'corp'].indexOf(grp) === -1) return bad('bad_value', 'اختر مجموعة الفوترة الصحيحة (كارت/فاتورة/شركات)');
+        for (const pid of (c.affected.packages || [])) {
+          const rk = 'pkg:' + pid + ':billing_group';
+          const old = await oldValueFor(rk, ctx.bundle);
+          const out = await factstore.setFact(rk, {
+            value: grp, old_value: old === undefined ? null : old, source_type: 'bss',
+            why: 'حسم تعارض ' + cid + ': ' + evidence, approval_status: 'Published'
+          }, auth.role);
+          writes.push(rk);
+          await writeMeta(rk, { approval_status: 'Verified' }, auth.role, 'تأكيد فوترة من BSS: ' + evidence);
+          await audit.log(auth.role, 'fact_override_set', rk + ' ' + fmtVal(old) + ' -> ' + grp,
+            { old: fmtVal(old), new: grp, why: evidence, fact_key: rk, conflict_id: cid, kb_version: out.kb_version, source_type: 'bss' });
+        }
+        adopted = adopted || ({ card: 'كارت', bill: 'فاتورة', corp: 'شركات' }[grp] + ' — مؤكد من BSS');
+        resolution = resolution || ('حُسم: مجموعة الفوترة الصحيحة «' + adopted + '» (الدليل: ' + evidence + ').');
+      } else {
+        if (!adopted || !resolution) return bad('bad_value', 'اكتب القيمة المعتمدة ونص الحسم');
+      }
+      const now = new Date().toISOString();
+      const out = await factstore.setFact('conflict:' + cid, {
+        value: { status: 'resolved', adopted: adopted, resolution: resolution, evidence: evidence, chosen: choice, resolved_by: auth.role, resolved_at: now, writes: writes },
+        old_value: { status: 'open' }, source_type: 'bss', why: evidence, approval_status: 'Published'
+      }, auth.role);
+      await audit.log(auth.role, 'conflict_resolve', cid + ' -> resolved', { conflict_id: cid, why: evidence, kb_version: out.kb_version, source_type: 'bss' });
+      const ctx2 = await kbAdminContext();
+      return done({ conflict: effectiveConflicts(ctx2.records).find(function (x) { return x.id === cid; }), writes: writes });
+    }
+
+    if (op === 'reopen-conflict') {
+      const cid = String(body.conflict_id || '');
+      const conflicts = effectiveConflicts(ctx.records);
+      const c = conflicts.find(function (x) { return x.id === cid; });
+      if (!c) return bad('not_found', 'التعارض غير موجود');
+      if (c.status !== 'resolved') return bad('not_resolved', 'التعارض ده مفتوح أصلًا', 409);
+      const out = await factstore.setFact('conflict:' + cid, {
+        value: { status: 'open', reopened_by: auth.role, reopened_at: new Date().toISOString() },
+        old_value: { status: 'resolved' }, source_type: 'admin-manual', why: why || 'إعادة فتح تعارض', approval_status: 'Published'
+      }, auth.role);
+      await audit.log(auth.role, 'conflict_reopen', cid + ' -> open', { conflict_id: cid, why: why, kb_version: out.kb_version });
+      const ctx2 = await kbAdminContext();
+      return done({ conflict: effectiveConflicts(ctx2.records).find(function (x) { return x.id === cid; }) });
+    }
+
+    if (op === 'teeg-accept') {
+      const pid = String(body.pkg_id || '');
+      const diffs = kb._listTeegDiffs(factstore.teegDismissals(ctx.records));
+      const d = diffs.find(function (x) { return x.pkg_id === pid; });
+      if (!d) return bad('not_found', 'مفيش فرق te.eg مفتوح للباقة دي');
+      const rk = 'pkg:' + pid + ':price_incl';
+      const old = await oldValueFor(rk, ctx.bundle);
+      const out = await factstore.setFact(rk, {
+        value: d.official_incl, old_value: old === undefined ? null : old, source_type: 'te.eg',
+        why: 'اعتماد سعر te.eg الرسمي (فحص ' + (d.checked || '') + ')', approval_status: 'Published'
+      }, auth.role);
+      await audit.log(auth.role, 'price_accept', pid + ' ' + fmtVal(old) + ' -> ' + fmtVal(d.official_incl),
+        { old: fmtVal(old), new: fmtVal(d.official_incl), fact_key: 'pkg:' + pid + ':price', kb_version: out.kb_version, source_type: 'te.eg' });
+      return done({ pkg_id: pid, old: old, value: d.official_incl });
+    }
+
+    if (op === 'teeg-dismiss') {
+      const pid = String(body.pkg_id || '');
+      const diffs = kb._listTeegDiffs({});
+      const d = diffs.find(function (x) { return x.pkg_id === pid; });
+      if (!d) return bad('not_found', 'مفيش فرق te.eg للباقة دي');
+      const out = await factstore.setFact('teeg:' + pid, {
+        value: { dismissed: true, checked: d.checked, official_incl: d.official_incl },
+        old_value: null, source_type: 'admin-manual', why: why || 'تجاهل فرق te.eg الحالي', approval_status: 'Published'
+      }, auth.role);
+      await audit.log(auth.role, 'teeg_dismiss', pid, { fact_key: 'pkg:' + pid + ':price', why: why, kb_version: out.kb_version });
+      return done({ pkg_id: pid });
+    }
+
+    if (op === 'review-draft') {
+      const key = String(body.fact_key || '');
+      const decision = String(body.decision || '');
+      if (decision === 'publish') {
+        body.publish_direct = true; body.to_status = 'Published';
+        if (!why) return bad('why_required', 'اعتماد المسودة محتاج سبب مكتوب');
+        const f = factByKey(key);
+        const recKey = f ? factstore.recordKeyForFact(f) : (ctx.records[key] ? key : null);
+        let out;
+        if (recKey && ctx.records[recKey]) {
+          const prev = ctx.records[recKey];
+          out = await factstore.setFact(recKey, { value: prev.value, old_value: prev.value, approval_status: 'Published', why: 'اعتماد مسودة: ' + why }, auth.role);
+        }
+        if (f) out = await writeMeta(key, { approval_status: 'Published' }, auth.role, 'اعتماد مسودة: ' + why);
+        if (!out) return bad('not_found', 'المسودة غير موجودة');
+        await audit.log(auth.role, 'fact_publish_direct', key + ' -> Published', { fact_key: key, why: why, kb_version: out.kb_version });
+        return done({ fact_key: key, status: 'Published' });
+      }
+      if (decision === 'reject') {
+        const f = factByKey(key);
+        const recKey = f ? factstore.recordKeyForFact(f) : (ctx.records[key] ? key : null);
+        let out = null;
+        if (recKey && ctx.records[recKey]) out = await factstore.archiveFact(recKey, auth.role, why || 'رفض مسودة');
+        if (f) out = await writeMeta(key, { approval_status: 'Archived' }, auth.role, why || 'رفض مسودة');
+        if (!out) return bad('not_found', 'المسودة غير موجودة');
+        await audit.log(auth.role, 'fact_override_archive', key + ' (رفض مسودة)', { fact_key: key, why: why, kb_version: out.kb_version });
+        return done({ fact_key: key, status: 'Archived' });
+      }
+      return bad('bad_decision', 'قرار المراجعة غير صالح');
+    }
+
+    return bad('bad_op', 'عملية غير معروفة');
+  } catch (e) {
+    res.status(500).json({ ok: false, reason: 'store_unavailable', error: 'تعذر تنفيذ العملية — حاول تاني' });
+  }
+}
+
 /* ---------- handler ---------- */
 async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
   const act = routeAction(req);
   if (act === 'meta') return metaHandler(req, res);
+  if (act === 'kb-admin') return kbAdminHandler(req, res);
   if (act === 'num') return numHandler(req, res);
   if (act === 'docs') return docsHandler(req, res);
   if (act === 'doc-upload') return docUploadHandler(req, res);
@@ -1071,8 +1881,9 @@ async function handler(req, res) {
           const allowed = factstore.TRANSITIONS[curStatus] || [];
           if (factstore.STATUSES.indexOf(body.to_status) === -1) { res.status(400).json({ ok: false, reason: 'bad_status', error: 'حالة الاعتماد غير صالحة' }); return; }
           if (allowed.indexOf(body.to_status) === -1) { res.status(400).json({ ok: false, reason: 'bad_transition', error: 'انتقال حالة غير مسموح: ' + curStatus + ' → ' + body.to_status, allowed: allowed }); return; }
+          const prevVal = metaRec && metaRec.value ? metaRec.value : {};
           out = await factstore.setFact(metaKey, {
-            value: { approval_status: body.to_status }, old_value: { approval_status: curStatus },
+            value: { approval_status: body.to_status, valid_from: prevVal.valid_from || null, valid_to: prevVal.valid_to || null }, old_value: { approval_status: curStatus },
             approval_status: 'Published', why: body.why || ('حالة اعتماد الحقيقة: ' + curStatus + ' → ' + body.to_status)
           }, auth.role);
           out = { record: out.record, kb_version: out.kb_version };
@@ -1135,3 +1946,6 @@ module.exports._docsHandler = docsHandler;
 module.exports._docUploadHandler = docUploadHandler;
 module.exports._magicOk = magicOk;
 module.exports._publishDocCandidate = publishDocCandidate;
+module.exports._kbAdminHandler = kbAdminHandler;
+module.exports._effectiveConflicts = effectiveConflicts;
+module.exports._buildFactRow = buildFactRow;

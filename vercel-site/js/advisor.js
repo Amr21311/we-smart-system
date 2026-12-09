@@ -37,6 +37,7 @@
         var price = S.priceOf(p);
         if (price == null) return;
         if (S.isGrandfather(p)) return; /* grandfather/check packages are never recommended */
+        if (S.isSellable && !S.isSellable(p)) return; /* Phase 4: expired/future/withdrawn offers are never recommended */
         pool.push({ p: p, system: s, price: price });
       });
     });
