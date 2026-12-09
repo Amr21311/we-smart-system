@@ -18,7 +18,9 @@
     "test:guard": "node tests/guard-test.js",
     "test:qa": "node tests/qa-sweep.js && node tests/qa-sweep2.js",
     "kb:regression": "node scripts/kb-regression.js",
-    "kb:metadata": "node scripts/build-kb-metadata.js"
+    "kb:metadata": "node scripts/build-kb-metadata.js",
+    "gate": "node scripts/gate.js",
+    "benchmark": "node tests/benchmark-test.js"
   },
   "version": "2.0.0"
 }

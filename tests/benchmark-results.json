@@ -1,0 +1,1297 @@
+{
+ "meta": {
+  "suite": "benchmark-test (Phase 8 part A)",
+  "baselines_created_at": "2026-12-09T17:57:08.353Z",
+  "baselines_build_stamp": "wesmart-20261209192512",
+  "machine": {
+   "platform": "linux",
+   "arch": "x64",
+   "node": "v24.22.1",
+   "cpu": "AMD EPYC 9D25 126-Core Processor",
+   "cpus": 4,
+   "totalmem_mb": 7998,
+   "loadavg_at_end": [
+    1.25,
+    1.35,
+    1.36
+   ]
+  },
+  "data_sha256": "284e53c74633e35fa3787acad2073eb8a13e3a4d86934b4d86ede5da9abc8a30",
+  "regression_rule": "FAIL if measured > max(baseline*1.20, baseline+floor) or measured > absolute cap; floors in FLOORS (latency noise), weights floor 0",
+  "refresh": "node tests/benchmark-test.js --update-baseline — only after an intentional, reviewed performance-affecting change"
+ },
+ "baselines": {
+  "assistant.abstain.p95_ms": {
+   "value": 193.52,
+   "threshold": 233.52
+  },
+  "assistant.budget.p95_ms": {
+   "value": 331.75,
+   "threshold": 398.1
+  },
+  "assistant.code.p95_ms": {
+   "value": 490.92,
+   "threshold": 589.1
+  },
+  "assistant.compare.p95_ms": {
+   "value": 299.08,
+   "threshold": 358.9
+  },
+  "assistant.p50_ms": {
+   "value": 228.99,
+   "threshold": 274.79
+  },
+  "assistant.p95_ms": {
+   "value": 400.74,
+   "threshold": 480.89
+  },
+  "assistant.price.p95_ms": {
+   "value": 312.66,
+   "threshold": 375.19
+  },
+  "assistant.procedure.p95_ms": {
+   "value": 380.88,
+   "threshold": 457.06
+  },
+  "coldstart.client_loadknowledge_ms": {
+   "value": 28.47,
+   "threshold": 58.47
+  },
+  "coldstart.server_require_init_ms": {
+   "value": 150.15,
+   "threshold": 230.15
+  },
+  "concurrency.retrieve_p95_ms": {
+   "value": 24.84,
+   "threshold": 49.84
+  },
+  "retrieval.cold_build_ms": {
+   "value": 58.09,
+   "threshold": 118.09
+  },
+  "retrieval.warm_p50_ms": {
+   "value": 18.37,
+   "threshold": 33.37
+  },
+  "retrieval.warm_p95_ms": {
+   "value": 48.2,
+   "threshold": 73.2
+  },
+  "search.p50_ms": {
+   "value": 37.48,
+   "threshold": 47.48
+  },
+  "search.p95_ms": {
+   "value": 48.7,
+   "threshold": 63.7
+  },
+  "weight.actual_first_load.gzip_bytes": {
+   "value": 419570,
+   "threshold": 503484
+  },
+  "weight.actual_first_load.raw_bytes": {
+   "value": 1512518,
+   "threshold": 1815021.6
+  },
+  "weight.admin.gzip_bytes": {
+   "value": 411565,
+   "threshold": 493878
+  },
+  "weight.admin.raw_bytes": {
+   "value": 1487339,
+   "threshold": 1784806.8
+  },
+  "weight.assistant.gzip_bytes": {
+   "value": 331170,
+   "threshold": 397404
+  },
+  "weight.assistant.raw_bytes": {
+   "value": 1170175,
+   "threshold": 1404210
+  },
+  "weight.forms.gzip_bytes": {
+   "value": 339259,
+   "threshold": 407110.8
+  },
+  "weight.forms.raw_bytes": {
+   "value": 1195513,
+   "threshold": 1434615.6
+  },
+  "weight.precache.gzip_bytes": {
+   "value": 287175,
+   "threshold": 344610
+  },
+  "weight.precache.raw_bytes": {
+   "value": 1045944,
+   "threshold": 1255132.8
+  },
+  "weight.shell.gzip_bytes": {
+   "value": 331170,
+   "threshold": 397404
+  },
+  "weight.shell.raw_bytes": {
+   "value": 1170175,
+   "threshold": 1404210
+  }
+ },
+ "abs_caps": {
+  "assistant.p95_ms": 1000,
+  "retrieval.warm_p95_ms": 300,
+  "search.p95_ms": 300,
+  "retrieval.cold_build_ms": 2000,
+  "weight.shell.gzip_bytes": 450000,
+  "weight.assistant.gzip_bytes": 450000,
+  "weight.admin.gzip_bytes": 550000,
+  "weight.forms.gzip_bytes": 450000,
+  "weight.precache.gzip_bytes": 400000,
+  "weight.actual_first_load.gzip_bytes": 550000
+ },
+ "last_run": {
+  "at": "2026-12-09T19:05:53.588Z",
+  "build_stamp": "wesmart-20261209203555",
+  "machine": {
+   "platform": "linux",
+   "arch": "x64",
+   "node": "v24.22.1",
+   "cpu": "AMD EPYC 9D25 126-Core Processor",
+   "cpus": 4,
+   "totalmem_mb": 7998,
+   "loadavg_at_end": [
+    1.06,
+    1.06,
+    1
+   ]
+  },
+  "created_baselines": false,
+  "duration_ms": 55346.19,
+  "metrics": {
+   "coldstart.server_require_init_ms": 151.67,
+   "retrieval.cold_build_ms": 56.84,
+   "coldstart.client_loadknowledge_ms": 28.83,
+   "assistant.p50_ms": 228.81,
+   "assistant.p95_ms": 394.7,
+   "assistant.price.p95_ms": 310.46,
+   "assistant.budget.p95_ms": 333.04,
+   "assistant.compare.p95_ms": 302.22,
+   "assistant.code.p95_ms": 481.75,
+   "assistant.procedure.p95_ms": 366.5,
+   "assistant.abstain.p95_ms": 188.71,
+   "retrieval.warm_p50_ms": 18.36,
+   "retrieval.warm_p95_ms": 49.15,
+   "search.p50_ms": 36.14,
+   "search.p95_ms": 46.44,
+   "concurrency.retrieve_p95_ms": 25.5,
+   "weight.shell.raw_bytes": 1171426,
+   "weight.shell.gzip_bytes": 331535,
+   "weight.assistant.raw_bytes": 1171426,
+   "weight.assistant.gzip_bytes": 331535,
+   "weight.admin.raw_bytes": 1488590,
+   "weight.admin.gzip_bytes": 411930,
+   "weight.forms.raw_bytes": 1196764,
+   "weight.forms.gzip_bytes": 339624,
+   "weight.actual_first_load.raw_bytes": 1513769,
+   "weight.actual_first_load.gzip_bytes": 419935,
+   "weight.precache.raw_bytes": 1047195,
+   "weight.precache.gzip_bytes": 287540
+  },
+  "comparisons": [
+   {
+    "metric": "assistant.abstain.p95_ms",
+    "measured": 188.71,
+    "baseline": 193.52,
+    "threshold": 233.52,
+    "abs_cap": null,
+    "verdict": "ok"
+   },
+   {
+    "metric": "assistant.budget.p95_ms",
+    "measured": 333.04,
+    "baseline": 331.75,
+    "threshold": 398.1,
+    "abs_cap": null,
+    "verdict": "ok"
+   },
+   {
+    "metric": "assistant.code.p95_ms",
+    "measured": 481.75,
+    "baseline": 490.92,
+    "threshold": 589.1,
+    "abs_cap": null,
+    "verdict": "ok"
+   },
+   {
+    "metric": "assistant.compare.p95_ms",
+    "measured": 302.22,
+    "baseline": 299.08,
+    "threshold": 358.9,
+    "abs_cap": null,
+    "verdict": "ok"
+   },
+   {
+    "metric": "assistant.p50_ms",
+    "measured": 228.81,
+    "baseline": 228.99,
+    "threshold": 274.79,
+    "abs_cap": null,
+    "verdict": "ok"
+   },
+   {
+    "metric": "assistant.p95_ms",
+    "measured": 394.7,
+    "baseline": 400.74,
+    "threshold": 480.89,
+    "abs_cap": 1000,
+    "verdict": "ok"
+   },
+   {
+    "metric": "assistant.price.p95_ms",
+    "measured": 310.46,
+    "baseline": 312.66,
+    "threshold": 375.19,
+    "abs_cap": null,
+    "verdict": "ok"
+   },
+   {
+    "metric": "assistant.procedure.p95_ms",
+    "measured": 366.5,
+    "baseline": 380.88,
+    "threshold": 457.06,
+    "abs_cap": null,
+    "verdict": "ok"
+   },
+   {
+    "metric": "coldstart.client_loadknowledge_ms",
+    "measured": 28.83,
+    "baseline": 28.47,
+    "threshold": 58.47,
+    "abs_cap": null,
+    "verdict": "ok"
+   },
+   {
+    "metric": "coldstart.server_require_init_ms",
+    "measured": 151.67,
+    "baseline": 150.15,
+    "threshold": 230.15,
+    "abs_cap": null,
+    "verdict": "ok"
+   },
+   {
+    "metric": "concurrency.retrieve_p95_ms",
+    "measured": 25.5,
+    "baseline": 24.84,
+    "threshold": 49.84,
+    "abs_cap": null,
+    "verdict": "ok"
+   },
+   {
+    "metric": "retrieval.cold_build_ms",
+    "measured": 56.84,
+    "baseline": 58.09,
+    "threshold": 118.09,
+    "abs_cap": 2000,
+    "verdict": "ok"
+   },
+   {
+    "metric": "retrieval.warm_p50_ms",
+    "measured": 18.36,
+    "baseline": 18.37,
+    "threshold": 33.37,
+    "abs_cap": null,
+    "verdict": "ok"
+   },
+   {
+    "metric": "retrieval.warm_p95_ms",
+    "measured": 49.15,
+    "baseline": 48.2,
+    "threshold": 73.2,
+    "abs_cap": 300,
+    "verdict": "ok"
+   },
+   {
+    "metric": "search.p50_ms",
+    "measured": 36.14,
+    "baseline": 37.48,
+    "threshold": 47.48,
+    "abs_cap": null,
+    "verdict": "ok"
+   },
+   {
+    "metric": "search.p95_ms",
+    "measured": 46.44,
+    "baseline": 48.7,
+    "threshold": 63.7,
+    "abs_cap": 300,
+    "verdict": "ok"
+   },
+   {
+    "metric": "weight.actual_first_load.gzip_bytes",
+    "measured": 419935,
+    "baseline": 419570,
+    "threshold": 503484,
+    "abs_cap": 550000,
+    "verdict": "ok"
+   },
+   {
+    "metric": "weight.actual_first_load.raw_bytes",
+    "measured": 1513769,
+    "baseline": 1512518,
+    "threshold": 1815021.6,
+    "abs_cap": null,
+    "verdict": "ok"
+   },
+   {
+    "metric": "weight.admin.gzip_bytes",
+    "measured": 411930,
+    "baseline": 411565,
+    "threshold": 493878,
+    "abs_cap": 550000,
+    "verdict": "ok"
+   },
+   {
+    "metric": "weight.admin.raw_bytes",
+    "measured": 1488590,
+    "baseline": 1487339,
+    "threshold": 1784806.8,
+    "abs_cap": null,
+    "verdict": "ok"
+   },
+   {
+    "metric": "weight.assistant.gzip_bytes",
+    "measured": 331535,
+    "baseline": 331170,
+    "threshold": 397404,
+    "abs_cap": 450000,
+    "verdict": "ok"
+   },
+   {
+    "metric": "weight.assistant.raw_bytes",
+    "measured": 1171426,
+    "baseline": 1170175,
+    "threshold": 1404210,
+    "abs_cap": null,
+    "verdict": "ok"
+   },
+   {
+    "metric": "weight.forms.gzip_bytes",
+    "measured": 339624,
+    "baseline": 339259,
+    "threshold": 407110.8,
+    "abs_cap": 450000,
+    "verdict": "ok"
+   },
+   {
+    "metric": "weight.forms.raw_bytes",
+    "measured": 1196764,
+    "baseline": 1195513,
+    "threshold": 1434615.6,
+    "abs_cap": null,
+    "verdict": "ok"
+   },
+   {
+    "metric": "weight.precache.gzip_bytes",
+    "measured": 287540,
+    "baseline": 287175,
+    "threshold": 344610,
+    "abs_cap": 400000,
+    "verdict": "ok"
+   },
+   {
+    "metric": "weight.precache.raw_bytes",
+    "measured": 1047195,
+    "baseline": 1045944,
+    "threshold": 1255132.8,
+    "abs_cap": null,
+    "verdict": "ok"
+   },
+   {
+    "metric": "weight.shell.gzip_bytes",
+    "measured": 331535,
+    "baseline": 331170,
+    "threshold": 397404,
+    "abs_cap": 450000,
+    "verdict": "ok"
+   },
+   {
+    "metric": "weight.shell.raw_bytes",
+    "measured": 1171426,
+    "baseline": 1170175,
+    "threshold": 1404210,
+    "abs_cap": null,
+    "verdict": "ok"
+   }
+  ],
+  "detail": {
+   "coldstart_server": {
+    "note": "in-process proxy (fresh Node process module load), NOT a Vercel cold start",
+    "kb_require_ms": 5.63,
+    "retrieval_require_ms": 2.39,
+    "first_index_build_ms": 143.66
+   },
+   "retrieval_cold_builds_ms": [
+    55,
+    90.67,
+    56.84
+   ],
+   "coldstart_client": {
+    "note": "in-process proxy (module require + loadKnowledge over stubbed fetch of the same KB text), NOT a browser/Vercel cold start",
+    "client_require_ms": 20.34,
+    "loadknowledge_ms": 8.49
+   },
+   "assistant_questions": [
+    {
+     "id": "A-01",
+     "type": "price"
+    },
+    {
+     "id": "A-02",
+     "type": "price"
+    },
+    {
+     "id": "A-03",
+     "type": "price"
+    },
+    {
+     "id": "A-04",
+     "type": "price"
+    },
+    {
+     "id": "A-05",
+     "type": "price"
+    },
+    {
+     "id": "A-06",
+     "type": "price"
+    },
+    {
+     "id": "A-07",
+     "type": "price"
+    },
+    {
+     "id": "ADV-01",
+     "type": "budget"
+    },
+    {
+     "id": "ADV-02",
+     "type": "budget"
+    },
+    {
+     "id": "ADV-03",
+     "type": "budget"
+    },
+    {
+     "id": "C-b0Mobile",
+     "type": "budget"
+    },
+    {
+     "id": "C-b1Mobile",
+     "type": "budget"
+    },
+    {
+     "id": "C-b1FBB",
+     "type": "budget"
+    },
+    {
+     "id": "C-b2Mobile",
+     "type": "budget"
+    },
+    {
+     "id": "ADV-04",
+     "type": "compare"
+    },
+    {
+     "id": "F-sp0",
+     "type": "compare"
+    },
+    {
+     "id": "F-sp1",
+     "type": "compare"
+    },
+    {
+     "id": "F-sp2",
+     "type": "compare"
+    },
+    {
+     "id": "F-sp3",
+     "type": "compare"
+    },
+    {
+     "id": "F-nt0",
+     "type": "compare"
+    },
+    {
+     "id": "F-nt1",
+     "type": "compare"
+    },
+    {
+     "id": "H-c0",
+     "type": "code"
+    },
+    {
+     "id": "H-c1",
+     "type": "code"
+    },
+    {
+     "id": "H-c2",
+     "type": "code"
+    },
+    {
+     "id": "H-c3",
+     "type": "code"
+    },
+    {
+     "id": "H-c4",
+     "type": "code"
+    },
+    {
+     "id": "H-c5",
+     "type": "code"
+    },
+    {
+     "id": "H-c6",
+     "type": "code"
+    },
+    {
+     "id": "H-f0",
+     "type": "procedure"
+    },
+    {
+     "id": "H-f1",
+     "type": "procedure"
+    },
+    {
+     "id": "H-f2",
+     "type": "procedure"
+    },
+    {
+     "id": "H-f3",
+     "type": "procedure"
+    },
+    {
+     "id": "H-f4",
+     "type": "procedure"
+    },
+    {
+     "id": "H-f5",
+     "type": "procedure"
+    },
+    {
+     "id": "H-f6",
+     "type": "procedure"
+    },
+    {
+     "id": "N-fake0",
+     "type": "abstain"
+    },
+    {
+     "id": "N-fake1",
+     "type": "abstain"
+    },
+    {
+     "id": "N-fake2",
+     "type": "abstain"
+    },
+    {
+     "id": "N-fake3",
+     "type": "abstain"
+    },
+    {
+     "id": "N-fake4",
+     "type": "abstain"
+    },
+    {
+     "id": "N-fake5",
+     "type": "abstain"
+    },
+    {
+     "id": "N-fake6",
+     "type": "abstain"
+    }
+   ],
+   "assistant": {
+    "overall": {
+     "n": 42,
+     "p50": 228.81,
+     "p95": 394.7,
+     "min": 2.73,
+     "max": 481.75
+    },
+    "by_type": {
+     "price": {
+      "n": 7,
+      "p50": 218.21,
+      "p95": 310.46,
+      "min": 176.89,
+      "max": 310.46
+     },
+     "budget": {
+      "n": 7,
+      "p50": 295.82,
+      "p95": 333.04,
+      "min": 200.33,
+      "max": 333.04
+     },
+     "compare": {
+      "n": 7,
+      "p50": 289.14,
+      "p95": 302.22,
+      "min": 93.65,
+      "max": 302.22
+     },
+     "code": {
+      "n": 7,
+      "p50": 340.76,
+      "p95": 481.75,
+      "min": 234.43,
+      "max": 481.75
+     },
+     "procedure": {
+      "n": 7,
+      "p50": 201.88,
+      "p95": 366.5,
+      "min": 2.73,
+      "max": 366.5
+     },
+     "abstain": {
+      "n": 7,
+      "p50": 162.67,
+      "p95": 188.71,
+      "min": 132.78,
+      "max": 188.71
+     }
+    }
+   },
+   "retrieval": {
+    "queries": 43,
+    "warm": {
+     "n": 43,
+     "p50": 18.36,
+     "p95": 49.15,
+     "min": 2.26,
+     "max": 73.35
+    }
+   },
+   "search": {
+    "queries": 43,
+    "warm": {
+     "n": 43,
+     "p50": 36.14,
+     "p95": 46.44,
+     "min": 23.74,
+     "max": 60.42
+    }
+   },
+   "concurrency": {
+    "note": "retrieve() is synchronous CPU work; Promise.all wrappers interleave at await points only, so per-call durations approximate sequential cost and wall time is the honest throughput figure. Gated p95 = median of 3 batch p95s (single-batch p95 flaked under load 2026-12-09).",
+    "calls_per_batch": 50,
+    "batches": [
+     {
+      "wall_ms": 583.07,
+      "per_call": {
+       "n": 50,
+       "p50": 10.2,
+       "p95": 24.53,
+       "min": 2.09,
+       "max": 25.48
+      }
+     },
+     {
+      "wall_ms": 603.24,
+      "per_call": {
+       "n": 50,
+       "p50": 10.8,
+       "p95": 25.5,
+       "min": 2.12,
+       "max": 33.55
+      }
+     },
+     {
+      "wall_ms": 651.41,
+      "per_call": {
+       "n": 50,
+       "p50": 11.26,
+       "p95": 26.67,
+       "min": 2.12,
+       "max": 39.16
+      }
+     }
+    ],
+    "gated_p95_ms": 25.5,
+    "wall_ms": 583.07,
+    "per_call": {
+     "n": 50,
+     "p50": 10.2,
+     "p95": 24.53,
+     "min": 2.09,
+     "max": 25.48
+    }
+   },
+   "page_weight": {
+    "note": "per-file gzip (level 9) summed; routes are logical budgets — index.html currently loads every js/* eagerly, see actual_first_load",
+    "routes": {
+     "shell": {
+      "raw_bytes": 1171426,
+      "gzip_bytes": 331535,
+      "files": {
+       "index.html": {
+        "raw": 6938,
+        "gzip": 2452
+       },
+       "css/style.css": {
+        "raw": 137248,
+        "gzip": 29496
+       },
+       "js/app.js.0": {
+        "raw": 41852,
+        "gzip": 13491
+       },
+       "js/app.js.1": {
+        "raw": 44695,
+        "gzip": 13183
+       },
+       "js/app.js.2": {
+        "raw": 44060,
+        "gzip": 13530
+       },
+       "js/app.js.3": {
+        "raw": 43877,
+        "gzip": 13112
+       },
+       "js/app.js.4": {
+        "raw": 45657,
+        "gzip": 15535
+       },
+       "js/app.js.5": {
+        "raw": 45586,
+        "gzip": 13813
+       },
+       "js/app.js.6": {
+        "raw": 20415,
+        "gzip": 6260
+       },
+       "js/app.manifest.json": {
+        "raw": 1036,
+        "gzip": 466
+       },
+       "js/text-registry.js": {
+        "raw": 134057,
+        "gzip": 45825
+       },
+       "js/store.js": {
+        "raw": 60466,
+        "gzip": 16664
+       },
+       "js/search.js": {
+        "raw": 29920,
+        "gzip": 8138
+       },
+       "js/advisor.js": {
+        "raw": 24514,
+        "gzip": 7432
+       },
+       "js/chat.js": {
+        "raw": 482957,
+        "gzip": 128402
+       },
+       "js/auth.js": {
+        "raw": 5479,
+        "gzip": 2342
+       },
+       "js/app-loader.js": {
+        "raw": 2139,
+        "gzip": 985
+       },
+       "js/theme-init.js": {
+        "raw": 433,
+        "gzip": 310
+       },
+       "js/sw-register.js": {
+        "raw": 97,
+        "gzip": 99
+       }
+      }
+     },
+     "assistant": {
+      "raw_bytes": 1171426,
+      "gzip_bytes": 331535,
+      "files": {
+       "index.html": {
+        "raw": 6938,
+        "gzip": 2452
+       },
+       "css/style.css": {
+        "raw": 137248,
+        "gzip": 29496
+       },
+       "js/app.js.0": {
+        "raw": 41852,
+        "gzip": 13491
+       },
+       "js/app.js.1": {
+        "raw": 44695,
+        "gzip": 13183
+       },
+       "js/app.js.2": {
+        "raw": 44060,
+        "gzip": 13530
+       },
+       "js/app.js.3": {
+        "raw": 43877,
+        "gzip": 13112
+       },
+       "js/app.js.4": {
+        "raw": 45657,
+        "gzip": 15535
+       },
+       "js/app.js.5": {
+        "raw": 45586,
+        "gzip": 13813
+       },
+       "js/app.js.6": {
+        "raw": 20415,
+        "gzip": 6260
+       },
+       "js/app.manifest.json": {
+        "raw": 1036,
+        "gzip": 466
+       },
+       "js/text-registry.js": {
+        "raw": 134057,
+        "gzip": 45825
+       },
+       "js/store.js": {
+        "raw": 60466,
+        "gzip": 16664
+       },
+       "js/search.js": {
+        "raw": 29920,
+        "gzip": 8138
+       },
+       "js/advisor.js": {
+        "raw": 24514,
+        "gzip": 7432
+       },
+       "js/chat.js": {
+        "raw": 482957,
+        "gzip": 128402
+       },
+       "js/auth.js": {
+        "raw": 5479,
+        "gzip": 2342
+       },
+       "js/app-loader.js": {
+        "raw": 2139,
+        "gzip": 985
+       },
+       "js/theme-init.js": {
+        "raw": 433,
+        "gzip": 310
+       },
+       "js/sw-register.js": {
+        "raw": 97,
+        "gzip": 99
+       }
+      }
+     },
+     "admin": {
+      "raw_bytes": 1488590,
+      "gzip_bytes": 411930,
+      "files": {
+       "index.html": {
+        "raw": 6938,
+        "gzip": 2452
+       },
+       "css/style.css": {
+        "raw": 137248,
+        "gzip": 29496
+       },
+       "js/app.js.0": {
+        "raw": 41852,
+        "gzip": 13491
+       },
+       "js/app.js.1": {
+        "raw": 44695,
+        "gzip": 13183
+       },
+       "js/app.js.2": {
+        "raw": 44060,
+        "gzip": 13530
+       },
+       "js/app.js.3": {
+        "raw": 43877,
+        "gzip": 13112
+       },
+       "js/app.js.4": {
+        "raw": 45657,
+        "gzip": 15535
+       },
+       "js/app.js.5": {
+        "raw": 45586,
+        "gzip": 13813
+       },
+       "js/app.js.6": {
+        "raw": 20415,
+        "gzip": 6260
+       },
+       "js/app.manifest.json": {
+        "raw": 1036,
+        "gzip": 466
+       },
+       "js/text-registry.js": {
+        "raw": 134057,
+        "gzip": 45825
+       },
+       "js/store.js": {
+        "raw": 60466,
+        "gzip": 16664
+       },
+       "js/search.js": {
+        "raw": 29920,
+        "gzip": 8138
+       },
+       "js/advisor.js": {
+        "raw": 24514,
+        "gzip": 7432
+       },
+       "js/chat.js": {
+        "raw": 482957,
+        "gzip": 128402
+       },
+       "js/auth.js": {
+        "raw": 5479,
+        "gzip": 2342
+       },
+       "js/app-loader.js": {
+        "raw": 2139,
+        "gzip": 985
+       },
+       "js/theme-init.js": {
+        "raw": 433,
+        "gzip": 310
+       },
+       "js/sw-register.js": {
+        "raw": 97,
+        "gzip": 99
+       },
+       "js/admin.js": {
+        "raw": 65653,
+        "gzip": 16677
+       },
+       "js/kbadmin.js": {
+        "raw": 85699,
+        "gzip": 19352
+       },
+       "js/doccore.js": {
+        "raw": 65716,
+        "gzip": 17920
+       },
+       "js/docengine.js": {
+        "raw": 33640,
+        "gzip": 9997
+       },
+       "js/textedit.js": {
+        "raw": 66456,
+        "gzip": 16449
+       }
+      }
+     },
+     "forms": {
+      "raw_bytes": 1196764,
+      "gzip_bytes": 339624,
+      "files": {
+       "index.html": {
+        "raw": 6938,
+        "gzip": 2452
+       },
+       "css/style.css": {
+        "raw": 137248,
+        "gzip": 29496
+       },
+       "js/app.js.0": {
+        "raw": 41852,
+        "gzip": 13491
+       },
+       "js/app.js.1": {
+        "raw": 44695,
+        "gzip": 13183
+       },
+       "js/app.js.2": {
+        "raw": 44060,
+        "gzip": 13530
+       },
+       "js/app.js.3": {
+        "raw": 43877,
+        "gzip": 13112
+       },
+       "js/app.js.4": {
+        "raw": 45657,
+        "gzip": 15535
+       },
+       "js/app.js.5": {
+        "raw": 45586,
+        "gzip": 13813
+       },
+       "js/app.js.6": {
+        "raw": 20415,
+        "gzip": 6260
+       },
+       "js/app.manifest.json": {
+        "raw": 1036,
+        "gzip": 466
+       },
+       "js/text-registry.js": {
+        "raw": 134057,
+        "gzip": 45825
+       },
+       "js/store.js": {
+        "raw": 60466,
+        "gzip": 16664
+       },
+       "js/search.js": {
+        "raw": 29920,
+        "gzip": 8138
+       },
+       "js/advisor.js": {
+        "raw": 24514,
+        "gzip": 7432
+       },
+       "js/chat.js": {
+        "raw": 482957,
+        "gzip": 128402
+       },
+       "js/auth.js": {
+        "raw": 5479,
+        "gzip": 2342
+       },
+       "js/app-loader.js": {
+        "raw": 2139,
+        "gzip": 985
+       },
+       "js/theme-init.js": {
+        "raw": 433,
+        "gzip": 310
+       },
+       "js/sw-register.js": {
+        "raw": 97,
+        "gzip": 99
+       },
+       "js/forms.js": {
+        "raw": 9481,
+        "gzip": 3412
+       },
+       "js/parser.js": {
+        "raw": 15857,
+        "gzip": 4677
+       }
+      }
+     }
+    },
+    "actual_first_load": {
+     "raw_bytes": 1513769,
+     "gzip_bytes": 419935,
+     "files": {
+      "index.html": {
+       "raw": 6938,
+       "gzip": 2452
+      },
+      "js/theme-init.js": {
+       "raw": 433,
+       "gzip": 310
+      },
+      "css/style.css": {
+       "raw": 137248,
+       "gzip": 29496
+      },
+      "manifest.json": {
+       "raw": 877,
+       "gzip": 382
+      },
+      "js/auth.js": {
+       "raw": 5479,
+       "gzip": 2342
+      },
+      "js/store.js": {
+       "raw": 60466,
+       "gzip": 16664
+      },
+      "js/parser.js": {
+       "raw": 15857,
+       "gzip": 4677
+      },
+      "js/search.js": {
+       "raw": 29920,
+       "gzip": 8138
+      },
+      "js/advisor.js": {
+       "raw": 24514,
+       "gzip": 7432
+      },
+      "js/chat.js": {
+       "raw": 482957,
+       "gzip": 128402
+      },
+      "js/forms.js": {
+       "raw": 9481,
+       "gzip": 3412
+      },
+      "js/doccore.js": {
+       "raw": 65716,
+       "gzip": 17920
+      },
+      "js/docengine.js": {
+       "raw": 33640,
+       "gzip": 9997
+      },
+      "js/kbadmin.js": {
+       "raw": 85699,
+       "gzip": 19352
+      },
+      "js/admin.js": {
+       "raw": 65653,
+       "gzip": 16677
+      },
+      "js/text-registry.js": {
+       "raw": 134057,
+       "gzip": 45825
+      },
+      "js/textedit.js": {
+       "raw": 66456,
+       "gzip": 16449
+      },
+      "js/app-loader.js": {
+       "raw": 2139,
+       "gzip": 985
+      },
+      "js/sw-register.js": {
+       "raw": 97,
+       "gzip": 99
+      },
+      "js/app.js.0": {
+       "raw": 41852,
+       "gzip": 13491
+      },
+      "js/app.js.1": {
+       "raw": 44695,
+       "gzip": 13183
+      },
+      "js/app.js.2": {
+       "raw": 44060,
+       "gzip": 13530
+      },
+      "js/app.js.3": {
+       "raw": 43877,
+       "gzip": 13112
+      },
+      "js/app.js.4": {
+       "raw": 45657,
+       "gzip": 15535
+      },
+      "js/app.js.5": {
+       "raw": 45586,
+       "gzip": 13813
+      },
+      "js/app.js.6": {
+       "raw": 20415,
+       "gzip": 6260
+      }
+     }
+    },
+    "precache": {
+     "core_urls": [
+      "./",
+      "index.html",
+      "css/style.css",
+      "manifest.json",
+      "api/icon?s=192",
+      "api/icon?s=512",
+      "js/auth.js",
+      "js/store.js",
+      "js/search.js",
+      "js/advisor.js",
+      "js/chat.js",
+      "js/parser.js",
+      "js/admin.js",
+      "js/forms.js",
+      "js/text-registry.js",
+      "js/textedit.js",
+      "js/app-loader.js"
+     ],
+     "raw_bytes": 1047195,
+     "gzip_bytes": 287540,
+     "files": {
+      "index.html": {
+       "raw": 6938,
+       "gzip": 2452
+      },
+      "css/style.css": {
+       "raw": 137248,
+       "gzip": 29496
+      },
+      "manifest.json": {
+       "raw": 877,
+       "gzip": 382
+      },
+      "icon-192.png": {
+       "raw": 1337,
+       "gzip": 1231
+      },
+      "icon-512.png": {
+       "raw": 3816,
+       "gzip": 2976
+      },
+      "js/auth.js": {
+       "raw": 5479,
+       "gzip": 2342
+      },
+      "js/store.js": {
+       "raw": 60466,
+       "gzip": 16664
+      },
+      "js/search.js": {
+       "raw": 29920,
+       "gzip": 8138
+      },
+      "js/advisor.js": {
+       "raw": 24514,
+       "gzip": 7432
+      },
+      "js/chat.js": {
+       "raw": 482957,
+       "gzip": 128402
+      },
+      "js/parser.js": {
+       "raw": 15857,
+       "gzip": 4677
+      },
+      "js/admin.js": {
+       "raw": 65653,
+       "gzip": 16677
+      },
+      "js/forms.js": {
+       "raw": 9481,
+       "gzip": 3412
+      },
+      "js/text-registry.js": {
+       "raw": 134057,
+       "gzip": 45825
+      },
+      "js/textedit.js": {
+       "raw": 66456,
+       "gzip": 16449
+      },
+      "js/app-loader.js": {
+       "raw": 2139,
+       "gzip": 985
+      }
+     },
+     "note": "app.js.* parts and kbadmin/doccore/docengine are NOT in CORE (runtime-cached by the SW fetch handler), so precache < actual first load"
+    }
+   },
+   "rate_limit": {
+    "attempts": 1,
+    "limited_at_request": 31,
+    "gemini_calls_before_limit": 30,
+    "note": "attempts>1 means a wall-clock minute rolled mid-loop (known feat-merge flake); block retried once on a fresh IP"
+   }
+  }
+ }
+}

@@ -1,0 +1,530 @@
+/* benchmark-test — WE Sales Hub 3.0 Phase 8 (part A): performance +
+   page-weight + load-sanity benchmark with stored baselines.
+   Measures (all in-process, Node stdlib only, same harnesses as the
+   existing suites):
+     1. Assistant latency — Chat.answer p50/p95 over ~42 representative
+        questions reused from tests/gold-standard.json (price / budget /
+        compare / code / procedure / abstain), store loaded exactly like
+        tests/gold-standard-eval.js. 1 warm-up round excluded, then 3
+        measured rounds; per-question median first, percentiles across
+        questions. Per-type p50/p95 reported and gated (looser floor).
+     2. Server retrieval — cold index build (_buildIndex with a fresh
+        version, median of 3) and warm retrieve() p50/p95 over ~43
+        queries reused from tests/retrieval-quality-test.js.
+        (Phase 6 reference on its machine: cold ~483-518ms, warm
+        p50 75ms / p95 200ms — numbers here are this machine's, recorded
+        honestly; baselines are machine-local.)
+     3. Client search latency — Search.searchAll p50/p95, same queries.
+     4. Page-weight budgets per route (raw + gzip via zlib, per-file
+        gzip summed): shell / assistant / admin / forms as defined in
+        ROUTES below, plus total SW precache weight parsed from the
+        sw.js CORE list, plus the ACTUAL first load (every local script
+        index.html loads eagerly) for honesty. Gate: measured must be
+        <= baseline x 1.20 AND <= the absolute caps in ABS_CAPS.
+     5. Cold-start proxy — time to require+init the server modules
+        (api/_kb.js load, _retrieval require + first index build) and
+        the client store loadKnowledge(), all first-load in THIS
+        process. This is an in-process proxy, NOT a Vercel cold start.
+     6. Load sanity — 50 concurrent retrieve() calls (Promise.all):
+        all succeed, results identical to sequential runs of the same
+        queries, p95 under concurrency recorded + gated. Chat rate
+        limit via mocked KV fetch (feat-merge pattern, minimal):
+        31st request/min -> 429 rate_limited and the limited request
+        never reaches Gemini. Login lockout via api/_ratelimit.js
+        in-memory path: 5 fails -> locked.
+   Baselines live in tests/benchmark-results.json (measured baselines +
+   thresholds + machine/date/build stamp). A normal run FAILS (exit 1)
+   if any gated metric exceeds its threshold (baseline x 1.20, with a
+   small absolute noise floor for latencies so sub-20ms jitter on a
+   shared VM cannot flake the gate — see FLOORS) or any absolute cap,
+   or any load-sanity/invariant assertion fails.
+   First run (no results file) creates the baselines.
+   Refresh baselines ONLY after an intentional, reviewed
+   performance-affecting change (new feature weight, deliberate
+   algorithm change, machine change):
+       node tests/benchmark-test.js --update-baseline
+   Never refresh baselines to silence an unexplained regression.
+   Run: node tests/benchmark-test.js [--update-baseline] */
+'use strict';
+const fs = require('fs');
+const path = require('path');
+const os = require('os');
+const zlib = require('zlib');
+const crypto = require('crypto');
+const ROOT = path.join(__dirname, '..');
+const SITE = path.join(ROOT, 'vercel-site');
+const API = path.join(SITE, 'api');
+const RESULTS_PATH = path.join(__dirname, 'benchmark-results.json');
+const UPDATE = process.argv.includes('--update-baseline');
+const EXPECTED_DATA_SHA = '284e53c74633e35fa3787acad2073eb8a13e3a4d86934b4d86ede5da9abc8a30';
+
+let pass = 0, fail = 0;
+const failures = [];
+function t(name, cond, extra) {
+  if (cond) { pass++; console.log('PASS', name); }
+  else { fail++; failures.push(name + (extra ? ' — ' + extra : '')); console.log('FAIL', name, extra ? '— ' + extra : ''); }
+}
+function nowMs() { return Number(process.hrtime.bigint()) / 1e6; }
+function pct(sorted, p) {
+  if (!sorted.length) return 0;
+  const i = Math.min(sorted.length - 1, Math.max(0, Math.ceil((p / 100) * sorted.length) - 1));
+  return sorted[i];
+}
+function stats(times) {
+  const s = times.slice().sort((a, b) => a - b);
+  return { n: s.length, p50: round2(pct(s, 50)), p95: round2(pct(s, 95)), min: round2(s[0]), max: round2(s[s.length - 1]) };
+}
+function median(xs) { const s = xs.slice().sort((a, b) => a - b); return s[Math.floor(s.length / 2)]; }
+function round2(x) { return Math.round(x * 100) / 100; }
+
+/* Latency noise floors (ms): threshold = max(baseline*1.20, baseline+floor).
+   Page weights are deterministic bytes — floor 0, pure 20% rule. */
+const FLOORS = {
+  'assistant.p50_ms': 20, 'assistant.p95_ms': 20,
+  'retrieval.cold_build_ms': 60, 'retrieval.warm_p50_ms': 15, 'retrieval.warm_p95_ms': 25,
+  'search.p50_ms': 10, 'search.p95_ms': 15,
+  'concurrency.retrieve_p95_ms': 25,
+  'coldstart.server_require_init_ms': 80, 'coldstart.client_loadknowledge_ms': 30
+};
+const TYPE_P95_FLOOR = 40; /* per-type p95 over ~7 questions is noisier */
+/* Absolute caps (independent of baseline). Latency caps: the rule-engine
+   answer is employee-facing in-browser, so p95 must stay well under a
+   second; retrieval keeps the Phase 6 <300ms p95 budget. Weight caps
+   (gzip): employees load this on phones over Egyptian mobile data —
+   the shell must stay a sub-second-to-~1.5s transfer on a ~5Mbps 4G
+   link, and the precache must stay phone-storage friendly. Caps are
+   set ~30% above the Phase 7 measured weights (shell 331KB gzip,
+   admin 412KB, precache 287KB, actual first load 420KB — see results
+   file): a 450KB shell is ~0.7s of transfer at 5Mbps, leaving headroom
+   for one deliberate feature, not for silent bloat. */
+const ABS_CAPS = {
+  'assistant.p95_ms': 1000,
+  'retrieval.warm_p95_ms': 300,
+  'search.p95_ms': 300,
+  'retrieval.cold_build_ms': 2000,
+  'weight.shell.gzip_bytes': 450000,
+  'weight.assistant.gzip_bytes': 450000,
+  'weight.admin.gzip_bytes': 550000,
+  'weight.forms.gzip_bytes': 450000,
+  'weight.precache.gzip_bytes': 400000,
+  'weight.actual_first_load.gzip_bytes': 550000
+};
+
+const metrics = {};      /* gated metric name -> measured value */
+const detail = {};       /* non-gated detail for the results file */
+
+(async () => {
+  const benchT0 = nowMs();
+
+  /* ---------- invariants (hard fail, not baselined) ---------- */
+  const dataSha = crypto.createHash('sha256').update(fs.readFileSync(path.join(ROOT, 'data/merged-v4.json'))).digest('hex');
+  t('invariant: data/merged-v4.json SHA unchanged', dataSha === EXPECTED_DATA_SHA, dataSha.slice(0, 12));
+  const fnCount = fs.readdirSync(API).filter(f => f.endsWith('.js') && f.charAt(0) !== '_').length;
+  t('invariant: serverless function count <= 11', fnCount <= 11, String(fnCount));
+
+  /* ---------- 5a. cold-start proxy: server require + init ----------
+     First requires in this fresh process = cold module load. */
+  let s0 = nowMs();
+  const KB = require(path.join(API, '_kb.js'));
+  const kbRequireMs = nowMs() - s0;
+  s0 = nowMs();
+  const R = require(path.join(API, '_retrieval.js'));
+  const retrievalRequireMs = nowMs() - s0;
+  s0 = nowMs();
+  R._buildIndex('bench-cold-first');
+  const firstBuildMs = nowMs() - s0;
+  metrics['coldstart.server_require_init_ms'] = round2(kbRequireMs + retrievalRequireMs + firstBuildMs);
+  detail.coldstart_server = {
+    note: 'in-process proxy (fresh Node process module load), NOT a Vercel cold start',
+    kb_require_ms: round2(kbRequireMs), retrieval_require_ms: round2(retrievalRequireMs), first_index_build_ms: round2(firstBuildMs)
+  };
+
+  /* ---------- 2a. retrieval cold build (median of 3 fresh versions) ---------- */
+  const coldBuilds = [];
+  for (let i = 0; i < 3; i++) {
+    const s = nowMs();
+    R._buildIndex('bench-cold-' + i + '-' + Date.now());
+    coldBuilds.push(nowMs() - s);
+  }
+  metrics['retrieval.cold_build_ms'] = round2(median(coldBuilds));
+  detail.retrieval_cold_builds_ms = coldBuilds.map(round2);
+
+  /* ---------- 5b. cold-start proxy: client require + loadKnowledge ---------- */
+  const storeMap = {};
+  global.localStorage = { getItem: k => (k in storeMap ? storeMap[k] : null), setItem: (k, v) => { storeMap[k] = String(v); }, removeItem: k => { delete storeMap[k]; } };
+  const dataTxt = fs.readFileSync(path.join(ROOT, 'data/merged-v4.json'), 'utf8');
+  global.fetch = () => Promise.resolve({ ok: true, text: () => Promise.resolve(dataTxt), json: () => Promise.resolve(null) });
+  s0 = nowMs();
+  const S = require(path.join(SITE, 'js/store.js'));
+  require(path.join(SITE, 'js/search.js'));
+  require(path.join(SITE, 'js/advisor.js'));
+  const Chat = require(path.join(SITE, 'js/chat.js'));
+  const Search = require(path.join(SITE, 'js/search.js'));
+  const clientRequireMs = nowMs() - s0;
+  S.coach = () => JSON.parse(fs.readFileSync(path.join(ROOT, 'data/sales-coach.json'), 'utf8'));
+  s0 = nowMs();
+  await S.loadKnowledge();
+  const loadKnowledgeMs = nowMs() - s0;
+  metrics['coldstart.client_loadknowledge_ms'] = round2(clientRequireMs + loadKnowledgeMs);
+  detail.coldstart_client = {
+    note: 'in-process proxy (module require + loadKnowledge over stubbed fetch of the same KB text), NOT a browser/Vercel cold start',
+    client_require_ms: round2(clientRequireMs), loadknowledge_ms: round2(loadKnowledgeMs)
+  };
+  t('client store loaded (systems present)', !!(S.state && S.state.K && S.state.K.systems && S.state.K.systems.length > 0));
+
+  /* ---------- 1. assistant latency (gold-standard phrasings) ---------- */
+  const GS = JSON.parse(fs.readFileSync(path.join(__dirname, 'gold-standard.json'), 'utf8'));
+  const BUCKETS = { price: [], budget: [], compare: [], code: [], procedure: [], abstain: [] };
+  for (const c of GS.cases) {
+    if (!c.q || c.seq || (c.setup && c.setup.length)) continue;
+    const e = c.expect || {};
+    if (e.abstain) BUCKETS.abstain.push(c);
+    else if (e.intent === 'compare') BUCKETS.compare.push(c);
+    else if (e.intent === 'code') BUCKETS.code.push(c);
+    else if (e.intent === 'procedure' || e.intent === 'fee') BUCKETS.procedure.push(c);
+    else if (e.intent === 'budget' || e.intent === 'cheapest') BUCKETS.budget.push(c);
+    else if (e.intent === 'price') BUCKETS.price.push(c);
+  }
+  const PER_TYPE = 7;
+  const questions = [];
+  Object.keys(BUCKETS).forEach(type => {
+    BUCKETS[type].slice(0, PER_TYPE).forEach(c => questions.push({ id: c.id, type, q: c.q }));
+  });
+  t('assistant question set built from gold-standard (>=36, every type >=4)',
+    questions.length >= 36 && Object.keys(BUCKETS).every(k => Math.min(PER_TYPE, BUCKETS[k].length) >= 4),
+    questions.length + ' questions; buckets=' + Object.keys(BUCKETS).map(k => k + ':' + BUCKETS[k].length).join(','));
+  detail.assistant_questions = questions.map(q => ({ id: q.id, type: q.type }));
+
+  function timeAnswer(q) {
+    const s = nowMs();
+    const r = Chat.answer(S, q, {});
+    const ms = nowMs() - s;
+    if (!r || typeof r.html !== 'string' || !r.html.length) throw new Error('empty answer for: ' + q);
+    return ms;
+  }
+  questions.forEach(q => timeAnswer(q.q)); /* warm-up round (index builds), excluded */
+  const perQ = questions.map(() => []);
+  for (let round = 0; round < 3; round++) {
+    questions.forEach((q, i) => perQ[i].push(timeAnswer(q.q)));
+  }
+  const perQMedian = perQ.map(median);
+  const aStats = stats(perQMedian);
+  metrics['assistant.p50_ms'] = aStats.p50;
+  metrics['assistant.p95_ms'] = aStats.p95;
+  detail.assistant = { overall: aStats, by_type: {} };
+  Object.keys(BUCKETS).forEach(type => {
+    const ts = questions.map((q, i) => ({ q, ms: perQMedian[i] })).filter(x => x.q.type === type).map(x => x.ms);
+    if (!ts.length) return;
+    const st = stats(ts);
+    detail.assistant.by_type[type] = st;
+    metrics['assistant.' + type + '.p95_ms'] = st.p95;
+  });
+
+  /* ---------- 2b/3. retrieval warm + client search ----------
+     Phrasings reused from tests/retrieval-quality-test.js. */
+  const RETRIEVAL_QUERIES = [
+    { q: 'سعر WE Gold Home 600' }, { q: 'WE Gold Home 300 بكام' }, { q: 'سعر WE Space SUPER 100GB' },
+    { q: 'سعر نيترو 29' }, { q: 'سبييس سوبر 100' }, { q: 'جولد 600' }, { q: 'نتيرو 29' },
+    { q: 'كلوب 50' }, { q: 'سونيك جيمرز' }, { q: 'gld 600' }, { q: 'spac super 100' },
+    { q: 'ارخص نت للبيت' }, { q: 'عايز نت للبيت يكون سريع' }, { q: 'نت للبيت من غير خط ارضي' },
+    { q: 'باقة موبايل رخيصة' }, { q: 'عايز دقايق مكالمات كتير' }, { q: 'باقات للالعاب' },
+    { q: 'نت عشان اتفرج على مسلسلات' }, { q: 'شغل من البيت اجتماعات زوم' }, { q: 'باقة لابني الطفل' },
+    { q: 'مسافر بره مصر عايز تجوال' }, { q: 'ازاي اشترك في WE Space' }, { q: 'ازاي اشترك في WE Club' },
+    { q: 'كود الغاء نيترو' }, { q: 'كود الاستعلام عن الرصيد' }, { q: 'اوراق نقل ملكية خط' },
+    { q: 'رسوم تغيير الرقم' }, { q: 'اسرع نت للبيت' }, { q: 'اكبر سعة نت للبيت' },
+    { q: 'سوبر 200' }, { q: 'الترا' }, { q: 'باقة 300' }, { q: 'لايف 375' }, { q: 'وان هوم' },
+    { q: 'ميكس بلس 400' }, { q: 'ارضي 40' }, { q: 'باقة زينو 300' },
+    { q: 'عميل بيقول فودافون احسن' }, { q: 'العميل بيقول الباقة غالية' },
+    { q: 'ميزانيتي 300 جنيه عايز نت للبيت' },
+    { q: 'باقات نت', filters: { billing: 'card' } },
+    { q: 'نت للبيت', filters: { max_price: 250 } },
+    { q: 'نت', filters: { min_quota_gb: 500, division: 'FBB' } }
+  ];
+  RETRIEVAL_QUERIES.forEach(item => R.retrieve(item.q, item.filters || {}, 'bench-cold-first')); /* warm-up round, excluded */
+  const rPerQ = RETRIEVAL_QUERIES.map(() => []);
+  for (let round = 0; round < 3; round++) {
+    RETRIEVAL_QUERIES.forEach((item, i) => {
+      const s = nowMs();
+      const o = R.retrieve(item.q, item.filters || {}, 'bench-cold-first');
+      rPerQ[i].push(nowMs() - s);
+      if (!o || o.ok === false) throw new Error('retrieve failed for: ' + item.q);
+    });
+  }
+  const rStats = stats(rPerQ.map(median));
+  metrics['retrieval.warm_p50_ms'] = rStats.p50;
+  metrics['retrieval.warm_p95_ms'] = rStats.p95;
+  detail.retrieval = { queries: RETRIEVAL_QUERIES.length, warm: rStats };
+
+  RETRIEVAL_QUERIES.forEach(item => Search.searchAll(S, item.q)); /* warm-up round, excluded */
+  const sPerQ = RETRIEVAL_QUERIES.map(() => []);
+  for (let round = 0; round < 3; round++) {
+    RETRIEVAL_QUERIES.forEach((item, i) => {
+      const s = nowMs();
+      const o = Search.searchAll(S, item.q);
+      sPerQ[i].push(nowMs() - s);
+      if (!o) throw new Error('searchAll failed for: ' + item.q);
+    });
+  }
+  const sStats = stats(sPerQ.map(median));
+  metrics['search.p50_ms'] = sStats.p50;
+  metrics['search.p95_ms'] = sStats.p95;
+  detail.search = { queries: RETRIEVAL_QUERIES.length, warm: sStats };
+
+  /* ---------- 6a. load sanity: 50 concurrent retrieve() ---------- */
+  const CONC_QUERIES = RETRIEVAL_QUERIES.slice(0, 10).map(x => x.q);
+  function sigOf(o) {
+    return JSON.stringify((o.results || []).map(r => [r.kind, r.id, r.system_id, r.scores ? Math.round((r.scores.total || 0) * 1000) : null]));
+  }
+  const seqSig = {};
+  CONC_QUERIES.forEach(q => { seqSig[q] = sigOf(R.retrieve(q, {}, 'bench-cold-first')); });
+  /* 3 batches of 50; gated p95 = median of the batch p95s. A single
+     batch's p95 (48th of 50 sync calls) is GC/load-spike sensitive —
+     the 2026-12-09 gate run flaked 49.7ms vs a 42.9ms threshold on
+     exactly this; median-of-3 batches is the stable estimator. */
+  const concBatches = [];
+  let concRuns = [];
+  for (let b = 0; b < 3; b++) {
+    const wall0 = nowMs();
+    const runs = await Promise.all(Array.from({ length: 50 }, (_, i) => (async () => {
+      const q = CONC_QUERIES[i % CONC_QUERIES.length];
+      const s = nowMs();
+      const o = R.retrieve(q, {}, 'bench-cold-first');
+      return { q, ms: nowMs() - s, sig: sigOf(o), ok: !!o && o.ok !== false };
+    })()));
+    concBatches.push({ wall_ms: round2(nowMs() - wall0), per_call: stats(runs.map(r => r.ms)) });
+    concRuns = concRuns.concat(runs);
+  }
+  const concP95 = round2(median(concBatches.map(b => b.per_call.p95)));
+  metrics['concurrency.retrieve_p95_ms'] = concP95;
+  detail.concurrency = {
+    note: 'retrieve() is synchronous CPU work; Promise.all wrappers interleave at await points only, so per-call durations approximate sequential cost and wall time is the honest throughput figure. Gated p95 = median of 3 batch p95s (single-batch p95 flaked under load 2026-12-09).',
+    calls_per_batch: 50, batches: concBatches, gated_p95_ms: concP95,
+    wall_ms: concBatches[0].wall_ms, per_call: concBatches[0].per_call
+  };
+  t('load: 50 concurrent retrieve() all succeed (x3 batches)', concRuns.every(r => r.ok));
+  t('load: concurrent results identical to sequential', concRuns.every(r => r.sig === seqSig[r.q]),
+    concRuns.filter(r => r.sig !== seqSig[r.q]).map(r => r.q).join(' | '));
+
+  /* ---------- 4. page-weight budgets ---------- */
+  const manifest = JSON.parse(fs.readFileSync(path.join(SITE, 'js/app.manifest.json'), 'utf8'));
+  const appParts = manifest.parts.map(p => 'js/' + p.file);
+  const SHELL = ['index.html', 'css/style.css'].concat(appParts, [
+    'js/app.manifest.json', 'js/text-registry.js', 'js/store.js', 'js/search.js',
+    'js/advisor.js', 'js/chat.js', 'js/auth.js', 'js/app-loader.js', 'js/theme-init.js', 'js/sw-register.js'
+  ]);
+  const ROUTES = {
+    /* shell: everything the app shell needs to boot (chat.js included —
+       index.html loads it eagerly and the assistant button is shell UI) */
+    shell: SHELL,
+    /* assistant route: shell with chat.js itemized (counted once) */
+    assistant: SHELL,
+    admin: SHELL.concat(['js/admin.js', 'js/kbadmin.js', 'js/doccore.js', 'js/docengine.js', 'js/textedit.js']),
+    forms: SHELL.concat(['js/forms.js', 'js/parser.js'])
+  };
+  function weightOf(files) {
+    let raw = 0, gz = 0; const per = {};
+    files.forEach(f => {
+      const buf = fs.readFileSync(path.join(SITE, f));
+      const g = zlib.gzipSync(buf, { level: 9 }).length;
+      per[f] = { raw: buf.length, gzip: g };
+      raw += buf.length; gz += g;
+    });
+    return { raw, gzip: gz, files: per };
+  }
+  detail.page_weight = { note: 'per-file gzip (level 9) summed; routes are logical budgets — index.html currently loads every js/* eagerly, see actual_first_load', routes: {} };
+  Object.keys(ROUTES).forEach(route => {
+    const w = weightOf(ROUTES[route]);
+    metrics['weight.' + route + '.raw_bytes'] = w.raw;
+    metrics['weight.' + route + '.gzip_bytes'] = w.gzip;
+    detail.page_weight.routes[route] = { raw_bytes: w.raw, gzip_bytes: w.gzip, files: w.files };
+  });
+  /* actual first load: every local asset index.html references */
+  const indexHtml = fs.readFileSync(path.join(SITE, 'index.html'), 'utf8');
+  const actualFiles = ['index.html'];
+  const srcRe = /(?:src|href)="(?!https?:\/\/)([^"]+)"/g; let sm;
+  while ((sm = srcRe.exec(indexHtml)) !== null) {
+    const f = sm[1].split('?')[0];
+    if (/\.(js|css|json)$/.test(f) && actualFiles.indexOf(f) === -1) actualFiles.push(f);
+  }
+  appParts.forEach(f => { if (actualFiles.indexOf(f) === -1) actualFiles.push(f); }); /* app-loader fetches the parts */
+  const actualW = weightOf(actualFiles);
+  metrics['weight.actual_first_load.raw_bytes'] = actualW.raw;
+  metrics['weight.actual_first_load.gzip_bytes'] = actualW.gzip;
+  detail.page_weight.actual_first_load = { raw_bytes: actualW.raw, gzip_bytes: actualW.gzip, files: actualW.files };
+  /* SW precache: parse CORE from sw.js ('./' duplicates index.html — counted once;
+     api/icon?s=N maps to the static icon file the endpoint serves) */
+  const swTxt = fs.readFileSync(path.join(SITE, 'sw.js'), 'utf8');
+  const coreMatch = swTxt.match(/var CORE = \[([\s\S]*?)\];/);
+  const coreUrls = coreMatch ? Array.from(coreMatch[1].matchAll(/'([^']+)'/g)).map(m => m[1]) : [];
+  const precacheFiles = [];
+  coreUrls.forEach(u => {
+    let f = u === './' ? 'index.html' : u;
+    if (f.indexOf('api/icon?s=192') === 0) f = 'icon-192.png';
+    else if (f.indexOf('api/icon?s=512') === 0) f = 'icon-512.png';
+    if (precacheFiles.indexOf(f) === -1) precacheFiles.push(f);
+  });
+  const precacheW = weightOf(precacheFiles);
+  metrics['weight.precache.raw_bytes'] = precacheW.raw;
+  metrics['weight.precache.gzip_bytes'] = precacheW.gzip;
+  detail.page_weight.precache = { core_urls: coreUrls, raw_bytes: precacheW.raw, gzip_bytes: precacheW.gzip, files: precacheW.files,
+    note: 'app.js.* parts and kbadmin/doccore/docengine are NOT in CORE (runtime-cached by the SW fetch handler), so precache < actual first load' };
+
+  /* ---------- 6b. login lockout (in-memory path, KV unset) ---------- */
+  delete process.env.KV_REST_API_URL; delete process.env.KV_REST_API_TOKEN;
+  const RL = require(path.join(API, '_ratelimit.js'));
+  RL._reset();
+  t('lockout: in-memory backend active without KV envs', RL.backend() === 'memory', RL.backend());
+  let lockRes = null, lockedAt = 0;
+  for (let i = 1; i <= 5; i++) {
+    lockRes = await RL.fail('10.8.1.1', 'bench-user@te.eg');
+    if (lockRes.locked && !lockedAt) lockedAt = i;
+  }
+  t('lockout: not locked before 5th failure', lockedAt === 5, 'lockedAt=' + lockedAt);
+  t('lockout: 5th failure locks with retry window', !!(lockRes && lockRes.locked && lockRes.retryAfterSec > 0), JSON.stringify(lockRes));
+  const chk = await RL.check('10.8.1.1', 'bench-user@te.eg');
+  t('lockout: check() reports locked', chk.locked === true && chk.retryAfterSec > 0, JSON.stringify(chk));
+  const chkOther = await RL.check('10.8.1.2', 'bench-user@te.eg');
+  t('lockout: different IP unaffected', chkOther.locked === false);
+  await RL.success('10.8.1.1', 'bench-user@te.eg');
+  const chkAfter = await RL.check('10.8.1.1', 'bench-user@te.eg');
+  t('lockout: success() clears the lock', chkAfter.locked === false);
+  RL._reset();
+
+  /* ---------- 6c. chat rate limit (mocked KV, feat-merge pattern) ---------- */
+  const { hashPassword } = require(path.join(API, '_auth'));
+  process.env.ADMIN_EMAIL = 'admin@te.eg';
+  process.env.ADMIN_PW_HASH_V2 = hashPassword('test-admin-pw');
+  process.env.AUTH_SECRET = 'benchmark-test-secret-0123456789abcdef'; /* >= _token MIN_SECRET */
+  process.env.VIEWER_PW_HASH = hashPassword('viewer-test-pw');
+  process.env.GEMINI_API_KEY = 'benchmark-fake-gemini-key';
+  let geminiCalls = 0;
+  const kvCounters = {};
+  global.fetch = async (url, opts) => {
+    const u = String(url);
+    if (u === 'https://kv.test') {
+      const args = JSON.parse(opts.body);
+      if (args[0] === 'INCR') { kvCounters[args[1]] = (kvCounters[args[1]] || 0) + 1; return { ok: true, json: async () => ({ result: kvCounters[args[1]] }) }; }
+      if (args[0] === 'EXPIRE') return { ok: true, json: async () => ({ result: 1 }) };
+      return { ok: true, json: async () => ({ result: null }) };
+    }
+    geminiCalls++;
+    return { ok: true, status: 200, json: async () => ({ candidates: [{ content: { parts: [{ text: 'باقة WE Gold Home 600 سعرها 751.86 جنيه شامل الضريبة.' }] } }] }) };
+  };
+  function mockRes() {
+    return { statusCode: 0, body: null, headers: {}, setHeader(k, v) { this.headers[k] = v; }, status(c) { this.statusCode = c; return this; }, json(b) { this.body = b; return this; } };
+  }
+  const login = require(path.join(API, 'login.js'));
+  let lr = mockRes();
+  await login({ method: 'POST', body: { user: 'we', password: 'viewer-test-pw' }, headers: { 'x-forwarded-for': '10.8.2.1' } }, lr);
+  const TOKEN = lr.body && lr.body.token;
+  t('rate limit: login token issued for chat calls', !!TOKEN);
+  delete require.cache[require.resolve(path.join(API, 'chat.js'))];
+  const chat = require(path.join(API, 'chat.js'));
+  process.env.KV_REST_API_URL = 'https://kv.test';
+  process.env.KV_REST_API_TOKEN = 'benchmark-fake-kv-token';
+  const chatReq = ip => ({ method: 'POST', body: { q: 'سعر جولد 600' }, headers: { 'x-forwarded-for': ip, authorization: 'Bearer ' + TOKEN } });
+  /* The limiter buckets by wall-clock minute; if a minute boundary rolls
+     mid-loop the counter resets (the known feat-merge flake). Retry the
+     whole block once on a fresh IP before declaring failure. */
+  let limited = false, limitedBody = null, limitedAtReq = 0, geminiAtLimit = -1, attempts = 0, firstStatus = 0;
+  for (const ip of ['10.8.2.2', '10.8.2.3']) {
+    attempts++;
+    geminiCalls = 0;
+    for (let i = 1; i <= 35; i++) {
+      const before = geminiCalls;
+      const r = mockRes();
+      await chat(chatReq(ip), r);
+      if (i === 1) firstStatus = r.statusCode;
+      if (r.statusCode === 429) {
+        limited = true; limitedBody = r.body; limitedAtReq = i;
+        geminiAtLimit = geminiCalls;
+        t('rate limit: limited request never reaches Gemini (attempt ' + attempts + ')', geminiCalls === before, 'gemini ' + before + '->' + geminiCalls);
+        break;
+      }
+    }
+    if (limited) break;
+  }
+  t('rate limit: 429 rate_limited after 30 req/min (KV path)', limited && limitedBody && limitedBody.reason === 'rate_limited',
+    'attempts=' + attempts + ' limitedAtReq=' + limitedAtReq);
+  t('rate limit: KV counter key used (rl:chat:<ip>:<minute>)', Object.keys(kvCounters).some(k => k.indexOf('rl:chat:10.8.2.') === 0),
+    Object.keys(kvCounters).slice(0, 3).join(','));
+  t('rate limit: pre-limit chat requests succeed (200, Gemini path exercised)', firstStatus === 200, String(firstStatus));
+  t('rate limit: exactly 30 requests reached Gemini before limiting', geminiAtLimit === 30, String(geminiAtLimit));
+  detail.rate_limit = { attempts, limited_at_request: limitedAtReq, gemini_calls_before_limit: geminiAtLimit, note: 'attempts>1 means a wall-clock minute rolled mid-loop (known feat-merge flake); block retried once on a fresh IP' };
+  delete process.env.KV_REST_API_URL; delete process.env.KV_REST_API_TOKEN;
+
+  /* ---------- baselines: compare or create ---------- */
+  const buildStamp = (swTxt.match(/wesmart-\d+/) || ['unknown'])[0];
+  const machine = {
+    platform: os.platform(), arch: os.arch(), node: process.version,
+    cpu: (os.cpus()[0] || {}).model || 'unknown', cpus: os.cpus().length,
+    totalmem_mb: Math.round(os.totalmem() / 1048576),
+    loadavg_at_end: os.loadavg().map(x => Math.round(x * 100) / 100)
+  };
+  function thresholdFor(name, baseline) {
+    const floor = FLOORS[name] != null ? FLOORS[name] : (/^assistant\..*\.p95_ms$/.test(name) ? TYPE_P95_FLOOR : 0);
+    return round2(Math.max(baseline * 1.20, baseline + floor));
+  }
+  let stored = null;
+  if (fs.existsSync(RESULTS_PATH)) {
+    try { stored = JSON.parse(fs.readFileSync(RESULTS_PATH, 'utf8')); } catch (e) { stored = null; }
+  }
+  const creating = UPDATE || !stored || !stored.baselines;
+  const baselines = creating ? {} : stored.baselines;
+  const comparisons = [];
+  Object.keys(metrics).sort().forEach(name => {
+    const measured = metrics[name];
+    if (creating) baselines[name] = { value: measured, threshold: thresholdFor(name, measured) };
+    const base = baselines[name];
+    if (!base) {
+      comparisons.push({ metric: name, measured, baseline: null, threshold: null, verdict: 'MISSING-BASELINE' });
+      t('baseline exists for ' + name, false, 'run with --update-baseline after review');
+      return;
+    }
+    const cap = ABS_CAPS[name];
+    const overThresh = measured > base.threshold;
+    const overCap = cap != null && measured > cap;
+    const verdict = overCap ? 'OVER-CAP' : (overThresh ? 'REGRESSED' : 'ok');
+    comparisons.push({ metric: name, measured, baseline: base.value, threshold: base.threshold, abs_cap: cap != null ? cap : null, verdict });
+    if (creating) {
+      t('baseline recorded ' + name, true);
+      if (overCap) t('absolute cap ' + name + ' <= ' + cap, false, 'measured ' + measured);
+    } else {
+      t('metric ' + name + ' within threshold', !overThresh && !overCap,
+        'measured ' + measured + ' vs baseline ' + base.value + ' threshold ' + base.threshold + (cap != null ? ' cap ' + cap : ''));
+    }
+  });
+
+  const out = {
+    meta: {
+      suite: 'benchmark-test (Phase 8 part A)',
+      baselines_created_at: creating ? new Date().toISOString() : (stored.meta && stored.meta.baselines_created_at) || null,
+      baselines_build_stamp: creating ? buildStamp : (stored.meta && stored.meta.baselines_build_stamp) || null,
+      machine: creating ? machine : (stored.meta && stored.meta.machine) || machine,
+      data_sha256: dataSha,
+      regression_rule: 'FAIL if measured > max(baseline*1.20, baseline+floor) or measured > absolute cap; floors in FLOORS (latency noise), weights floor 0',
+      refresh: 'node tests/benchmark-test.js --update-baseline — only after an intentional, reviewed performance-affecting change'
+    },
+    baselines,
+    abs_caps: ABS_CAPS,
+    last_run: {
+      at: new Date().toISOString(), build_stamp: buildStamp, machine,
+      created_baselines: creating, duration_ms: round2(nowMs() - benchT0),
+      metrics, comparisons, detail
+    }
+  };
+  fs.writeFileSync(RESULTS_PATH, JSON.stringify(out, null, 1));
+
+  console.log('\n=== BENCHMARK ' + (creating ? '(baselines ' + (UPDATE ? 'updated' : 'created') + ')' : '(vs stored baselines)') + ' — build ' + buildStamp + ' ===');
+  console.log('metric | baseline | threshold | cap | measured | verdict');
+  comparisons.forEach(c => {
+    console.log(c.metric + ' | ' + c.baseline + ' | ' + c.threshold + ' | ' + (c.abs_cap == null ? '-' : c.abs_cap) + ' | ' + c.measured + ' | ' + c.verdict);
+  });
+  console.log('assistant by type p50/p95 ms: ' + Object.keys(detail.assistant.by_type).map(k => k + ' ' + detail.assistant.by_type[k].p50 + '/' + detail.assistant.by_type[k].p95).join(' · '));
+  console.log('concurrency: 3x50 retrieve, batch walls ' + detail.concurrency.batches.map(b => b.wall_ms).join('/') + 'ms, gated p95/call (median of batch p95s) ' + detail.concurrency.gated_p95_ms + 'ms');
+  console.log('cold-start proxy (in-process, not Vercel): server require+init ' + metrics['coldstart.server_require_init_ms'] + 'ms, client require+loadKnowledge ' + metrics['coldstart.client_loadknowledge_ms'] + 'ms');
+  console.log('results written: tests/benchmark-results.json');
+  console.log('benchmark-test: ' + pass + '/' + (pass + fail) + ' passed');
+  if (failures.length) failures.forEach(f => console.log('FAIL:', f));
+  process.exit(fail ? 1 : 0);
+})().catch(e => { console.error('benchmark-test crashed:', e); process.exit(1); });

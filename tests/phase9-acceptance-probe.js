@@ -47,6 +47,43 @@ function kbTextWithLayer() {
 }
 const KB_COUNTS = { ok: true, kb_version: 1, today: '2026-12-09', counts: { facts_total: 1994, by_status: { Published: 1994 }, by_state: { current: 1994 }, conflicts_open: 60, conflicted: 60, low_confidence: 0, overridden: 0, missing_price: 58, queue: { docs_pending: 0, teeg: 15, drafts: 0 } } };
 const KB_FACTS = { ok: true, total: 1, facts: [{ fact_key: 'pkg:gold-home-600:price', entity_name: 'WE Gold Home 600', kind: 'price', system_name: 'WE Gold', value: 751.86, base_value: 751.86, status: 'Published', state: 'current', history_count: 0 }], missing_price: [] };
+
+/* ---- Phase 8: REAL server handlers for Phase 6/7 surfaces ----
+   /api/health, /api/feedback, /api/retrieval run the actual
+   fact-overrides handlers (real _health computation, real feedback
+   store, real hybrid retrieval) with a real signed admin token minted
+   by the real login handler — same pattern as health-center-test.
+   No production data involved: stores are in-memory (KV envs deleted). */
+process.env.ADMIN_EMAIL = 'admin@te.eg';
+const { hashPassword: _hp } = require(path.join(SITE, 'api', '_auth'));
+process.env.ADMIN_PW_HASH_V2 = _hp('probe-admin-pw');
+process.env.AUTH_SECRET = 'probe-secret-at-least-32-chars-long-xx';
+process.env.VIEWER_PW_HASH = _hp('probe-viewer-pw');
+delete process.env.KV_REST_API_URL; delete process.env.KV_REST_API_TOKEN;
+const _loginH = require(path.join(SITE, 'api', 'login.js'));
+const _fo = require(path.join(SITE, 'api', 'fact-overrides.js'));
+function _mockRes() { return { statusCode: 0, body: null, sent: null, headers: {}, setHeader(k, v) { this.headers[k] = v; }, status(c) { this.statusCode = c; return this; }, json(b) { this.body = b; return this; }, send(b) { this.sent = b; return this; } }; }
+let _realToken = null, _realReady = null;
+function realToken() {
+  if (!_realReady) _realReady = (async () => {
+    const r = _mockRes();
+    await _loginH({ method: 'POST', body: { user: 'admin@te.eg', password: 'probe-admin-pw' }, headers: { 'x-forwarded-for': '10.9.8.1' } }, r);
+    _realToken = r.body && r.body.token;
+    /* seed one feedback report so the admin queue renders a real item */
+    const s = _mockRes();
+    await _fo._feedbackHandler({ method: 'POST', body: { op: 'submit', question: 'سعر جولد 600 كام؟', answer_excerpt: 'باقة WE Gold Home 600 سعرها 751.86 جنيه', class_hint: 'wrong_price', note: 'بلاغ قياس للفحص' }, query: {}, headers: { 'x-forwarded-for': '10.9.8.2', authorization: 'Bearer ' + _realToken } }, s);
+    return _realToken;
+  })();
+  return _realReady;
+}
+async function runRealHandler(handler, req, res, bodyObj) {
+  const tok = await realToken();
+  const r = _mockRes();
+  const q = {}; new URLSearchParams((req.url.split('?')[1] || '')).forEach((v, k) => { q[k] = v; });
+  await handler({ method: req.method, body: bodyObj || null, query: q, headers: { 'x-forwarded-for': '10.9.8.3', authorization: 'Bearer ' + tok } }, r);
+  res.writeHead(r.statusCode || 200, Object.assign({ 'Content-Type': 'application/json' }, r.headers));
+  res.end(r.sent != null ? String(r.sent) : JSON.stringify(r.body || {}));
+}
 function json(res, code, obj) { res.writeHead(code, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(obj)); }
 const server = http.createServer((req, res) => {
   const raw = decodeURIComponent(req.url);
@@ -91,6 +128,13 @@ const server = http.createServer((req, res) => {
     }); return;
   }
   if (url === '/api/chat') { json(res, 503, { ok: false, error: 'probe: chat phrasing offline — rule engine answers locally' }); return; }
+  if (url === '/api/health') { runRealHandler(_fo._healthHandler, req, res).catch(() => json(res, 500, { ok: false })); return; }
+  if (url === '/api/feedback' || url === '/api/retrieval') {
+    let body = ''; req.on('data', (c) => { body += c; }); req.on('end', () => {
+      let obj = null; try { obj = body ? JSON.parse(body) : null; } catch (e) {}
+      runRealHandler(url === '/api/feedback' ? _fo._feedbackHandler : _fo._retrievalHandler, req, res, obj).catch(() => json(res, 500, { ok: false }));
+    }); return;
+  }
   if (url.startsWith('/api/')) { json(res, 404, { ok: false }); return; }
   const fp = path.join(SITE, url);
   fs.readFile(fp, (err, buf) => { if (err) { res.writeHead(404); res.end('nf'); return; } res.writeHead(200, { 'Content-Type': MIME[path.extname(fp)] || 'application/octet-stream' }); res.end(buf); });
@@ -146,6 +190,13 @@ async function fixturesOnly() {
   ok('fixture forms-download serves real b64 part with Content-Length', part.ok && Number(part.headers.get('content-length')) > 0);
   const login = await (await fetch(B + '/api/login', { method: 'POST' })).json();
   ok('fixture /api/login returns probe token', login.ok && login.token.includes('PROBE-FAKE'));
+  /* Phase 8: real Phase 6/7 handlers behind the probe server */
+  const hl = await (await fetch(B + '/api/health?view=summary')).json();
+  ok('real /api/health summary: numeric score + components', hl.ok && typeof hl.health.score === 'number' && hl.health.components.length === 5, hl.ok ? 'score=' + hl.health.score : JSON.stringify(hl).slice(0, 120));
+  const fb = await (await fetch(B + '/api/feedback?view=list&limit=100')).json();
+  ok('real /api/feedback list: seeded report present', fb.ok && Array.isArray(fb.feedback) && fb.feedback.length >= 1 && fb.total >= 1, JSON.stringify(fb).slice(0, 120));
+  const rt = await (await fetch(B + '/api/retrieval', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ q: 'ارخص نت للبيت', filters: {}, limit: 8 }) })).json();
+  ok('real /api/retrieval: ranked results with package top-3', rt.ok && Array.isArray(rt.results) && rt.results.length > 0 && rt.results.slice(0, 3).some(r => r.kind === 'package'), JSON.stringify(rt).slice(0, 160));
   server.close();
   console.log('probe-fixtures: ' + (n - bad) + '/' + n + ' passed');
   process.exit(bad ? 1 : 0);
@@ -225,6 +276,13 @@ async function main() {
   await sleep(900);
   let txt = await viewText();
   check('search: answer card (إجابة مباشرة/3 ثواني) + SUPER 100GB 171', (txt.includes('الإجابة في 3 ثواني') || txt.includes('إجابة مباشرة')) && txt.includes('SUPER 100GB') && txt.includes('171'), txt.slice(0, 200));
+  /* Phase 8 (Phase 6 surfaces): structured filter chips + hybrid strip */
+  const sf = await evaluate("(()=>{var g={}; document.querySelectorAll('[data-sfilter]').forEach(b=>{g[b.dataset.sfilter]=(g[b.dataset.sfilter]||0)+1;}); return g;})()");
+  check('search: filter chips billing/category/maxPrice/validity present', sf.billing >= 4 && sf.category >= 7 && sf.maxPrice >= 4 && sf.validity >= 2, JSON.stringify(sf));
+  let stripOk = false;
+  for (let i = 0; i < 12 && !stripOk; i++) { await sleep(400); stripOk = await evaluate("!!document.querySelector('.we-server-rank')"); }
+  const stripTxt = stripOk ? await evaluate("document.querySelector('.we-server-rank').textContent.replace(/\\s+/g,' ').slice(0,160)") : '';
+  check('search: hybrid retrieval strip renders ranked packages', stripOk && stripTxt.includes('الأقرب لطلبك'), stripTxt);
 
   /* ---- Gold both-prices labeled (system page) ---- */
   await goHash('#sys/we-gold', 900); txt = await viewText();
@@ -250,6 +308,15 @@ async function main() {
   check('assistant unknown-name gate after fee context', a.includes('مش لاقي باقة بالاسم ده') && !a.includes('115.65'), a.slice(0, 220));
   a = await chatAsk('سعر الدهبي 600');
   check('assistant fresh-fix: الدهبي 600 → 751.86', a.includes('751.86'), a.slice(0, 220));
+  /* Phase 8 (Phase 7 surface): «إجابة غلط؟» report flow on a real answer */
+  const fbBtn = await evaluate("(()=>{var b=document.querySelector('#chatBox [data-fb]'); return {has:!!b, label:b?b.textContent.trim():''};})()");
+  check('assistant feedback: «إجابة غلط؟» button on bot answer', fbBtn.has && fbBtn.label.includes('إجابة غلط'), JSON.stringify(fbBtn));
+  await clickSel('#chatBox [data-fb]'); await sleep(400);
+  const fbForm = await evaluate("(()=>{var f=document.querySelector('[data-fbform]'); var note=f?f.querySelector('.fb-note'):null; return {form:!!f, classes:f?f.querySelectorAll('input[type=radio], select option').length:0, warn:!!note && (note.getAttribute('placeholder')||'').includes('بيانات عملاء')};})()");
+  check('assistant feedback: form opens with defect classes + no-customer-data warning', fbForm.form && fbForm.classes >= 4 && fbForm.warn, JSON.stringify(fbForm));
+  await clickSel('[data-fbsend]'); await sleep(900);
+  const fbSent = await evaluate("(()=>{var b=document.querySelector('#chatBox .fb-sent'); var t=document.getElementById('chatBox').textContent; return {sent:!!b && t.includes('اتسجل البلاغ'), formGone:!document.querySelector('[data-fbform]')};})()");
+  check('assistant feedback: submit reaches sent state', fbSent.sent && fbSent.formGone, JSON.stringify(fbSent));
 
   /* ---- compare n2/n3/n4 ---- */
   await setViewport(390);
@@ -328,6 +395,19 @@ async function main() {
   await clickSel('[data-admsec="audit"]'); await sleep(800);
   st = await evaluate("(()=>{var t=document.getElementById('view').textContent; return {audit:t.includes('إجمالي المطابق')||t.includes('سجل التدقيق')};})()");
   check('audit viewer: renders from fixture', st.audit, JSON.stringify(st));
+  /* Phase 8 (Phase 7 surfaces): Data Health Center + AI Feedback Center
+     render from the REAL handlers (see runRealHandler fixtures). */
+  await clickSel('[data-admsec="health"]'); await sleep(1400);
+  st = await evaluate("(()=>{var t=document.getElementById('view').textContent; var sc=document.querySelector('.hl-score-num'); return {title:t.includes('درجة صحة البيانات'), score:sc?sc.textContent.trim():'', comps:document.querySelectorAll('.hl-comp').length, issues:t.includes('المشاكل المفتوحة')};})()");
+  check('health center: score + 5 components + issues render (real handler)', st.title && /^\d+(\.\d+)?$/.test(st.score) && st.comps === 5 && st.issues, JSON.stringify(st));
+  st = await evaluate("(()=>{var t=document.getElementById('view').textContent; return {split:t.includes('بلا أي سعر') && t.includes('قبل الضريبة فقط'), conflicts:t.includes('التعارضات — مفتوح'), queues:t.includes('قوائم الانتظار')};})()");
+  check('health center: missing-price split + conflicts + queues visible', st.split && st.conflicts && st.queues, JSON.stringify(st));
+  await clickSel('[data-admsec="aifeedback"]'); await sleep(1200);
+  st = await evaluate("(()=>{var t=document.getElementById('view').textContent; return {title:t.includes('مركز أخطاء'), seeded:t.includes('سعر جولد 600 كام؟'), tabs:document.querySelectorAll('[data-fbtab]').length};})()");
+  check('feedback center: seeded report listed + 3 tabs (real handler)', st.title && st.seeded && st.tabs === 3, JSON.stringify(st));
+  await clickSel('[data-fbtab="digest"]'); await sleep(900);
+  st = await evaluate("(()=>{var t=document.getElementById('view').textContent; return {digest:t.includes('الملخص') || t.includes('الأسبوع')};})()");
+  check('feedback center: weekly digest tab renders', st.digest, JSON.stringify(st));
 
   /* ---- targets/BSS surface ---- */
   await goHash('#targets', 800); txt = await viewText();
@@ -372,6 +452,10 @@ async function main() {
   await goHash('#forms', 800);
   const vf = await evaluate("(()=>({upload:!!document.querySelector('#view input[type=\"file\"]')}))()");
   check('viewer: forms no upload control', !vf.upload, JSON.stringify(vf));
+  /* Phase 8: employee feedback button is an employee feature — viewer keeps it */
+  await chatAsk('سعر جولد 600');
+  const vfb = await evaluate("(()=>({has:!!document.querySelector('#chatBox [data-fb]')}))()");
+  check('viewer: assistant «إجابة غلط؟» available to employees', vfb.has, JSON.stringify(vfb));
 
   /* ---- back to admin for screenshots ---- */
   await evaluate("sessionStorage.setItem('wesmart.token', " + JSON.stringify(probeToken('admin')) + "); location.reload();");

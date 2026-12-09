@@ -151,9 +151,14 @@ t('guard parity: client/server agree on tier swap', WEChat.verifyReply('باقة
   t('route: no systemInstruction on classifier', !lastBody.systemInstruction);
   t('route: history not duplicated as turns', lastBody.contents.length === 1);
 
-  /* KV rate limit: shared counter via KV REST, 31st request in the minute -> 429 */
+  /* KV rate limit: shared counter via KV REST, 31st request in the minute -> 429.
+     Phase 8 flake hardening: the limiter buckets by Math.floor(Date.now()/60000),
+     so 35 sequential requests straddling a minute boundary reset the counter and
+     flake under load. Pin Date.now for both rate-limit loops (token was minted
+     above with a 12h expiry, so the pinned instant stays valid). */
   process.env.KV_REST_API_URL = 'https://kv.test';
   process.env.KV_REST_API_TOKEN = 'kv-test-token';
+  const realNow = Date.now; const pinnedNow = realNow(); Date.now = () => pinnedNow;
   geminiCalls = 0;
   let limited = false, limitedBody = null;
   for (let i = 0; i < 35; i++) {
@@ -174,6 +179,7 @@ t('guard parity: client/server agree on tier swap', WEChat.verifyReply('باقة
     if (r.statusCode === 429) { limited = true; break; }
   }
   t('memory fallback rate limit: 429 after 30/min', limited);
+  Date.now = realNow;
 
   console.log('\nfeat-merge-test: ' + pass + ' passed, ' + fail + ' failed');
   process.exit(fail ? 1 : 0);
