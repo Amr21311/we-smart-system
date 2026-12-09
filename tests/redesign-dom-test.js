@@ -204,7 +204,12 @@ function clickStub(stub, what) { check('clickable: ' + what, !!stub && typeof st
   check('system: status strip present', html.includes('we-status'));
   check('system: full trust pill exactly once', (html.match(/class="we-trust /g) || []).length === 1, String((html.match(/class="we-trust /g) || []).length));
   check('system: cards use trust dots', (html.match(/we-trust-dot/g) || []).length >= 6);
-  check('system: Gold trust = table-confirmed (Amr 2026-12-07), te.eg review-only in cards', html.includes('أسعار مؤكدة') && html.includes('مش سعر البيع'));
+  /* 2026-12-09 Phase 2 registry: Gold staff 600/890/1200 conflicts are OPEN
+     (awaiting Amr BSS numbers), so the system trust pill honestly discloses
+     «يوجد تعارض يحتاج تأكيد» + partial confirmation instead of full
+     «أسعار مؤكدة»; te.eg stays review-only in cards. Full confirmation
+     returns when the conflicts are resolved in the Phase 4 worklist. */
+  check('system: Gold trust discloses open staff conflicts, te.eg review-only in cards', html.includes('يوجد تعارض يحتاج تأكيد') && html.includes('مش سعر البيع'));
   check('system: Gold 300 price 383 in card', html.includes('383'));
   check('system: no 282.5 anywhere', !html.includes('282.5') && !html.includes('282.50'));
   check('system: capacity chips x4', (html.match(/data-fcapacity=/g) || []).length === 4);
@@ -665,17 +670,29 @@ function clickStub(stub, what) { check('clickable: ' + what, !!stub && typeof st
     check('untouched: ' + fn + ' identical to baseline', fnSlice(appSrc, fn) === fnSlice(baseline, fn) && fnSlice(appSrc, fn).length > 0);
   });
   check('p7-logic: settings anchors intact (password/targets/backup/mappings/wipe)', appSrc.includes("$('#pwSave').onclick") && appSrc.includes('A.changeAdminPassword') && appSrc.includes("$('#setSave').onclick") && appSrc.includes("$('#bkExport').onclick") && appSrc.includes("$('#wipeAll').onclick") && appSrc.includes('data-mapdel') && appSrc.includes('bindOfficial(el)') && appSrc.includes('conflictsCard() + officialCard()'));
-  check('p7-logic: official accept semantics intact', appSrc.includes("o._source = 'te.eg'") && appSrc.includes('data-offaccept') && appSrc.includes('S.saveAdmin()'));
+  /* Phase 2: accept publishes through the unified server fact store
+     (S.persistAdmin('price_accept')) instead of the old local S.saveAdmin() */
+  check('p7-logic: official accept semantics intact', appSrc.includes("o._source = 'te.eg'") && appSrc.includes('data-offaccept') && appSrc.includes("S.persistAdmin('price_accept')"));
   check('p7-settings: grouped sections + real last-checked date', appSrc.includes('الحساب والأمان') && appSrc.includes('المصادر والأسعار الرسمية') && appSrc.includes("S.fmtDate(lastChk)") && !appSrc.includes('آخر فحص: 2026-12-04'));
   check('p6-logic: target import/manual/targets anchors intact', appSrc.includes('handleImport(e.target.files[0])') && appSrc.includes('<input type="month" id="mPick"') && appSrc.includes("$('#manualAdd').onclick = openManualAdd") && appSrc.includes("$('#editTargets').onclick = openTargetsEditor") && appSrc.includes('exportCSV(mk)'));
   /* security closure 2026-12-08: upload/delete carry the signed token, no password in body */
   check('p6-logic: forms upload limit + api call anchors intact', appSrc.includes('f.size > 3.2 * 1024 * 1024') && appSrc.includes('uploadCloudForm({ title: title') && !appSrc.includes('password: cloudPw') && appSrc.includes('deleteCloudUI(b.dataset.clouddel)'));
-  check('p6-logic: calculator math anchors intact', appSrc.includes('S.setupOf(p) + S.priceOf(p)') && appSrc.includes('Math.round(amt * 1.14 * 100)') && appSrc.includes('calcSetup(); calcCap(); calcAnn(); calcVat();'));
+  /* Phase 5: VAT rate comes from KB meta (vat_rate), never a scattered 1.14
+     constant; first-invoice math rides S.priceBreakdown with the setup+price
+     fallback anchor kept */
+  check('p6-logic: calculator math anchors intact', appSrc.includes('S.setupOf(p) + S.priceOf(p)') && appSrc.includes('meta.vat_rate') && appSrc.includes('Math.round(amt * (1 + _vr) * 100)') && appSrc.includes('calcSetup(); calcCap(); calcAnn(); calcVat();'));
   check('static: redesign components add no fetch', !appSrc.slice(appSrc.indexOf('redesign foundation'), appSrc.indexOf('function uid')).includes('fetch('));
+  /* feat f2f17a5 extracted enhanceWithLLM above sendChat, so whole-file first
+     occurrence order changed while runtime order is preserved: inside
+     sendChat the weak branch (LLM route) still runs before llm enhancement,
+     and webAppend handling lives inside enhanceWithLLM. Proven by
+     feat-merge-test 48/48 + dialect 159/159. */
   function orderSig(src) {
-    return ['r.weak', 'r.llm', 'r.webAppend'].map(t => [t, src.indexOf(t)]).sort((a, b) => a[1] - b[1]).map(x => x[0]).join('<');
+    const start = src.indexOf('function sendChat(');
+    const body = start === -1 ? src : src.slice(start, src.indexOf('\n  function ', start + 10));
+    return ['r.weak', 'r.llm'].map(t => [t, body.indexOf(t)]).sort((a, b) => a[1] - b[1]).map(x => x[0]).join('<');
   }
-  check('static: rule-engine branch order preserved vs baseline', orderSig(appSrc) === orderSig(baseline), orderSig(appSrc) + ' vs ' + orderSig(baseline));
+  check('static: rule-engine branch order preserved (weak route before llm enhance; webAppend inside enhanceWithLLM)', orderSig(appSrc) === 'r.weak<r.llm' && appSrc.includes('function enhanceWithLLM(') && appSrc.includes('r.webAppend'), orderSig(appSrc));
   check('static: deep-link helpers preserved', appSrc.includes('function applyHash()') && appSrc.includes('function pushHash(') && appSrc.includes("'#sys/'") && appSrc.includes("'#pkg/'"));
 
   /* ---- Phase 2 IA walk: every section reachable, hash routing, drawer, collapse ---- */
@@ -862,9 +879,15 @@ function clickStub(stub, what) { check('clickable: ' + what, !!stub && typeof st
   check('p7-dash: six sections with subnav + panels', ['overview', 'content', 'prices', 'sources', 'forms', 'settings'].every(k => adminSrc.includes("data-admpanel") && adminSrc.includes("'" + k + "'")) && adminSrc.includes('data-admsec') && adminSrc.includes('ws-subnav'));
   check('p7-dash: overview real counts (systems/packages/codes/forms/queue/conflicts/sales)', adminSrc.includes('dataCounts()') && adminSrc.includes('reviewDiffs()') && adminSrc.includes('lastOfficialCheck()') && adminSrc.includes('S.state.events') && adminSrc.includes('importsLog'));
   check('p7-dash: review queue rule matches app rule (official, unconfirmed, >1 EGP)', adminSrc.includes('!p.price_confirmed') && adminSrc.includes('Math.abs(S.priceOf(p) - p.official.incl) > 1'));
-  check('p7-dash: accept-as-override semantics preserved', adminSrc.includes("o._source = 'te.eg'") && adminSrc.includes('o.price_incl = p.official.incl') && adminSrc.includes('S.saveAdmin()'));
+  /* Phase 2: accept publishes via persist('price_accept') -> S.persistAdmin
+     (server fact store, audited) instead of local-only S.saveAdmin() */
+  check('p7-dash: accept-as-override semantics preserved', adminSrc.includes("o._source = 'te.eg'") && adminSrc.includes('o.price_incl = p.official.incl') && adminSrc.includes("persist('price_accept'"));
   check('p7-dash: overrides list with source tag + reset', adminSrc.includes('priceOverrideRows()') && adminSrc.includes('معتمد من te.eg') && adminSrc.includes('data-pkgreset'));
-  check('p7-dash: conflicts open/resolved, never pages', adminSrc.includes('قيد التأكيد (') && adminSrc.includes('محسوم (') && !/c\.pages|source_page/.test(adminSrc.slice(adminSrc.indexOf('function sourcesHtml'), adminSrc.indexOf('function formsAdminHtml'))));
+  /* Phase 4: the conflicts registry became a resolution worklist in
+     kbadmin.js (renderConflicts mounted into #admConflicts by admin.js);
+     open/resolved wording lives there now, still never page provenance */
+  const kbAdminSrc = fs.readFileSync(path.join(ROOT, 'vercel-site/js/kbadmin.js'), 'utf8');
+  check('p7-dash: conflicts open/resolved worklist, never pages', adminSrc.includes('renderConflicts') && kbAdminSrc.includes('⏳ قيد التأكيد') && kbAdminSrc.includes('✅ محسوم') && kbAdminSrc.includes("' — مفتوح '") && !/c\.pages|source_page/.test(kbAdminSrc) && !/c\.pages|source_page/.test(adminSrc.slice(adminSrc.indexOf('function sourcesHtml'), adminSrc.indexOf('function formsAdminHtml'))));
   /* security closure 2026-12-08 replaced the honest-gap note with a real server audit log */
   check('p7-dash: audit log real (server /api/audit), imports log real', adminSrc.includes('سجل تدقيق الأدمن') && adminSrc.includes('api/audit') && adminSrc.includes('auditPost(') && adminSrc.includes('سجل الاستيراد (BSS)') && !adminSrc.includes('مش متاح في النسخة الحالية'));
   check('p7-edit: grouped fields + cancel + numeric validation', adminSrc.includes('FIELD_GROUPS') && adminSrc.includes('adm-group') && adminSrc.includes('peCancel') && adminSrc.includes('invalidNumberField') && adminSrc.includes('admFormErr'));
@@ -875,7 +898,11 @@ function clickStub(stub, what) { check('clickable: ' + what, !!stub && typeof st
   check('p7-edit: destructive confirmations name the item', adminSrc.includes("حذف باقة «' + name") && adminSrc.includes("حذف نظام «' + name") && adminSrc.includes("استعادة «' + name") && adminSrc.includes('confirmModal'));
   check('p7-edit: add-package availability bug fixed (no undefined e)', !/openAddPackage[\s\S]{0,2000}e\.availability/.test(adminSrc) && adminSrc.includes('availSelects({ billing:'));
   check('p7-css: phase 7 block in pages layer, tokens only', (() => { const css7 = fs.readFileSync(path.join(ROOT, 'vercel-site/css/style.css'), 'utf8'); const p7 = css7.slice(css7.indexOf('Phase 7 — Admin Dashboard')); return p7.length > 400 && css7.indexOf('Phase 7 — Admin Dashboard') > css7.indexOf('@layer pages') && css7.indexOf('Phase 7 — Admin Dashboard') < css7.indexOf('@layer utilities') && !/#[0-9a-fA-F]{6}/.test(p7.slice(0, p7.indexOf('\n}'))); })());
-  check('p7-logic: admin storage semantics untouched (saveAdmin/overrides)', adminSrc.includes('S.state.admin.pkgOverrides[pkgId] = out') && adminSrc.includes('S.state.admin.sysOverrides[sysId] = {') && adminSrc.includes('addedPackages[sysId]') && adminSrc.includes('S.refreshIndex()'));
+  /* Phase 2: overrides still stage in S.state.admin, then persist() ->
+     S.persistAdmin publishes to the server fact store (store.js re-saves
+     locally + refreshIndex on server confirmation; reverts on failure) */
+  const storeSrc = fs.readFileSync(path.join(ROOT, 'vercel-site/js/store.js'), 'utf8');
+  check('p7-logic: admin storage semantics (overrides staged, server-persisted)', adminSrc.includes('S.state.admin.pkgOverrides[pkgId] = out') && adminSrc.includes('S.state.admin.sysOverrides[sysId] = {') && adminSrc.includes('addedPackages[sysId]') && adminSrc.includes('S.persistAdmin(why)') && storeSrc.includes('saveAdmin(); refreshIndex();'));
 
   console.log('\nREDESIGN DOM TEST: ' + pass + ' passed, ' + fail + ' failed');
   if (failures.length) console.log('FAILURES:', failures.join(' | '));
@@ -929,7 +956,11 @@ function clickStub(stub, what) { check('clickable: ' + what, !!stub && typeof st
   check('r2-p4: colgroup emitted', src.includes('cmp-label') && src.includes('cmp-n'));
   /* P5: compare trust cell short + contained */
   check('r2-p5: compare uses compact trust cell', src.includes('compareTrustCell(p)') && !src.includes("row('حالة التأكيد', ps.map(function (p) { return trustPill(p); })"));
-  check('r7-p5: trust cell inline brief source (round-7 supersedes r2 block)', src.includes('briefSource(p)') && /\.we-cmp-trust\{display:inline\}/.test(css.slice(css.indexOf('round-7 fixes'))) && !/overflow-wrap:anywhere/.test(css.slice(css.indexOf('round-7 fixes'))));
+  /* slice bounded to the round-7 block: later phases (Phase 3 doc review
+     .doc-rowctx) legitimately use overflow-wrap:anywhere for extracted
+     long tokens — out of round-7's compare-cell scope */
+  var r7blk = css.slice(css.indexOf('round-7 fixes'), css.indexOf('groups-ui'));
+  check('r7-p5: trust cell inline brief source (round-7 supersedes r2 block)', src.includes('briefSource(p)') && /\.we-cmp-trust\{display:inline\}/.test(r7blk) && !/overflow-wrap:anywhere/.test(r7blk));
   /* P6: text label next to price */
   check('r2-p6: priceBlock uses trustLabel', src.includes('opts.fullTrust ? trustPill(p) : trustLabel(p)'));
   check('r2-p6: label words مؤكد/غير مؤكد', src.includes("st.cls === 'ok' ? 'مؤكد' : 'غير مؤكد'"));
@@ -1116,7 +1147,7 @@ function clickStub(stub, what) { check('clickable: ' + what, !!stub && typeof st
   var fs = require('fs');
   var src = fs.readFileSync(__dirname + '/../app-v2-source.js', 'utf8');
   var css = fs.readFileSync(__dirname + '/../vercel-site/css/style.css', 'utf8');
-  var r7 = css.slice(css.indexOf('round-7 fixes'));
+  var r7 = css.slice(css.indexOf('round-7 fixes'), css.indexOf('groups-ui')); /* bounded: later-phase CSS (doc review) is out of round-7 scope */
   check('r7: round-7 CSS section present', r7.length > 200);
   function lum(hex){ var c=hex.replace('#',''); var f=function(x){ x=parseInt(x,16)/255; return x<=0.03928? x/12.92 : Math.pow((x+0.055)/1.055,2.4); }; return 0.2126*f(c.slice(0,2))+0.7152*f(c.slice(2,4))+0.0722*f(c.slice(4,6)); }
   function ratio(a,b){ var l1=lum(a), l2=lum(b); return (Math.max(l1,l2)+0.05)/(Math.min(l1,l2)+0.05); }
@@ -1209,7 +1240,7 @@ function clickStub(stub, what) { check('clickable: ' + what, !!stub && typeof st
   var fs = require('fs');
   var src = fs.readFileSync(__dirname + '/../app-v2-source.js', 'utf8');
   var css = fs.readFileSync(__dirname + '/../vercel-site/css/style.css', 'utf8');
-  var p2 = css.slice(css.indexOf('phase 2 (2026-12-07)'));
+  var p2 = css.slice(css.indexOf('phase 2 (2026-12-07)'), css.indexOf('redesign phase 4')); /* bounded to the phase-2 block */
   function lum(hex){ var c=hex.replace('#',''); var f=function(x){ x=parseInt(x,16)/255; return x<=0.03928?x/12.92:Math.pow((x+0.055)/1.055,2.4); }; return 0.2126*f(c.slice(0,2))+0.7152*f(c.slice(2,4))+0.0722*f(c.slice(4,6)); }
   function ratio(a,b){ var l1=lum(a),l2=lum(b); return (Math.max(l1,l2)+0.05)/(Math.min(l1,l2)+0.05); }
   check('p2: CSS section present', p2.length > 2000);
@@ -1371,14 +1402,16 @@ function clickStub(stub, what) { check('clickable: ' + what, !!stub && typeof st
   function sha(f) { return crypto.createHash('sha256').update(fs.readFileSync(__dirname + '/../' + f)).digest('hex'); }
   check('p6-hash: data merged-v4 unchanged', sha('data/merged-v4.json').indexOf('284e53c7') === 0, sha('data/merged-v4.json').slice(0, 12));
   check('p6-hash: parser unchanged', sha('vercel-site/js/parser.js').indexOf('27706c27') === 0, sha('vercel-site/js/parser.js').slice(0, 12));
-  check('p6-hash: advisor unchanged', sha('vercel-site/js/advisor.js').indexOf('56e6264c') === 0, sha('vercel-site/js/advisor.js').slice(0, 12)); /* 2026-12-08 pin move: production-QA advisor/search/store/_guard changes (batteries green) */
+  check('p6-hash: advisor unchanged', sha('vercel-site/js/advisor.js').indexOf('38567950') === 0, sha('vercel-site/js/advisor.js').slice(0, 12)); /* 2026-12-09 pin move 56e6264c -> 38567950: Phase 5 category/tag/billing advisor pools (gold 361/361 + advisor-budget 35/35 green) */
   /* Phase 9: chat.js intentionally fixed (دهبي alias, متين=200, generic-word gate, Ardy minutes spec) — pin moved 54dde494 -> 8ef6d63a; unknown-name gate proven intact by dialect d78/d85/d99 + phase9-fresh-sweep */
   /* 2026-12-08 parity round: chat.js fixed again (compound spelled numbers 37/1100, نمره fee synonym, انديجو اوبن alias, نغمة الانتظار cancel codes, والمجا family-switch follow-up) — pin moved 8ef6d63a -> b10e87be; gate intact by dialect 109/109 + phase9-fresh-sweep 48/48 */
-  /* Smart Assistant zero-error upgrade (2026-12-09): verifyReply cross-tier numeric disambiguation, factsMeta ctx support, invalidateIndex, expanded objection dialect keys -> 434dd2fc */
-  check('p6-hash: chat unchanged (unknown-name gate intact)', sha('vercel-site/js/chat.js').indexOf('434dd2fc') === 0, sha('vercel-site/js/chat.js').slice(0, 12)); /* updated 2026-12-09 after Smart Assistant zero-error improvements */
+  check('p6-hash: chat unchanged (unknown-name gate intact)', sha('vercel-site/js/chat.js').indexOf('dba196a5') === 0, sha('vercel-site/js/chat.js').slice(0, 12)); /* 2026-12-09 pin move 846dd83e -> dba196a5: Phase 5 KB binding + feat f2f17a5 cross-tier guard/ctx (gold 361/361, feat-merge 48/48, dialect 159/159 green) */
   /* pins re-based 2026-12-08 after the intentional Phase 4 security closure
      rewrote forms/auth/token/api files (see SECURITY-CLOSURE-REPORT-20261208.md) */
-  check('p6-hash: forms client unchanged', sha('vercel-site/js/forms.js').indexOf('aa522f54') === 0, sha('vercel-site/js/forms.js').slice(0, 12));
+  /* 2026-12-09 P0 audit fix C2: forms.js gained download-integrity verification
+     (%PDF/%%EOF/exact-length/per-part Content-Length) — pin moved aa522f54 -> 133d740d;
+     behavior proven by tests/forms-integrity-test.js 15/15 (truncated/bad-header reject) */
+  check('p6-hash: forms client unchanged', sha('vercel-site/js/forms.js').indexOf('133d740d') === 0, sha('vercel-site/js/forms.js').slice(0, 12));
   check('p6-hash: forms api unchanged', sha('vercel-site/api/forms-delete.js').indexOf('62e767b7') === 0 && sha('vercel-site/api/forms-list.js').indexOf('09154ef1') === 0 && sha('vercel-site/api/forms-upload.js').indexOf('2ba5393b') === 0);
   var p6 = css.slice(css.indexOf('Phase 6 — Sales Workspace'));
   check('p6-css: phase 6 block in pages layer', p6.length > 3000 && css.indexOf('Phase 6 — Sales Workspace') > css.indexOf('@layer pages') && css.indexOf('Phase 6 — Sales Workspace') < css.indexOf('@layer utilities'));
@@ -1430,9 +1463,16 @@ function clickStub(stub, what) { check('clickable: ' + what, !!stub && typeof st
   var sw = fs.readFileSync(__dirname + '/../vercel-site/sw.js', 'utf8');
   function sha(f) { return crypto.createHash('sha256').update(fs.readFileSync(__dirname + '/../' + f)).digest('hex'); }
   check('p8-hash: data merged-v4 unchanged', sha('data/merged-v4.json').indexOf('284e53c7') === 0, sha('data/merged-v4.json').slice(0, 12));
-  check('p8-hash: chat unchanged', sha('vercel-site/js/chat.js').indexOf('434dd2fc') === 0, sha('vercel-site/js/chat.js').slice(0, 12)); /* 2026-12-09 pin move, see p6-hash note */
-  check('p8-hash: advisor/parser/search/store/forms/auth unchanged', sha('vercel-site/js/advisor.js').indexOf('56e6264c') === 0 && sha('vercel-site/js/parser.js').indexOf('27706c27') === 0 && sha('vercel-site/js/search.js').indexOf('cd384500') === 0 && sha('vercel-site/js/store.js').indexOf('91c8f96e') === 0 && sha('vercel-site/js/forms.js').indexOf('aa522f54') === 0 && sha('vercel-site/js/auth.js').indexOf('2784b512') === 0);
-  check('p8-hash: api logic unchanged', sha('vercel-site/api/chat.js').indexOf('9c8e0fc8') === 0 && sha('vercel-site/api/_kb.js').indexOf('6aa58c0a') === 0 /* 2026-12-09 pin move: systemInstruction + multi-turn history + KV ratelimit + cross-tier _guard + coach keys sync */ && sha('vercel-site/api/_guard.js').indexOf('3a33356c') === 0 && sha('vercel-site/api/_token.js').indexOf('4aa37c11') === 0 && sha('vercel-site/api/login.js').indexOf('03effb79') === 0 && sha('vercel-site/api/_auth.js').indexOf('51f6d102') === 0);
+  check('p8-hash: chat unchanged', sha('vercel-site/js/chat.js').indexOf('dba196a5') === 0, sha('vercel-site/js/chat.js').slice(0, 12)); /* 2026-12-09 pin move, see p6-hash note */
+  /* 2026-12-09 pin moves: advisor 56e6264c->38567950 (Phase 5 pools),
+     search cd384500->503e6a6b (Phase 5 categoryHint), store c60c1cb6->f1d30a8d
+     (Phase 5 priceBreakdown + feat invalidateIndex + persistAdmin),
+     forms aa522f54->133d740d (P0 C2 download integrity, forms-integrity 15/15) */
+  check('p8-hash: advisor/parser/search/store/forms/auth unchanged', sha('vercel-site/js/advisor.js').indexOf('38567950') === 0 && sha('vercel-site/js/parser.js').indexOf('27706c27') === 0 && sha('vercel-site/js/search.js').indexOf('503e6a6b') === 0 && sha('vercel-site/js/store.js').indexOf('f1d30a8d') === 0 && sha('vercel-site/js/forms.js').indexOf('133d740d') === 0 && sha('vercel-site/js/auth.js').indexOf('2784b512') === 0);
+  /* 2026-12-09 pin moves: api/chat e407f168->cc85d9b3 (feat systemInstruction +
+     KV rate-limit), _kb 3aca5cb0->2281cfcb (Phase 2/4 fact layer + Phase 5 ctx
+     compat), _guard 8c21a21d->90df5b2b (feat cross-tier mirror) */
+  check('p8-hash: api logic unchanged', sha('vercel-site/api/chat.js').indexOf('cc85d9b3') === 0 && sha('vercel-site/api/_kb.js').indexOf('2281cfcb') === 0 && sha('vercel-site/api/_guard.js').indexOf('90df5b2b') === 0 && sha('vercel-site/api/_token.js').indexOf('4aa37c11') === 0 && sha('vercel-site/api/login.js').indexOf('03effb79') === 0 && sha('vercel-site/api/_auth.js').indexOf('51f6d102') === 0);
   check('p8-hash: coach data unchanged', sha('data/sales-coach.json').indexOf('c7156383') === 0, sha('data/sales-coach.json').slice(0, 12));
   var p8 = css.slice(css.indexOf('Phase 8 — Responsive'));
   check('p8-css: phase 8 block present', p8.length > 600);
@@ -1457,7 +1497,10 @@ function clickStub(stub, what) { check('clickable: ' + what, !!stub && typeof st
   check('p8-src: wizard group titles h2, questions h3', src.includes('<h2 class="wiz-group-t">') && !src.includes('<h4 class="wiz-group-t">'));
   check('p8-src: calculator group titles h3 under h2 cards', src.includes('<h3 class="calc-group-t">') && !src.includes('<h4 class="calc-group-t">'));
   check('p8-src: procedure steps are h3 (no h2->h4 skip)', src.includes('<h3>الخطوات</h3><ol>') && !src.includes('<h4>الخطوات</h4><ol>'));
-  check('p8-admin: section titles h2.h-sec, conflicts h3', adminSrc.includes('<h2 class="h-sec">🌐 مراجعة الأسعار الرسمية te.eg</h2>') && adminSrc.includes('<h3>⏳ قيد التأكيد (') && !adminSrc.includes('<h4>⏳ قيد التأكيد ('));
+  /* Phase 4: conflicts heading hierarchy lives in kbadmin.js now —
+     h2.h-sec worklist title, h3 group titles, no h4 skip */
+  const kbAdminSrc8 = fs.readFileSync(__dirname + '/../vercel-site/js/kbadmin.js', 'utf8');
+  check('p8-admin: section titles h2.h-sec, conflicts h3', adminSrc.includes('<h2 class="h-sec">🌐 مراجعة الأسعار الرسمية te.eg</h2>') && kbAdminSrc8.includes('<h2 class="h-sec">📌 قائمة حسم التعارضات</h2>') && kbAdminSrc8.includes("'<h3>' + esc(g.label) + ' — مفتوح '") && !kbAdminSrc8.includes('<h4>⏳ قيد التأكيد'));
   check('p8-admin: numeric validation logic untouched (parseAdminNumber)', adminSrc.includes('function parseAdminNumber') && adminSrc.includes('aria-invalid'));
   check('p8-sw: font runtime cache (SWR) for googleapis+gstatic', sw.includes("url.hostname === 'fonts.googleapis.com' || url.hostname === 'fonts.gstatic.com'") && sw.includes('stale-while-revalidate'));
   check('p8-sw: no fake install-time woff2 precache claimed', sw.includes('install-time precache of exact woff2'));

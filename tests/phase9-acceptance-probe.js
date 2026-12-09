@@ -1,5 +1,11 @@
 /* Redesign Phase 9 final QA acceptance probe (MAIN copy) — real headless Chrome via CDP.
    Isolated profile + seeded data only (Amr's real data untouched).
+   P0 audit fix C1 (2026-12-09): repaired for the server-first build —
+   seeds a clearly-fake 'wesmart.token' in auth.js's exact shape and
+   mocks /api/data, /api/fact-overrides, /api/kb-admin, /api/audit,
+   /api/forms-download locally, so the 117 checks run headless with no
+   real credentials. New 3.0 page checks: Knowledge Manager, review
+   queue, audit viewer, chart text-alternative table, forms integrity.
    Covers §19 acceptance: IA deep-link walk, search-first answer card, Gold both-prices,
    budget honesty, GF refusal, fee-first, ownership routing, unknown-name gate, compare
    n2/n3/n4 sticky+scroll, forms search/filter, admin review queue accept->restore,
@@ -16,12 +22,76 @@ const OUT_JSON = path.join(ROOT, 'redesign-scratch', 'phase9-acceptance.json');
 const MIME = { '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript', '.json': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml' };
 const CLOUD_FORM = { id: 'cloud-probe-1', title: 'نموذج سحابي تجريبي للقياس', division: 'Mobile', purpose: 'نموذج مرفوع سحابيًا لاختبار العرض فقط.', url: 'https://example.invalid/forms/cloud-probe-1.pdf', pathname: 'forms/cloud-probe-1.pdf', size: 204800, uploadedAt: '2026-12-01T10:00:00Z', documents: ['بطاقة الرقم القومي'], keywords: ['تجريبي'] };
 let uploadCalls = 0;
+
+/* ---- P0 audit fix C1: current-build fixtures ----
+   Auth is server-first now (js/auth.js): the client stores a signed
+   token in sessionStorage 'wesmart.token' shaped
+   base64url("<role>.<exp>") + "." + signature. The probe mints a
+   clearly-fake token in that exact shape (signature is never checked
+   client-side; every API below is a local fixture, no real
+   credentials or server involved). Knowledge comes from /api/data,
+   admin facts from /api/kb-admin, layer writes from
+   /api/fact-overrides — all mocked here so the probe runs headless. */
+function probeToken(role) {
+  const exp = Math.floor(Date.now() / 1000) + 3600;
+  const payload = Buffer.from(role + '.' + exp, 'utf8').toString('base64url');
+  return payload + '.PROBE-FAKE-SIGNATURE-NOT-A-REAL-TOKEN';
+}
+const clientKb = JSON.parse(fs.readFileSync(path.join(SITE, 'api', '_client-kb.json'), 'utf8'));
+const kbPayload = JSON.parse(clientKb.text);
+let probeLayer = {};
+function kbTextWithLayer() {
+  const k = JSON.parse(clientKb.text);
+  k.admin_layer = probeLayer; k.kb_version = 1; k.num_overrides = {};
+  return JSON.stringify(k);
+}
+const KB_COUNTS = { ok: true, kb_version: 1, today: '2026-12-09', counts: { facts_total: 1994, by_status: { Published: 1994 }, by_state: { current: 1994 }, conflicts_open: 60, conflicted: 60, low_confidence: 0, overridden: 0, missing_price: 58, queue: { docs_pending: 0, teeg: 15, drafts: 0 } } };
+const KB_FACTS = { ok: true, total: 1, facts: [{ fact_key: 'pkg:gold-home-600:price', entity_name: 'WE Gold Home 600', kind: 'price', system_name: 'WE Gold', value: 751.86, base_value: 751.86, status: 'Published', state: 'current', history_count: 0 }], missing_price: [] };
+function json(res, code, obj) { res.writeHead(code, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(obj)); }
 const server = http.createServer((req, res) => {
-  let url = decodeURIComponent(req.url.split('?')[0]);
+  const raw = decodeURIComponent(req.url);
+  let url = raw.split('?')[0];
+  const qs = new URLSearchParams(raw.split('?')[1] || '');
   if (url === '/') url = '/index.html';
-  if (url === '/api/forms-list') { res.writeHead(200, { 'Content-Type': 'application/json' }); res.end(JSON.stringify([CLOUD_FORM])); return; }
-  if (url === '/api/forms-upload') { uploadCalls++; res.writeHead(200, { 'Content-Type': 'application/json' }); res.end(JSON.stringify({ ok: true, form: CLOUD_FORM })); return; }
-  if (url.startsWith('/api/')) { res.writeHead(404, { 'Content-Type': 'application/json' }); res.end('{"ok":false}'); return; }
+  if (url === '/api/forms-list') { json(res, 200, [CLOUD_FORM]); return; }
+  if (url === '/api/forms-upload') { uploadCalls++; json(res, 200, { ok: true, form: CLOUD_FORM }); return; }
+  if (url === '/api/login') { json(res, 200, { ok: true, token: probeToken('admin'), role: 'admin' }); return; }
+  if (url === '/api/data') {
+    if (qs.get('part') === 'coach') { json(res, 200, clientKb.coach || null); return; }
+    /* manifest: store.js accepts a full-KB text directly (systems array) */
+    res.writeHead(200, { 'Content-Type': 'application/json' }); res.end(kbTextWithLayer()); return;
+  }
+  if (url === '/api/fact-overrides') {
+    if (req.method === 'POST') {
+      let body = ''; req.on('data', (c) => { body += c; }); req.on('end', () => {
+        try { const j = JSON.parse(body || '{}'); if (j.layer) probeLayer = j.layer; } catch (e) {}
+        json(res, 200, { ok: true, admin_layer: probeLayer, kb_version: 1, migrated: [], conflicts: [] });
+      }); return;
+    }
+    json(res, 200, { ok: true, admin_layer: probeLayer, kb_version: 1 }); return;
+  }
+  if (url === '/api/kb-admin') {
+    const view = qs.get('view') || '';
+    if (view === 'counts') { json(res, 200, KB_COUNTS); return; }
+    if (view === 'facts') { json(res, 200, KB_FACTS); return; }
+    if (view === 'conflicts') { json(res, 200, { ok: true, groups: [{ label: 'تعارضات القياس', open: 0, resolved: 0, items: [] }] }); return; }
+    if (view === 'review-queue') { json(res, 200, { ok: true, counts: { docs_pending: 0, teeg: 0, drafts: 0 }, docs: { pending: [] }, teeg: [], drafts: [] }); return; }
+    if (view === 'fact') { json(res, 200, { ok: true, fact: KB_FACTS.facts[0], base_fact: KB_FACTS.facts[0], lifecycle: {}, timeline: [], allowed_transitions: [], siblings: [], related_conflicts: [] }); return; }
+    if (req.method === 'POST') { json(res, 200, { ok: true }); return; }
+    json(res, 200, { ok: true }); return;
+  }
+  if (url === '/api/audit') { json(res, 200, { ok: true, entries: [], total: 0, retained: 0, backend: 'probe-fixture', actions: {} }); return; }
+  if (url === '/api/forms-download') {
+    const name = qs.get('file') || '';
+    const fp = path.join(SITE, 'forms', name);
+    fs.readFile(fp, (err, buf) => {
+      if (err) { json(res, 404, { ok: false }); return; }
+      res.writeHead(200, { 'Content-Type': name.includes('.b64.') ? 'text/plain' : 'application/pdf', 'Content-Length': buf.length });
+      res.end(buf);
+    }); return;
+  }
+  if (url === '/api/chat') { json(res, 503, { ok: false, error: 'probe: chat phrasing offline — rule engine answers locally' }); return; }
+  if (url.startsWith('/api/')) { json(res, 404, { ok: false }); return; }
   const fp = path.join(SITE, url);
   fs.readFile(fp, (err, buf) => { if (err) { res.writeHead(404); res.end('nf'); return; } res.writeHead(200, { 'Content-Type': MIME[path.extname(fp)] || 'application/octet-stream' }); res.end(buf); });
 });
@@ -34,6 +104,53 @@ function info(name, extra) { console.log('INFO ' + name + (extra ? ' — ' + ext
 const p8 = fs.readFileSync(path.join(__dirname, 'phase8-a11y-probe.js'), 'utf8');
 function extract(name) { const a = p8.indexOf('const ' + name + ' = `'); if (a < 0) throw new Error('extract ' + name); const start = a + ('const ' + name + ' = `').length; const b = p8.indexOf('`;', start); if (b < 0) throw new Error('extract end ' + name); return p8.slice(start, b).replace(/\\\\/g, '\\'); }
 const MEASURE = extract('MEASURE'); const FABCHECK = extract('FABCHECK');
+
+/* Fixtures-only smoke mode (no Chrome needed):
+   PROBE_FIXTURES_ONLY=1 node tests/phase9-acceptance-probe.js
+   Verifies the fake-token shape against the real auth.js decoder and
+   every mocked endpoint's response shape. The full 117 checks still
+   need a real headless Chrome (CDP). */
+async function fixturesOnly() {
+  let n = 0, bad = 0;
+  const ok = (name, cond, extra) => { n++; if (!cond) bad++; console.log((cond ? 'PASS ' : 'FAIL ') + name + (extra ? ' — ' + extra : '')); };
+  const store = {};
+  global.sessionStorage = { getItem: (k) => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); }, removeItem: (k) => { delete store[k]; } };
+  global.localStorage = { removeItem: () => {} };
+  delete require.cache[require.resolve(path.join(SITE, 'js', 'auth.js'))];
+  const WEAuth = require(path.join(SITE, 'js', 'auth.js'));
+  sessionStorage.setItem('wesmart.token', probeToken('admin'));
+  ok('token: auth.js decodes probe admin token', WEAuth.getSession() && WEAuth.getSession().role === 'admin');
+  sessionStorage.setItem('wesmart.token', probeToken('viewer'));
+  ok('token: auth.js decodes probe viewer token', WEAuth.getSession() && WEAuth.getSession().role === 'viewer');
+  await new Promise(r => server.listen(0, '127.0.0.1', r));
+  const B = 'http://127.0.0.1:' + server.address().port;
+  const man = await (await fetch(B + '/api/data?part=manifest')).json();
+  ok('fixture /api/data manifest: 63 systems + admin_layer', Array.isArray(man.systems) && man.systems.length === 63 && 'admin_layer' in man);
+  const coach = await (await fetch(B + '/api/data?part=coach')).json();
+  ok('fixture /api/data coach responds', coach === null || typeof coach === 'object');
+  const counts = await (await fetch(B + '/api/kb-admin?view=counts')).json();
+  ok('fixture kb-admin counts', counts.ok && counts.counts.facts_total === 1994);
+  const facts = await (await fetch(B + '/api/kb-admin?view=facts&limit=50&offset=0')).json();
+  ok('fixture kb-admin facts', facts.ok && facts.facts.length === 1 && facts.facts[0].entity_name.includes('Gold'));
+  const rq = await (await fetch(B + '/api/kb-admin?view=review-queue')).json();
+  ok('fixture kb-admin review-queue shape', rq.ok && rq.counts && Array.isArray(rq.teeg) && Array.isArray(rq.drafts));
+  const cf = await (await fetch(B + '/api/kb-admin?view=conflicts')).json();
+  ok('fixture kb-admin conflicts shape', cf.ok && Array.isArray(cf.groups) && Array.isArray(cf.groups[0].items));
+  const au = await (await fetch(B + '/api/audit?limit=50')).json();
+  ok('fixture /api/audit shape', au.ok && Array.isArray(au.entries) && au.total === 0);
+  const post = await (await fetch(B + '/api/fact-overrides', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'apply-layer', layer: { pkgOverrides: { x: { price: 1 } } } }) })).json();
+  const layer = await (await fetch(B + '/api/fact-overrides?view=layer')).json();
+  ok('fixture fact-overrides roundtrip', post.ok && layer.ok && layer.admin_layer.pkgOverrides.x.price === 1);
+  const f03 = kbPayload.general.forms.find(f => f.id === 'form-03');
+  const part = await fetch(B + '/api/forms-download?file=' + encodeURIComponent(f03.file + '.b64.0'));
+  ok('fixture forms-download serves real b64 part with Content-Length', part.ok && Number(part.headers.get('content-length')) > 0);
+  const login = await (await fetch(B + '/api/login', { method: 'POST' })).json();
+  ok('fixture /api/login returns probe token', login.ok && login.token.includes('PROBE-FAKE'));
+  server.close();
+  console.log('probe-fixtures: ' + (n - bad) + '/' + n + ' passed');
+  process.exit(bad ? 1 : 0);
+}
+if (process.env.PROBE_FIXTURES_ONLY) { fixturesOnly().catch(e => { console.error(e); process.exit(1); }); }
 
 async function main() {
   await new Promise(r => server.listen(0, '127.0.0.1', r));
@@ -83,7 +200,7 @@ async function main() {
   /* ---- seed isolated admin profile ---- */
   const seedEvents = []; for (let i = 0; i < 12; i++) seedEvents.push({ id: 'seed-' + i, category: 'fbb', gold_confirmed: false, gold_candidate: false, subtype: 'FBB بيع تجريبي', service_number: '0100000' + (100 + i), date: '2026-12-' + String(1 + i).padStart(2, '0'), time: '', amount: 298.75, note: 'بيانات قياس معزولة', source: 'import', txn_ids: [], components: [], created_at: '2026-12-07T00:00:00Z' });
   const seedPayments = seedEvents.map((e, i) => ({ id: 'pay-' + i, event_id: e.id, amount: e.amount, date: e.date }));
-  await evaluate("sessionStorage.setItem('wesmart.session', JSON.stringify({role:'admin',at:new Date().toISOString()})); localStorage.setItem('wesmart.theme', JSON.stringify('light')); localStorage.setItem('wesmart.events', " + JSON.stringify(JSON.stringify(seedEvents)) + "); localStorage.setItem('wesmart.payments', " + JSON.stringify(JSON.stringify(seedPayments)) + "); localStorage.setItem('wesmart.favorites', " + JSON.stringify(JSON.stringify(['gold-home-600', 'superkix-29'])) + "); location.reload();");
+  await evaluate("sessionStorage.setItem('wesmart.token', " + JSON.stringify(probeToken('admin')) + "); sessionStorage.removeItem('wesmart.session'); localStorage.setItem('wesmart.theme', JSON.stringify('light')); localStorage.setItem('wesmart.events', " + JSON.stringify(JSON.stringify(seedEvents)) + "); localStorage.setItem('wesmart.payments', " + JSON.stringify(JSON.stringify(seedPayments)) + "); localStorage.setItem('wesmart.favorites', " + JSON.stringify(JSON.stringify(['gold-home-600', 'superkix-29'])) + "); location.reload();");
   check('boot: admin ready', await waitReady());
 
   /* ---- WE identity: palette + logo ---- */
@@ -159,6 +276,9 @@ async function main() {
   await clickSel('#view [data-form]'); await sleep(700);
   const dl = await evaluate("(()=>{var m=document.getElementById('modalRoot'); var a=m?m.querySelector('a[download], a[href$=\".pdf\"], a[href*=\"forms/\"], #formDl, [data-formdl]'):null; return {href:a?(a.getAttribute('href')||'button:'+a.id||'button'):null, modal:!!m&&m.textContent.length>20, text:m?m.textContent.replace(/\\s+/g,' ').slice(0,120):''};})()");
   check('forms: detail modal with download control', !!dl.href && dl.modal, JSON.stringify(dl));
+  const fInteg = await evaluate("WEForms.downloadBuiltin(WEStore.state.K.general.forms.find(f=>f.id==='form-03')).then(b=>({ok:true,size:b.size})).catch(e=>({ok:false,err:e.message}))");
+  const f03 = await evaluate("WEStore.state.K.general.forms.find(f=>f.id==='form-03').size");
+  check('forms: builtin download verifies integrity (size matches)', fInteg.ok && fInteg.size === f03, JSON.stringify(fInteg) + ' expected=' + f03);
   await evaluate("(()=>{var m=document.getElementById('modalRoot'); var b=m?[...m.querySelectorAll('button')].find(x=>/إغلاق|✕|×/.test(x.textContent)||x.getAttribute('aria-label')==='إغلاق'):null; if(b)b.click(); return true;})()"); await sleep(300);
 
   /* ---- admin review queue accept -> restore ---- */
@@ -190,7 +310,7 @@ async function main() {
     var dt = new DataTransfer(); dt.items.add(f);
     var inp = document.getElementById('upFile'); inp.files = dt.files;
     inp.dispatchEvent(new Event('change', { bubbles: true }));
-    document.getElementById('upPw').value = 'probe-pw';
+    /* current build has no upload password field — the admin token authorizes (mocked API) */
     document.getElementById('upTitle').value = 'نموذج قياس مرحلة 9';
     return true;
   })()`);
@@ -198,9 +318,22 @@ async function main() {
   const upSt = await evaluate("(()=>({calls:window.__upCalls, status:(document.getElementById('upStatus')||{}).textContent||''}))()");
   check('admin forms: mocked upload success state', upSt.calls && upSt.calls.length === 1 && upSt.calls[0].title === 'نموذج قياس مرحلة 9', JSON.stringify(upSt));
 
+  /* ---- new 3.0 pages on fixtures (P0 C1 additions) ---- */
+  await goHash('#admin', 800); await clickSel('[data-admsec="kbm"]'); await sleep(900);
+  st = await evaluate("(()=>{var t=document.getElementById('view').textContent; return {counts:t.includes('1,994')||t.includes('1994'), fact:t.includes('WE Gold Home 600'), search:!!document.getElementById('kbmQ')};})()");
+  check('kb manager: counts + fact row render from fixture', st.counts && st.fact && st.search, JSON.stringify(st));
+  await clickSel('[data-admsec="queue"]'); await sleep(800);
+  st = await evaluate("(()=>{var t=document.getElementById('view').textContent; return {queue:t.includes('قائمة المراجعة')||t.includes('فروقات أسعار te.eg')};})()");
+  check('review queue: renders from fixture', st.queue, JSON.stringify(st));
+  await clickSel('[data-admsec="audit"]'); await sleep(800);
+  st = await evaluate("(()=>{var t=document.getElementById('view').textContent; return {audit:t.includes('إجمالي المطابق')||t.includes('سجل التدقيق')};})()");
+  check('audit viewer: renders from fixture', st.audit, JSON.stringify(st));
+
   /* ---- targets/BSS surface ---- */
   await goHash('#targets', 800); txt = await viewText();
   check('targets: divisions + seeded events visible', txt.includes('Mobile') && (txt.includes('FBB') || txt.includes('الإنترنت')), txt.slice(0, 160));
+  st = await evaluate("(()=>{var d=document.querySelector('details.chart-alt'); var tbl=document.querySelector('#chartDataTable table'); var cum=document.getElementById('chCum'); return {details:!!d, rows:tbl?tbl.querySelectorAll('tbody tr').length:0, aria:cum?cum.getAttribute('aria-label'):null, summary:document.getElementById('chartDataTable')?document.getElementById('chartDataTable').textContent.includes('إجمالي وحدات الشهر'):false};})()");
+  check('targets charts: text-alternative table + aria-labels present', st.details && st.rows > 0 && !!st.aria && st.summary, JSON.stringify(st));
 
   /* ---- responsive spot matrix + FAB + a11y numbers ---- */
   const pages = [['dashboard', '#dashboard'], ['superkix', '#sys/super-kix'], ['gold', '#sys/we-gold'], ['assistant', '#assistant'], ['sales', '#sales-tools'], ['forms', '#forms'], ['admin', '#admin']];
@@ -232,7 +365,7 @@ async function main() {
   await setViewport(390, 844);
 
   /* ---- viewer blocked ---- */
-  await evaluate("sessionStorage.setItem('wesmart.session', JSON.stringify({role:'viewer',at:new Date().toISOString()})); location.reload();");
+  await evaluate("sessionStorage.setItem('wesmart.token', " + JSON.stringify(probeToken('viewer')) + "); location.reload();");
   await waitReady(); await goHash('#admin', 800);
   const vw = await evaluate("(()=>({hash:location.hash, adminUI:!!document.querySelector('[data-admsec]'), text:document.getElementById('view').textContent.slice(0,80)}))()");
   check('viewer: #admin blocked (no admin UI)', !vw.adminUI, JSON.stringify(vw));
@@ -241,7 +374,7 @@ async function main() {
   check('viewer: forms no upload control', !vf.upload, JSON.stringify(vf));
 
   /* ---- back to admin for screenshots ---- */
-  await evaluate("sessionStorage.setItem('wesmart.session', JSON.stringify({role:'admin',at:new Date().toISOString()})); location.reload();");
+  await evaluate("sessionStorage.setItem('wesmart.token', " + JSON.stringify(probeToken('admin')) + "); location.reload();");
   await waitReady();
   const shotPages = [['dashboard', '#dashboard'], ['superkix', '#sys/super-kix'], ['gold', '#sys/we-gold'], ['assistant', '#assistant'], ['sales', '#sales-tools'], ['forms', '#forms'], ['admin', '#admin']];
   for (const theme of ['light', 'dark']) {
@@ -265,4 +398,4 @@ async function main() {
   chrome.kill(); server.close();
   process.exit(failures.length ? 1 : 0);
 }
-main().catch(e => { console.error(e); process.exit(1); });
+if (!process.env.PROBE_FIXTURES_ONLY) main().catch(e => { console.error(e); process.exit(1); });

@@ -462,6 +462,13 @@ details.acc .body{padding:0 14px 14px}
 .chk{display:flex;gap:8px;align-items:flex-start;padding:5px 0;font-size:14px}
 .chk input{width:auto;margin-top:4px}
 canvas.chart{width:100%;max-height:260px}
+/* chart text alternative (P0 audit): toggleable data table under the
+   month charts; summary is a 44px touch target, tables reuse .tbl */
+details.chart-alt{margin-top:12px;border:1px solid var(--border);border-radius:12px;background:var(--surface-muted)}
+details.chart-alt summary{min-height:44px;display:flex;align-items:center;padding:8px 14px;font-weight:800;font-size:13px;color:var(--text);cursor:pointer}
+details.chart-alt summary:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+details.chart-alt #chartDataTable{padding:0 12px 12px}
+details.chart-alt table.tbl caption{text-align:start;font-weight:800;font-size:12px;color:var(--text);padding:6px 2px}
 .printonly{display:none}
 @media print{
 .noprint{display:none!important}
