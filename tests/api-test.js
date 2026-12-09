@@ -68,7 +68,7 @@ function t(name, cond) { if (cond) pass++; else { fail++; console.log('FAIL:', n
   t('grounded ok', r.statusCode === 200 && r.body.ok === true);
   t('no auth_off warning in fail-closed mode', !r.body.warning);
   t('prompt uses SYSTEM + facts framing', lastFetchBody.contents[0].parts[0].text.indexOf('الحقائق من بيانات الشركة الرسمية:') !== -1);
-  t('prompt carries verbatim SYSTEM head', lastFetchBody.contents[0].parts[0].text.indexOf('مصدر الحقيقة الوحيد') !== -1);
+  t('prompt carries verbatim SYSTEM head', lastFetchBody.systemInstruction && lastFetchBody.systemInstruction.parts[0].text.indexOf('مصدر الحقيقة الوحيد') !== -1);
   t('generationConfig preserved', lastFetchBody.generationConfig.temperature === 0.2 && lastFetchBody.generationConfig.maxOutputTokens === 3000);
   t('no tools in grounded mode', !lastFetchBody.tools);
 
@@ -129,6 +129,18 @@ function t(name, cond) { if (cond) pass++; else { fail++; console.log('FAIL:', n
   fetchStub = geminiOk('باقة WE Gold Home 600 سعرها 999.99 جنيه بس.');
   r = mockRes(); await chat(mockReq({ q: 'سعر WE Gold 600', meta: { packages: ['gold-home-600'], systems: [], listSystem: null, codes: [], procedures: [], fees: [], usage: false } }), r);
   t('guard_reject on fake price', r.body.ok === false && r.body.reason === 'guard_reject');
+  /* cross-tier swap rejection: SUPER 140GB cannot carry SUPER 250GB price */
+  fetchStub = geminiOk('باقة SUPER 140GB سعرها 450.30 جنيه.');
+  r = mockRes(); await chat(mockReq({ q: 'سعر سوبر 140', meta: { packages: ['space-super-140', 'space-super-250'], systems: ['we-space'], listSystem: 'we-space', codes: [], procedures: [], fees: [], usage: false } }), r);
+  t('guard_reject on cross-tier swap (140 vs 250)', r.body.ok === false && r.body.reason === 'guard_reject');
+  /* multi-turn history forwarding + HTML stripping */
+  fetchStub = geminiOk('باقة WE Gold Home 600 سعرها 751.86 جنيه.');
+  r = mockRes(); await chat(mockReq({
+    q: 'أول فاتورة لها كام؟',
+    meta: { packages: ['gold-home-600'], systems: [], listSystem: null, codes: [], procedures: [], fees: [], usage: false },
+    history: [{ role: 'user', text: '<b>سعر جولد 600</b>' }, { role: 'assistant', text: 'سعرها 751.86 جنيه' }]
+  }), r);
+  t('multi-turn history sent cleanly to Gemini', r.body.ok === true && lastFetchBody.contents.length === 3 && lastFetchBody.contents[0].role === 'user' && lastFetchBody.contents[0].parts[0].text === 'سعر جولد 600' && lastFetchBody.contents[1].role === 'model');
   /* direct caller without meta: server retrieval supplies facts */
   fetchStub = geminiOk('باقة WE Gold Home 600 سعرها 751.86 جنيه.');
   r = mockRes(); await chat(mockReq({ q: 'سعر جولد 600' }), r);

@@ -2081,10 +2081,10 @@
   var COACH_KEYS = [
     { id: 'quota-theft', keys: ['بتسرقوا', 'بيسرقوا', 'سرقه الجيجات', 'سرقة الجيجات', 'حراميه', 'حرامية', 'الجيجات بتتسرق', 'بيخصموا جيجات'] },
     { id: 'bill-jump', keys: ['الفاتوره زادت', 'الفاتورة زادت', 'بنود مخفيه', 'بنود مخفية', 'زياده في الفاتوره'] },
-    { id: 'quota-runs-out', keys: ['بتخلص بسرعه', 'بتخلص بسرعة', 'الباقه بتخلص', 'الباقة بتخلص', 'النت بيخلص', 'بيخلص بسرعه', 'استهلاك'] },
-    { id: 'price-objection', keys: ['غاليه', 'غالية', 'غالي', 'السعر عالي', 'مش مقتنع بالسعر', 'اعتراض السعر'] },
-    { id: 'competitor', keys: ['المنافس', 'فودافون', 'اورانج', 'أورانج', 'اورنج', 'أورنج', 'اتصالات', 'اي اند', 'e&', 'الشركه التانيه', 'الشركة التانية', 'ارخص بره', 'أحسن شركه', 'افضل شركه', 'أفضل شركة', 'نقنع العميل', 'اقنع العميل'] },
-    { id: 'speed-cuts', keys: ['السرعه اقل', 'السرعة أقل', 'سرعتي ضعيفه', 'النت بطيء', 'بيفصل'] },
+    { id: 'quota-runs-out', keys: ['بتخلص بسرعه', 'بتخلص بسرعة', 'الباقه بتخلص', 'الباقة بتخلص', 'النت بيخلص', 'بيخلص بسرعه', 'استهلاك', 'النت بيطير', 'الباقه مبتكفيش', 'الباقة مبتكفيش', 'الجيجات بتطير'] },
+    { id: 'price-objection', keys: ['غاليه', 'غالية', 'غالي', 'غالي اوي', 'غاليه اوي', 'الباقه غاليه', 'الاسعار غاليه', 'الأسعار غاليه', 'السعر عالي', 'السعر مبالغ', 'مش مقتنع بالسعر', 'اعتراض السعر'] },
+    { id: 'competitor', keys: ['المنافس', 'فودافون', 'اورانج', 'أورانج', 'اورنج', 'أورنج', 'اتصالات', 'اي اند', 'e&', 'الشركه التانيه', 'الشركة التانية', 'الشركات التانيه', 'ارخص بره', 'أحسن شركه', 'افضل شركه', 'أفضل شركة', 'نقنع العميل', 'اقنع العميل', 'العميل بيقارن'] },
+    { id: 'speed-cuts', keys: ['السرعه اقل', 'السرعة أقل', 'سرعتي ضعيفه', 'النت بطيء', 'بيفصل', 'النت تقيل', 'السرعه واقعه', 'السرعة واقعة', 'النت بيهنج'] },
     { id: 'support-unreachable', keys: ['خدمه العملاء مش بترد', 'خدمة العملاء', 'محدش بيرد', '111', 'مش بيردوا'] },
     { id: 'installation-delay', keys: ['التركيب اتاخر', 'التركيب اتأخر', 'الفني مجاش', 'الفني ما جاش', 'تاخير التركيب'] },
     { id: 'landline-forced', keys: ['لازم خط ارضي', 'ليه خط ارضي', 'مش عايز ارضي', 'نت بس'] },
@@ -2103,7 +2103,7 @@
     { id: 'needs-discovery', keys: ['ازاي ابيع', 'إزاي أبيع', 'ابيع ازاي', 'اكتشاف الاحتياج', 'اكتشاف احتياج', 'احتياج العميل', 'اعرف احتياج', 'تشخيص العميل', 'اسئله تشخيص', 'اسال العميل', 'قبل ما ارشح'] },
     { id: 'spin-questions', keys: ['spin', 'اسئله البيع', 'أسئلة البيع', 'اسال ازاي'] },
     { id: 'why-we', keys: ['ليه we', 'ليه وي', 'اشمعنى', 'اقوى شركه', 'أقوى شركة', 'احسن شركه', 'مزايا we', 'مميزات we', 'ليه اختار'] },
-    { id: 'closing', keys: ['اقفل البيع', 'إغلاق', 'هيفكر', 'متردد', 'مش عايز يشتري'] },
+    { id: 'closing', keys: ['اقفل البيع', 'إغلاق', 'هيفكر', 'متردد', 'مش عايز يشتري', 'العميل متردد', 'لسه بيفكر', 'خايف يشترك', 'هيفكر شويه', 'مش متاكد', 'مش متأكد'] },
     { id: 'follow-up', keys: ['متابعه', 'متابعة', 'واتساب العميل', 'بعد البيع'] },
     { id: 'upsell-ethical', keys: ['ترقيه', 'ترقية', 'ابيع اكتر', 'ازود البيع', 'upsell'] },
     { id: 'professional', keys: ['احترافيه', 'احترافية', 'موظف محترف', 'المظهر', 'اتعامل ازاي'] }
@@ -3673,6 +3673,7 @@
 
   /* ---------- autocomplete + did-you-mean ---------- */
   var _index = null;
+  function invalidateIndex() { _index = null; }
   function buildIndex(S) {
     if (_index) return _index;
     var items = [];
@@ -3731,18 +3732,28 @@
     return best ? best.label : null;
   }
 
-  function factsMeta(S, q) {
+  function factsMeta(S, q, ctx) {
     var _sc = coachMatch(S, N(q));
     if (_sc && _sc !== 'menu') {
       return { text: 'موقف بيعي من دليل مساعدة موظف المبيعات:\nالموقف: ' + _sc.title + '\nالهدف: ' + _sc.goal + '\nالخطوات: ' + _sc.steps.join(' | ') + '\nعبارات جاهزة: ' + _sc.say.join(' | ') + '\nتجنب: ' + _sc.avoid.join(' | ') + '\nالمصدر: ' + _sc.source, meta: { coach: _sc.id || null, packages: [], systems: [], listSystem: null, codes: [], procedures: [], fees: [], usage: false } };
     }
     var meta = { coach: null, packages: [], systems: [], listSystem: null, codes: [], procedures: [], fees: [], usage: false };
     var res = WS.searchAll(S, q), lines = ['مصادر البيانات: بيانات الشركة الرسمية والموقع الرسمي te.eg وWE Wiki — عند ذكر المصدر أشر إلى الموقع الرسمي te.eg أو WE Wiki فقط، ولا تذكر أي ملفات أو صفحات داخلية.'];
-    /* the chat's own package matcher outranks generic search order; weak matches stay out so unknown topics keep thin facts */
+    /* the chat's own package matcher outranks generic search order; weak matches stay out so unknown topics keep thin facts.
+       Conversation context packages (lastPackages) are appended so follow-up comparisons/questions keep prior entities. */
     var _fpk = findPackages(S, q, 3).filter(function (x) { return x.score >= 8; });
     var _seenPk = {};
     _fpk.forEach(function (x) { _seenPk[x.p.id] = 1; });
+    var _ctxPkgs = [];
+    if (ctx && Array.isArray(ctx.lastPackages)) {
+      ctx.lastPackages.forEach(function (pid) {
+        if (_seenPk[pid]) return;
+        var cp = S.getPackage(pid), cs = cp && S.systemOfPackage(pid);
+        if (cp && cs) { _seenPk[pid] = 1; _ctxPkgs.push({ item: cp, system: cs }); }
+      });
+    }
     var _factPkgs = _fpk.map(function (x) { return { item: x.p, system: x.sys }; })
+      .concat(_ctxPkgs)
       .concat(res.packages.filter(function (r) { return (r.score || 0) >= 8 && !_seenPk[r.item.id]; })).slice(0, 5);
     _factPkgs.forEach(function (r) {
       meta.packages.push(r.item.id);
@@ -3754,8 +3765,11 @@
         ((S.disclosureFor && S.disclosureFor(p, r.system)) ? ' | تنبيه تعارض: ' + S.disclosureFor(p, r.system) : ''));
     });
     res.systems.filter(function (r) { return (r.score || 0) >= 6; }).slice(0, 3).forEach(function (r) { meta.systems.push(r.system.id); lines.push('نظام: ' + r.system.name_ar + ' — ' + (r.system.description || '').slice(0, 160) + (r.system.official_url ? ' | الرابط الرسمي: ' + r.system.official_url : '')); });
-    var _rl2 = resolveSystemForList(S, q, N(q), {}), _fs2 = findSystem(S, q);
-    var _fsys = (_rl2 && _fs2 && _fs2.score >= 6) ? _rl2 : ((_fpk.length && _fpk[0].score >= 12) ? _fpk[0].sys : (res.systems[0] && (res.systems[0].score || 0) >= 6 ? res.systems[0].system : null));
+    var _rl2 = resolveSystemForList(S, q, N(q), ctx || {}), _fs2 = findSystem(S, q);
+    var _ctxSysObj = (ctx && ctx.lastSystem) ? S.getSystem(ctx.lastSystem) : null;
+    var _ctxExplicit = _ctxSysObj && /(فيه|فيها|النظام ده|نفس النظام|منها|منهم)/.test(N(q)) && !(_fs2 && _fs2.score >= 20);
+    var _preferCtxSys = _ctxSysObj && (_ctxExplicit || !res.systems[0] || (res.systems[0].score || 0) < 10);
+    var _fsys = _ctxExplicit ? _ctxSysObj : ((_rl2 && _fs2 && _fs2.score >= 6) ? _rl2 : ((_fpk.length && _fpk[0].score >= 12) ? _fpk[0].sys : (_preferCtxSys ? _ctxSysObj : (res.systems[0] && (res.systems[0].score || 0) >= 6 ? res.systems[0].system : _ctxSysObj))));
     if (_fsys) {
       meta.listSystem = _fsys.id;
       var _pk = S.visiblePackages(_fsys).filter(function (p) { return S.priceOf(p) != null && (!S.validityState || S.validityState(p) === 'current'); }).sort(function (a, b) { return S.priceOf(a) - S.priceOf(b); }).slice(0, 14);
@@ -3889,17 +3903,31 @@
     numsIn(groundText).forEach(function (g) { ground[g.canon] = 1; });
     /* per-entity ground numbers: each fact line's entity (text after «باقة:» up to |, else leading name)
        binds that line's numbers; a price-like number in a reply sentence must belong to the entity
-       most recently named before it in that sentence. */
-    var GENERIC = { 'باقة': 1, 'نظام': 1, 'السعر': 1, 'شامل': 1, 'الضريبة': 1, 'جنيه': 1, 'السعة': 1, 'السرعة': 1, 'أول': 1, 'فاتورة': 1, 'جيجا': 1, 'ميجا': 1, 'دقيقة': 1, 'سعرها': 1, 'we': 1, 'gb': 1 };
-    var entities = []; /* {tokens:[...], nums:{canon:1}} */
-    String(groundText || '').split('\n').forEach(function (line) {
-      var ln = numsIn(line); if (!ln.length) return;
-      var m = line.match(/باقة:\s*([^|]+)/) || line.match(/^\s*([^:=|]{3,40})[:=]/);
-      var name = m ? m[1].trim() : '';
-      var tokens = name.toLowerCase().split(/[^a-z\u0600-\u06FF]+/).filter(function (w) { return w.length >= 3 && !GENERIC[w]; }); /* alphabetic tokens only: tier tokens like 250gb are shared across families */
+       most recently named before it in that sentence, keeping numeric tier tokens (140 vs 250) distinct. */
+    var GENERIC = { 'باقة': 1, 'باقه': 1, 'نظام': 1, 'السعر': 1, 'شامل': 1, 'الضريبة': 1, 'الضريبه': 1, 'جنيه': 1, 'السعة': 1, 'السعه': 1, 'السرعة': 1, 'السرعه': 1, 'أول': 1, 'اول': 1, 'فاتورة': 1, 'فاتوره': 1, 'جيجا': 1, 'ميجا': 1, 'دقيقة': 1, 'دقيقه': 1, 'سعرها': 1, 'مصادر': 1, 'البيانات': 1, 'معلومة': 1, 'استخدام': 1, 'المصدر': 1, 'we': 1, 'gb': 1, 'mb': 1 };
+    var entities = []; /* {tokens:[...], numTokens:[...], nums:{canon:1}} */
+    function pushEntity(name, segText) {
+      var ln = numsIn(segText); if (!ln.length) return;
+      var cleanName = String(name || '').trim();
+      if (!cleanName || /^(مصادر البيانات|معلومة استخدام|الخطوات|عبارات جاهزة|تجنب|المصدر)$/.test(cleanName)) return;
+      var tokens = cleanName.toLowerCase().split(/[^a-z\u0600-\u06FF]+/).filter(function (w) { return w.length >= 3 && !GENERIC[w]; });
       if (!tokens.length) return;
+      var numTokens = [], ntSeen = {};
+      numsIn(cleanName).forEach(function (g) { if (!ntSeen[g.canon]) { ntSeen[g.canon] = 1; numTokens.push(g.canon); } });
       var nums = {}; ln.forEach(function (g) { nums[g.canon] = 1; });
-      entities.push({ tokens: tokens, nums: nums });
+      entities.push({ tokens: tokens, numTokens: numTokens, nums: nums });
+    }
+    String(groundText || '').split('\n').forEach(function (line) {
+      var listMatch = line.match(/^\s*باقات\s+[^:]+:\s*(.+)$/);
+      if (listMatch) {
+        listMatch[1].split(/[؛;]/).forEach(function (seg) {
+          var sm = seg.match(/^\s*([^=]+?)\s*=\s*(.+)$/);
+          if (sm) pushEntity(sm[1], seg);
+        });
+        return;
+      }
+      var m = line.match(/باقة:\s*([^|]+)/) || line.match(/^\s*([^:=|]{3,40})[:=]/);
+      if (m) pushEntity(m[1], line);
     });
     var sentences = String(text || '').split(/\n|(?<=[.!؟])\s+/); /* never split inside a decimal */
     for (var si = 0; si < sentences.length; si++) {
@@ -3920,19 +3948,29 @@
         var isDec = n.raw.indexOf('.') !== -1;
         var hasUnit = /(ميجا|جيجا|جنيه|ج\/|شهر|دقيقة|دقيقه)/.test(n.after);
         /* Mission Phase 5: unit-adjacent in EITHER direction («سرعة 30» / «سعرها 25»)
-         and price/quota-context integers >=10 are claims, not counts — only bare
-         small counts/dates pass unchecked */
-      var unitBefore = /(سرعه|سرعة|سعر|سعرها|باقه|باقة|سعه|سعة|قيمه|قيمة)\s*$/.test(n.before || '');
-      var priceCtx = /(سعر|باقه|باقة|جيجا|ميجا|جنيه|دقيقه|دقيقة)/.test(sent);
-      if (!isDec && +n.canon < 32 && !hasUnit && !unitBefore && !(+n.canon >= 10 && priceCtx)) continue;
+           and price/quota-context integers >=10 are claims, not counts — only bare
+           small counts/dates pass unchecked */
+        var unitBefore = /(سرعه|سرعة|سعر|سعرها|باقه|باقة|سعه|سعة|قيمه|قيمة)\s*$/.test(n.before || '');
+        var priceCtx = /(سعر|باقه|باقة|جيجا|ميجا|جنيه|دقيقه|دقيقة)/.test(sent);
+        if (!isDec && +n.canon < 32 && !hasUnit && !unitBefore && !(+n.canon >= 10 && priceCtx)) continue;
         if (!ground[n.canon]) return false;
-        if (mentions.length && (isDec || +n.canon >= 32)) {
+        if (mentions.length && (isDec || +n.canon >= 32 || hasUnit || unitBefore)) {
           var maxAt = -1;
           mentions.forEach(function (mm) { if (mm.at <= n.index && mm.at > maxAt) maxAt = mm.at; });
           if (maxAt === -1) maxAt = mentions[0].at;
           var boundEis = {};
           mentions.forEach(function (mm) { if (mm.at === maxAt) boundEis[mm.ei] = 1; });
-          var okBound = Object.keys(boundEis).some(function (ei) { return entities[ei].nums[n.canon]; });
+          var boundKeys = Object.keys(boundEis);
+          var nearNums = {};
+          sentNums.forEach(function (sn) { if (sn.index >= maxAt && sn.index < n.index) nearNums[sn.canon] = 1; });
+          var tierKeys = boundKeys.filter(function (ei) { return entities[ei].numTokens.some(function (nt) { return nearNums[nt]; }); });
+          if (!tierKeys.length) {
+            var preNums = {};
+            sentNums.forEach(function (sn) { if (sn.index >= Math.max(0, maxAt - 18) && sn.index < n.index) preNums[sn.canon] = 1; });
+            tierKeys = boundKeys.filter(function (ei) { return entities[ei].numTokens.some(function (nt) { return preNums[nt]; }); });
+          }
+          if (tierKeys.length) boundKeys = tierKeys;
+          var okBound = boundKeys.some(function (ei) { return entities[ei].nums[n.canon]; });
           if (!okBound) {
             var ownedElsewhere = entities.some(function (e) { return e.nums[n.canon]; });
             if (ownedElsewhere) return false; /* number belongs to a different package than the one named before it */
@@ -3949,7 +3987,7 @@
     while ((_wm = _wre2.exec(_wn)) !== null) { if (!ground[String(WORD_NUMS[_wm[1]])]) return false; }
     return true;
   }
-  var api = { answer: answer, suggest: suggest, didYouMean: didYouMean, factsFor: factsFor, factsMeta: factsMeta, _findPackages: findPackages, verifyReply: verifyReply, _canonNum: canonNum, _numsIn: numsIn };
+  var api = { answer: answer, suggest: suggest, didYouMean: didYouMean, invalidateIndex: invalidateIndex, factsFor: factsFor, factsMeta: factsMeta, _findPackages: findPackages, verifyReply: verifyReply, _canonNum: canonNum, _numsIn: numsIn };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.WEChat = api;
 })(typeof window !== 'undefined' ? window : globalThis);

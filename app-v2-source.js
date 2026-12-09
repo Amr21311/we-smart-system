@@ -2666,6 +2666,79 @@
      with sources. Server search handling in api/chat.js stays dormant meanwhile. */
   var WEB_SEARCH_ENABLED = false;
 
+  function buildChatHistory(excludeId) {
+    return chatMsgs
+      .filter(function (m) { return m && m._id !== excludeId && !m.err && m.html; })
+      .slice(-4)
+      .map(function (m) {
+        var txt = String(m.html || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 300);
+        return txt ? { role: m.role === 'user' ? 'user' : 'assistant', text: txt } : null;
+      })
+      .filter(Boolean);
+  }
+
+  function triggerSmartReply(myId, queryText, ruleRes, ctxForFacts) {
+    if (!ruleRes || !ruleRes.llm) return;
+    var _fm = window.WEChat.factsMeta(S, queryText, ctxForFacts);
+    var factsTxt = _fm.text;
+    var hist = buildChatHistory(myId);
+    var showSmart = function (j, web) {
+      if (!j || !j.ok || !j.text) return false;
+      /* quality guard: never replace a correct rule answer with a truncated/garbled smart reply */
+      var gt = String(j.text).trim();
+      var ruleHasPrice = /\d/.test(ruleRes.html || '');
+      var endsOk = /[.!؟»)]\s*$/.test(gt) || /\d\s*$/.test(gt) || gt.length > 400;
+      var metaLeak = /(Conflict mentioned|Links format|\*\s\*|مسودة|ملاحظة داخلية)/i.test(gt);
+      if (gt.length < 40 || metaLeak || !endsOk) return false;
+      if (ruleHasPrice && !/\d/.test(gt)) return false;
+      /* numeric grounding (brief 2.3): verifyReply — every significant number in the smart reply must be
+         grounded in the rule answer or facts, bound to its sentence's package context. No competitor/web exemption. */
+      if (!window.WEChat.verifyReply(gt, (ruleRes.html || '').replace(/<[^>]+>/g, ' ') + '\n' + (factsTxt || ''))) return false;
+      if (!web && /غير متاحة في البيانات/.test(gt)) return false;
+      var didSearch = WEB_SEARCH_ENABLED && !!(web && j.searched);
+      var srcHtml = '';
+      if (didSearch && j.sources && j.sources.length) srcHtml = '<div class="muted small" style="margin-top:6px">🌐 مصادر البحث: ' + j.sources.map(function (u) { return '<a class="we-touch-link" href="' + safeUrl(u) + '" target="_blank" rel="noopener">' + esc(String(u).replace(/^https?:\/\//, '').split('/')[0]) + '</a>'; }).join('، ') + '</div>';
+      var webBlock = esc(j.text).replace(/\n/g, '<br>') + srcHtml + '<div class="muted small" style="margin-top:6px">' + (didSearch ? '🌐 رد ذكي مدعوم ببحث الإنترنت — أسعار WE من بيانات الشركة الرسمية، ومعلومات الويب تحتاج تأكيدًا قبل البيع' : '✨ رد ذكي مبني على بيانات الشركة الرسمية') + '</div>';
+      /* replace THIS question's bubble only (by id) — a late smart reply must never overwrite a newer answer */
+      var myIdx = -1;
+      for (var _i = 0; _i < chatMsgs.length; _i++) { if (chatMsgs[_i]._id === myId) { myIdx = _i; break; } }
+      if (myIdx === -1) return true;
+      chatMsgs[myIdx] = { role: 'bot', _id: myId, ts: chatMsgs[myIdx].ts, html: (ruleRes.webAppend && didSearch) ? (ruleRes.html + '<hr style="border:none;border-top:1px dashed #cbb8e8;margin:10px 0"><b>🌐 أحدث المعلومات من الإنترنت:</b><br>' + webBlock) : webBlock };
+      saveChat();
+      var b3 = $('#chatBox'); if (!b3) return true;
+      b3.innerHTML = chatMsgs.map(chatBubble).join(''); b3.scrollTop = b3.scrollHeight; bindChatActions(b3);
+      return true;
+    };
+    var llmCall = function (mode) {
+      return fetch('api/chat', { method: 'POST', headers: apiHeaders(), body: JSON.stringify({ q: queryText, meta: _fm.meta, history: hist, mode: mode || undefined }) })
+        .then(function (resp) { return resp.json(); });
+    };
+    /* quiet honest note when the smart layer is unavailable: the rule answer stays
+       primary; the user never sees an error bubble (fix2 item 1) */
+    var noteSmartOff = function () {
+      var idx = -1;
+      for (var _i = 0; _i < chatMsgs.length; _i++) { if (chatMsgs[_i]._id === myId) { idx = _i; break; } }
+      if (idx === -1 || /البحث الحي غير متاح/.test(chatMsgs[idx].html)) return;
+      chatMsgs[idx].html += '<div class="muted small" style="margin-top:6px">ℹ️ البحث الحي غير متاح حاليًا — الإجابة دي من بيانات الشركة الرسمية بس.</div>';
+      saveChat();
+      var b3 = $('#chatBox'); if (!b3) return;
+      b3.innerHTML = chatMsgs.map(chatBubble).join(''); b3.scrollTop = b3.scrollHeight; bindChatActions(b3);
+    };
+    var wantsLive = !!(ruleRes.webAppend || factsTxt.length < 513);
+    if (!WEB_SEARCH_ENABLED) {
+      /* grounded only — search mode is never called while grounding quota is dead */
+      llmCall().then(function (j) { if (!showSmart(j, false) && wantsLive) noteSmartOff(); }).catch(function () { if (wantsLive) noteSmartOff(); });
+    } else if (wantsLive) {
+      /* thin facts or explicit live-info intent -> web search; otherwise grounded first, web as fallback */
+      llmCall('search').then(function (j) {
+        if (showSmart(j, true)) return;
+        llmCall('search').then(function (j2) { if (!showSmart(j2, true)) llmCall().then(function (j3) { showSmart(j3, false); }); }).catch(function () {});
+      }).catch(function () {});
+    } else {
+      llmCall().then(function (j) { if (!showSmart(j, false)) llmCall('search').then(function (j2) { showSmart(j2, true); }); }).catch(function () {});
+    }
+  }
+
   function sendChat(text) {
     hideSuggest('#chatSuggest'); hideSuggest('#searchSuggest');
     text = (text || '').trim(); if (!text) return;
@@ -2676,6 +2749,7 @@
     var box = $('#chatBox');
     if (box) { box.innerHTML = chatMsgs.map(chatBubble).join('') + chatTypingHtml(false); box.scrollTop = box.scrollHeight; }
     setTimeout(function () {
+      var prevCtx = chatCtx;
       var r, _ansErr = false;
       try { r = window.WEChat.answer(S, text, chatCtx); } catch (e) { _ansErr = true; r = { html: 'حصلت مشكلة لحظية في الرد، جرّب تاني.', ctx: chatCtx }; }
       chatCtx = r.ctx || chatCtx;
@@ -2685,16 +2759,17 @@
       chatMsgs.push(_botMsg); saveChat();
       if (r.weak) {
         /* LLM intent router: when rules are unsure, let Gemini understand the question, then execute with grounded data */
-        fetch('api/chat', { method: 'POST', headers: apiHeaders(), body: JSON.stringify({ mode: 'route', q: text }) })
+        fetch('api/chat', { method: 'POST', headers: apiHeaders(), body: JSON.stringify({ mode: 'route', q: text, history: buildChatHistory(myId) }) })
           .then(function (rr) { return rr.json(); })
           .then(function (j) {
             if (!j || !j.ok || !j.route) return;
-            var rt = j.route, r2 = null;
+            var rt = j.route, r2 = null, routedQ = text;
             try {
               if (rt.intent === 'recommend') {
                 var pctx = Object.assign({}, chatCtx, { preset: { people: rt.people || null, activities: rt.activities || [], hours: rt.hours || null, budget: rt.budget || null, mobile: !!rt.mobile } });
                 r2 = window.WEChat.answer(S, text, pctx);
               } else if (rt.query && rt.query !== text) {
+                routedQ = rt.query;
                 r2 = window.WEChat.answer(S, rt.query, chatCtx);
               }
             } catch (e) { r2 = null; }
@@ -2706,70 +2781,13 @@
             var b3 = $('#chatBox'); if (!b3) return;
             b3.innerHTML = chatMsgs.map(chatBubble).join(''); b3.scrollTop = b3.scrollHeight;
             bindChatActions(b3); renderChatChips(r2.chips); updateChatPanel();
+            if (r2.llm) triggerSmartReply(myId, routedQ, r2, r2.ctx || prevCtx);
           }).catch(function () {});
       }
       var b2 = $('#chatBox'); if (!b2) return;
       b2.innerHTML = chatMsgs.map(chatBubble).join(''); b2.scrollTop = b2.scrollHeight;
       bindChatActions(b2); renderChatChips(r.chips); updateChatPanel();
-      if (r.llm) {
-        var _fm = window.WEChat.factsMeta(S, text);
-        var factsTxt = _fm.text;
-        var showSmart = function (j, web) {
-          if (!j || !j.ok || !j.text) return false;
-          /* quality guard: never replace a correct rule answer with a truncated/garbled smart reply */
-          var gt = String(j.text).trim();
-          var ruleHasPrice = /\d/.test(r.html || '');
-          var endsOk = /[.!؟»)]\s*$/.test(gt) || /\d\s*$/.test(gt) || gt.length > 400;
-          var metaLeak = /(Conflict mentioned|Links format|\*\s\*|مسودة|ملاحظة داخلية)/i.test(gt);
-          if (gt.length < 40 || metaLeak || !endsOk) return false;
-          if (ruleHasPrice && !/\d/.test(gt)) return false;
-          /* numeric grounding (brief 2.3): verifyReply — every significant number in the smart reply must be
-             grounded in the rule answer or facts, bound to its sentence's package context. No competitor/web exemption. */
-          if (!window.WEChat.verifyReply(gt, (r.html || '').replace(/<[^>]+>/g, ' ') + '\n' + (factsTxt || ''))) return false;
-          if (!web && /غير متاحة في البيانات/.test(gt)) return false;
-          var didSearch = WEB_SEARCH_ENABLED && !!(web && j.searched);
-          var srcHtml = '';
-          if (didSearch && j.sources && j.sources.length) srcHtml = '<div class="muted small" style="margin-top:6px">🌐 مصادر البحث: ' + j.sources.map(function (u) { return '<a class="we-touch-link" href="' + safeUrl(u) + '" target="_blank" rel="noopener">' + esc(String(u).replace(/^https?:\/\//, '').split('/')[0]) + '</a>'; }).join('، ') + '</div>';
-          var webBlock = esc(j.text).replace(/\n/g, '<br>') + srcHtml + '<div class="muted small" style="margin-top:6px">' + (didSearch ? '🌐 رد ذكي مدعوم ببحث الإنترنت — أسعار WE من بيانات الشركة الرسمية، ومعلومات الويب تحتاج تأكيدًا قبل البيع' : '✨ رد ذكي مبني على بيانات الشركة الرسمية') + '</div>';
-          /* replace THIS question's bubble only (by id) — a late smart reply must never overwrite a newer answer */
-          var myIdx = -1;
-          for (var _i = 0; _i < chatMsgs.length; _i++) { if (chatMsgs[_i]._id === myId) { myIdx = _i; break; } }
-          if (myIdx === -1) return true;
-          chatMsgs[myIdx] = { role: 'bot', _id: myId, ts: chatMsgs[myIdx].ts, html: (r.webAppend && didSearch) ? (r.html + '<hr style="border:none;border-top:1px dashed #cbb8e8;margin:10px 0"><b>🌐 أحدث المعلومات من الإنترنت:</b><br>' + webBlock) : webBlock };
-          saveChat();
-          var b3 = $('#chatBox'); if (!b3) return true;
-          b3.innerHTML = chatMsgs.map(chatBubble).join(''); b3.scrollTop = b3.scrollHeight; bindChatActions(b3);
-          return true;
-        };
-        var llmCall = function (mode) {
-          return fetch('api/chat', { method: 'POST', headers: apiHeaders(), body: JSON.stringify({ q: text, meta: _fm.meta, mode: mode || undefined }) })
-            .then(function (resp) { return resp.json(); });
-        };
-        /* quiet honest note when the smart layer is unavailable: the rule answer stays
-           primary; the user never sees an error bubble (fix2 item 1) */
-        var noteSmartOff = function () {
-          var idx = -1;
-          for (var _i = 0; _i < chatMsgs.length; _i++) { if (chatMsgs[_i]._id === myId) { idx = _i; break; } }
-          if (idx === -1 || /البحث الحي غير متاح/.test(chatMsgs[idx].html)) return;
-          chatMsgs[idx].html += '<div class="muted small" style="margin-top:6px">ℹ️ البحث الحي غير متاح حاليًا — الإجابة دي من بيانات الشركة الرسمية بس.</div>';
-          saveChat();
-          var b3 = $('#chatBox'); if (!b3) return;
-          b3.innerHTML = chatMsgs.map(chatBubble).join(''); b3.scrollTop = b3.scrollHeight; bindChatActions(b3);
-        };
-        var wantsLive = !!(r.webAppend || factsTxt.length < 513);
-        if (!WEB_SEARCH_ENABLED) {
-          /* grounded only — search mode is never called while grounding quota is dead */
-          llmCall().then(function (j) { if (!showSmart(j, false) && wantsLive) noteSmartOff(); }).catch(function () { if (wantsLive) noteSmartOff(); });
-        } else if (wantsLive) {
-          /* thin facts or explicit live-info intent -> web search; otherwise grounded first, web as fallback */
-          llmCall('search').then(function (j) {
-            if (showSmart(j, true)) return;
-            llmCall('search').then(function (j2) { if (!showSmart(j2, true)) llmCall().then(function (j3) { showSmart(j3, false); }); }).catch(function () {});
-          }).catch(function () {});
-        } else {
-          llmCall().then(function (j) { if (!showSmart(j, false)) llmCall('search').then(function (j2) { showSmart(j2, true); }); }).catch(function () {});
-        }
-      }
+      if (r.llm) triggerSmartReply(myId, text, r, r.ctx || prevCtx);
     }, 450);
   }
   function bindChatActions(root) {

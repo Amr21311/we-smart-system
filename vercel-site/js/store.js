@@ -298,7 +298,11 @@
       Object.keys(state.admin.sysOverrides).length]);
     if (stamp !== _idxStamp) { _idxStamp = stamp; buildIndex(); }
   }
-  function refreshIndex() { _idxStamp = ''; buildIndexLight(); }
+  function refreshIndex() {
+    _idxStamp = '';
+    buildIndexLight();
+    try { if (root.WEChat && root.WEChat.invalidateIndex) root.WEChat.invalidateIndex(); } catch (e) {}
+  }
 
   function allPackages(includeHidden) {
     var out = [];

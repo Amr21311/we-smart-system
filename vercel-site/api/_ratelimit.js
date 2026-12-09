@@ -85,7 +85,30 @@ async function success(ip, account) {
   mem.delete(key);
 }
 
-function backend() { return kv.enabled() ? 'kv' : 'memory'; }
-function _reset() { mem.clear(); }
+/* Generic sliding-window rate limit (e.g. 30 req/60s for /api/chat).
+   Uses Vercel KV when configured, falling back to per-instance in-memory buckets. */
+const winMem = new Map();
+async function checkWindow(prefix, id, max, windowSec) {
+  const key = 'rl:' + String(prefix || 'win') + ':' + String(id || 'unknown');
+  try {
+    if (kv.enabled()) {
+      const n = await kv.cmd(['INCR', key]);
+      if (typeof n === 'number') {
+        if (n === 1) await kv.cmd(['EXPIRE', key, windowSec]);
+        return { limited: n > max, count: n };
+      }
+    }
+  } catch (e) {}
+  const now = Date.now(), winMs = windowSec * 1000;
+  const fresh = (winMem.get(key) || []).filter(function (t) { return now - t < winMs; });
+  if (fresh.length >= max) { winMem.set(key, fresh); return { limited: true, count: fresh.length }; }
+  fresh.push(now);
+  winMem.set(key, fresh);
+  if (winMem.size > 5000) winMem.clear();
+  return { limited: false, count: fresh.length };
+}
 
-module.exports = { check: check, fail: fail, success: success, ipOf: ipOf, backend: backend, MAX_FAILS: MAX_FAILS, LOCK_SEC: LOCK_SEC, _reset: _reset };
+function backend() { return kv.enabled() ? 'kv' : 'memory'; }
+function _reset() { mem.clear(); winMem.clear(); }
+
+module.exports = { check: check, fail: fail, success: success, checkWindow: checkWindow, ipOf: ipOf, backend: backend, MAX_FAILS: MAX_FAILS, LOCK_SEC: LOCK_SEC, _reset: _reset };

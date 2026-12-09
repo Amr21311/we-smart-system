@@ -24,16 +24,30 @@ function verifyReply(text, groundText, opts) {
   var entityOnly = !!(opts && opts.entityOnly);
   var ground = {};
   numsIn(groundText).forEach(function (g) { ground[g.canon] = 1; });
-  var GENERIC = { 'باقة': 1, 'نظام': 1, 'السعر': 1, 'شامل': 1, 'الضريبة': 1, 'جنيه': 1, 'السعة': 1, 'السرعة': 1, 'أول': 1, 'فاتورة': 1, 'جيجا': 1, 'ميجا': 1, 'دقيقة': 1, 'سعرها': 1, 'we': 1, 'gb': 1 };
+  var GENERIC = { 'باقة': 1, 'باقه': 1, 'نظام': 1, 'السعر': 1, 'شامل': 1, 'الضريبة': 1, 'الضريبه': 1, 'جنيه': 1, 'السعة': 1, 'السعه': 1, 'السرعة': 1, 'السرعه': 1, 'أول': 1, 'اول': 1, 'فاتورة': 1, 'فاتوره': 1, 'جيجا': 1, 'ميجا': 1, 'دقيقة': 1, 'دقيقه': 1, 'سعرها': 1, 'مصادر': 1, 'البيانات': 1, 'معلومة': 1, 'استخدام': 1, 'المصدر': 1, 'we': 1, 'gb': 1, 'mb': 1 };
   var entities = [];
-  String(groundText || '').split('\n').forEach(function (line) {
-    var ln = numsIn(line); if (!ln.length) return;
-    var m = line.match(/باقة:\s*([^|]+)/) || line.match(/^\s*([^:=|]{3,40})[:=]/);
-    var name = m ? m[1].trim() : '';
-    var tokens = name.toLowerCase().split(/[^a-z\u0600-\u06FF]+/).filter(function (w) { return w.length >= 3 && !GENERIC[w]; });
+  function pushEntity(name, segText) {
+    var ln = numsIn(segText); if (!ln.length) return;
+    var cleanName = String(name || '').trim();
+    if (!cleanName || /^(مصادر البيانات|معلومة استخدام|الخطوات|عبارات جاهزة|تجنب|المصدر)$/.test(cleanName)) return;
+    var tokens = cleanName.toLowerCase().split(/[^a-z\u0600-\u06FF]+/).filter(function (w) { return w.length >= 3 && !GENERIC[w]; });
     if (!tokens.length) return;
+    var numTokens = [], ntSeen = {};
+    numsIn(cleanName).forEach(function (g) { if (!ntSeen[g.canon]) { ntSeen[g.canon] = 1; numTokens.push(g.canon); } });
     var nums = {}; ln.forEach(function (g) { nums[g.canon] = 1; });
-    entities.push({ tokens: tokens, nums: nums });
+    entities.push({ tokens: tokens, numTokens: numTokens, nums: nums });
+  }
+  String(groundText || '').split('\n').forEach(function (line) {
+    var listMatch = line.match(/^\s*باقات\s+[^:]+:\s*(.+)$/);
+    if (listMatch) {
+      listMatch[1].split(/[؛;]/).forEach(function (seg) {
+        var sm = seg.match(/^\s*([^=]+?)\s*=\s*(.+)$/);
+        if (sm) pushEntity(sm[1], seg);
+      });
+      return;
+    }
+    var m = line.match(/باقة:\s*([^|]+)/) || line.match(/^\s*([^:=|]{3,40})[:=]/);
+    if (m) pushEntity(m[1], line);
   });
   var sentences = String(text || '').split(/\n|(?<=[.!؟])\s+/);
   for (var si = 0; si < sentences.length; si++) {
@@ -60,13 +74,26 @@ function verifyReply(text, groundText, opts) {
       var priceCtx = /(سعر|باقه|باقة|جيجا|ميجا|جنيه|دقيقه|دقيقة)/.test(sent);
       if (!isDec && +n.canon < 32 && !hasUnit && !unitBefore && !(+n.canon >= 10 && priceCtx)) continue;
       if (!entityOnly && !ground[n.canon]) return false;
-      if (mentions.length && (isDec || +n.canon >= 32)) {
+      if (mentions.length && (isDec || +n.canon >= 32 || hasUnit || unitBefore)) {
         var maxAt = -1;
         mentions.forEach(function (mm) { if (mm.at <= n.index && mm.at > maxAt) maxAt = mm.at; });
         if (maxAt === -1) maxAt = mentions[0].at;
         var boundEis = {};
         mentions.forEach(function (mm) { if (mm.at === maxAt) boundEis[mm.ei] = 1; });
-        var okBound = Object.keys(boundEis).some(function (ei) { return entities[ei].nums[n.canon]; });
+        var boundKeys = Object.keys(boundEis);
+        /* Cross-tier disambiguation: if a tier number (e.g. 140 vs 250, 600 vs 890)
+           appears near the named entity before this number, restrict binding to the
+           matching tier(s) so SUPER 250's price cannot pass for SUPER 140. */
+        var nearNums = {};
+        sentNums.forEach(function (sn) { if (sn.index >= maxAt && sn.index < n.index) nearNums[sn.canon] = 1; });
+        var tierKeys = boundKeys.filter(function (ei) { return entities[ei].numTokens.some(function (nt) { return nearNums[nt]; }); });
+        if (!tierKeys.length) {
+          var preNums = {};
+          sentNums.forEach(function (sn) { if (sn.index >= Math.max(0, maxAt - 18) && sn.index < n.index) preNums[sn.canon] = 1; });
+          tierKeys = boundKeys.filter(function (ei) { return entities[ei].numTokens.some(function (nt) { return preNums[nt]; }); });
+        }
+        if (tierKeys.length) boundKeys = tierKeys;
+        var okBound = boundKeys.some(function (ei) { return entities[ei].nums[n.canon]; });
         if (!okBound) {
           var ownedElsewhere = entities.some(function (e) { return e.nums[n.canon]; });
           if (ownedElsewhere) return false;
