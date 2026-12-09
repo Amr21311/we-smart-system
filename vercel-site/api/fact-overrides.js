@@ -31,6 +31,8 @@ const factstore = require('./_factstore');
 const docstore = require('./_docstore');
 const kb = require('./_kb');
 const retrieval = require('./_retrieval');
+const health = require('./_health');
+const healthstore = require('./_healthstore');
 const numStore = require('./_numstore');
 const textApi = require('./text-overrides');
 
@@ -1857,10 +1859,292 @@ async function retrievalHandler(req, res) {
   }
 }
 
+/* ---------- Phase 7: Data Health Center (merged route, admin-only) ----
+   /api/health -> ?action=health
+   GET view=summary  — live health dashboard payload (score + counts)
+   GET view=export&format=json|csv — dated exportable report (audited)
+   All numbers are computed from the live fact store via _health.js;
+   issue jump targets point at the Phase 4 resolution surfaces. */
+async function buildHealthPayload(staleDays) {
+  await sweepAndAudit();
+  const ctx = await kbAdminContext();
+  const rows = metaFactsAll().map(function (f) { return buildFactRow(f, ctx); });
+  const teeg = kb._listTeegDiffs(factstore.teegDismissals(ctx.records));
+  const docCounts = await docstore.candidateCounts();
+  const docs = (await docstore.listDocs()).map(publicDoc);
+  return health.buildHealth({
+    rows: rows,
+    conflicts: effectiveConflicts(ctx.records),
+    systems: kbSystems(),
+    priceOf: kb._priceOf,
+    teeg: teeg,
+    docCounts: docCounts,
+    docs: docs,
+    today: ctx.today,
+    kb_version: await factstore.kbVersion(),
+    staleDays: staleDays,
+    feedbackSummary: await healthstore.summary()
+  });
+}
+async function healthHandler(req, res) {
+  res.setHeader('Cache-Control', 'no-store');
+  if (denyUnlessAuthed(req, res, 'admin')) return;
+  const auth = requireAuth(req, 'admin');
+  kb._loadKb();
+  if (req.method !== 'GET') { res.status(405).json({ ok: false, reason: 'method' }); return; }
+  try {
+    const q = req.query || {};
+    const staleDays = Math.min(Math.max(parseInt(q.stale_days, 10) || 180, 7), 3650);
+    const payload = await buildHealthPayload(staleDays);
+    if (String(q.view || 'summary') === 'export') {
+      const format = String(q.format || 'json');
+      await audit.log(auth.role, 'health_export', 'format=' + format + ' score=' + payload.score,
+        { kb_version: payload.kb_version, why: 'تصدير تقرير صحة البيانات' });
+      if (format === 'csv') {
+        res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+        res.setHeader('Content-Disposition', 'attachment; filename="we-data-health-' + payload.today + '.csv"');
+        res.status(200).send('\uFEFF' + health.toCsv(payload));
+        return;
+      }
+      res.setHeader('Content-Disposition', 'attachment; filename="we-data-health-' + payload.today + '.json"');
+      res.status(200).json({ ok: true, health: payload });
+      return;
+    }
+    res.status(200).json({ ok: true, health: payload });
+  } catch (e) {
+    res.status(500).json({ ok: false, reason: 'store_unavailable', error: 'تعذر تحميل صحة البيانات' });
+  }
+}
+
+/* ---------- Phase 7: AI Error & Feedback Center (merged route) -------
+   /api/feedback -> ?action=feedback
+   POST (any valid session): {op:'submit', question, answer_excerpt,
+     class_hint?, note?} — employee report; role from token only.
+     {op:'event', type:'abstention'|'injection', question} — automatic
+     AI-event log; abstentions are checked against hybrid retrieval and
+     flagged possible_false_abstention when retrieval finds a strong hit.
+   GET (admin): view=list | view=digest | view=events.
+   POST (admin): classify | confirm | reject | resolve | export-case.
+   Feedback NEVER edits the KB: a confirmed defect becomes a permanent
+   test case (gold-standard/dialect format) whose expected numbers must
+   be grounded in the KB; the fix itself goes through Phase 4. */
+const FB_RATE_MAX = 10;
+const fbRateMap = new Map();
+function fbRateLimited(req) {
+  const ip = String((req.headers && (req.headers['x-forwarded-for'] || req.headers['X-Forwarded-For'])) || 'unknown').split(',')[0].trim();
+  const now = Date.now();
+  const arr = (fbRateMap.get(ip) || []).filter(function (t) { return now - t < 60000; });
+  arr.push(now);
+  fbRateMap.set(ip, arr);
+  return arr.length > FB_RATE_MAX;
+}
+const FALSE_ABSTAIN_MIN_SCORE = 8;
+async function markFalseAbstention(rec) {
+  try {
+    try { await kb.refreshFactOverrides(false); } catch (e) {}
+    const out = retrieval.retrieve(rec.question, {}, await factstore.kbVersion());
+    if (out && out.ok && out.confidence !== 'low' && (out.results || []).length && out.results[0].score >= FALSE_ABSTAIN_MIN_SCORE) {
+      rec.possible_false_abstention = true;
+      const top = out.results[0];
+      rec.retrieval_top = { kind: top.kind, id: top.id, title: top.title, score: Math.round(top.score * 100) / 100 };
+    }
+  } catch (e) { /* retrieval failure never blocks the log */ }
+  return rec;
+}
+/* Numbers the KB can ground for a question: hybrid-retrieval result
+   prices/quotas/speeds + server fact lines. Used to validate the
+   admin-approved expected answer of an exported test case. */
+function groundedNumbersFor(question) {
+  /* ordered: hybrid-retrieval numbers first (the direct answer's
+     numbers), then server fact-line numbers — display slices keep the
+     retrieval ones; validation uses the full set */
+  const nums = {};
+  const ordered = [];
+  function add(n) { const k = String(n); if (!nums[k]) { nums[k] = 1; ordered.push(k); } }
+  try {
+    const out = retrieval.retrieve(question, {}, 'ground');
+    (out.results || []).forEach(function (r) {
+      ['price_incl', 'quota_gb', 'speed_mbps'].forEach(function (f) {
+        if (r[f] != null) add(r[f]);
+      });
+      (r.fact_ids || []).forEach(function (fid) { nums[fid] = 1; });
+    });
+  } catch (e) {}
+  try {
+    const fm = kb.factsForRequest ? kb.factsForRequest(question) : null;
+    const txt = typeof fm === 'string' ? fm : (fm && fm.text) || '';
+    String(txt).replace(/[٠-٩]/g, function (d) { return String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)); })
+      .match(/\d+(?:\.\d+)?/g)?.forEach(function (n) { add(parseFloat(n)); });
+  } catch (e) {}
+  nums._ordered = ordered;
+  return nums;
+}
+function groundedList(grounded) {
+  return (grounded._ordered || Object.keys(grounded)).filter(function (k) { return /^\d/.test(k); }).slice(0, 40);
+}
+function buildTestCase(rec, expect) {
+  const caseId = 'FB-' + rec.id.replace(/^fb-/, '').slice(0, 10).toUpperCase();
+  const gold = { id: caseId, cat: 'FB', q: rec.question, expect: expect };
+  const dialect = { id: 'fb-' + rec.id.replace(/^fb-/, '').slice(0, 10), q: rec.question, inc: (expect.inc || []).slice() };
+  return { case_id: caseId, gold_case: gold, dialect_case: dialect };
+}
+async function feedbackHandler(req, res) {
+  res.setHeader('Cache-Control', 'no-store');
+  kb._loadKb();
+  if (req.method === 'GET') {
+    if (denyUnlessAuthed(req, res, 'admin')) return;
+    requireAuth(req, 'admin');
+    try {
+      const q = req.query || {};
+      const view = String(q.view || 'list');
+      if (view === 'digest') {
+        res.status(200).json({ ok: true, digest: await healthstore.digest(), backend: healthstore.backend() });
+        return;
+      }
+      if (view === 'events') {
+        const out = await healthstore.listEvents({ type: q.type || null, false_only: q.false_only === '1', limit: q.limit, offset: q.offset });
+        res.status(200).json({ ok: true, events: out.items, total: out.total, backend: healthstore.backend() });
+        return;
+      }
+      const out = await healthstore.listFeedback({ status: q.status || null, defect_class: q.defect_class || null, q: q.q || null, limit: q.limit, offset: q.offset });
+      const byClass = {};
+      healthstore.DEFECT_CLASSES.forEach(function (c) { byClass[c] = 0; });
+      const all = await healthstore.listFeedback({ limit: 200, offset: 0 });
+      all.items.forEach(function (r) { if (r.status === 'new' || r.status === 'confirmed') byClass[r.defect_class || r.class_hint || 'other']++; });
+      res.status(200).json({ ok: true, feedback: out.items, total: out.total, open_by_class: byClass, backend: healthstore.backend() });
+    } catch (e) {
+      res.status(500).json({ ok: false, reason: 'store_unavailable', error: 'تعذر تحميل بلاغات المساعد' });
+    }
+    return;
+  }
+  if (req.method !== 'POST') { res.status(405).json({ ok: false, reason: 'method' }); return; }
+  if (denyUnlessAuthed(req, res)) return;
+  const auth = requireAuth(req);
+  let body = req.body;
+  if (typeof body === 'string') { try { body = JSON.parse(body || '{}'); } catch (e) { res.status(400).json({ ok: false, reason: 'bad_json' }); return; } }
+  body = body || {};
+  if (JSON.stringify(body).length > 20000) { res.status(413).json({ ok: false, reason: 'too_large', error: 'حجم الطلب أكبر من الحد المسموح' }); return; }
+  const op = String(body.op || '');
+  try {
+    if (op === 'submit' || op === 'event') {
+      if (fbRateLimited(req)) { res.status(429).json({ ok: false, reason: 'rate_limited', error: 'بلاغات كتير في وقت قصير — استنى دقيقة وحاول تاني' }); return; }
+      if (op === 'submit') {
+        const built = healthstore.sanitizeFeedback(body, auth.role);
+        if (built.error) { res.status(400).json({ ok: false, reason: 'bad_value', error: built.error }); return; }
+        const dup = await healthstore.findDuplicate(built.record.qhash);
+        if (dup) { res.status(200).json({ ok: true, duplicate: true, id: dup.id }); return; }
+        await healthstore.putFeedback(built.record);
+        res.status(200).json({ ok: true, id: built.record.id, pii_redacted: built.record.pii_redacted });
+        return;
+      }
+      const builtEv = healthstore.sanitizeEvent(body, auth.role);
+      if (builtEv.error) { res.status(400).json({ ok: false, reason: 'bad_value', error: builtEv.error }); return; }
+      const dupEv = await healthstore.findEventDuplicate(builtEv.record.qhash, builtEv.record.type);
+      if (dupEv) { res.status(200).json({ ok: true, duplicate: true, id: dupEv.id }); return; }
+      if (builtEv.record.type === 'abstention') await markFalseAbstention(builtEv.record);
+      await healthstore.putEvent(builtEv.record);
+      res.status(200).json({ ok: true, id: builtEv.record.id, possible_false_abstention: builtEv.record.possible_false_abstention });
+      return;
+    }
+    /* admin ops */
+    if (auth.role !== 'admin') { res.status(403).json({ ok: false, reason: 'forbidden', error: 'العملية دي للأدمن بس' }); return; }
+    const id = String(body.id || '');
+    const rec = await healthstore.getFeedback(id);
+    if (!rec) { res.status(404).json({ ok: false, reason: 'not_found', error: 'البلاغ غير موجود' }); return; }
+    if (op === 'classify' || op === 'confirm') {
+      const cls = String(body.defect_class || '');
+      if (healthstore.DEFECT_CLASSES.indexOf(cls) === -1) { res.status(400).json({ ok: false, reason: 'bad_class', error: 'تصنيف العيب غير صالح' }); return; }
+      if (rec.status === 'resolved' || rec.status === 'rejected') { res.status(409).json({ ok: false, reason: 'closed', error: 'البلاغ مقفول خلاص' }); return; }
+      const next = await healthstore.updateFeedback(id, { defect_class: cls, status: op === 'confirm' ? 'confirmed' : rec.status }, auth.role, op, cls);
+      await audit.log(auth.role, 'feedback_' + op, id, { why: cls, kb_version: await factstore.kbVersion() });
+      res.status(200).json({ ok: true, feedback: next });
+      return;
+    }
+    if (op === 'reject') {
+      if (rec.status === 'resolved' || rec.status === 'rejected') { res.status(409).json({ ok: false, reason: 'closed', error: 'البلاغ مقفول خلاص' }); return; }
+      const note = String(body.note || '').trim().slice(0, 500);
+      const next = await healthstore.updateFeedback(id, { status: 'rejected', resolution_note: note || 'ليس عيبًا — الإجابة صحيحة من بيانات الشركة' }, auth.role, 'reject', note);
+      await audit.log(auth.role, 'feedback_reject', id, { why: note });
+      res.status(200).json({ ok: true, feedback: next });
+      return;
+    }
+    if (op === 'resolve') {
+      if (rec.status === 'resolved') { res.status(409).json({ ok: false, reason: 'closed', error: 'البلاغ محسوم خلاص' }); return; }
+      const note = String(body.resolution_note || '').trim().slice(0, 500);
+      if (!note) { res.status(400).json({ ok: false, reason: 'note_required', error: 'اكتب إزاي اتصلح العيب (إيه اللي اتغير وفين)' }); return; }
+      const patch = { status: 'resolved', resolution_note: note };
+      if (body.linked_fact_key) {
+        const fk = String(body.linked_fact_key).slice(0, 200);
+        const records = await factstore.getAllRecords();
+        if (!factByKey(fk) && !records[fk]) { res.status(400).json({ ok: false, reason: 'bad_fact_key', error: 'مفتاح الحقيقة المرتبطة غير موجود' }); return; }
+        patch.linked_fact_key = fk;
+      }
+      if (body.linked_conflict_id) {
+        const cid = String(body.linked_conflict_id).slice(0, 80);
+        if (!registryAll().some(function (c) { return c.id === cid; })) { res.status(400).json({ ok: false, reason: 'bad_conflict', error: 'التعارض المرتبط غير موجود' }); return; }
+        patch.linked_conflict_id = cid;
+      }
+      const next = await healthstore.updateFeedback(id, patch, auth.role, 'resolve', note);
+      await audit.log(auth.role, 'feedback_resolve', id, { why: note, fact_key: patch.linked_fact_key || '', conflict_id: patch.linked_conflict_id || '' });
+      res.status(200).json({ ok: true, feedback: next });
+      return;
+    }
+    if (op === 'export-case') {
+      if (rec.status !== 'confirmed' && rec.status !== 'resolved') {
+        res.status(409).json({ ok: false, reason: 'not_confirmed', error: 'أكّد العيب الأول (تصنيف + تأكيد) قبل تصدير حالة الاختبار' }); return;
+      }
+      const expIn = body.expect && typeof body.expect === 'object' ? body.expect : {};
+      const inc = (Array.isArray(expIn.inc) ? expIn.inc : []).map(function (x) { return String(x).slice(0, 120); }).filter(Boolean).slice(0, 10);
+      const not = (Array.isArray(expIn.not) ? expIn.not : []).map(function (x) { return String(x).slice(0, 120); }).filter(Boolean).slice(0, 10);
+      const abstain = !!expIn.abstain;
+      if (!abstain && !inc.length) { res.status(400).json({ ok: false, reason: 'expect_required', error: 'اكتب على الأقل جزءًا متوقعًا من الإجابة الصحيحة (أو فعّل الامتناع)' }); return; }
+      /* every expected number must be grounded in the KB for this
+         question — the expected answer comes from the KB, approved by
+         the admin; an ungrounded number needs an explicit why (audited) */
+      const grounded = groundedNumbersFor(rec.question);
+      const ungrounded = [];
+      inc.concat(not).forEach(function (s) {
+        (String(s).match(/\d+(?:\.\d+)?/g) || []).forEach(function (n) {
+          if (!grounded[String(parseFloat(n))]) ungrounded.push(n);
+        });
+      });
+      const why = String(body.why || '').trim();
+      if (ungrounded.length && !why) {
+        res.status(400).json({ ok: false, reason: 'ungrounded', error: 'أرقام مش موجودة في بيانات الشركة للسؤال ده: ' + ungrounded.join('، ') + ' — صححها من قاعدة المعرفة أو اكتب سبب الاعتماد', ungrounded: ungrounded });
+        return;
+      }
+      const expect = {};
+      if (inc.length) expect.inc = inc;
+      if (not.length) expect.not = not;
+      if (abstain) expect.abstain = true;
+      const built = buildTestCase(rec, expect);
+      const next = await healthstore.updateFeedback(id, { case_exported_at: new Date().toISOString(), case_id: built.case_id }, auth.role, 'export-case', built.case_id + (why ? ' — ' + why : ''));
+      await audit.log(auth.role, 'feedback_export_case', id + ' -> ' + built.case_id, { why: why || 'حالة اختبار دائمة من بلاغ موظف مؤكد' });
+      res.status(200).json({ ok: true, feedback: next, gold_case: built.gold_case, dialect_case: built.dialect_case, grounded_numbers: groundedList(grounded) });
+      return;
+    }
+    if (op === 'suggest-expect') {
+      const grounded = groundedNumbersFor(rec.question);
+      let top = null;
+      try {
+        const out = retrieval.retrieve(rec.question, {}, await factstore.kbVersion());
+        if (out && (out.results || []).length) top = { kind: out.results[0].kind, id: out.results[0].id, title: out.results[0].title, price_incl: out.results[0].price_incl != null ? out.results[0].price_incl : null };
+      } catch (e) {}
+      res.status(200).json({ ok: true, grounded_numbers: groundedList(grounded), top: top });
+      return;
+    }
+    res.status(400).json({ ok: false, reason: 'bad_op', error: 'عملية غير معروفة' });
+  } catch (e) {
+    res.status(500).json({ ok: false, reason: 'store_unavailable', error: 'تعذر تنفيذ العملية — حاول تاني' });
+  }
+}
+
 /* ---------- handler ---------- */
 async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
   const act = routeAction(req);
+  if (act === 'health') return healthHandler(req, res);
+  if (act === 'feedback') return feedbackHandler(req, res);
   if (act === 'retrieval') return retrievalHandler(req, res);
   if (act === 'meta') return metaHandler(req, res);
   if (act === 'kb-admin') return kbAdminHandler(req, res);
@@ -2015,6 +2299,10 @@ module.exports._docUploadHandler = docUploadHandler;
 module.exports._magicOk = magicOk;
 module.exports._publishDocCandidate = publishDocCandidate;
 module.exports._retrievalHandler = retrievalHandler;
+module.exports._healthHandler = healthHandler;
+module.exports._feedbackHandler = feedbackHandler;
+module.exports._buildHealthPayload = buildHealthPayload;
+module.exports._groundedNumbersFor = groundedNumbersFor;
 module.exports._kbAdminHandler = kbAdminHandler;
 module.exports._effectiveConflicts = effectiveConflicts;
 module.exports._buildFactRow = buildFactRow;

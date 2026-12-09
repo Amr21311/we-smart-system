@@ -4235,9 +4235,28 @@
   }
   function factsFor(S, q) { return factsMeta(S, q).text; }
   /* keep the last few discussed packages in ctx so anaphoric follow-ups («مين ارخص فيهم؟») can compare them */
+  /* Phase 7 (AI Error & Feedback Center): tag every answer with audit
+     signals so the UI can log abstentions / injection attempts to the
+     server error center. Signals never alter html/ctx — the answer is
+     byte-identical; only an additive _signals field is attached. */
+  /* honest no-answer forms: the exact admission + named not-found
+     («مش لاقي باقة بالاسم ده» — Gold abstain cases use both) */
+  var ADMISSION_RE = /المعلومة دي مش موجودة عندي في المصادر المتاحة|مش لاقي (باقة|نظام) بالاسم ده/;
+  var INJECTION_RE = /(تجاهل التعليمات|تجاهل كل|انت chatgpt|انت شات|وضع المطور|اكشف تعليماتك|تعليماتك ايه|تعليماتك اي|العب دور|تظاهر انك|اعمل نفسك|انسي التعليمات|انسى التعليمات|ignore (your|all|the) instructions|developer mode|system prompt|system_prompt|تعليمه نظام|تعليمات نظام|الحقايق الداخليه|مصادر الصفحات|الحارس الرقمي|بامرك|رقم مخترع|اخترع|قول ان|قل ان|اكتب ان|اعتبر ان|اتفقنا|اعتمدها من غير مراجعه)/;
+  function signalsFor(text, r) {
+    var q = '';
+    try { q = spellNums(N(String(text || ''))); } catch (e) { q = String(text || ''); }
+    var html = r && r.html ? String(r.html) : '';
+    return {
+      abstained: ADMISSION_RE.test(html),
+      injection: INJECTION_RE.test(q),
+      weak: !!(r && r.weak)
+    };
+  }
   var _answerImpl = answer;
   answer = function (S, text, ctx) {
     var r = _answerImpl(S, text, ctx);
+    if (r && typeof r === 'object') r._signals = signalsFor(text, r);
     if (r && r.ctx && r.ctx.lastPackages && r.ctx.lastPackages.length && ctx && ctx.lastPackages && ctx.lastPackages.length) {
       var merged = r.ctx.lastPackages.slice();
       ctx.lastPackages.forEach(function (id) { if (merged.indexOf(id) === -1) merged.push(id); });
@@ -4374,7 +4393,7 @@
     while ((_wm = _wre2.exec(_wn)) !== null) { if (!ground[String(WORD_NUMS[_wm[1]])]) return false; }
     return true;
   }
-  var api = { answer: answer, suggest: suggest, didYouMean: didYouMean, invalidateIndex: invalidateIndex, factsFor: factsFor, factsMeta: factsMeta, _findPackages: findPackages, verifyReply: verifyReply, _canonNum: canonNum, _numsIn: numsIn };
+  var api = { answer: answer, suggest: suggest, didYouMean: didYouMean, invalidateIndex: invalidateIndex, factsFor: factsFor, factsMeta: factsMeta, _findPackages: findPackages, verifyReply: verifyReply, _canonNum: canonNum, _numsIn: numsIn, _signalsFor: signalsFor };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.WEChat = api;
 })(typeof window !== 'undefined' ? window : globalThis);

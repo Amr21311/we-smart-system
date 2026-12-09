@@ -624,6 +624,365 @@
     load();
   }
 
+  /* ---------------- Phase 7: Data Health Center ---------------- */
+  var healthEl = null, healthCtx = null, healthData = null;
+  var SEV_AR = { high: 'عالية', medium: 'متوسطة', low: 'منخفضة' };
+  var SCOPE_AR = { price: 'سعر', staff: 'أسعار موظفين', code: 'كود', billing: 'فوترة', term: 'شرط/سعة', installment: 'تقسيط' };
+  function sevBadge(sev) {
+    var cls = sev === 'high' ? 'red' : (sev === 'medium' ? 'amber' : 'green');
+    return '<span class="badge ' + cls + '">' + esc(SEV_AR[sev] || sev) + '</span>';
+  }
+  function goSection(key) { if (healthCtx && healthCtx.goSection) healthCtx.goSection(key); }
+  function jumpToIssue(issue) {
+    var j = issue.jump || {};
+    if (j.section === 'kbm') {
+      kbState.flag = j.flag || ''; kbState.offset = 0; kbState.q = '';
+      goSection('kbm');
+      if (kbEl) {
+        var sel = $('#kbmFlag', kbEl); if (sel) sel.value = kbState.flag;
+        var q = $('#kbmQ', kbEl); if (q) q.value = '';
+        loadFacts();
+      }
+      return;
+    }
+    goSection(j.section || 'kbm');
+  }
+  function jumpToPkgSearch(name) {
+    kbState.q = name || ''; kbState.flag = ''; kbState.offset = 0;
+    goSection('kbm');
+    if (kbEl) {
+      var q = $('#kbmQ', kbEl); if (q) q.value = kbState.q;
+      var sel = $('#kbmFlag', kbEl); if (sel) sel.value = '';
+      loadFacts();
+    }
+  }
+  function renderHealth(el, ctx) {
+    healthEl = el; healthCtx = ctx;
+    el.innerHTML = '<div class="card"><h2 class="h-sec">🏥 مركز صحة البيانات</h2>' +
+      '<p class="muted">صورة حية من مخزن الحقائق: حالات الاعتماد، الباقات الناقصة، الحقائق القديمة والمنتهية، التعارضات بعمرها وخطورتها، وفروقات te.eg والمستندات المنتظرة. درجة الصحة متوسط مكونات معروضة كلها بعدّاداتها — مفيش رقم مخفي. كل مشكلة ليها زر بيوديك لمكان حلها في إدارة المعرفة.</p>' +
+      '<div class="actions"><label class="muted small" for="hlStale">القدم بعد (يوم)</label><select id="hlStale"><option value="30">30</option><option value="90">90</option><option value="180" selected>180</option><option value="365">365</option></select>' +
+      '<button class="btn sm" id="hlReload">تحديث</button>' +
+      '<button class="btn secondary sm" id="hlJson">تصدير JSON</button>' +
+      '<button class="btn secondary sm" id="hlCsv">تصدير CSV</button></div>' +
+      '<div id="hlBox"><p class="muted small">⏳ جارٍ حساب صحة البيانات…</p></div></div>';
+    $('#hlReload', el).onclick = loadHealth;
+    $('#hlStale', el).addEventListener('change', loadHealth);
+    $('#hlJson', el).onclick = function () { exportHealth('json'); };
+    $('#hlCsv', el).onclick = function () { exportHealth('csv'); };
+    loadHealth();
+  }
+  function exportHealth(format) {
+    var sd = $('#hlStale', healthEl) ? $('#hlStale', healthEl).value : '180';
+    fetch('api/health?view=export&format=' + format + '&stale_days=' + sd, { headers: headers() }).then(function (r) {
+      if (!r.ok) throw new Error('export');
+      return r.blob();
+    }).then(function (b) {
+      var a = document.createElement('a'); a.href = URL.createObjectURL(b);
+      a.download = 'we-data-health-' + (healthData ? healthData.today : '') + '.' + format;
+      document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 400);
+      toast('اتصدّر تقرير صحة البيانات ✅');
+    }).catch(function () { toast('تعذر التصدير'); });
+  }
+  function loadHealth() {
+    var box = healthEl && $('#hlBox', healthEl);
+    if (!box) return;
+    box.innerHTML = '<p class="muted small">⏳ جارٍ الحساب…</p>';
+    var sd = $('#hlStale', healthEl) ? $('#hlStale', healthEl).value : '180';
+    api('api/health?view=summary&stale_days=' + sd).then(function (out) {
+      if (!out.ok) { box.innerHTML = '<p class="muted">تعذر تحميل صحة البيانات.</p>'; return; }
+      healthData = out.j.health;
+      box.innerHTML = healthHtml(healthData);
+      bindHealth(box);
+    }).catch(function () { box.innerHTML = '<p class="muted">تعذر تحميل صحة البيانات (اتصال).</p>'; });
+  }
+  function compBar(c) {
+    var p = c.percent == null ? 0 : c.percent;
+    return '<div class="hl-comp"><div class="kv"><span><b>' + esc(c.label) + '</b> <span class="muted small">' + esc(c.numerator) + ' / ' + esc(c.denominator) + '</span></span><b>' + (c.percent == null ? '—' : esc(c.percent) + '%') + '</b></div>' +
+      '<div class="hl-bar" role="img" aria-label="' + esc(c.label) + ' ' + esc(c.percent == null ? '' : c.percent + '%') + '"><i style="width:' + esc(p) + '%"></i></div></div>';
+  }
+  function pkgListHtml(title, list, kind) {
+    if (!list.length) return '<h3>' + esc(title) + ' (0)</h3><p class="muted small">لا يوجد — كله مسجل ✅</p>';
+    var shown = list.slice(0, 20);
+    return '<h3>' + esc(title) + ' (' + esc(list.length) + ')</h3>' + shown.map(function (x) {
+      var gap = x.price_gap === 'none' ? ' <span class="badge red">بلا أي سعر</span>' : (x.price_gap === 'excl_only' ? ' <span class="badge amber">قبل الضريبة فقط</span>' : '');
+      return '<div class="kv"><span><b>' + esc(x.name) + '</b>' + gap + '<br><span class="muted small">' + esc(x.system_name) + ' · ' + esc(x.pkg_id) + '</span></span>' +
+        '<button class="btn ghost sm" data-hlpkg="' + esc(x.pkg_id) + '" data-hlgap="' + esc(x.price_gap || '') + '" data-hlname="' + esc(x.name) + '">معالجة</button></div>';
+    }).join('') + (list.length > shown.length ? '<p class="muted small">…و' + esc(list.length - shown.length) + ' كمان — التصدير فيه القائمة الكاملة.</p>' : '');
+  }
+  function healthHtml(h) {
+    var f = h.facts, p = h.packages, c = h.conflicts, q = h.queue, fb = h.feedback || {};
+    var scoreCls = h.score == null ? '' : (h.score >= 85 ? 'green' : (h.score >= 60 ? 'amber' : 'red'));
+    var out = '<div class="hl-score"><div><div class="muted small">درجة صحة البيانات</div><div class="statnum hl-score-num">' + (h.score == null ? '—' : esc(h.score)) + '</div>' +
+      '<div class="muted small">متوسط ' + esc(h.components.length) + ' مكونات — كل مكون بعدّاداته تحت</div></div>' +
+      '<div class="muted small">اتحسبت: ' + esc(when(h.generated_at)) + '<br>إصدار المعرفة: ' + esc(h.kb_version || '—') + '<br>اليوم (القاهرة): ' + esc(h.today) + '</div></div>' +
+      h.components.map(compBar).join('') +
+      '<h3 style="margin-top:16px">المشاكل المفتوحة — اضغط للمعالجة في مكانها</h3>' +
+      (h.issues.length ? h.issues.map(function (i, ix) {
+        return '<div class="kv"><span>' + sevBadge(i.severity) + ' <b>' + esc(i.label) + '</b> — ' + esc(i.count) + '</span><button class="btn ghost sm" data-hlissue="' + esc(ix) + '">معالجة</button></div>';
+      }).join('') : '<p class="muted">مفيش مشاكل مفتوحة 🎉</p>') +
+      '<h3 style="margin-top:16px">الحقائق (' + esc(f.total) + ')</h3><div class="grid cols3">' +
+      Object.keys(STATUS_AR).map(function (s) { return '<div><div class="muted small">' + esc(STATUS_AR[s]) + '</div><div class="statnum">' + esc((f.by_status || {})[s] || 0) + '</div></div>'; }).join('') +
+      '</div><div class="grid cols3">' +
+      '<div><div class="muted small">سارية</div><div class="statnum">' + esc((f.by_state || {}).current || 0) + '</div></div>' +
+      '<div><div class="muted small">منتهية</div><div class="statnum">' + esc((f.by_state || {}).expired || 0) + '</div></div>' +
+      '<div><div class="muted small">مستقبلية</div><div class="statnum">' + esc((f.by_state || {}).future || 0) + '</div></div>' +
+      '<div><div class="muted small">غير منشورة</div><div class="statnum">' + esc((f.by_state || {}).withdrawn || 0) + '</div></div>' +
+      '<div><div class="muted small">قديمة (&gt;' + esc(h.stale_days) + ' يوم)</div><div class="statnum">' + esc(f.stale) + '</div></div>' +
+      '<div><div class="muted small">منخفضة الثقة</div><div class="statnum">' + esc(f.low_confidence) + '</div></div>' +
+      '<div><div class="muted small">معدّلة من الأدمن</div><div class="statnum">' + esc(f.overridden) + '</div></div>' +
+      '<div><div class="muted small">متعارضة</div><div class="statnum">' + esc(f.conflicted) + '</div></div>' +
+      '<div><div class="muted small">تنتهي خلال 30 يوم</div><div class="statnum">' + esc((f.expiring_30 || []).length) + '</div></div></div>' +
+      ((f.expiring_30 || []).length ? '<h3>قربت تنتهي</h3>' + f.expiring_30.slice(0, 10).map(function (x) {
+        return '<div class="kv"><span><b>' + esc(x.entity_name) + '</b> <span class="muted small">' + esc(x.system_name) + ' · تنتهي ' + esc(x.valid_to) + ' (باقي ' + esc(x.days_left) + ' يوم)</span></span><button class="btn ghost sm" data-hlfact="' + esc(x.fact_key) + '">فتح الحقيقة</button></div>';
+      }).join('') : '') +
+      '<h3 style="margin-top:16px">الباقات (' + esc(p.total) + ') — بسعر مسجل ' + esc(p.priced) + ' · بسعر شامل ' + esc(p.priced_incl) + '</h3>' +
+      pkgListHtml('باقات بدون سعر شامل الضريبة (بلا أي سعر: ' + esc(p.missing_price_no_fact) + ' · قبل الضريبة فقط: ' + esc(p.missing_price_excl_only) + ')', p.missing_price, 'price') +
+      pkgListHtml('باقات بيانات بدون سعة مسجلة', p.missing_quota, 'quota') +
+      pkgListHtml('باقات إنترنت بدون سرعة مسجلة', p.missing_speed, 'speed') +
+      pkgListHtml('باقات موبايل/إضافات بدون كود مسجل', p.missing_code, 'code') +
+      '<h3 style="margin-top:16px">التعارضات — مفتوح ' + esc(c.open) + ' · محسوم ' + esc(c.resolved) + ' من ' + esc(c.total) + '</h3>' +
+      '<div class="grid cols3">' +
+      '<div><div class="muted small">عالية الخطورة</div><div class="statnum">' + esc((c.by_severity || {}).high || 0) + '</div></div>' +
+      '<div><div class="muted small">متوسطة الخطورة</div><div class="statnum">' + esc((c.by_severity || {}).medium || 0) + '</div></div>' +
+      '<div><div class="muted small">أقدم من 30 يوم</div><div class="statnum">' + esc((c.by_age || {}).gt30 || 0) + '</div></div>' +
+      '<div><div class="muted small">8–30 يوم</div><div class="statnum">' + esc((c.by_age || {}).d8_30 || 0) + '</div></div>' +
+      '<div><div class="muted small">≤7 أيام</div><div class="statnum">' + esc((c.by_age || {}).le7 || 0) + '</div></div>' +
+      '<div><div class="muted small">نطاق السعر/الكود/الموظفين</div><div class="statnum">' + esc(((c.by_scope || {}).price || 0) + ((c.by_scope || {}).staff || 0) + ((c.by_scope || {}).code || 0)) + '</div></div></div>' +
+      (c.oldest_open.length ? '<h3>أقدم التعارضات المفتوحة</h3>' + c.oldest_open.map(function (x) {
+        return '<div class="kv"><span>' + sevBadge(x.severity) + ' <b>' + esc(x.topic) + '</b> <span class="muted small">' + esc(SCOPE_AR[x.scope] || x.scope) + ' · عمره ' + esc(x.age_days == null ? '—' : x.age_days) + ' يوم</span></span><button class="btn ghost sm" data-hlconflict="' + esc(x.id) + '">حسم</button></div>';
+      }).join('') : '') +
+      '<h3 style="margin-top:16px">قوائم الانتظار</h3><div class="grid cols3">' +
+      '<div><div class="muted small">مرشحات مستندات</div><div class="statnum">' + esc(q.docs_pending) + '</div></div>' +
+      '<div><div class="muted small">منها منخفضة الثقة</div><div class="statnum">' + esc(q.docs_low_confidence) + '</div></div>' +
+      '<div><div class="muted small">فروقات te.eg</div><div class="statnum">' + esc(q.teeg_pending) + '</div></div>' +
+      '<div><div class="muted small">مسودات حقائق</div><div class="statnum">' + esc(q.drafts) + '</div></div>' +
+      '<div><div class="muted small">الإجمالي المنتظر</div><div class="statnum">' + esc(q.total) + '</div></div></div>' +
+      '<div class="actions"><button class="btn ghost sm" data-hlgo="queue">قائمة المراجعة</button><button class="btn ghost sm" data-hlgo="docs">المستندات</button></div>' +
+      '<h3 style="margin-top:16px">أخطاء المساعد (آخر 7 أيام)</h3><div class="grid cols3">' +
+      '<div><div class="muted small">بلاغات مفتوحة</div><div class="statnum">' + esc(fb.feedback_open || 0) + '</div></div>' +
+      '<div><div class="muted small">امتناعات</div><div class="statnum">' + esc(fb.abstentions_7d || 0) + '</div></div>' +
+      '<div><div class="muted small">امتناع محتمل الخطأ</div><div class="statnum">' + esc(fb.possible_false_abstentions_7d || 0) + '</div></div>' +
+      '<div><div class="muted small">محاولات حقن</div><div class="statnum">' + esc(fb.injections_7d || 0) + '</div></div></div>' +
+      '<div class="actions"><button class="btn ghost sm" data-hlgo="aifeedback">مركز أخطاء المساعد</button></div>' +
+      '<h3 style="margin-top:16px">تعريفات القياس</h3>' +
+      Object.keys(h.definitions || {}).map(function (k) { return '<p class="muted small"><b>' + esc(k) + ':</b> ' + esc(h.definitions[k]) + '</p>'; }).join('');
+    return out;
+  }
+  function bindHealth(box) {
+    $all('[data-hlissue]', box).forEach(function (b) { b.onclick = function () { jumpToIssue(healthData.issues[+b.dataset.hlissue]); }; });
+    $all('[data-hlfact]', box).forEach(function (b) { b.onclick = function () { openFact(b.dataset.hlfact); }; });
+    $all('[data-hlpkg]', box).forEach(function (b) {
+      b.onclick = function () {
+        if (b.dataset.hlgap === 'excl_only') openFact('pkg:' + b.dataset.hlpkg + ':price');
+        else jumpToPkgSearch(b.dataset.hlname);
+      };
+    });
+    $all('[data-hlconflict]', box).forEach(function (b) { b.onclick = function () { goSection('sources'); openResolve(b.dataset.hlconflict); }; });
+    $all('[data-hlgo]', box).forEach(function (b) { b.onclick = function () { goSection(b.dataset.hlgo); }; });
+  }
+
+  /* ---------------- Phase 7: AI Error & Feedback Center ---------------- */
+  var fbEl = null, fbCtx = null, fbState = { tab: 'list', status: '', cls: '', q: '' };
+  var FB_CLASS_AR = { 'wrong-price': 'سعر غلط', 'wrong-category': 'فئة غلط', 'missing-info': 'معلومة ناقصة', 'bad-phrasing': 'صياغة وحشة', other: 'حاجة تانية' };
+  var FB_STATUS_AR = { new: 'جديد', confirmed: 'عيب مؤكد', rejected: 'ليس عيبًا', resolved: 'اتحل' };
+  function fbGet(qs) { return api('api/feedback?' + qs); }
+  function fbPost(body) { return api('api/feedback', body); }
+  function renderAiFeedback(el, ctx) {
+    fbEl = el; fbCtx = ctx;
+    el.innerHTML = '<div class="card"><h2 class="h-sec">🤖 مركز أخطاء وتغذية راجعة المساعد</h2>' +
+      '<p class="muted">بلاغات الموظفين عن إجابات غلط + سجل الامتناعات ومحاولات الحقن. البلاغ مش بيغير أي بيانات لوحده: العيب المؤكد بيتحول لحالة اختبار دائمة بصياغة الموظف بالظبط، والإصلاح نفسه بيتم من إدارة المعرفة بأدلة BSS. هوية المُبلّغ محفوظة كدور فقط (موظف/أدمن) من غير بيانات عملاء.</p>' +
+      '<div class="actions">' +
+      '<button class="btn sm" data-fbtab="list">البلاغات</button>' +
+      '<button class="btn secondary sm" data-fbtab="digest">الملخص الأسبوعي</button>' +
+      '<button class="btn secondary sm" data-fbtab="events">سجل الامتناع والحقن</button></div>' +
+      '<div id="fbBox"><p class="muted small">⏳ جارٍ التحميل…</p></div></div>';
+    $all('[data-fbtab]', el).forEach(function (b) {
+      b.onclick = function () {
+        fbState.tab = b.dataset.fbtab;
+        $all('[data-fbtab]', el).forEach(function (x) { x.className = 'btn sm' + (x.dataset.fbtab === fbState.tab ? '' : ' secondary'); });
+        loadFbTab();
+      };
+    });
+    loadFbTab();
+  }
+  function loadFbTab() {
+    if (fbState.tab === 'digest') return loadFbDigest();
+    if (fbState.tab === 'events') return loadFbEvents();
+    return loadFbList();
+  }
+  function fbStatusBadge(s) {
+    var cls = s === 'resolved' ? 'green' : (s === 'confirmed' ? 'red' : (s === 'rejected' ? '' : 'amber'));
+    return '<span class="badge ' + cls + '">' + esc(FB_STATUS_AR[s] || s) + '</span>';
+  }
+  function loadFbList() {
+    var box = fbEl && $('#fbBox', fbEl);
+    if (!box) return;
+    box.innerHTML = '<div class="grid cols3">' +
+      '<div class="field"><label for="fbStatus">الحالة</label><select id="fbStatus"><option value="">الكل</option>' +
+      Object.keys(FB_STATUS_AR).map(function (s) { return '<option value="' + s + '"' + (fbState.status === s ? ' selected' : '') + '>' + FB_STATUS_AR[s] + '</option>'; }).join('') + '</select></div>' +
+      '<div class="field"><label for="fbCls">تصنيف العيب</label><select id="fbCls"><option value="">الكل</option>' +
+      Object.keys(FB_CLASS_AR).map(function (c) { return '<option value="' + c + '"' + (fbState.cls === c ? ' selected' : '') + '>' + FB_CLASS_AR[c] + '</option>'; }).join('') + '</select></div>' +
+      '<div class="field"><label for="fbQ">بحث</label><input id="fbQ" type="search" value="' + esc(fbState.q) + '" placeholder="كلمة من السؤال أو الملحوظة"></div></div>' +
+      '<div id="fbList"><p class="muted small">⏳ جارٍ تحميل البلاغات…</p></div>';
+    ['fbStatus', 'fbCls'].forEach(function (id) {
+      $('#' + id, box).addEventListener('change', function () { fbState.status = $('#fbStatus', box).value; fbState.cls = $('#fbCls', box).value; loadFbItems(); });
+    });
+    $('#fbQ', box).addEventListener('change', function () { fbState.q = $('#fbQ', box).value.trim(); loadFbItems(); });
+    loadFbItems();
+  }
+  function loadFbItems() {
+    var list = fbEl && $('#fbList', fbEl);
+    if (!list) return;
+    var qs = 'view=list&limit=100' + (fbState.status ? '&status=' + fbState.status : '') + (fbState.cls ? '&defect_class=' + fbState.cls : '') + (fbState.q ? '&q=' + encodeURIComponent(fbState.q) : '');
+    fbGet(qs).then(function (out) {
+      if (!out.ok) { list.innerHTML = '<p class="muted">تعذر تحميل البلاغات.</p>'; return; }
+      var items = out.j.feedback || [];
+      var openByClass = out.j.open_by_class || {};
+      var head = '<p class="muted small">المطابق: ' + esc(out.j.total) + ' · مفتوح حسب التصنيف: ' +
+        Object.keys(FB_CLASS_AR).map(function (c) { return FB_CLASS_AR[c] + ' ' + esc(openByClass[c] || 0); }).join(' · ') + '</p>';
+      if (!items.length) { list.innerHTML = head + '<p class="muted">لا توجد بلاغات مطابقة.</p>'; return; }
+      var byClass = {};
+      items.forEach(function (r) { var c = r.defect_class || r.class_hint || 'other'; (byClass[c] = byClass[c] || []).push(r); });
+      list.innerHTML = head + Object.keys(FB_CLASS_AR).filter(function (c) { return byClass[c]; }).map(function (c) {
+        return '<h3>' + esc(FB_CLASS_AR[c]) + ' (' + esc(byClass[c].length) + ')</h3>' + byClass[c].map(fbItemHtml).join('');
+      }).join('');
+      bindFbItems(list);
+    }).catch(function () { list.innerHTML = '<p class="muted">تعذر تحميل البلاغات (اتصال).</p>'; });
+  }
+  function fbItemHtml(r) {
+    var closed = r.status === 'resolved' || r.status === 'rejected';
+    return '<div class="card" style="margin-bottom:10px"><div class="kv"><span><b>السؤال:</b> ' + esc(r.question) + '<br>' +
+      '<span class="muted small">إجابة المساعد: ' + esc(r.answer_excerpt || '—') + '</span>' +
+      (r.note ? '<br><span class="muted small">ملحوظة الموظف: ' + esc(r.note) + '</span>' : '') +
+      '<br><span class="muted small">' + esc(when(r.at)) + ' · المُبلّغ: ' + esc(r.role === 'admin' ? 'أدمن' : 'موظف') + (r.pii_redacted ? ' · اتحذفت أرقام شبه بيانات عملاء تلقائيًا' : '') + (r.case_id ? ' · حالة اختبار: ' + esc(r.case_id) : '') + '</span>' +
+      (r.resolution_note ? '<br><span class="muted small">الحل: ' + esc(r.resolution_note) + '</span>' : '') +
+      '</span>' + fbStatusBadge(r.status) + '</div>' +
+      (closed ? '' : '<div class="actions"><select data-fbclasssel="' + esc(r.id) + '" aria-label="تصنيف العيب">' +
+        Object.keys(FB_CLASS_AR).map(function (c) { return '<option value="' + c + '"' + ((r.defect_class || r.class_hint) === c ? ' selected' : '') + '>' + FB_CLASS_AR[c] + '</option>'; }).join('') + '</select>' +
+        '<button class="btn sm" data-fbconfirm="' + esc(r.id) + '">تأكيد عيب</button>' +
+        '<button class="btn ghost sm" data-fbreject="' + esc(r.id) + '">ليس عيبًا</button>' +
+        (r.status === 'confirmed' ? '<button class="btn secondary sm" data-fbexport="' + esc(r.id) + '">تصدير حالة اختبار</button>' : '') +
+        '<button class="btn secondary sm" data-fbresolve="' + esc(r.id) + '">حلّ البلاغ</button></div>') +
+      '</div>';
+  }
+  function bindFbItems(list) {
+    function after(out, msg) {
+      if (!out.ok) { toast((out.j && out.j.error) || 'تعذر التنفيذ'); return; }
+      toast(msg); loadFbItems();
+    }
+    $all('[data-fbconfirm]', list).forEach(function (b) {
+      b.onclick = function () {
+        var sel = list.querySelector('[data-fbclasssel="' + b.dataset.fbconfirm + '"]');
+        fbPost({ op: 'confirm', id: b.dataset.fbconfirm, defect_class: sel ? sel.value : 'other' }).then(function (o) { after(o, 'اتأكد العيب — صدّر حالة اختبار وصلّح من إدارة المعرفة'); }).catch(function () { toast('تعذر التأكيد (اتصال)'); });
+      };
+    });
+    $all('[data-fbreject]', list).forEach(function (b) {
+      b.onclick = function () {
+        U().confirmModal('هتقفل البلاغ على إنه ليس عيبًا (الإجابة صحيحة من بيانات الشركة). أكمل؟', { title: 'رفض بلاغ', okLabel: 'ليس عيبًا' }).then(function (ok) {
+          if (!ok) return;
+          fbPost({ op: 'reject', id: b.dataset.fbreject }).then(function (o) { after(o, 'اتقفل البلاغ — ليس عيبًا'); }).catch(function () { toast('تعذر الرفض (اتصال)'); });
+        });
+      };
+    });
+    $all('[data-fbresolve]', list).forEach(function (b) { b.onclick = function () { openFbResolve(b.dataset.fbresolve); }; });
+    $all('[data-fbexport]', list).forEach(function (b) { b.onclick = function () { openFbExport(b.dataset.fbexport); }; });
+  }
+  function openFbResolve(id) {
+    U().openModal('<h2>حلّ بلاغ</h2><p class="muted">الحل بيتسجل بعد ما الإصلاح نفسه يتنفذ من إدارة المعرفة أو حسم التعارضات. اربط الحل بالحقيقة أو التعارض اللي اتصلح عشان التتبع يبقى كامل.</p>' +
+      '<div class="field"><label for="fbrNote">إزاي اتصلح؟ (مطلوب)</label><textarea id="fbrNote" rows="3" placeholder="مثال: اتصحح سعر جولد 600 من BSS في إدارة المعرفة واتنشر"></textarea></div>' +
+      '<div class="field"><label for="fbrFact">مفتاح الحقيقة المصلحة (اختياري)</label><input id="fbrFact" type="text" placeholder="pkg:gold-home-600:price"></div>' +
+      '<div class="field"><label for="fbrConflict">رقم التعارض المحسوم (اختياري)</label><input id="fbrConflict" type="text" placeholder="gold-staff-600"></div>' +
+      '<div class="actions"><button class="btn ghost" id="fbrCancel">إلغاء</button><button class="btn" id="fbrSave">حلّ البلاغ</button></div>');
+    $('#fbrCancel').onclick = function () { U().closeModal(); };
+    $('#fbrSave').onclick = function () {
+      fbPost({ op: 'resolve', id: id, resolution_note: $('#fbrNote').value.trim(), linked_fact_key: $('#fbrFact').value.trim() || undefined, linked_conflict_id: $('#fbrConflict').value.trim() || undefined }).then(function (o) {
+        if (!o.ok) { toast((o.j && o.j.error) || 'تعذر الحل'); return; }
+        toast('اتحل البلاغ ✅'); U().closeModal(); loadFbItems();
+      }).catch(function () { toast('تعذر الحل (اتصال)'); });
+    };
+  }
+  function openFbExport(id) {
+    fbPost({ op: 'suggest-expect', id: id }).then(function (sug) {
+      var nums = (sug.ok && sug.j.grounded_numbers) || [];
+      var top = sug.ok ? sug.j.top : null;
+      U().openModal('<h2>تصدير حالة اختبار دائمة</h2><p class="muted">الحالة بتتبني بصياغة الموظف بالظبط وبتنضم للمعيار الذهبي/بطارية اللهجة. الإجابة المتوقعة لازم تيجي من بيانات الشركة: كل رقم فيها هيتأكد إنه موجود في قاعدة المعرفة للسؤال ده.</p>' +
+        (top ? '<p class="muted small">أقرب نتيجة من قاعدة المعرفة: <b>' + esc(top.title) + '</b>' + (top.price_incl != null ? ' — ' + esc(fmtVal(top.price_incl)) + ' ج' : '') + '</p>' : '') +
+        (nums.length ? '<p class="muted small">أرقام مؤسسة للسؤال ده: ' + nums.map(esc).join(' · ') + '</p>' : '') +
+        '<div class="field"><label for="fbeInc">لازم الإجابة تحتوي (سطر لكل جزء — أرقام أو نص)</label><textarea id="fbeInc" rows="3" placeholder="751.86"></textarea></div>' +
+        '<div class="field"><label for="fbeNot">وممنوع تحتوي (اختياري)</label><textarea id="fbeNot" rows="2"></textarea></div>' +
+        '<label><input type="checkbox" id="fbeAbstain"> الإجابة الصحيحة هي الامتناع الصادق (المعلومة مش موجودة)</label>' +
+        '<div class="field"><label for="fbeWhy">سبب اعتماد رقم خارج التأريض (لو لزم)</label><input id="fbeWhy" type="text"></div>' +
+        '<div class="actions"><button class="btn ghost" id="fbeCancel">إلغاء</button><button class="btn" id="fbeSave">تصدير الحالة</button></div><div id="fbeOut"></div>');
+      $('#fbeCancel').onclick = function () { U().closeModal(); };
+      $('#fbeSave').onclick = function () {
+        function lines(id2) { return $('#' + id2).value.split(/\n+/).map(function (x) { return x.trim(); }).filter(Boolean); }
+        fbPost({ op: 'export-case', id: id, expect: { inc: lines('fbeInc'), not: lines('fbeNot'), abstain: $('#fbeAbstain').checked }, why: $('#fbeWhy').value.trim() }).then(function (o) {
+          if (!o.ok) { toast((o.j && o.j.error) || 'تعذر التصدير'); return; }
+          var goldTxt = JSON.stringify(o.j.gold_case, null, 1);
+          var diaTxt = JSON.stringify(o.j.dialect_case, null, 1);
+          $('#fbeOut').innerHTML = '<h3>اتصدّرت الحالة ' + esc(o.j.gold_case.id) + ' ✅</h3>' +
+            '<p class="muted small">انسخها لملف tests/gold-standard.json (مصفوفة cases) أو tests/dialect-questions.json:</p>' +
+            '<div class="field"><label>المعيار الذهبي</label><textarea rows="6" readonly id="fbeGold">' + esc(goldTxt) + '</textarea></div>' +
+            '<div class="field"><label>بطارية اللهجة</label><textarea rows="4" readonly id="fbeDia">' + esc(diaTxt) + '</textarea></div>' +
+            '<div class="actions"><button class="btn sm" id="fbeCopy">نسخ الذهبية</button><button class="btn secondary sm" id="fbeDl">تنزيل JSON</button></div>';
+          $('#fbeCopy').onclick = function () { if (U().copyText) U().copyText(goldTxt, 'اتنسخت الحالة ✅'); };
+          $('#fbeDl').onclick = function () {
+            var b = new Blob([JSON.stringify({ gold_case: o.j.gold_case, dialect_case: o.j.dialect_case }, null, 2)], { type: 'application/json' });
+            var a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = o.j.gold_case.id + '.json';
+            document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 400);
+          };
+          loadFbItems();
+        }).catch(function () { toast('تعذر التصدير (اتصال)'); });
+      };
+    }).catch(function () { toast('تعذر تحميل اقتراح الإجابة (اتصال)'); });
+  }
+  function loadFbDigest() {
+    var box = fbEl && $('#fbBox', fbEl);
+    if (!box) return;
+    box.innerHTML = '<p class="muted small">⏳ جارٍ تحميل الملخص…</p>';
+    fbGet('view=digest').then(function (out) {
+      if (!out.ok) { box.innerHTML = '<p class="muted">تعذر تحميل الملخص.</p>'; return; }
+      var d = out.j.digest, ev = d.events || {};
+      box.innerHTML = '<h3>الملخص الأسبوعي — اتولد ' + esc(when(d.generated_at)) + '</h3>' +
+        '<div class="grid cols3">' +
+        '<div><div class="muted small">بلاغات جديدة (7 أيام)</div><div class="statnum">' + esc(d.new_7d) + '</div><div class="muted small">الأسبوع اللي قبله: ' + esc(d.new_prev_7d) + '</div></div>' +
+        '<div><div class="muted small">اتحلت (7 أيام)</div><div class="statnum">' + esc(d.resolved_7d) + '</div><div class="muted small">الأسبوع اللي قبله: ' + esc(d.resolved_prev_7d) + '</div></div>' +
+        '<div><div class="muted small">حالات اختبار مصدّرة</div><div class="statnum">' + esc(d.cases_exported) + '</div></div>' +
+        '<div><div class="muted small">امتناعات (7 أيام)</div><div class="statnum">' + esc(ev.abstentions_7d || 0) + '</div><div class="muted small">منها محتمل الخطأ: ' + esc(ev.possible_false_abstentions_7d || 0) + '</div></div>' +
+        '<div><div class="muted small">محاولات حقن (7 أيام)</div><div class="statnum">' + esc(ev.injections_7d || 0) + '</div><div class="muted small">الأسبوع اللي قبله: ' + esc(ev.injections_prev_7d || 0) + '</div></div>' +
+        '<div><div class="muted small">إجمالي البلاغات</div><div class="statnum">' + esc(d.feedback_total) + '</div></div></div>' +
+        '<h3>حسب تصنيف العيب</h3>' + Object.keys(FB_CLASS_AR).map(function (c) {
+          var x = (d.by_class || {})[c] || { total: 0, open: 0, new_7d: 0, resolved_7d: 0 };
+          return '<div class="kv"><span><b>' + esc(FB_CLASS_AR[c]) + '</b></span><span class="muted small">الكل ' + esc(x.total) + ' · مفتوح ' + esc(x.open) + ' · جديد ' + esc(x.new_7d) + ' · اتحل ' + esc(x.resolved_7d) + '</span></div>';
+        }).join('') +
+        ((d.repeated_open_questions || []).length ? '<h3>أسئلة مفتوحة متكررة</h3>' + d.repeated_open_questions.map(function (x) {
+          return '<div class="kv"><span>' + esc(x.question) + '</span><b>×' + esc(x.count) + '</b></div>';
+        }).join('') : '<p class="muted small">مفيش أسئلة مفتوحة متكررة.</p>');
+    }).catch(function () { box.innerHTML = '<p class="muted">تعذر تحميل الملخص (اتصال).</p>'; });
+  }
+  function loadFbEvents() {
+    var box = fbEl && $('#fbBox', fbEl);
+    if (!box) return;
+    box.innerHTML = '<div class="actions"><select id="evType" aria-label="نوع الحدث"><option value="">الكل</option><option value="abstention">امتناعات</option><option value="injection">محاولات حقن</option></select>' +
+      '<label><input type="checkbox" id="evFalse"> الامتناع المحتمل الخطأ بس</label></div><div id="evList"><p class="muted small">⏳ جارٍ التحميل…</p></div>';
+    function load() {
+      var qs = 'view=events&limit=100' + ($('#evType', box).value ? '&type=' + $('#evType', box).value : '') + ($('#evFalse', box).checked ? '&false_only=1' : '');
+      fbGet(qs).then(function (out) {
+        var list = $('#evList', box);
+        if (!out.ok) { list.innerHTML = '<p class="muted">تعذر تحميل السجل.</p>'; return; }
+        var items = out.j.events || [];
+        list.innerHTML = '<p class="muted small">المطابق: ' + esc(out.j.total) + '</p>' + (items.length ? items.map(function (e) {
+          return '<div class="kv"><span>' + (e.type === 'injection' ? '<span class="badge red">محاولة حقن</span>' : '<span class="badge amber">امتناع</span>') +
+            (e.possible_false_abstention ? ' <span class="badge red">محتمل الخطأ — الاسترجاع لقى: ' + esc(e.retrieval_top ? e.retrieval_top.title : '') + '</span>' : '') +
+            ' <b>' + esc(e.question) + '</b><br><span class="muted small">' + esc(when(e.at)) + ' · ' + esc(e.role === 'admin' ? 'أدمن' : 'موظف') + '</span></span></div>';
+        }).join('') : '<p class="muted">لا توجد أحداث مطابقة.</p>');
+      }).catch(function () { $('#evList', box).innerHTML = '<p class="muted">تعذر تحميل السجل (اتصال).</p>'; });
+    }
+    $('#evType', box).addEventListener('change', load);
+    $('#evFalse', box).addEventListener('change', load);
+    load();
+  }
+
   /* overview KPI strip (called by admin overview) */
   function renderKbKpis(el) {
     if (!el) return;
@@ -644,6 +1003,7 @@
   var api2 = {
     renderKbManager: renderKbManager, renderConflicts: renderConflicts, renderQueue: renderQueue,
     renderAudit: renderAudit, renderKbKpis: renderKbKpis, openFact: openFact, openResolve: openResolve,
+    renderHealth: renderHealth, renderAiFeedback: renderAiFeedback,
     _fmtVal: fmtVal, _STATUS_AR: STATUS_AR
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api2;

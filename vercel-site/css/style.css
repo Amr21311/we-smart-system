@@ -1969,3 +1969,18 @@ body.textedit-on [data-nkey]:hover { outline-style: solid; }
 .we-filter-lbl{font-size:12px;color:var(--text-secondary);font-weight:700}
 .we-intent-sugs{margin-top:12px}
 .we-server-rank{border-color:var(--primary)}
+
+/* Phase 7: Data Health Center + AI Error & Feedback Center */
+.hl-score{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;align-items:flex-start;margin:10px 0}
+.hl-score-num{font-size:44px;line-height:1.1;color:var(--primary-text)}
+.hl-comp{margin:8px 0}
+.hl-bar{height:10px;border-radius:6px;background:var(--surface-muted);border:1px solid var(--border);overflow:hidden;margin-top:4px}
+.hl-bar i{display:block;height:100%;background:linear-gradient(90deg,var(--primary),var(--accent))}
+#hlBox .kv,#fbBox .kv{align-items:flex-start}
+.ai-main .msg-fb{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:6px 12px;border-radius:var(--radius-pill);border:1px solid var(--border-strong);background:var(--surface);color:var(--accent-text);font-family:inherit;font-size:var(--fs-body-sm);font-weight:800;cursor:pointer}
+.ai-main .msg-fb:hover{background:var(--surface-muted)}
+.fb-sent{display:inline-flex;align-items:center;min-height:44px;padding:6px 4px;color:var(--success-text);font-size:var(--fs-body-sm);font-weight:800}
+.fb-form{margin-top:8px;padding:10px;border:1px solid var(--border);border-radius:12px;background:var(--surface-muted);display:flex;flex-direction:column;gap:8px}
+.fb-form .fb-label{font-weight:800;font-size:var(--fs-body-sm)}
+.fb-form select,.fb-form textarea{min-height:44px;font-size:14px;padding:8px;border:1px solid var(--border);border-radius:10px;background:var(--surface);color:var(--text);font-family:inherit;width:100%}
+.fb-actions{display:flex;gap:8px;flex-wrap:wrap}

@@ -98,6 +98,14 @@
     {
       "source": "/api/retrieval",
       "destination": "/api/fact-overrides?action=retrieval"
+    },
+    {
+      "source": "/api/health",
+      "destination": "/api/fact-overrides?action=health"
+    },
+    {
+      "source": "/api/feedback",
+      "destination": "/api/fact-overrides?action=feedback"
     }
   ]
 }

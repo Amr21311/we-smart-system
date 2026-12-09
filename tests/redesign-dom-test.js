@@ -1405,7 +1405,7 @@ function clickStub(stub, what) { check('clickable: ' + what, !!stub && typeof st
   check('p6-hash: advisor unchanged', sha('vercel-site/js/advisor.js').indexOf('38567950') === 0, sha('vercel-site/js/advisor.js').slice(0, 12)); /* 2026-12-09 pin move 56e6264c -> 38567950: Phase 5 category/tag/billing advisor pools (gold 361/361 + advisor-budget 35/35 green) */
   /* Phase 9: chat.js intentionally fixed (دهبي alias, متين=200, generic-word gate, Ardy minutes spec) — pin moved 54dde494 -> 8ef6d63a; unknown-name gate proven intact by dialect d78/d85/d99 + phase9-fresh-sweep */
   /* 2026-12-08 parity round: chat.js fixed again (compound spelled numbers 37/1100, نمره fee synonym, انديجو اوبن alias, نغمة الانتظار cancel codes, والمجا family-switch follow-up) — pin moved 8ef6d63a -> b10e87be; gate intact by dialect 109/109 + phase9-fresh-sweep 48/48 */
-  check('p6-hash: chat unchanged (unknown-name gate intact)', sha('vercel-site/js/chat.js').indexOf('9b3dd83b') === 0, sha('vercel-site/js/chat.js').slice(0, 12)); /* 2026-12-09 pin move dba196a5 -> 9b3dd83b: 3.0 Phase 6 — WE Space subscribe routing, coach hybrid retrieval, injection strip (gold 386/386, retrieval 137/137 green) */
+  check('p6-hash: chat unchanged (unknown-name gate intact)', sha('vercel-site/js/chat.js').indexOf('0be1580c') === 0, sha('vercel-site/js/chat.js').slice(0, 12)); /* 2026-12-09 pin move 9b3dd83b -> 0be1580c: 3.0 Phase 7 — additive _signals tagging (abstention/injection) for the AI Error Center; answers byte-identical (gold 387/387, ai-feedback 59/59 green) */
   /* pins re-based 2026-12-08 after the intentional Phase 4 security closure
      rewrote forms/auth/token/api files (see SECURITY-CLOSURE-REPORT-20261208.md) */
   /* 2026-12-09 P0 audit fix C2: forms.js gained download-integrity verification
@@ -1463,7 +1463,7 @@ function clickStub(stub, what) { check('clickable: ' + what, !!stub && typeof st
   var sw = fs.readFileSync(__dirname + '/../vercel-site/sw.js', 'utf8');
   function sha(f) { return crypto.createHash('sha256').update(fs.readFileSync(__dirname + '/../' + f)).digest('hex'); }
   check('p8-hash: data merged-v4 unchanged', sha('data/merged-v4.json').indexOf('284e53c7') === 0, sha('data/merged-v4.json').slice(0, 12));
-  check('p8-hash: chat unchanged', sha('vercel-site/js/chat.js').indexOf('9b3dd83b') === 0, sha('vercel-site/js/chat.js').slice(0, 12)); /* 2026-12-09 pin move, see p6-hash note */
+  check('p8-hash: chat unchanged', sha('vercel-site/js/chat.js').indexOf('0be1580c') === 0, sha('vercel-site/js/chat.js').slice(0, 12)); /* 2026-12-09 pin move, see p6-hash note */
   /* 2026-12-09 pin moves: advisor 56e6264c->38567950 (Phase 5 pools),
      search cd384500->503e6a6b (Phase 5 categoryHint), 503e6a6b->14d10edc (3.0 Phase 6 Smart Search: system hints, structured filters, code scoping), store c60c1cb6->f1d30a8d
      (Phase 5 priceBreakdown + feat invalidateIndex + persistAdmin),

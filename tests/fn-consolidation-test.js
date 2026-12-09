@@ -55,6 +55,9 @@ function t(name, cond, extra) { if (cond) pass++; else { fail++; console.log('FA
   t('rewrite /api/kb-admin -> fact-overrides?action=kb-admin (Phase 4)', rw['/api/kb-admin'] === '/api/fact-overrides?action=kb-admin');
   t('rewrite /api/retrieval -> fact-overrides?action=retrieval (Phase 6)', rw['/api/retrieval'] === '/api/fact-overrides?action=retrieval');
   t('retrieval.js merged away (no new function)', !fs.existsSync(path.join(API, 'retrieval.js')));
+  t('rewrite /api/health -> fact-overrides?action=health (Phase 7)', rw['/api/health'] === '/api/fact-overrides?action=health');
+  t('rewrite /api/feedback -> fact-overrides?action=feedback (Phase 7)', rw['/api/feedback'] === '/api/fact-overrides?action=feedback');
+  t('health.js/feedback.js merged away (no new function)', !fs.existsSync(path.join(API, 'health.js')) && !fs.existsSync(path.join(API, 'feedback.js')));
   t('security headers intact after vercel.json edit', JSON.stringify(vj).includes('Content-Security-Policy') && JSON.stringify(vj).includes('Strict-Transport-Security'));
 
   const login = require(path.join(API, 'login.js'));
@@ -119,6 +122,22 @@ function t(name, cond, extra) { if (cond) pass++; else { fail++; console.log('FA
   t('kb-admin viewer POST -> 403', r.statusCode === 403);
   r = mockRes(); await factApi(req('GET', null, bearer(AT), { action: 'kb-admin', view: 'counts' }), r);
   t('kb-admin admin counts -> 200', r.statusCode === 200 && r.body.ok === true && r.body.counts.facts_total === 2507);
+
+  /* ---- Phase 7 merged health + feedback routes ---- */
+  r = mockRes(); await factApi(req('GET', null, {}, { action: 'health', view: 'summary' }), r);
+  t('health unauthenticated -> 401', r.statusCode === 401);
+  r = mockRes(); await factApi(req('GET', null, bearer(VT), { action: 'health', view: 'summary' }), r);
+  t('health viewer -> 403', r.statusCode === 403);
+  r = mockRes(); await factApi(req('GET', null, bearer(AT), { action: 'health', view: 'summary' }), r);
+  t('health admin -> 200 with score', r.statusCode === 200 && r.body.ok === true && typeof r.body.health.score === 'number');
+  r = mockRes(); await factApi(req('POST', { op: 'submit', question: 'سعر جولد 600', answer_excerpt: 'x' }, {}, { action: 'feedback' }), r);
+  t('feedback submit unauthenticated -> 401', r.statusCode === 401);
+  r = mockRes(); await factApi(req('POST', { op: 'submit', question: 'سعر جولد 600', answer_excerpt: 'x' }, bearer(VT), { action: 'feedback' }), r);
+  t('feedback viewer submit -> 200', r.statusCode === 200 && !!r.body.id);
+  r = mockRes(); await factApi(req('GET', null, bearer(VT), { action: 'feedback', view: 'list' }), r);
+  t('feedback list viewer -> 403', r.statusCode === 403);
+  r = mockRes(); await factApi(req('GET', null, bearer(AT), { action: 'feedback', view: 'list' }), r);
+  t('feedback list admin -> 200', r.statusCode === 200 && r.body.total >= 1);
 
   /* ---- base fact route unaffected ---- */
   r = mockRes(); await factApi(req('GET', null, {}, {}), r);

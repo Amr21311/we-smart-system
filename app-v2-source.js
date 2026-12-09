@@ -141,7 +141,8 @@
     grid: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="2"></rect><rect x="13" y="3" width="8" height="8" rx="2"></rect><rect x="3" y="13" width="8" height="8" rx="2"></rect><rect x="13" y="13" width="8" height="8" rx="2"></rect></svg>',
     robot: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8V4"></path><circle cx="12" cy="3" r="1"></circle><rect x="5" y="8" width="14" height="11" rx="3"></rect><path d="M5 13H3M21 13h-2"></path><path d="M9.5 13.5h.01M14.5 13.5h.01"></path><path d="M9.5 16.5h5"></path></svg>',
     send: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 3 10.5 13.5"></path><path d="M21 3l-6.8 18-3.7-7.5L3 9.8 21 3Z"></path></svg>',
-    refresh: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.6-6.3"></path><path d="M21 3v6h-6"></path></svg>'
+    refresh: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.6-6.3"></path><path d="M21 3v6h-6"></path></svg>',
+    flag: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4"></path><path d="M5 4h13l-2.5 4L18 12H5"></path></svg>'
   };
   function weIcon(name, cls) {
     return '<span class="we-icon ' + esc(cls || '') + '" aria-hidden="true">' + (weIcons[name] || weIcons.doc) + '</span>';
@@ -2536,16 +2537,68 @@
     var p = function (n) { return String(n).padStart(2, '0'); };
     return '<time class="msg-time" datetime="' + d.toISOString() + '">' + p(d.getHours()) + ':' + p(d.getMinutes()) + '</time>';
   }
+  /* Phase 7 (AI Error & Feedback Center): «إجابة غلط؟» on real assistant
+     answers (not roleplay personas, not error bubbles). The report goes
+     to the server queue for admin review — it never edits data by itself,
+     and the form warns against customer data. */
+  var FB_CLASSES = [['wrong-price', 'سعر غلط'], ['wrong-category', 'فئة غلط'], ['missing-info', 'معلومة ناقصة'], ['bad-phrasing', 'صياغة وحشة'], ['other', 'حاجة تانية']];
+  var fbOpenId = null;
+  function fbFormHtml(m) {
+    return '<div class="fb-form" data-fbform="' + esc(m._id) + '">' +
+      '<label class="fb-label">إيه المشكلة في الإجابة دي؟</label>' +
+      '<select class="fb-class" aria-label="نوع المشكلة">' + FB_CLASSES.map(function (c) { return '<option value="' + c[0] + '">' + c[1] + '</option>'; }).join('') + '</select>' +
+      '<textarea class="fb-note" rows="2" maxlength="500" aria-label="ملحوظة اختيارية" placeholder="ملحوظة اختيارية — من غير أي بيانات عملاء (لا أرقام موبايل ولا أسماء)"></textarea>' +
+      '<div class="fb-actions"><button class="btn sm" data-fbsend="' + esc(m._id) + '">ابعت البلاغ</button><button class="btn ghost sm" data-fbcancel="1">إلغاء</button></div>' +
+      '<p class="muted small">البلاغ بيروح لمراجعة الأدمن وبيتحول لحالة اختبار دائمة لو العيب مؤكد — مش بيغير أي سعر لوحده.</p></div>';
+  }
   function chatBubble(m) {
     var isBot = m.role === 'bot';
     var persona = isBot && /^\s*🎭/.test(String(m.html || ''));
     var av = isBot ? '<div class="msg-av' + (persona ? ' persona-av' : '') + '" aria-hidden="true">' + weIcon(persona ? 'user' : 'robot') + '</div>' : '';
     var name = isBot ? '<div class="msg-name">' + (persona ? 'عميل افتراضي — تدريب' : 'المساعد الذكي') + '</div>' : '';
+    var canFb = isBot && !persona && !m.err && m._fbq;
+    var fbBtn = !canFb ? '' : (m._fb === 'sent'
+      ? '<span class="fb-sent">اتسجل البلاغ ✅</span>'
+      : '<button class="msg-fb" data-fb="' + esc(m._id) + '" aria-label="الإبلاغ عن إجابة غلط">' + weIcon('flag') + 'إجابة غلط؟</button>');
     var foot = '<div class="msg-foot">' + chatTime(m.ts) +
       (isBot ? '<button class="msg-copy" data-copy-answer="1" aria-label="نسخ الإجابة">' + weIcon('copy') + 'نسخ الإجابة</button>' : '') +
+      fbBtn +
       (m.err && m._q ? '<button class="msg-retry" data-retry="' + esc(m._q) + '">' + weIcon('refresh') + 'حاول تاني</button>' : '') +
       '</div>';
-    return '<div class="msg we-msg ' + esc(m.role) + (persona ? ' persona' : '') + (m.err ? ' is-error' : '') + '">' + av + '<div class="msg-main">' + name + '<div class="msg-body">' + m.html + '</div>' + foot + '</div></div>';
+    var fbForm = (canFb && fbOpenId === m._id && m._fb !== 'sent') ? fbFormHtml(m) : '';
+    return '<div class="msg we-msg ' + esc(m.role) + (persona ? ' persona' : '') + (m.err ? ' is-error' : '') + '">' + av + '<div class="msg-main">' + name + '<div class="msg-body">' + m.html + '</div>' + foot + fbForm + '</div></div>';
+  }
+  function logAiEvent(type, q) {
+    try {
+      fetch('api/feedback', { method: 'POST', headers: apiHeaders(), body: JSON.stringify({ op: 'event', type: type, question: String(q || '').slice(0, 500) }) }).catch(function () {});
+    } catch (e) { /* event logging must never break the chat */ }
+  }
+  function plainTextOf(html) {
+    var d = document.createElement('div');
+    d.innerHTML = String(html || '');
+    return (d.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 1200);
+  }
+  function sendFeedback(btn) {
+    var id = btn.dataset.fbsend;
+    var form = btn.closest ? btn.closest('[data-fbform]') : null;
+    var m = chatMsgs.find(function (x) { return x._id === id; });
+    if (!m || !form) return;
+    var cls = form.querySelector('.fb-class');
+    var note = form.querySelector('.fb-note');
+    btn.disabled = true;
+    fetch('api/feedback', {
+      method: 'POST', headers: apiHeaders(),
+      body: JSON.stringify({ op: 'submit', question: m._fbq, answer_excerpt: plainTextOf(m.html), class_hint: cls ? cls.value : 'other', note: note ? note.value : '' })
+    }).then(function (r) { return r.json(); }).then(function (j) {
+      if (j && j.ok) {
+        m._fb = 'sent'; fbOpenId = null; saveChat();
+        toast(j.duplicate ? 'البلاغ ده متسجل قبل كده ✅' : 'اتسجل البلاغ ✅ هيتراجع في مركز أخطاء المساعد');
+        var b = $('#chatBox'); if (b) { var st = b.scrollTop; b.innerHTML = chatMsgs.map(chatBubble).join(''); b.scrollTop = st; bindChatActions(b); }
+      } else {
+        btn.disabled = false;
+        toast((j && j.error) || 'تعذر تسجيل البلاغ — حاول تاني');
+      }
+    }).catch(function () { btn.disabled = false; toast('تعذر تسجيل البلاغ (اتصال) — حاول تاني'); });
   }
   function chatTypingHtml(persona) {
     return '<div class="msg we-msg bot is-typing' + (persona ? ' persona' : '') + '" role="status"><div class="msg-av' + (persona ? ' persona-av' : '') + '" aria-hidden="true">' + weIcon(persona ? 'user' : 'robot') + '</div><div class="msg-main"><div class="msg-name">' + (persona ? 'عميل افتراضي — تدريب' : 'المساعد الذكي') + '</div><div class="msg-body ai-typing-body"><span class="ai-thinking">' + (persona ? 'العميل بيرد…' : 'جارٍ التفكير…') + '</span><span class="typing" aria-hidden="true"><i></i><i></i><i></i></span></div></div></div>';
@@ -2843,13 +2896,19 @@
       var myId = 'm' + Date.now() + '-' + Math.floor(Math.random() * 1e6);
       var _botMsg = { role: 'bot', html: r.html, _id: myId, ts: Date.now() };
       if (_ansErr) { _botMsg.err = true; _botMsg._q = text; }
+      else if (shown) _botMsg._fbq = shown;
       chatMsgs.push(_botMsg); saveChat();
+      /* Phase 7: automatic AI-event logs (injection is a property of the
+         question; abstention logs only for the final displayed answer) */
+      var _sig = r._signals || {};
+      if (_sig.injection) logAiEvent('injection', text);
+      if (!r.weak && _sig.abstained) logAiEvent('abstention', text);
       if (r.weak) {
         /* LLM intent router: when rules are unsure, let Gemini understand the question, then execute with grounded data */
         fetch('api/chat', { method: 'POST', headers: apiHeaders(), body: JSON.stringify({ mode: 'route', q: text, history: chatHistoryFor(myId) }) })
           .then(function (rr) { return rr.json(); })
           .then(function (j) {
-            if (!j || !j.ok || !j.route) return;
+            if (!j || !j.ok || !j.route) { if (_sig.abstained) logAiEvent('abstention', text); return; }
             var rt = j.route, r2 = null, effText = text;
             try {
               if (rt.intent === 'recommend') {
@@ -2860,16 +2919,17 @@
                 r2 = window.WEChat.answer(S, rt.query, chatCtx);
               }
             } catch (e) { r2 = null; }
-            if (!r2 || r2.weak || !r2.html) return;
+            if (!r2 || r2.weak || !r2.html) { if (_sig.abstained) logAiEvent('abstention', text); return; }
             chatCtx = r2.ctx || chatCtx;
             var idx = chatMsgs.findIndex(function (m) { return m._id === myId; });
             if (idx === -1) return;
             chatMsgs[idx].html = r2.html; saveChat();
+            if (r2._signals && r2._signals.abstained) logAiEvent('abstention', effText);
             var b3 = $('#chatBox'); if (!b3) return;
             b3.innerHTML = chatMsgs.map(chatBubble).join(''); b3.scrollTop = b3.scrollHeight;
             bindChatActions(b3); renderChatChips(r2.chips); updateChatPanel();
             if (r2.llm) enhanceWithLLM(myId, effText, r2, r2.ctx || chatCtx);
-          }).catch(function () {});
+          }).catch(function () { if (_sig.abstained) logAiEvent('abstention', text); });
       }
       var b2 = $('#chatBox'); if (!b2) return;
       b2.innerHTML = chatMsgs.map(chatBubble).join(''); b2.scrollTop = b2.scrollHeight;
@@ -2880,6 +2940,9 @@
   function bindChatActions(root) {
     $all('[data-chat-send]', root).forEach(function (b) { b.onclick = function () { sendChat(b.dataset.chatSend); }; });
     $all('[data-copy-answer]', root).forEach(function (b) { b.onclick = function () { copyAnswerText(b); }; });
+    $all('[data-fb]', root).forEach(function (b) { b.onclick = function () { fbOpenId = fbOpenId === b.dataset.fb ? null : b.dataset.fb; var bx = $('#chatBox'); if (bx) { var st = bx.scrollTop; bx.innerHTML = chatMsgs.map(chatBubble).join(''); bx.scrollTop = st; bindChatActions(bx); var f = bx.querySelector('[data-fbform] .fb-note'); if (f) f.focus(); } }; });
+    $all('[data-fbsend]', root).forEach(function (b) { b.onclick = function () { sendFeedback(b); }; });
+    $all('[data-fbcancel]', root).forEach(function (b) { b.onclick = function () { fbOpenId = null; var bx = $('#chatBox'); if (bx) { var st2 = bx.scrollTop; bx.innerHTML = chatMsgs.map(chatBubble).join(''); bx.scrollTop = st2; bindChatActions(bx); } }; });
     $all('[data-retry]', root).forEach(function (b) { b.onclick = function () { sendChat(b.dataset.retry); }; });
     $all('[data-detail]', root).forEach(function (b) { b.onclick = function () { openDetail(b.dataset.detail); }; });
     $all('[data-sys]', root).forEach(function (b) { b.onclick = function () { goSystem(b.dataset.sys); }; });
