@@ -4,7 +4,7 @@
    successful (200) responses are runtime-cached in a separate data cache
    for offline use. Logout deletes that data cache (see js/auth.js).
    Forms and every other /api/* call bypass the cache entirely. */
-var CACHE = 'wesmart-20261209151408';
+var CACHE = 'wesmart-20261209163343';
 var DATA_CACHE = CACHE + '-data';
 var CORE = ['./', 'index.html', 'css/style.css', 'manifest.json', 'api/icon?s=192', 'api/icon?s=512',
   'js/auth.js', 'js/store.js', 'js/search.js', 'js/advisor.js', 'js/chat.js', 'js/parser.js', 'js/admin.js', 'js/forms.js', 'js/text-registry.js', 'js/textedit.js', 'js/app-loader.js'];

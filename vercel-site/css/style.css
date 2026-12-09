@@ -1962,3 +1962,10 @@ body.textedit-on [data-nkey]:hover { outline-style: solid; }
 .modal .field label input[type="radio"]{width:auto;margin-inline-end:6px;min-height:0}
 .modal .field input[type="radio"]{width:auto}
 #kbmList .kv,#cfList .kv,#rqBox .kv,#auList .kv{align-items:flex-start}
+
+/* Phase 6: structured search filters + intent suggestions + server rank */
+.we-search-filters{display:flex;flex-direction:column;gap:4px;margin:8px 0}
+.we-search-filters .chips{align-items:center}
+.we-filter-lbl{font-size:12px;color:var(--text-secondary);font-weight:700}
+.we-intent-sugs{margin-top:12px}
+.we-server-rank{border-color:var(--primary)}

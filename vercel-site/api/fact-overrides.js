@@ -30,6 +30,7 @@ const audit = require('./_audit');
 const factstore = require('./_factstore');
 const docstore = require('./_docstore');
 const kb = require('./_kb');
+const retrieval = require('./_retrieval');
 const numStore = require('./_numstore');
 const textApi = require('./text-overrides');
 
@@ -1815,10 +1816,52 @@ async function kbAdminHandler(req, res) {
   }
 }
 
+/* ----- hybrid retrieval (Phase 6; merged route, any valid token) -----
+   /api/retrieval -> ?action=retrieval. Server-side lexical + structured
+   + semantic-lite ranking over the published fact layer. Returns ranked
+   entity/fact IDs + score breakdowns only; the rule engine still owns
+   every number and final answer. Query text is data, never instruction. */
+async function retrievalHandler(req, res) {
+  res.setHeader('Cache-Control', 'no-store');
+  if (req.method !== 'GET' && req.method !== 'POST') { res.status(405).json({ ok: false, reason: 'method' }); return; }
+  if (denyUnlessAuthed(req, res)) return;
+  requireAuth(req);
+  if (rateLimited(req)) { res.status(429).json({ ok: false, reason: 'rate_limited', error: 'محاولات كتير في وقت قصير — استنى دقيقة وحاول تاني' }); return; }
+  let q = '', filters = {};
+  if (req.method === 'GET') {
+    q = String((req.query && req.query.q) || '');
+    const fq = Object.assign({}, req.query || {});
+    if (!q && req.url) { try { const u = new URL(req.url, 'http://x'); u.searchParams.forEach(function (v, k) { if (fq[k] == null) fq[k] = v; }); q = String(fq.q || ''); } catch (e) {} }
+    ['category', 'billing', 'division', 'system_id', 'kind', 'validity'].forEach(function (k) { if (fq[k] != null) filters[k] = String(fq[k]); });
+    ['min_price', 'max_price', 'min_quota_gb', 'min_speed_mbps', 'limit'].forEach(function (k) { if (fq[k] != null && isFinite(Number(fq[k]))) filters[k] = Number(fq[k]); });
+    if (fq.recommendable_only === '1' || fq.recommendable_only === 'true') filters.recommendable_only = true;
+  } else {
+    let body = req.body;
+    if (typeof body === 'string') { try { body = JSON.parse(body || '{}'); } catch (e) { res.status(400).json({ ok: false, reason: 'bad_json' }); return; } }
+    body = body || {};
+    if (JSON.stringify(body).length > 20000) { res.status(413).json({ ok: false, reason: 'too_large' }); return; }
+    q = String(body.q == null ? '' : body.q);
+    filters = (body.filters && typeof body.filters === 'object') ? body.filters : {};
+    if (body.limit != null) filters.limit = body.limit;
+  }
+  if (q.length > 300) q = q.slice(0, 300);
+  if (!q.trim() && !filters.system_id && !filters.category) { res.status(400).json({ ok: false, reason: 'empty_query', error: 'اكتب كلمة بحث أو اختر فلتر' }); return; }
+  try {
+    try { await kb.refreshFactOverrides(false); } catch (e) {}
+    const kbv = await factstore.kbVersion();
+    const out = retrieval.retrieve(q, filters, kbv);
+    if (!out.ok) { res.status(503).json({ ok: false, reason: out.reason || 'kb_unavailable', error: 'قاعدة المعرفة غير متاحة حاليًا — البحث المحلي شغال' }); return; }
+    res.status(200).json(out);
+  } catch (e) {
+    res.status(500).json({ ok: false, reason: 'retrieval_failed', error: 'تعذر الاسترجاع من السيرفر — البحث المحلي شغال' });
+  }
+}
+
 /* ---------- handler ---------- */
 async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
   const act = routeAction(req);
+  if (act === 'retrieval') return retrievalHandler(req, res);
   if (act === 'meta') return metaHandler(req, res);
   if (act === 'kb-admin') return kbAdminHandler(req, res);
   if (act === 'num') return numHandler(req, res);
@@ -1971,6 +2014,7 @@ module.exports._docsHandler = docsHandler;
 module.exports._docUploadHandler = docUploadHandler;
 module.exports._magicOk = magicOk;
 module.exports._publishDocCandidate = publishDocCandidate;
+module.exports._retrievalHandler = retrievalHandler;
 module.exports._kbAdminHandler = kbAdminHandler;
 module.exports._effectiveConflicts = effectiveConflicts;
 module.exports._buildFactRow = buildFactRow;

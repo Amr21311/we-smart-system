@@ -53,6 +53,8 @@ function t(name, cond, extra) { if (cond) pass++; else { fail++; console.log('FA
   t('rewrite /api/kb-docs -> fact-overrides?action=docs', rw['/api/kb-docs'] === '/api/fact-overrides?action=docs');
   t('rewrite /api/kb-doc-upload -> fact-overrides?action=doc-upload', rw['/api/kb-doc-upload'] === '/api/fact-overrides?action=doc-upload');
   t('rewrite /api/kb-admin -> fact-overrides?action=kb-admin (Phase 4)', rw['/api/kb-admin'] === '/api/fact-overrides?action=kb-admin');
+  t('rewrite /api/retrieval -> fact-overrides?action=retrieval (Phase 6)', rw['/api/retrieval'] === '/api/fact-overrides?action=retrieval');
+  t('retrieval.js merged away (no new function)', !fs.existsSync(path.join(API, 'retrieval.js')));
   t('security headers intact after vercel.json edit', JSON.stringify(vj).includes('Content-Security-Policy') && JSON.stringify(vj).includes('Strict-Transport-Security'));
 
   const login = require(path.join(API, 'login.js'));

@@ -2097,6 +2097,35 @@
       '<span class="we-sys-row-main"><b>' + dtk('sys:' + sys.id + ':name_ar', sys.name_ar) + '</b><span class="we-sys-row-sub">' + dtk('div:' + d.id + ':name_ar', d.name_ar) + ' — ' + esc(S.visiblePackages(sys).length) + ' باقة' + (sys.division !== 'GF' ? ' · ' + S.systemGroups(sys).map(function (g) { return esc(S.GROUP_SHORT[g]); }).join(' + ') : '') + '</span></span>' +
       (cheap ? '<span class="we-sys-cheap">' + esc(cheapestLine(cheap)) + '</span>' : '') + '</div>';
   }
+  /* Phase 6 structured search filters — same contract as the server
+     retrieval endpoint (billing/category/price cap/validity) */
+  var searchFilters = { billing: 'all', category: 'all', maxPrice: null, validity: 'any' };
+  function searchFilterOpts() {
+    var o = {};
+    if (searchFilters.billing !== 'all') o.billing = searchFilters.billing;
+    if (searchFilters.category !== 'all') o.category = searchFilters.category;
+    if (searchFilters.maxPrice != null) o.maxPrice = searchFilters.maxPrice;
+    o.validity = searchFilters.validity;
+    return o;
+  }
+  function searchFiltersHtml() {
+    function chip(group, val, label) { var on = String(searchFilters[group]) === String(val); return '<button class="chip' + (on ? ' active' : '') + '" data-sfilter="' + esc(group) + '" data-sfval="' + esc(val) + '" aria-pressed="' + (on ? 'true' : 'false') + '">' + esc(label) + '</button>'; }
+    return '<div class="we-search-filters" role="group" aria-label="فلاتر البحث">' +
+      '<div class="chips"><span class="we-filter-lbl">الفوترة:</span>' + chip('billing', 'all', 'الكل') + chip('billing', 'card', 'كارت') + chip('billing', 'bill', 'فاتورة') + chip('billing', 'corp', 'شركات') + '</div>' +
+      '<div class="chips"><span class="we-filter-lbl">الفئة:</span>' + chip('category', 'all', 'الكل') + chip('category', 'home', 'إنترنت منزلي') + chip('category', 'mobile', 'موبايل') + chip('category', 'air', 'WE Air') + chip('category', 'gold', 'WE Gold') + chip('category', 'wallet', 'WE Pay') + chip('category', 'devices', 'أجهزة') + chip('category', 'addons', 'إضافات') + '</div>' +
+      '<div class="chips"><span class="we-filter-lbl">السعر حتى:</span>' + chip('maxPrice', 'null', 'أي سعر') + chip('maxPrice', '200', '200 ج') + chip('maxPrice', '400', '400 ج') + chip('maxPrice', '700', '700 ج') +
+      '<span class="we-filter-lbl">الصلاحية:</span>' + chip('validity', 'any', 'الكل') + chip('validity', 'current', 'الحالية فقط') + '</div></div>';
+  }
+  function bindSearchFilters() {
+    $all('[data-sfilter]').forEach(function (b) {
+      b.onclick = function () {
+        var g = b.dataset.sfilter, v = b.dataset.sfval;
+        searchFilters[g] = g === 'maxPrice' ? (v === 'null' ? null : parseInt(v, 10)) : v;
+        var wrap = $('#searchFiltersWrap'); if (wrap) { wrap.innerHTML = searchFiltersHtml(); bindSearchFilters(); }
+        var inp = $('#searchInput'); if (inp && inp.value.trim()) runSearch(inp.value);
+      };
+    });
+  }
   function renderSearch(el) {
     var recentChips = (state.recentSearches.length ? '<div class="chips">' + state.recentSearches.map(function (q) { return '<button class="chip" data-recent="' + esc(q) + '">🕘 ' + esc(q) + '</button>'; }).join('') + '</div>' : '') +
       '<div class="chips">' + ['أرخص انترنت للبيت', 'كود إلغاء الباقة', 'نقل ملكية', 'WE Gold', 'وان هوم', 'باقات جيمينج'].map(function (q) { return '<button class="chip" data-recent="' + esc(q) + '">' + esc(q) + '</button>'; }).join('') + '</div>';
@@ -2106,7 +2135,9 @@
         placeholder: 'اكتب طلبك بعاميتك… مثال: أرخص انترنت للبيت',
         extra: recentChips
       }) +
+      '<div id="searchFiltersWrap">' + searchFiltersHtml() + '</div>' +
       '<div id="searchResults">' + emptyState('اكتب أي سؤال عن باقة أو كود أو إجراء وهجاوبك على طول من بيانات الشركة — البحث بيشتغل بدون إنترنت.') + '</div>';
+    bindSearchFilters();
     $('#searchBtn').onclick = function () { hideSuggest('#searchSuggest'); runSearch($('#searchInput').value); };
     $('#searchInput').addEventListener('keydown', function (e) { if (e.key === 'Enter') { hideSuggest('#searchSuggest'); runSearch(e.target.value); } if (e.key === 'Escape') hideSuggest('#searchSuggest'); });
     $('#searchInput').addEventListener('input', function (e) { showSuggest('#searchSuggest', e.target.value, function (s) { hideSuggest('#searchSuggest'); $('#searchInput').value = s.label; var cb = $('#searchInputClear'); if (cb) cb.style.display = ''; runSearch(s.send); }); });
@@ -2119,7 +2150,7 @@
     q = (q || '').trim(); if (!q) return;
     state.recentSearches = [q].concat(state.recentSearches.filter(function (x) { return x !== q; })).slice(0, 6); S.saveAll();
     var t0 = (window.performance && performance.now) ? performance.now() : Date.now();
-    var res = window.WESearch.searchAll(S, q);
+    var res = window.WESearch.searchAll(S, q, searchFilterOpts());
     var elapsed = Math.max(1, Math.round(((window.performance && performance.now) ? performance.now() : Date.now()) - t0));
     var box = $('#searchResults'); if (!box) return;
     var cb2 = $('#searchInputClear'); if (cb2) cb2.style.display = ($('#searchInput') && $('#searchInput').value) ? '' : 'none';
@@ -2136,6 +2167,11 @@
         ? '<div class="actions" style="justify-content:center"><span>هل تقصد</span><button class="btn secondary sm" id="dymBtn">' + esc(zdym) + '</button><span>؟</span></div>'
         : '<p>جرّب كلمات تانية، أو اختار من الاقتراحات دي:</p><div class="chips" style="justify-content:center">' + ['أرخص انترنت للبيت', 'WE Gold', 'كود إلغاء الباقة', 'وان هوم'].map(function (zq) { return '<button class="chip" data-zchip="' + esc(zq) + '">' + esc(zq) + '</button>'; }).join('') + '</div><div class="actions" style="justify-content:center"><button class="btn secondary sm" id="dymChat">💬 اسأل المساعد الذكي</button></div>';
       html = emptyState('لا توجد نتائج لـ «' + q + '».', zextra);
+      /* Phase 6: nearest REAL packages, honestly labeled as nearest —
+         never presented as matches and never invented */
+      if (res.nearest && res.nearest.length) {
+        html += '<h2 class="grouphead">أقرب نتائج حقيقية (مش مطابقة كاملة لطلبك)</h2><div class="grid cols2">' + res.nearest.map(function (r) { return pkgCard(r.item, r.system, { showSys: true }); }).join('') + '</div>';
+      }
     } else if (weakRes) {
       var sug = window.WEChat.suggest(S, q, 3);
       var dym0 = window.WEChat.didYouMean(S, q) || (sug.length ? sug[0].label : null);
@@ -2194,6 +2230,40 @@
     var db = $('#dymBtn'); if (db) db.onclick = function () { var si = $('#searchInput'); if (si) si.value = db.textContent; runSearch(db.textContent); };
     var dch = $('#dymChat'); if (dch) dch.onclick = function () { go('advisor'); };
     $all('[data-zchip]', box).forEach(function (b) { b.onclick = function () { var inp = $('#searchInput'); if (inp) inp.value = b.dataset.zchip; var cb = $('#searchInputClear'); if (cb) cb.style.display = ''; runSearch(b.dataset.zchip); }; });
+    /* Phase 6: intent-aware next-step suggestions (grounded in real
+       result names; sends go through the same search path) */
+    if (totalResults && window.WESearch.intentSuggestions) {
+      var _sugs = window.WESearch.intentSuggestions(S, q, res);
+      if (_sugs.length) {
+        var _sugEl = document.createElement('div');
+        _sugEl.className = 'card we-intent-sugs';
+        _sugEl.innerHTML = '<h2 class="h-sec">اقتراحات حسب قصدك</h2><div class="chips">' + _sugs.map(function (sg) { return '<button class="chip" data-isug="' + esc(sg.send) + '">' + esc(sg.label) + '</button>'; }).join('') + '</div>';
+        box.appendChild(_sugEl);
+        $all('[data-isug]', _sugEl).forEach(function (b) { b.onclick = function () { var inp2 = $('#searchInput'); if (inp2) inp2.value = b.dataset.isug; runSearch(b.dataset.isug); }; });
+      }
+    }
+    /* Phase 6: server hybrid retrieval enhancement. Local results are
+       already rendered (offline-first); when the server answers, its
+       ranked packages are shown on top — numbers still come from the
+       local published layer via pkgCard, never from the server payload.
+       Any failure keeps the local result untouched. */
+    try {
+      var _qNow = q;
+      fetch('/api/retrieval', { method: 'POST', headers: apiHeaders(), body: JSON.stringify({ q: q, filters: searchFilterOpts(), limit: 8 }) })
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (srv) {
+          if (!srv || !srv.ok || !srv.results || !srv.results.length) return;
+          var inp3 = $('#searchInput'); if (!inp3 || inp3.value.trim() !== _qNow) return;
+          var box2 = $('#searchResults'); if (!box2 || box2.querySelector('.we-server-rank')) return;
+          var _pk = srv.results.filter(function (r) { return r.kind === 'package'; }).map(function (r) { var p = S.getPackage(r.id); return p ? { p: p, sys: S.systemOfPackage(p.id) } : null; }).filter(Boolean).slice(0, 3);
+          if (!_pk.length) return;
+          var _el = document.createElement('section');
+          _el.className = 'card we-server-rank';
+          _el.innerHTML = '<h2 class="h-sec">⚡ الأقرب لطلبك — ترتيب الاسترجاع الهجين</h2><p class="muted small">الترتيب من استرجاع السيرفر على نفس بيانات الشركة المنشورة — الأرقام المعروضة من بيانات الشركة عندك.</p><div class="grid cols2">' + _pk.map(function (x) { return pkgCard(x.p, x.sys, { showSys: true }); }).join('') + '</div>';
+          box2.insertBefore(_el, box2.firstChild);
+          bindPkgCards(_el);
+        }).catch(function () {});
+    } catch (e) {}
   }
 
   function findProcedure(title, sysId) {

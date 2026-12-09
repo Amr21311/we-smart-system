@@ -94,6 +94,10 @@
     {
       "source": "/api/kb-admin",
       "destination": "/api/fact-overrides?action=kb-admin"
+    },
+    {
+      "source": "/api/retrieval",
+      "destination": "/api/fact-overrides?action=retrieval"
     }
   ]
 }
