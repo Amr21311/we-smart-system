@@ -102,7 +102,18 @@ async function handler(req, res) {
   const part = String((req.query && req.query.part) || 'manifest');
   try {
     if (part === 'manifest') { res.status(200).json(await manifest()); return; }
-    if (part === 'coach') { res.status(200).json(kb().coach || null); return; }
+    if (part === 'coach') {
+      const served = await servedText();
+      const coach = JSON.parse(JSON.stringify(kb().coach || null));
+      if (coach && typeof coach === 'object') {
+        coach.kb_version = served.kb_version;
+        coach.reviewed_at = '2026-12-05';
+        coach.phase5_note = 'أي رقم سوقي/تاريخي في الدليل لا يُعرض كعرض حالي إلا لو طابق باقة حالية قابلة للترشيح في قاعدة المعرفة.';
+        const base = JSON.parse(served.text);
+        coach.fact_validity = base.fact_validity || null;
+      }
+      res.status(200).json(coach); return;
+    }
     if (/^[0-9]$/.test(part)) {
       const served = await servedText();
       res.setHeader('Content-Type', 'text/plain; charset=utf-8');

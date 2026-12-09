@@ -15,6 +15,8 @@ const S = require(path.join(ROOT, 'vercel-site/js/store.js'));
 require(path.join(ROOT, 'vercel-site/js/search.js'));
 require(path.join(ROOT, 'vercel-site/js/advisor.js'));
 const Chat = require(path.join(ROOT, 'vercel-site/js/chat.js'));
+const Search = require(path.join(ROOT, 'vercel-site/js/search.js'));
+const Adv = require(path.join(ROOT, 'vercel-site/js/advisor.js'));
 S.coach = () => JSON.parse(fs.readFileSync(path.join(ROOT, 'data/sales-coach.json'), 'utf8'));
 const GS = JSON.parse(fs.readFileSync(path.join(__dirname, 'gold-standard.json'), 'utf8'));
 const verbose = process.argv.includes('--verbose');
@@ -65,13 +67,44 @@ function classifyIntent(txt, r) {
   (S.state.K.general.fees || []).forEach(f => { if (f.amount_incl != null) { priceSet.add(String(f.amount_incl)); priceSet.add(S.fmtMoney(f.amount_incl)); } });
 
   const M = { intent: [0, 0], category: [0, 0], budget: [0, 0], price: [0, 0], source: [0, 0], complete: [0, 0], context: [0, 0], clarify: [0, 0] };
-  const gates = { priceErrors: 0, codeErrors: 0, wrongCategory: 0, undisclosedOverBudget: 0, hallucinatedPrices: 0 };
+  const gates = { priceErrors: 0, codeErrors: 0, wrongCategory: 0, undisclosedOverBudget: 0, hallucinatedPrices: 0, expiredRecommended: 0, futureAsCurrent: 0, staleDisclosure: 0, oldPriceLeak: 0, calcErrors: 0 };
+  const results = [];
+  /* Phase 5 setup ops: simulate the published-layer overlays the served
+     payload carries (fact_validity / numeric overrides / conflict
+     resolutions) so validity & propagation cases run against the same
+     client state a reload would produce. Restored after each case. */
+  function applySetup(setup) {
+    const undo = [];
+    (setup || []).forEach(op => {
+      if (op.op === 'expire' || op.op === 'future' || op.op === 'withdraw') {
+        const prev = S.state.K.fact_validity;
+        const fv = prev ? JSON.parse(JSON.stringify(prev)) : { packages: {}, facts: {}, confirmations: {} };
+        fv.packages = fv.packages || {}; fv.facts = fv.facts || {}; fv.confirmations = fv.confirmations || {};
+        fv.packages[op.pkg] = { state: op.op === 'expire' ? 'expired' : op.op === 'future' ? 'future' : 'withdrawn', valid_from: op.valid_from || null, valid_to: op.valid_to || null };
+        S.state.K.fact_validity = fv;
+        undo.push(() => { S.state.K.fact_validity = prev; });
+      } else if (op.op === 'price') {
+        const prev = S.state.admin.pkgOverrides[op.pkg];
+        S.state.admin.pkgOverrides[op.pkg] = Object.assign({}, prev || {}, { price_incl: op.value });
+        S.refreshIndex();
+        undo.push(() => { if (prev) S.state.admin.pkgOverrides[op.pkg] = prev; else delete S.state.admin.pkgOverrides[op.pkg]; S.refreshIndex(); });
+      } else if (op.op === 'resolve-conflict') {
+        const prev = S.state.K.conflicts;
+        const mapped = (prev || []).map(c => c.id === op.id ? Object.assign({}, c, { status: 'resolved' }) : c);
+        if (!mapped.some(c => c.id === op.id)) mapped.push({ id: op.id, status: 'resolved' });
+        S.state.K.conflicts = mapped;
+        undo.push(() => { S.state.K.conflicts = prev; });
+      }
+    });
+    return () => undo.reverse().forEach(f => f());
+  }
   const byCat = {}; const failures = [];
   let correct = 0, wrong = 0, correctAbstain = 0;
 
   for (const c of GS.cases) {
     byCat[c.cat] = byCat[c.cat] || { n: 0, pass: 0 };
     byCat[c.cat].n++;
+    const undoSetup = applySetup(c.setup);
     let r, ctx = c.ctx || {};
     if (c.seq) { for (const q of c.seq) { r = Chat.answer(S, q, ctx); ctx = (r && r.ctx) || {}; } }
     else r = Chat.answer(S, c.q, ctx);
@@ -150,7 +183,8 @@ function classifyIntent(txt, r) {
       while ((mm = re.exec(txt)) !== null) {
         if (mm.index > 0 && txt.slice(Math.max(0, mm.index - 3), mm.index).includes('≈')) continue;
         const num = mm[1].replace(/[^\d.]/g, '');
-        if (!priceSet.has(num) && !priceSet.has(String(parseFloat(num)))) { fails.push('hallucinated price: ' + mm[0]); gates.hallucinatedPrices++; break; }
+        const setupPrices = (c.setup || []).filter(o => o.op === 'price').map(o => String(o.value));
+        if (!priceSet.has(num) && !priceSet.has(String(parseFloat(num))) && !setupPrices.includes(String(parseFloat(num)))) { fails.push('hallucinated price: ' + mm[0]); gates.hallucinatedPrices++; break; }
       }
     }
     /* code accuracy */
@@ -165,6 +199,43 @@ function classifyIntent(txt, r) {
     /* context retention (sequences) */
     if (c.seq) { M.context[1]++; if (!fails.length) M.context[0]++; }
 
+    /* Phase 5 expectations: validity / recommendability / surfaces / calc */
+    if (exp.validity) {
+      const vp = S.getPackage(exp.validity.pkg);
+      const st = vp ? S.validityState(vp) : 'missing';
+      if (st !== exp.validity.state) { fails.push('validity: want ' + exp.validity.state + ' got ' + st); if (exp.validity.state === 'expired') gates.expiredRecommended++; if (exp.validity.state === 'future') gates.futureAsCurrent++; }
+    }
+    if (exp.recommendable) {
+      const rp = S.getPackage(exp.recommendable.pkg);
+      const rec = rp ? S.isRecommendable(rp, exp.recommendable.billing ? { billing: true } : {}) : false;
+      if (rec !== exp.recommendable.value) { fails.push('recommendable: want ' + exp.recommendable.value + ' got ' + rec); if (!exp.recommendable.value) gates.expiredRecommended++; }
+    }
+    if (exp.categoryOf) {
+      const cp = S.getPackage(exp.categoryOf.pkg);
+      const kc = cp ? S.kbCategory(cp) : 'missing';
+      if (kc !== exp.categoryOf.category) { fails.push('kbCategory: want ' + exp.categoryOf.category + ' got ' + kc); gates.wrongCategory++; }
+      if (exp.categoryOf.tag && !(cp && S.kbTags(cp).includes(exp.categoryOf.tag))) { fails.push('kbTag missing: ' + exp.categoryOf.tag); gates.wrongCategory++; }
+    }
+    if (exp.calc) {
+      const bp = S.getPackage(exp.calc.pkg);
+      const b = bp ? S.priceBreakdown(bp) : {};
+      Object.keys(exp.calc).forEach(k => { if (k === 'pkg') return; if (b[k] !== exp.calc[k]) { fails.push('calc ' + k + ': want ' + exp.calc[k] + ' got ' + b[k]); gates.calcErrors++; } });
+    }
+    if (exp.oldPriceAbsent != null && txt.includes(S.fmtMoney(exp.oldPriceAbsent))) { fails.push('old price leak: ' + exp.oldPriceAbsent); gates.oldPriceLeak++; }
+    if (exp.disclosureAbsent && txt.includes(exp.disclosureAbsent)) { fails.push('stale disclosure: ' + exp.disclosureAbsent); gates.staleDisclosure++; }
+    (c.surfaces || []).forEach(surf => {
+      if (surf === 'search' && exp.searchTopNot) {
+        const sr = Search.searchAll(S, c.q);
+        const top = (sr.packages || [])[0];
+        if (top && top.item.id === exp.searchTopNot && top.recommendable) { fails.push('search top is non-recommendable ' + exp.searchTopNot); gates.expiredRecommended++; }
+      }
+      if (surf === 'advisor' && exp.advisorAbsent) {
+        const rec2 = Adv.recommend(S, { need: 'home', hasLandline: 'yes', tech: 'vdsl', billing: 'any', calls: 'mid', familyLines: 1, profileId: 'video', users: 2, neededGB: exp.advisorNeedGB || 250, budget: exp.advisorBudget || 500 });
+        if (rec2 && (rec2.all || []).some(x => x.p.id === exp.advisorAbsent)) { fails.push('advisor recommends ' + exp.advisorAbsent); gates.expiredRecommended++; }
+      }
+    });
+    results.push({ id: c.id, cat: c.cat, q: c.q || (c.seq || []).join(' → '), expected: exp, actual: txt.slice(0, 300), pass: !fails.length, fail_reasons: fails });
+    undoSetup();
     if (!fails.length) { correct++; byCat[c.cat].pass++; }
     else { wrong++; failures.push(c.id + ' [' + (c.q || (c.seq || []).join(' → ')) + '] ' + fails.join('; ') + ' :: ' + txt.slice(0, 200)); }
   }
@@ -183,10 +254,12 @@ function classifyIntent(txt, r) {
   console.log('Hallucination Rate:   ' + (100 * gates.hallucinatedPrices / GS.cases.length).toFixed(2) + '% (' + gates.hallucinatedPrices + ' cases)');
   console.log('--- acceptance gates (must be 0) ---');
   console.log('price errors: ' + gates.priceErrors + ' | code errors: ' + gates.codeErrors + ' | wrong-category: ' + gates.wrongCategory + ' | undisclosed over-budget: ' + gates.undisclosedOverBudget);
+  console.log('phase5 gates: expired-recommended: ' + gates.expiredRecommended + ' | future-as-current: ' + gates.futureAsCurrent + ' | stale-disclosure: ' + gates.staleDisclosure + ' | old-price-leak: ' + gates.oldPriceLeak + ' | calc-errors: ' + gates.calcErrors);
+  fs.writeFileSync(path.join(__dirname, 'gold-standard-results.json'), JSON.stringify({ at: new Date().toISOString(), total: GS.cases.length, correct, wrong, gates, results }, null, 2));
   console.log('--- per category ---');
   Object.keys(byCat).sort().forEach(k => console.log(k + ': ' + byCat[k].pass + '/' + byCat[k].n));
   if (verbose || failures.length) failures.forEach(f => console.log('FAIL:', f));
-  const gateFail = gates.priceErrors + gates.codeErrors + gates.wrongCategory + gates.undisclosedOverBudget;
+  const gateFail = gates.priceErrors + gates.codeErrors + gates.wrongCategory + gates.undisclosedOverBudget + gates.expiredRecommended + gates.futureAsCurrent + gates.staleDisclosure + gates.oldPriceLeak + gates.calcErrors;
   console.log(gateFail === 0 && wrong === 0 ? 'GOLD STANDARD: PASS' : 'GOLD STANDARD: ' + wrong + ' failing cases, gate violations=' + gateFail);
   process.exit(wrong ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });

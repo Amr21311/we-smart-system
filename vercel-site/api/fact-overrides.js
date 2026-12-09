@@ -1093,15 +1093,34 @@ function effectiveConflicts(records) {
     return out;
   });
 }
+function conflictScope(c) {
+  if (c.group === 'billing') return 'billing';
+  if (c.group === 'gold-staff') return 'staff';
+  const m = { 'conflict-04': 'installment', 'conflict-05': 'code', 'conflict-06': 'price', 'conflict-07': 'term', 'conflict-08': 'term', 'conflict-09': 'term', 'conflict-10': 'price', 'conflict-12': 'price', 'conflict-13': 'price', 'conflict-15': 'code', 'conflict-16': 'code', 'conflict-17': 'term', 'conflict-18': 'price', 'conflict-19': 'term', 'conflict-20': 'installment' };
+  return m[c.id] || 'price';
+}
+function conflictFactKeys(c) {
+  const scope = conflictScope(c);
+  const pkgs = (c.affected && c.affected.packages) || [];
+  const sysIds = (c.affected && c.affected.systems) || [];
+  const keys = [];
+  if (scope === 'billing') pkgs.forEach(function (pid) { keys.push('pkg:' + pid + ':billing_group'); });
+  else if (scope === 'staff') pkgs.forEach(function (pid) { keys.push('pkg:' + pid + ':staff50_price_incl'); });
+  else if (scope === 'installment') pkgs.forEach(function (pid) { keys.push('pkg:' + pid + ':installments'); });
+  else if (scope === 'code') {
+    if (c.id === 'conflict-05') keys.push('code:we-nitro:*990*21#:code');
+    pkgs.forEach(function (pid) { keys.push('pkg:' + pid + ':price'); });
+  } else if (scope === 'term') {
+    pkgs.forEach(function (pid) { keys.push('pkg:' + pid + ':quota'); keys.push('pkg:' + pid + ':price'); });
+    sysIds.forEach(function (sid) { keys.push('sys:' + sid + ':quota'); });
+  } else pkgs.forEach(function (pid) { keys.push('pkg:' + pid + ':price'); });
+  return keys;
+}
 function conflictedFactMap(records) {
   const map = {};
   effectiveConflicts(records).forEach(function (c) {
     if (c.status === 'resolved') return;
-    const pkgs = (c.affected && c.affected.packages) || [];
-    pkgs.forEach(function (pid) {
-      if (c.group === 'billing') map['pkg:' + pid + ':billing_group'] = (map['pkg:' + pid + ':billing_group'] || []).concat(c.id);
-      else map['pkg:' + pid + ':price'] = (map['pkg:' + pid + ':price'] || []).concat(c.id);
-    });
+    conflictFactKeys(c).forEach(function (k) { map[k] = (map[k] || []).concat(c.id); });
   });
   return map;
 }
@@ -1119,12 +1138,14 @@ function buildFactRow(f, ctx) {
   return {
     fact_key: f.fact_key, kind: f.kind, entity_type: f.entity_type, entity_id: f.entity_id,
     entity_name: entityNameFor(f), system_id: f.system, system_name: sys ? sys.name_ar : f.system,
-    division: sys ? sys.division : null, field: f.field, record_key: rk,
+    division: sys ? sys.division : null, kb_category: f.kb_category || (sys ? sys.kb_category : null), kb_tags: f.kb_tags || [], field: f.field, record_key: rk,
     value: factValueFor(f, ctx.bundle), base_value: factBaseValueFor(f),
     status: lc.status, state: lc.state, valid_from: lc.valid_from, valid_to: lc.valid_to,
     fact_type: f.fact_type, source_type: rec ? rec.source_type : f.source_type,
     confidence: f.confidence, last_reviewed: f.last_reviewed,
     stale: isStaleFact(f, ctx.today), low_confidence: (f.confidence != null && f.confidence < 0.75),
+    confirmation_status: (ctx.conflicted[f.fact_key] && ctx.conflicted[f.fact_key].length) ? 'conflicted' : (f.confirmation_status || 'audited'),
+    conflict_scope: (ctx.conflicted[f.fact_key] && ctx.conflicted[f.fact_key].length) ? conflictScope({ id: ctx.conflicted[f.fact_key][0], group: conflictGroupOf({ id: ctx.conflicted[f.fact_key][0] }) }) : null,
     conflicted: !!(ctx.conflicted[f.fact_key] && ctx.conflicted[f.fact_key].length),
     conflict_ids: ctx.conflicted[f.fact_key] || [],
     has_override: !!rec, admin_set: lc.admin_set,
@@ -1209,6 +1230,8 @@ async function kbAdminHandler(req, res) {
             stale: rows.filter(function (r) { return r.stale; }).length,
             low_confidence: rows.filter(function (r) { return r.low_confidence; }).length,
             conflicted: rows.filter(function (r) { return r.conflicted; }).length,
+            by_confirmation: rows.reduce(function (a, r) { a[r.confirmation_status || 'audited'] = (a[r.confirmation_status || 'audited'] || 0) + 1; return a; }, {}),
+            by_category: rows.reduce(function (a, r) { var c = r.kb_category || 'systems'; a[c] = (a[c] || 0) + 1; return a; }, {}),
             overridden: rows.filter(function (r) { return r.has_override; }).length,
             missing_price: missingPricePackages(ctx).length,
             conflicts_open: conflicts.filter(function (c) { return c.status !== 'resolved'; }).length,
@@ -1250,6 +1273,8 @@ async function kbAdminHandler(req, res) {
         if (q.state) rows = rows.filter(function (r) { return r.state === q.state; });
         if (q.kind) rows = rows.filter(function (r) { return r.kind === q.kind; });
         if (q.division) rows = rows.filter(function (r) { return r.division === q.division; });
+        if (q.category) rows = rows.filter(function (r) { return r.kb_category === q.category; });
+        if (q.confirmation) rows = rows.filter(function (r) { return r.confirmation_status === q.confirmation; });
         if (q.source) rows = rows.filter(function (r) { return r.source_type === q.source; });
         if (q.flag === 'stale') rows = rows.filter(function (r) { return r.stale; });
         if (q.flag === 'conflicted') rows = rows.filter(function (r) { return r.conflicted; });
@@ -1690,7 +1715,7 @@ async function kbAdminHandler(req, res) {
             why: 'حسم تعارض ' + cid + ': ' + evidence, approval_status: 'Published'
           }, auth.role);
           writes.push(rk);
-          await writeMeta(rk, { approval_status: 'Verified' }, auth.role, 'تأكيد فوترة من BSS: ' + evidence);
+          await writeMeta(rk, { approval_status: 'Published' }, auth.role, 'تأكيد فوترة من BSS: ' + evidence);
           await audit.log(auth.role, 'fact_override_set', rk + ' ' + fmtVal(old) + ' -> ' + grp,
             { old: fmtVal(old), new: grp, why: evidence, fact_key: rk, conflict_id: cid, kb_version: out.kb_version, source_type: 'bss' });
         }

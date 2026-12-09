@@ -116,7 +116,7 @@ function t(name, cond, extra) { if (cond) pass++; else { fail++; console.log('FA
   r = mockRes(); await factApi(req('POST', { op: 'set-fact', fact_key: 'pkg:nitro-29:price', value: 1, why: 'x' }, bearer(VT), { action: 'kb-admin' }), r);
   t('kb-admin viewer POST -> 403', r.statusCode === 403);
   r = mockRes(); await factApi(req('GET', null, bearer(AT), { action: 'kb-admin', view: 'counts' }), r);
-  t('kb-admin admin counts -> 200', r.statusCode === 200 && r.body.ok === true && r.body.counts.facts_total === 1994);
+  t('kb-admin admin counts -> 200', r.statusCode === 200 && r.body.ok === true && r.body.counts.facts_total === 2507);
 
   /* ---- base fact route unaffected ---- */
   r = mockRes(); await factApi(req('GET', null, {}, {}), r);

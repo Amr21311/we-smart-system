@@ -10,6 +10,15 @@
     bundle: ['we-onehome', 'we-gold', 'indigo-plus', 'indigo-home', 'we-life', 'telephonet'],
     business: ['we-ardy-business', 'onehome-enterprise', 'we-business-air', 'we-business-value', 'we-business', 'we-business-prepaid', 'we-business-internet']
   };
+  function poolMatch(S, p, sys, need) {
+    var kc = S.kbCategory ? S.kbCategory(p, sys) : null; var tags = S.kbTags ? S.kbTags(p, sys) : [];
+    var grp = S.groupOfPackage ? S.groupOfPackage(p, sys) : null;
+    if (need === 'business') return grp === 'corp' || (POOLS.business.indexOf(sys.id) !== -1);
+    if (need === 'landline') return kc === 'landline';
+    if (need === 'mobile') return kc === 'mobile' || kc === 'gold';
+    if (need === 'bundle') return kc === 'gold' || ((kc === 'home' || kc === 'mobile') && (tags.indexOf('landline') !== -1 || p.landline_included || p.we_ardy || POOLS.bundle.indexOf(sys.id) !== -1));
+    return kc === 'home' || kc === 'air';
+  }
 
   function recommend(S, a) {
     var K = S.state.K;
@@ -20,11 +29,10 @@
     var neededSpeed = Math.max(profile.speed_mbps || 30, a.gaming ? 70 : 0, a.tv ? 70 : 0);
     var ctx = a.need === 'mobile' ? 'mobile' : 'home';
 
-    var poolIds = POOLS[a.need] || POOLS.home;
     var pool = [];
     S.getSystems(false).forEach(function (s) {
-      if (poolIds.indexOf(s.id) === -1) return;
       S.visiblePackages(s).forEach(function (p) {
+        if (!poolMatch(S, p, s, a.need)) return;
         if (p.period === 'once' || p.category === 'device') return;
         if (p.category === 'addon' || /add-?on/i.test(p.name)) return; /* top-ups are never a standalone recommendation */
         /* billing is a hard filter via the shared store classifier (Mission
@@ -34,11 +42,13 @@
         if (a.billing === 'prepaid' && _grp !== 'card') return;
         if (a.billing === 'postpaid' && _grp !== 'bill') return;
         if (_grp === 'corp' && a.need !== 'business') return;
-        var price = S.priceOf(p);
+        if (a.billing && S.groupBasis && S.groupBasis(p, s).uncertain && p.billing == null) return;
+        var _b = S.priceBreakdown ? S.priceBreakdown(p) : null;
+        var price = _b ? _b.incl : S.priceOf(p);
         if (price == null) return;
-        if (S.isGrandfather(p)) return; /* grandfather/check packages are never recommended */
-        if (S.isSellable && !S.isSellable(p)) return; /* Phase 4: expired/future/withdrawn offers are never recommended */
-        pool.push({ p: p, system: s, price: price });
+        if (S.isGrandfather(p)) return;
+        if (S.isRecommendable ? !S.isRecommendable(p, { billing: !!a.billing }) : (S.isSellable && !S.isSellable(p))) return;
+        pool.push({ p: p, system: s, price: price, breakdown: _b });
       });
     });
 
@@ -49,7 +59,7 @@
         if (quotaFloor && neededGB > 0 && q != null && q < neededGB * quotaFloor) return false;
         /* data-driven need: calls/social bundles with no declared data quota can never satisfy it */
         if (neededGB >= 50 && q == null) return false;
-        if (a.hasLandline === 'no' && (a.tech === 'none' || a.tech === 'unsure') && a.need === 'home' && x.system.id !== 'we-air') return false;
+        if (a.hasLandline === 'no' && (a.tech === 'none' || a.tech === 'unsure') && a.need === 'home' && (S.kbCategory ? S.kbCategory(x.p, x.system) : null) !== 'air') return false;
         return true;
       });
     }
@@ -99,13 +109,13 @@
       if (a.intl && (/دولي/.test(feats) || p.international_minutes)) { score += 10; reasons.push('فيها دقائق/مزايا دولية'); }
       if ((a.familyLines || 1) > 1 && (/gold|عيله|عائلة|مجموعة|مشاركة/.test(feats) || x.system.id === 'we-gold' || x.system.id === 'we-mix')) { score += 10; reasons.push('مناسبة لمشاركة العيلة على أكتر من خط'); }
       if (a.calls === 'high' && ((p.minutes_local_gov || 0) >= 1000 || (p.units || 0) >= 3000 || (p.local_minutes_and_sms || 0) >= 3000)) { score += 8; reasons.push('دقائقها/وحداتها كبيرة للي بيكلم كتير'); }
-      if (a.hasLandline === 'no' && x.system.id === 'we-air') { score += 12; reasons.push('هوائية — مش محتاجة خط أرضي ولا تركيب'); }
-      if (a.hasLandline === 'yes' && x.system.id === 'we-air') score -= 8;
+      if (a.hasLandline === 'no' && (S.kbCategory ? S.kbCategory(p, x.system) : null) === 'air') { score += 12; reasons.push('هوائية — مش محتاجة خط أرضي ولا تركيب'); }
+      if (a.hasLandline === 'yes' && (S.kbCategory ? S.kbCategory(p, x.system) : null) === 'air') score -= 8;
       if (x.system.id === 'we-onehome' || x.system.id === 'onehome-enterprise') { score += 5; reasons.push('باقة شاملة: إنترنت + خط أرضي في فاتورة واحدة'); }
       var _over = a.budget && price > a.budget ? Math.round((price - a.budget) * 100) / 100 : 0;
       return {
         p: p, system: x.system, price: price, score: Math.round(score), reasons: reasons,
-        first: S.firstPayment(p), year: S.twelveMonth(p), egpGB: eg, quota: q,
+        first: x.breakdown ? x.breakdown.first_invoice : S.firstPayment(p), due: x.breakdown ? x.breakdown.due_at_contracting : S.firstPayment(p), breakdown: x.breakdown, year: x.breakdown ? x.breakdown.twelve_month_total : S.twelveMonth(p), egpGB: eg, quota: q,
         targets: S.targetCats(p), withinBudget: a.budget ? price <= a.budget : true,
         overAmount: _over, overPct: _over ? Math.round((price / a.budget - 1) * 100) : 0,
         coversNeed: neededGB <= 0 || (q != null && q >= neededGB)
@@ -166,16 +176,16 @@
 
     /* bundle savings vs separate (OneHome) */
     var ardySys = S.getSystem('we-ardy-home');
-    var ardy = ardySys ? S.visiblePackages(ardySys).find(function (p) { return p.id === 'ardy-40-m'; }) : null;
+    var ardy = ardySys ? S.visiblePackages(ardySys).find(function (p) { return p.id === 'ardy-40-m' && (!S.isRecommendable || S.isRecommendable(p)); }) : null;
     var spaceSys = S.getSystem('we-space');
     scored.forEach(function (s) {
       if ((s.system.id === 'we-onehome') && ardy && s.quota && spaceSys) {
-        var nearest = S.visiblePackages(spaceSys).filter(function (p) { return S.quotaGB(p) === s.quota && p.period === 'monthly'; })
+        var nearest = S.visiblePackages(spaceSys).filter(function (p) { return (!S.isRecommendable || S.isRecommendable(p)) && S.quotaGB(p) === s.quota && p.period === 'monthly'; })
           .sort(function (x, y) { return S.priceOf(x) - S.priceOf(y); })[0];
         if (nearest) {
-          var separate = S.priceOf(ardy) + S.priceOf(nearest);
+          var separate = (S.priceBreakdown ? S.priceBreakdown(ardy).incl : S.priceOf(ardy)) + (S.priceBreakdown ? S.priceBreakdown(nearest).incl : S.priceOf(nearest));
           s.savingVsSeparate = Math.round((separate - s.price) * 100) / 100;
-          s.separateNote = 'منفصل: ' + nearest.name + ' (' + S.fmtMoney(S.priceOf(nearest)) + ') + WE Ardy 40 (' + S.fmtMoney(S.priceOf(ardy)) + ') = ' + S.fmtMoney(separate);
+          s.separateNote = 'منفصل: ' + nearest.name + ' (' + S.fmtMoney(S.priceBreakdown ? S.priceBreakdown(nearest).incl : S.priceOf(nearest)) + ') + WE Ardy 40 (' + S.fmtMoney(S.priceBreakdown ? S.priceBreakdown(ardy).incl : S.priceOf(ardy)) + ') = ' + S.fmtMoney(separate);
         }
       }
     });
@@ -214,7 +224,7 @@
       var _covTxt = !_need || _ratio >= 1 ? '، وده بيغطي احتياجك الشهري التقديري.' : _ratio >= 0.7 ? '، وهي قريبة من احتياجك التقديري بس أقل منه شوية، فخلي بالك من استهلاك آخر الشهر.' : '، وخلي بالك إن سعتها أقل من احتياجك التقديري فممكن تحتاج باقة إضافية آخر الشهر.';
       lines.push('سعتها ' + S.quotaLabel(p) + (p.speed_mbps ? ' بسرعة ' + p.speed_mbps + ' ميجا' : '') + _covTxt);
     }
-    lines.push('أول دفعة عند التعاقد ' + S.fmtMoney(rec.first) + ' جنيه، وبعد كده ' + S.fmtMoney(rec.price) + ' جنيه كل شهر.');
+    lines.push('أول فاتورة ' + S.fmtMoney(rec.first) + ' جنيه' + (rec.due != null && rec.due !== rec.first ? '، والمستحق عند التعاقد ' + S.fmtMoney(rec.due) + ' جنيه شامل التأمين/سعر الخط إن وجد' : '') + '، وبعد كده ' + S.fmtMoney(rec.price) + ' جنيه كل شهر.');
     if (p.staff50_price_incl) lines.push('ملحوظة للموظف (مش للعميل): السعر المعروض قبل الخصم، وبعد خصم الموظفين 50% بيكون ' + S.fmtMoney(p.staff50_price_incl) + ' جنيه شامل الضريبة.');
     else if (rec.system && rec.system.id === 'we-gold') lines.push('ملحوظة للموظف (مش للعميل): خصم الموظفين 50% يبدأ من باقة 600 — الباقة دي بسعر واحد مفيهوش خصم موظفين.');
     if (rec.savingVsSeparate > 0) lines.push('وكمان هتوفر ' + S.fmtMoney(rec.savingVsSeparate) + ' جنيه شهريًا مقارنة بشراء الخدمات منفصلة.');
@@ -227,7 +237,7 @@
     return [
       { q: 'غالية عليّا', a: 'أفهمك، بس خليني أوضح: سعر الوحدة فيها ' + (S.unitPriceLabel(rec.p, rec.price) || '—') + '، ولو قارنتها بباقة أصغر هتلاقي نفسك بتشتري باقات إضافية آخر الشهر وتدفع أكتر. دي بتغطيك الشهر كله من غير مفاجآت.' },
       { q: 'هفكر وأرجعلك', a: 'خد وقتك طبعًا. بس خليك فاكر إن الأسعار والعروض بتتغير، وأنا أقدر أبدأ الاستعلام الفني دلوقتي من غير أي التزام عشان نعرف الإمكانية المتاحة عندك.' },
-      { q: 'عندي عرض من شركة تانية', a: 'قارن دايمًا السعر النهائي شامل الضريبة وسعر الجيجا الفعلي وسرعة الرفع. باقة ' + rec.p.name + ' بـ' + S.fmtMoney(rec.price) + ' جنيه شامل الضريبة، وأول دفعة ' + S.fmtMoney(rec.first) + ' جنيه بس. لو جبتلي العرض التاني أقدر أقارنهولك رقم برقم.' }
+      { q: 'عندي عرض من شركة تانية', a: 'قارن دايمًا السعر النهائي شامل الضريبة وسعر الجيجا الفعلي وسرعة الرفع. باقة ' + rec.p.name + ' بـ' + S.fmtMoney(rec.price) + ' جنيه شامل الضريبة، وأول فاتورة ' + S.fmtMoney(rec.first) + ' جنيه' + (rec.due != null && rec.due !== rec.first ? ' والمستحق عند التعاقد ' + S.fmtMoney(rec.due) + ' جنيه' : '') + '. لو جبتلي العرض التاني أقدر أقارنهولك رقم برقم.' }
     ];
   }
 
@@ -242,11 +252,11 @@
     if (p.staff50_price_incl) L.push('👔 السعر بعد خصم الموظفين 50%: ' + S.fmtMoney(p.staff50_price_incl) + ' جنيه شامل الضريبة');
     else if (rec.system && rec.system.id === 'we-gold') L.push('👔 خصم الموظفين 50% يبدأ من باقة 600');
     if (a && a.budget && rec.price > a.budget) L.push('⚠️ فوق الميزانية (' + a.budget + ' جنيه) بـ' + S.fmtMoney(Math.round((rec.price - a.budget) * 100) / 100) + ' جنيه (' + Math.round((rec.price / a.budget - 1) * 100) + '%) — أقرب اختيار بيغطي الاحتياج، مش ترشيح جوه الميزانية');
-    L.push('أول دفعة عند التعاقد: ' + S.fmtMoney(rec.first) + ' جنيه' + (p.staff50_price_incl ? ' (على السعر قبل الخصم)' : ''));
+    L.push('أول فاتورة: ' + S.fmtMoney(rec.first) + ' جنيه' + (p.staff50_price_incl ? ' (على السعر قبل الخصم)' : '')); if (rec.due != null && rec.due !== rec.first) L.push('المستحق عند التعاقد: ' + S.fmtMoney(rec.due) + ' جنيه (يشمل التأمين/سعر الخط إن وجد، والتأمين ليس اشتراكًا شهريًا)'); if (rec.breakdown && rec.breakdown.deposit) L.push('المبلغ التأميني: ' + S.fmtMoney(rec.breakdown.deposit) + ' جنيه');
     if (math) L.push('حساب الاحتياج: ' + math);
     rec.reasons.slice(0, 3).forEach(function (r) { L.push('• ' + r); });
     if (p.code) L.push('كود الاشتراك: ' + p.code);
-    L.push(S.SOURCE_NOTE);
+    L.push((S.sourceLine ? S.sourceLine(p, rec.system) + ' — ' : '') + S.SOURCE_NOTE);
     return L.join('\n');
   }
 

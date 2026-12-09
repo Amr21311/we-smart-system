@@ -247,10 +247,19 @@ function factLifecycle(factKey, recordKey, records, baseFact, today) {
   }
   const win = inWindow(validFrom, validTo, today);
   let state;
+  /* Phase 5 strict lifecycle: only Published + in-window is current.
+     A non-Published override proposal does not withdraw the audited base;
+     a meta status/window or a previously-published expired/future record does. */
+  const recWasPublished = rec && Array.isArray(rec.history) && rec.history.some(function (h) { return h.status === 'Published'; });
+  if (rec && status !== 'Published' && status !== 'Expired' && status !== 'Archived' && !meta && !recWasPublished) {
+    const bStatus = baseFact ? baseFact.approval_status : 'Published';
+    const bWin = inWindow(baseFact && dateOk(baseFact.valid_from) ? baseFact.valid_from : null, baseFact && dateOk(baseFact.valid_to) ? baseFact.valid_to : null, today);
+    state = bStatus === 'Published' && bWin === 'current' ? 'current' : (bWin === 'expired' || bStatus === 'Expired' ? 'expired' : bWin === 'future' ? 'future' : 'withdrawn');
+    return { status: bStatus, state: state, valid_from: baseFact ? baseFact.valid_from : null, valid_to: baseFact ? baseFact.valid_to : null, admin_set: false, proposal_status: status };
+  }
   if (status === 'Expired' || win === 'expired') state = 'expired';
   else if (win === 'future') state = 'future';
-  else if (adminSet && status !== 'Published') state = 'withdrawn';
-  else if (status === 'Archived' || status === 'Draft') state = 'withdrawn';
+  else if (status !== 'Published') state = 'withdrawn';
   else state = 'current';
   return { status: status, state: state, valid_from: validFrom, valid_to: validTo, admin_set: adminSet };
 }
@@ -275,13 +284,28 @@ function validityProjection(records, metaFacts, recordKeyFor, today) {
   today = today || todayCairo();
   const packages = {};
   const facts = {};
+  const confirmations = {};
+  const resolutions = conflictResolutions(records);
+  const AGG = { price: 1, quota: 1, billing: 1, category: 1 };
   (metaFacts || []).forEach(function (f) {
     const rk = recordKeyFor ? recordKeyFor(f) : null;
     const lc = factLifecycle(f.fact_key, rk, records, f, today);
     if (lc.state !== 'current') {
-      facts[f.fact_key] = { state: lc.state, status: lc.status, valid_from: lc.valid_from, valid_to: lc.valid_to };
-      if (f.kind === 'price' && f.entity_type === 'package') {
-        packages[f.entity_id] = { state: lc.state, status: lc.status, valid_from: lc.valid_from, valid_to: lc.valid_to };
+      facts[f.fact_key] = { state: lc.state, status: lc.status, valid_from: lc.valid_from, valid_to: lc.valid_to, kind: f.kind };
+      if (f.entity_type === 'package' && AGG[f.kind] && !packages[f.entity_id]) {
+        packages[f.entity_id] = { state: lc.state, status: lc.status, valid_from: lc.valid_from, valid_to: lc.valid_to, kind: f.kind };
+      }
+    }
+    if (f.entity_type === 'package') {
+      const open = (f.conflict_ids || []).filter(function (id) { return !(resolutions[id] && resolutions[id].status === 'resolved'); });
+      if (open.length) {
+        const cur = confirmations[f.entity_id] || { state: 'audited', conflict_ids: [], scopes: [] };
+        cur.conflict_ids = Array.from(new Set(cur.conflict_ids.concat(open)));
+        if (cur.scopes.indexOf(f.kind) === -1) cur.scopes.push(f.kind);
+        cur.state = cur.scopes.length === 1 && cur.scopes[0] === 'staff' ? 'staff-conflicted' : cur.scopes.length === 1 && cur.scopes[0] === 'billing' ? 'billing-uncertain' : cur.scopes.length === 1 && cur.scopes[0] === 'installment' ? 'installment-conflicted' : cur.scopes.length === 1 && cur.scopes[0] === 'code' ? 'code-conflicted' : 'conflicted';
+        confirmations[f.entity_id] = cur;
+      } else if (f.confirmation_status === 'confirmed' && !confirmations[f.entity_id]) {
+        confirmations[f.entity_id] = { state: 'confirmed', conflict_ids: [], scopes: [] };
       }
     }
   });
@@ -298,7 +322,7 @@ function validityProjection(records, metaFacts, recordKeyFor, today) {
     else if (r.approval_status !== 'Published') state = 'withdrawn';
     if (state) packages[pkgId] = { state: state, status: r.approval_status, valid_from: dateOk(r.valid_from) ? r.valid_from : null, valid_to: dateOk(r.valid_to) ? r.valid_to : null };
   });
-  return { packages: packages, facts: facts, today: today };
+  return { packages: packages, facts: facts, confirmations: confirmations, today: today };
 }
 /* Conflict-resolution records (Phase 4): conflict:<id> → resolution. */
 function conflictResolutions(records) {
@@ -353,7 +377,7 @@ function recordKeyForFact(f) {
   if (!f || !f.fact_key) return null;
   if (f.kind === 'price') return 'pkg:' + f.entity_id + ':' + (f.field || 'price_incl');
   if (f.kind === 'quota') return 'pkg:' + f.entity_id + ':' + ((f.field === 'quota_mb' || f.field === 'mobile_internet_mb') ? 'quota_mb' : 'quota_gb');
-  if (f.kind === 'billing' || f.kind === 'fee' || f.kind === 'code') return f.fact_key;
+  if (f.kind === 'billing' || f.kind === 'fee' || f.kind === 'code' || f.kind === 'category' || f.kind === 'staff' || f.kind === 'setup' || f.kind === 'deposit' || f.kind === 'line_price' || f.kind === 'installment') return f.fact_key;
   return null; /* procedure/term facts are governed by meta + text/sys facts */
 }
 let _metaFactsCache = null;

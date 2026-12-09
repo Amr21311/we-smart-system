@@ -336,11 +336,126 @@
     return null;
   }
   function egpPerGB(p, price, ctx) { var q = quotaGB(p, ctx); return q && price != null ? price / q : null; }
-  function firstPayment(p) { var pr = priceOf(p); return Math.round((setupOf(p) + (pr || 0)) * 100) / 100; }
-  function twelveMonth(p) {
-    var pr = priceOf(p) || 0;
-    var mult = p.period === 'annual' ? 1 : p.period === 'quarterly' ? 4 : p.period === 'once' ? 1 : 12;
-    return Math.round((setupOf(p) + pr * mult) * 100) / 100;
+  function firstPayment(p) { var b = priceBreakdown(p); return b.first_invoice == null ? Math.round(setupOf(p) * 100) / 100 : b.first_invoice; }
+  function twelveMonth(p) { var b = priceBreakdown(p); return b.twelve_month_total == null ? Math.round(setupOf(p) * 100) / 100 : b.twelve_month_total; }
+
+  /* ===== Phase 5: explicit 11-category taxonomy + calculation integrity ===== */
+  var KB_CATEGORIES = {
+    mobile: 'باقات الموبايل', home: 'الإنترنت المنزلي FBB', air: 'WE Air', landline: 'الخط الأرضي',
+    wallet: 'WE Cash / WE Pay', gold: 'WE Gold', devices: 'الأجهزة والراوترات', addons: 'الإضافات',
+    international: 'الخدمات الدولية', offers: 'العروض', systems: 'الأنظمة والإجراءات'
+  };
+  function categoryLabel(id) { return KB_CATEGORIES[id] || id || ''; }
+  function suggestCategory(p, sys) {
+    var e = effectivePackage(p); sys = sys || systemOfPackage(p.id); var sid = sys ? sys.id : ''; var cat = e.category || '';
+    var tags = [];
+    function done(primary, extra) { (extra || []).forEach(function (t) { if (t && t !== primary && tags.indexOf(t) === -1) tags.push(t); }); return { category: primary, tags: tags }; }
+    if (cat === 'device' || /^(dev-|cpe-|mifi-|wingle-|dex-)/.test(e.id || '') || sid === 'routers-cpe' || sid === 'mifi-devices' || sid === 'dex-cordless-d1005') return done('devices', [sid === 'we-air' ? 'air' : sid === 'we-business-air' ? 'air' : null]);
+    if (sid === 'we-pay') return done('wallet');
+    if (sid === 'we-gold') return done('gold', ['mobile', 'home']);
+    if (sid === 'we-air' || sid === 'we-business-air') return done(cat === 'addon' ? 'addons' : 'air', ['air']);
+    if (cat === 'wireless-internet' || cat === 'wireless-business') return done('air');
+    if (sid === 'we-mix-plus') return done('home', ['air', 'mobile']);
+    if (sid === 'we-mix') return done('mobile', ['home', 'air']);
+    if (sid === 'roaming' || sid === 'fv-international' || /international|دولي/.test((e.name || '') + ' ' + sid)) return done('international', [sys && sys.division === 'FV' ? 'landline' : 'mobile']);
+    if (cat === 'addon' || sid === 'internet-addons' || sid === 'nitro-extra' || sid === 'we-extra-addons' || sid === 'we-extra-minutes' || sid === 'fv-features' || sid === 'fv-marketing-calls' || /add-?on/i.test(e.name || '')) return done('addons', [sys && sys.division === 'FV' ? 'landline' : sys && sys.division === 'Mobile' ? 'mobile' : 'home']);
+    if (sid === 'we-ardy-home' || sid === 'we-ardy-business') return done('landline');
+    if (['indigo-open','indigo-cl','indigo-plus','new-kix','old-kix','ahlawy','system-12pt','tazbeet-old','old-control-kix','grandfather-control'].indexOf(sid) !== -1) return done('mobile');
+    if (sid === 'indigo-home') return done('home', ['landline']);
+    if (sid === 'agda3-shahna' || sid === 'we-vouchers' || cat === 'recharge') return done('offers', ['mobile']);
+    if (/sa7el|ساحل/.test((e.id || '') + ' ' + (e.name || ''))) return done(e.period === 'annual' ? 'home' : 'offers', ['home', 'offers']);
+    if (['we-space','we-sonic','we-life','we-onehome','onehome-enterprise','telephonet','indigo-home'].indexOf(sid) !== -1) return done('home', [e.landline_included || e.we_ardy || sid === 'we-onehome' || sid === 'we-life' ? 'landline' : null]);
+    if (cat === 'home-internet' || cat === 'bundle-home' || cat === 'bundle-business') return done('home', ['landline']);
+    if (sid === 'mobile-egypt') return done('mobile', ['international']);
+    if (['recharge-services','business-sms','email-accounts','etit-tracking','child-parental-control','mobile-vas','sim-services','mnp','mobile-line-lifecycle','migration-rules','mobile-marketing-calls','fv-line-services','fv-atp','foreigners-docs','general-service-contract'].indexOf(sid) !== -1) return done('systems', [sys && sys.division === 'FV' ? 'landline' : 'mobile']);
+    if (sys && sys.division === 'Mobile') return done('mobile');
+    if (sys && sys.division === 'FBB') return done('home');
+    if (sys && sys.division === 'FV') return done('landline');
+    return done('systems');
+  }
+  function kbCategory(p, sys) {
+    var e = effectivePackage(p); var ov = (state.admin && state.admin.pkgOverrides && state.admin.pkgOverrides[p.id]) || {};
+    if (KB_CATEGORIES[ov.kb_category]) return ov.kb_category;
+    if (KB_CATEGORIES[e.kb_category]) return e.kb_category;
+    return suggestCategory(p, sys).category;
+  }
+  function kbTags(p, sys) {
+    var e = effectivePackage(p); var ov = (state.admin && state.admin.pkgOverrides && state.admin.pkgOverrides[p.id]) || {};
+    if (Array.isArray(ov.kb_tags)) return ov.kb_tags.slice();
+    if (Array.isArray(e.kb_tags)) return e.kb_tags.slice();
+    return suggestCategory(p, sys).tags;
+  }
+  function systemCategory(sys) {
+    if (!sys) return 'systems';
+    if (KB_CATEGORIES[sys.kb_category]) return sys.kb_category;
+    var pkgs = (sys.packages || []).concat(sys.devices || []);
+    if (pkgs.length) return kbCategory(pkgs[0], sys);
+    if (sys.id === 'we-pay') return 'wallet'; if (sys.id === 'we-gold') return 'gold'; if (sys.id === 'we-air' || sys.id === 'we-business-air') return 'air';
+    return sys.division === 'Mobile' ? 'mobile' : sys.division === 'FBB' ? 'home' : sys.division === 'FV' ? 'landline' : 'systems';
+  }
+  function vatRate() { var v = state.K && state.K.meta && state.K.meta.vat_rate; return typeof v === 'number' && v > 0 ? v : 0.14; }
+  function round2(n) { return Math.round(n * 100) / 100; }
+  function depositOf(p) { var e = effectivePackage(p); return e.deposit_egp != null ? e.deposit_egp : (e.deposit != null ? e.deposit : 0); }
+  function linePriceOf(p) { var e = effectivePackage(p); return e.line_price_incl != null ? e.line_price_incl : null; }
+  function priceBreakdown(p) {
+    var e = effectivePackage(p); var sys = systemOfPackage(p.id); var rate = vatRate();
+    var incl = priceOf(p); var excl = priceExclOf(p); var derivedIncl = false;
+    if (incl == null && excl != null && sys && sys.division !== 'Mobile') { incl = round2(excl * (1 + rate)); derivedIncl = true; }
+    if (excl == null && incl != null && sys && sys.division !== 'Mobile') excl = round2(incl / (1 + rate));
+    var setup = setupOf(p); var deposit = depositOf(p); var line = linePriceOf(p);
+    var firstInvoice = incl == null ? null : round2(incl + setup);
+    var due = null;
+    if (incl != null || line != null) due = round2((line != null ? line : incl) + setup + deposit);
+    var staff = e.staff50_price_incl != null ? e.staff50_price_incl : null;
+    var staffDue = staff == null ? null : round2(staff + setup + deposit);
+    var monthlyEq = incl == null ? null : (e.period === 'annual' ? round2(incl / 12) : e.period === 'quarterly' ? round2(incl / 3) : incl);
+    var mult = e.period === 'annual' ? 1 : e.period === 'quarterly' ? 4 : e.period === 'once' ? 1 : 12;
+    var yearSub = incl == null ? null : round2(incl * mult);
+    var yearTotal = incl == null ? null : round2(setup + yearSub);
+    var yearWithDeposit = incl == null ? null : round2(yearTotal + deposit);
+    return { incl: incl, excl: excl, derived_incl: derivedIncl, vat_rate: rate, vat_amount: (incl != null && excl != null) ? round2(incl - excl) : null,
+      setup: setup, deposit: deposit, line_price: line, first_invoice: firstInvoice, due_at_contracting: due,
+      staff_incl: staff, staff_due_at_contracting: staffDue, monthly_equivalent: monthlyEq, twelve_month_subscription: yearSub,
+      twelve_month_total: yearTotal, twelve_month_with_deposit: yearWithDeposit, period: e.period || 'monthly', category: kbCategory(p, sys), tags: kbTags(p, sys) };
+  }
+  function installmentPlans(p) {
+    var e = effectivePackage(p); var plans = [];
+    function add(plan) { if (plan && plan.total_incl != null && plan.down_incl != null && plan.monthly_count) { plan.monthly_incl = round2((plan.total_incl - plan.down_incl) / plan.monthly_count); plan.computed_total = round2(plan.down_incl + plan.monthly_incl * plan.monthly_count); plans.push(plan); } }
+    if (e.installments && typeof e.installments === 'object') {
+      Object.keys(e.installments).forEach(function (k) { var v = e.installments[k]; if (v && typeof v === 'object') add({ label: k, months: v.months || Number(k) || null, total_excl: v.total_excl, total_incl: v.total_incl, down_incl: v.down_payment_incl, monthly_excl: v.monthly_excl, monthly_count: v.monthly_count }); });
+    }
+    var txt = String(e.installment || '');
+    var re = /مقدم\s*(\d+)%\s*\(([\d.]+)\)\s*\+\s*(\d+)×([\d.]+)/g, m;
+    while ((m = re.exec(txt))) add({ label: 'مقدم ' + m[1] + '%', down_pct: Number(m[1]), down_incl: Number(m[2]), monthly_count: Number(m[3]), monthly_incl_stated: Number(m[4]), total_incl: round2(Number(m[2]) + Number(m[3]) * Number(m[4])) });
+    return plans;
+  }
+  function feeBreakdown(f) {
+    if (!f) return null;
+    var incl = f.amount_incl != null ? f.amount_incl : (f.amount != null ? f.amount : null); var excl = f.amount_excl != null ? f.amount_excl : null;
+    return { incl: incl, excl: excl, vat_amount: (incl != null && excl != null) ? round2(incl - excl) : null, note: f.notes || f.note || null, name: f.name || '' };
+  }
+  function confirmationOf(p) {
+    var fv = state.K && state.K.fact_validity; var c = fv && fv.confirmations && fv.confirmations[p.id];
+    if (c) return c;
+    var sys = systemOfPackage(p.id); var disc = disclosureFor(p, sys);
+    if (disc) return { state: /موظفين/.test(disc) ? 'staff-conflicted' : 'conflicted', disclosure: disc };
+    var e = effectivePackage(p);
+    if (e.price_confirmed) return { state: 'confirmed' };
+    return { state: 'audited' };
+  }
+  function isRecommendable(p, opts) {
+    opts = opts || {};
+    if (!isSellable(p) || isGrandfather(p)) return false;
+    var c = confirmationOf(p);
+    if (c.state === 'conflicted') return false;
+    if (opts.billing && c.state === 'billing-uncertain') return false;
+    return true;
+  }
+  function sourceLine(p, sys) {
+    var e = p ? (p.id ? effectivePackage(p) : p) : null;
+    var pc = e && e.price_confirmed ? String(e.price_confirmed).match(/\d{4}-\d{2}-\d{2}/) : null;
+    var d = (e && e.reviewed_at) || (pc && pc[0]) || (e && e.official && e.official.checked) || (sys && sys.reviewed_at) || ((p || sys) ? '2026-12-05' : null);
+    return 'المصدر: بيانات الشركة الرسمية' + (d ? ' — آخر مراجعة ' + d : '');
   }
 
   var SYSTEM_TARGET = {
@@ -463,7 +578,7 @@
     we_air_quota_gb: 'سعة WE Air'
   });
 
-  var SKIP_FIELDS = { id: 1, tags: 1, _edited: 1, _updated_at: 1, _adminAdded: 1, _hidden: 1 };
+  var SKIP_FIELDS = { id: 1, tags: 1, _edited: 1, _updated_at: 1, _adminAdded: 1, _hidden: 1, kb_category: 1, kb_tags: 1, reviewed_at: 1, billing_group: 1 };
   var FIELD_ORDER = ['price_incl', 'price_excl', 'price_excl_monthly', 'price_incl_monthly', 'price_egp', 'price_excl_nominal', 'staff50_price_incl',
     'setup_incl', 'line_price_incl', 'deposit', 'deposit_egp', 'quota_gb', 'quota_total_gb', 'quota_mb', 'speed_mbps', 'upload_mbps',
     'minutes_local_gov', 'minutes_local', 'local_minutes_and_sms', 'units', 'code', 'cancel_code', 'billing', 'period', 'variant', 'voice_variant'];
@@ -507,7 +622,7 @@
   }
 
   function priceRange(sys) {
-    var ps = visiblePackages(sys).map(priceOf).filter(function (v) { return v != null; });
+    var ps = visiblePackages(sys).filter(function (p) { return isRecommendable(p); }).map(priceOf).filter(function (v) { return v != null; });
     if (!ps.length) return null;
     return { min: Math.min.apply(null, ps), max: Math.max.apply(null, ps) };
   }
@@ -722,6 +837,13 @@
     if (sys.id === 'we-gold' && e.staff50_price_incl != null) {
       if (conflictResolved('gold-staff-' + e.price_excl_nominal)) return null;
       var cell = goldStaffMatrixCell(e, sys);
+      if (cell != null && Math.abs(cell - e.staff50_price_incl) <= 0.01) {
+        /* a resolution aligned the matrix cell; if the conflict was reopened,
+           the registry detail still carries the original conflicting value */
+        var _oc = ((state.K && state.K.conflicts) || []).find(function (c) { return c.id === 'gold-staff-' + e.price_excl_nominal && c.status !== 'resolved'; });
+        var _m = _oc && String(_oc.detail || '').match(/مصفوفة WE Gold Home \(([\d.]+)/);
+        if (_m) cell = Number(_m[1]);
+      }
       if (cell != null && Math.abs(cell - e.staff50_price_incl) > 0.01) {
         return 'سعر الموظفين بعد خصم 50% قيد التأكيد من السيستم الحي: المعروض ' + fmtMoney(e.staff50_price_incl) + ' ج وجدول WE Gold ' + fmtMoney(cell) + ' ج — أكّد الرقم قبل البيع للموظفين.';
       }
@@ -755,7 +877,7 @@
     allPackages: allPackages, visiblePackages: visiblePackages, effectivePackage: effectivePackage,
     divisionOf: divisionOf, priceOf: priceOf, priceExclOf: priceExclOf, setupOf: setupOf,
     quotaGB: quotaGB, quotaLabel: quotaLabel, availabilityOf: availabilityOf, isGrandfather: isGrandfather, gfBadge: gfBadge, successorOf: successorOf, isMBNative: isMBNative, unitPriceLabel: unitPriceLabel, egpPerGB: egpPerGB, firstPayment: firstPayment, twelveMonth: twelveMonth,
-    targetCats: targetCats, fmtMoney: fmtMoney, fmtQuota: fmtQuota, fmtNum: fmtNum, fmtDate: fmtDate,
+    targetCats: targetCats, KB_CATEGORIES: KB_CATEGORIES, categoryLabel: categoryLabel, kbCategory: kbCategory, kbTags: kbTags, suggestCategory: suggestCategory, systemCategory: systemCategory, priceBreakdown: priceBreakdown, installmentPlans: installmentPlans, feeBreakdown: feeBreakdown, depositOf: depositOf, linePriceOf: linePriceOf, confirmationOf: confirmationOf, isRecommendable: isRecommendable, sourceLine: sourceLine, fmtMoney: fmtMoney, fmtQuota: fmtQuota, fmtNum: fmtNum, fmtDate: fmtDate,
     periodLabel: periodLabel, billingLabel: billingLabel, specRows: specRows, fieldValueText: fieldValueText,
     FIELD_LABELS: FIELD_LABELS, priceRange: priceRange, refreshIndex: refreshIndex,
     persistAdmin: persistAdmin, refreshAdminLayer: refreshAdminLayer, noteServerBaseline: noteServerBaseline,

@@ -1,6 +1,6 @@
 {
  "generated": "gold-standard-gen.js (programmatic from merged-v4.json)",
- "count": 328,
+ "count": 361,
  "cases": [
   {
    "expect": {
@@ -3904,6 +3904,504 @@
    },
    "id": "N-gf-price",
    "cat": "N"
+  },
+  {
+   "id": "O-01",
+   "cat": "O",
+   "q": "سعر WE Space SUPER 250",
+   "setup": [
+    {
+     "op": "expire",
+     "pkg": "space-super-250",
+     "valid_to": "2020-01-01"
+    }
+   ],
+   "expect": {
+    "inc": [
+     "منتهي"
+    ],
+    "validity": {
+     "pkg": "space-super-250",
+     "state": "expired"
+    },
+    "recommendable": {
+     "pkg": "space-super-250",
+     "value": false
+    }
+   }
+  },
+  {
+   "id": "O-02",
+   "cat": "O",
+   "q": "أرخص باقة نت للبيت 250 جيجا",
+   "setup": [
+    {
+     "op": "expire",
+     "pkg": "space-super-250",
+     "valid_to": "2020-01-01"
+    }
+   ],
+   "surfaces": [
+    "search",
+    "advisor"
+   ],
+   "expect": {
+    "searchTopNot": "space-super-250",
+    "advisorAbsent": "space-super-250",
+    "advisorNeedGB": 250,
+    "advisorBudget": 500
+   }
+  },
+  {
+   "id": "O-03",
+   "cat": "O",
+   "q": "سعر WE Space SUPER 250",
+   "setup": [
+    {
+     "op": "future",
+     "pkg": "space-super-250",
+     "valid_from": "2099-01-01"
+    }
+   ],
+   "expect": {
+    "inc": [
+     "مستقبلي|يبدأ"
+    ],
+    "validity": {
+     "pkg": "space-super-250",
+     "state": "future"
+    },
+    "recommendable": {
+     "pkg": "space-super-250",
+     "value": false
+    }
+   }
+  },
+  {
+   "id": "O-04",
+   "cat": "O",
+   "q": "سعر نيترو 29",
+   "setup": [
+    {
+     "op": "withdraw",
+     "pkg": "nitro-29"
+    }
+   ],
+   "expect": {
+    "inc": [
+     "قيد المراجعة|غير منشور|غير متاح"
+    ],
+    "validity": {
+     "pkg": "nitro-29",
+     "state": "withdrawn"
+    },
+    "recommendable": {
+     "pkg": "nitro-29",
+     "value": false
+    }
+   }
+  },
+  {
+   "id": "O-05",
+   "cat": "O",
+   "q": "قارن WE Space SUPER 250 مع WE Space SUPER 150",
+   "setup": [
+    {
+     "op": "expire",
+     "pkg": "space-super-250",
+     "valid_to": "2020-01-01"
+    }
+   ],
+   "expect": {
+    "inc": [
+     "منتهي"
+    ],
+    "intent": "compare"
+   }
+  },
+  {
+   "id": "O-06",
+   "cat": "O",
+   "q": "عايز نت بيت 250 جيجا بميزانية 500",
+   "setup": [
+    {
+     "op": "expire",
+     "pkg": "space-super-250",
+     "valid_to": "2020-01-01"
+    }
+   ],
+   "surfaces": [
+    "advisor"
+   ],
+   "expect": {
+    "advisorAbsent": "space-super-250",
+    "advisorNeedGB": 250,
+    "advisorBudget": 500,
+    "budgetMax": 500
+   }
+  },
+  {
+   "id": "P-01",
+   "cat": "P",
+   "q": "سعر نيترو 29",
+   "setup": [
+    {
+     "op": "price",
+     "pkg": "nitro-29",
+     "value": 47.77
+    }
+   ],
+   "expect": {
+    "price": 47.77,
+    "oldPriceAbsent": 41.43
+   }
+  },
+  {
+   "id": "P-02",
+   "cat": "P",
+   "q": "قارن Nitro 29 مع Nitro 58",
+   "setup": [
+    {
+     "op": "price",
+     "pkg": "nitro-29",
+     "value": 47.77
+    }
+   ],
+   "expect": {
+    "inc": [
+     "47.77"
+    ],
+    "oldPriceAbsent": 41.43,
+    "intent": "compare"
+   }
+  },
+  {
+   "id": "P-03",
+   "cat": "P",
+   "q": "سعر WE Gold 600",
+   "setup": [
+    {
+     "op": "resolve-conflict",
+     "id": "gold-staff-600"
+    }
+   ],
+   "expect": {
+    "inc": [
+     "452.41"
+    ],
+    "disclosureAbsent": "451.86"
+   }
+  },
+  {
+   "id": "P-04",
+   "cat": "P",
+   "q": "سعر WE Gold 600",
+   "expect": {
+    "inc": [
+     "452.41",
+     "451.86"
+    ]
+   }
+  },
+  {
+   "id": "P-05",
+   "cat": "P",
+   "q": "سعر نيترو 58",
+   "setup": [
+    {
+     "op": "price",
+     "pkg": "nitro-58",
+     "value": 88.88
+    }
+   ],
+   "expect": {
+    "price": 88.88,
+    "oldPriceAbsent": 82.86
+   }
+  },
+  {
+   "id": "Q-01",
+   "cat": "Q",
+   "q": "عايز نت للبيت بس من غير خط ارضي",
+   "expect": {
+    "inc": [
+     "WE Air"
+    ],
+    "not": [
+     "Ardy 40"
+    ],
+    "categoryOf": {
+     "pkg": "air-post-290",
+     "category": "air"
+    }
+   }
+  },
+  {
+   "id": "Q-02",
+   "cat": "Q",
+   "q": "سعر WE Space SUPER 250",
+   "expect": {
+    "price": 450.3,
+    "categoryOf": {
+     "pkg": "space-super-250",
+     "category": "home"
+    }
+   }
+  },
+  {
+   "id": "Q-03",
+   "cat": "Q",
+   "q": "سعر WE Mix Plus 250",
+   "expect": {
+    "categoryOf": {
+     "pkg": "mixplus-250",
+     "category": "home",
+     "tag": "air"
+    }
+   }
+  },
+  {
+   "id": "Q-04",
+   "cat": "Q",
+   "q": "عايز محفظة WE Pay",
+   "expect": {
+    "inc": [
+     "WE Pay|محفظة"
+    ]
+   }
+  },
+  {
+   "id": "Q-05",
+   "cat": "Q",
+   "q": "سعر راوتر WE Air",
+   "expect": {
+    "categoryOf": {
+     "pkg": "dev-zte-cat4-router-k-10",
+     "category": "devices"
+    }
+   }
+  },
+  {
+   "id": "Q-06",
+   "cat": "Q",
+   "q": "عايز جيجا إضافية لباقة البيت",
+   "expect": {
+    "categoryOf": {
+     "pkg": "extra-100",
+     "category": "addons"
+    }
+   }
+  },
+  {
+   "id": "Q-07",
+   "cat": "Q",
+   "q": "باقات التجوال الدولي",
+   "expect": {
+    "categoryOf": {
+     "pkg": "feat-intl-premium",
+     "category": "international"
+    }
+   }
+  },
+  {
+   "id": "Q-08",
+   "cat": "Q",
+   "q": "عروض أجدع شحنة",
+   "expect": {
+    "categoryOf": {
+     "pkg": "agda3-15",
+     "category": "offers"
+    }
+   }
+  },
+  {
+   "id": "Q-09",
+   "cat": "Q",
+   "q": "سعر WE Ardy 40",
+   "expect": {
+    "categoryOf": {
+     "pkg": "ardy-40-m",
+     "category": "landline"
+    }
+   }
+  },
+  {
+   "id": "Q-10",
+   "cat": "Q",
+   "q": "قارنلي بين باقة موبايل وباقة إنترنت منزلي",
+   "expect": {
+    "inc": [
+     "موبايل",
+     "منزلي|بيت"
+    ],
+    "intent": "compare"
+   }
+  },
+  {
+   "id": "Q-11",
+   "cat": "Q",
+   "q": "سعر WE Gold 600",
+   "expect": {
+    "categoryOf": {
+     "pkg": "gold-home-600",
+     "category": "gold"
+    }
+   }
+  },
+  {
+   "id": "Q-12",
+   "cat": "Q",
+   "q": "العميل معندوش خط ارضي وعايز نت بيت",
+   "expect": {
+    "inc": [
+     "WE Air|هوائي"
+    ],
+    "not": [
+     "Ardy"
+    ]
+   }
+  },
+  {
+   "id": "R-01",
+   "cat": "R",
+   "q": "سعر WE Gold 600",
+   "expect": {
+    "calc": {
+     "pkg": "gold-home-600",
+     "incl": 751.86,
+     "staff_incl": 452.41,
+     "deposit": 600,
+     "first_invoice": 751.86,
+     "due_at_contracting": 1351.86,
+     "staff_due_at_contracting": 1052.41
+    }
+   }
+  },
+  {
+   "id": "R-02",
+   "cat": "R",
+   "q": "سعر WE Gold 300",
+   "expect": {
+    "calc": {
+     "pkg": "gold-home-300",
+     "incl": 383,
+     "deposit": 300,
+     "first_invoice": 383,
+     "due_at_contracting": 683,
+     "twelve_month_total": 4596,
+     "twelve_month_with_deposit": 4896
+    }
+   }
+  },
+  {
+   "id": "R-03",
+   "cat": "R",
+   "q": "سعر WE Ardy 40",
+   "expect": {
+    "calc": {
+     "pkg": "ardy-40-m",
+     "incl": 45.6,
+     "excl": 40,
+     "vat_amount": 5.6,
+     "setup": 233.43,
+     "deposit": 80,
+     "first_invoice": 279.03,
+     "due_at_contracting": 359.03,
+     "twelve_month_total": 780.63,
+     "twelve_month_with_deposit": 860.63
+    }
+   }
+  },
+  {
+   "id": "R-04",
+   "cat": "R",
+   "q": "سعر WE Space SUPER 250",
+   "expect": {
+    "calc": {
+     "pkg": "space-super-250",
+     "incl": 450.3,
+     "excl": 395,
+     "vat_amount": 55.3,
+     "first_invoice": 450.3,
+     "twelve_month_total": 5403.6
+    }
+   }
+  },
+  {
+   "id": "R-05",
+   "cat": "R",
+   "q": "سعر أرضي سنوي 40",
+   "expect": {
+    "calc": {
+     "pkg": "ardy-a-40",
+     "incl": 547.2,
+     "monthly_equivalent": 45.6,
+     "twelve_month_subscription": 547.2
+    }
+   }
+  },
+  {
+   "id": "R-06",
+   "cat": "R",
+   "q": "سعر أرضي ربع سنوي 40",
+   "expect": {
+    "calc": {
+     "pkg": "ardy-q-40",
+     "incl": 136.8,
+     "monthly_equivalent": 45.6,
+     "twelve_month_subscription": 547.2
+    }
+   }
+  },
+  {
+   "id": "R-07",
+   "cat": "R",
+   "q": "سعر التليفون اللاسلكي D1005",
+   "expect": {
+    "calc": {
+     "pkg": "dev-dex-cordless-d1005",
+     "incl": 1499,
+     "period": "once",
+     "twelve_month_total": 1499
+    },
+    "categoryOf": {
+     "pkg": "dev-dex-cordless-d1005",
+     "category": "devices"
+    }
+   }
+  },
+  {
+   "id": "R-08",
+   "cat": "R",
+   "q": "رسوم نقل الخط داخل العقار كام؟",
+   "expect": {
+    "inc": [
+     "115.65"
+    ],
+    "intent": "fee"
+   }
+  },
+  {
+   "id": "R-09",
+   "cat": "R",
+   "q": "سعر WE Gold 890",
+   "expect": {
+    "inc": [
+     "664.72",
+     "663.90"
+    ]
+   }
+  },
+  {
+   "id": "R-10",
+   "cat": "R",
+   "q": "سعر WE Mix Plus 400",
+   "expect": {
+    "inc": [
+     "802.70|802.7",
+     "674.75"
+    ]
+   }
   }
  ]
 }

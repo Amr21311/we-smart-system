@@ -74,7 +74,7 @@
 
   function parseIntent(qRaw) {
     var q = normalize(qRaw);
-    var intent = { type: 'general', budget: null, budgetMin: null, budgetSoft: false, billing: null, divisionHint: null, systemHint: null };
+    var intent = { type: 'general', budget: null, budgetMin: null, budgetSoft: false, billing: null, divisionHint: null, systemHint: null, categoryHint: null };
     /* budget slots (Mission Phase 2/4): explicit range first, then hard-ceiling
        phrases, then soft «في حدود/حوالي» (ceiling respected, closest ranking),
        then «معاه/معايا X» (money in hand = ceiling). A number with a quota
@@ -106,7 +106,7 @@
     else if (/(كود|اكواد|ازاي اشترك|اشترك ازاي|الغاء الباقه|الغي الباقه|تفعيل|تحويل المكالمات|كول تون|الاحتفاظ بالمكالمات)/.test(q)) intent.type = 'code';
     else if (/(اوراق|مستندات|خطوات|اجراءات|ازاي اعمل|نقل ملكيه|تنازل|نقل خط|الغاء خط|نموذج|استماره)/.test(q)) intent.type = 'procedure';
     else if (/(بكام|سعر|ثمن|تمن|تكلفه|تكلفت)/.test(q)) intent.type = 'price';
-    if (/(تحويل الرقم|نقل الرقم|بين الشبكات|لشبكه تانيه|لشركه تانيه|شبكه اخري|شركه اخري|mnp)/.test(q) || ((/(رقمي|الرقم)/.test(q) && /(زي ما هو|زي ماهو|نفس الرقم|احتفظ)/.test(q)))) intent.systemHint = 'mnp';
+    if (/(محفظه|والت|we pay|وي باي)/.test(q)) intent.categoryHint = 'wallet'; else if (/(راوتر|جهاز|ماي فاي|mifi|ونجل)/.test(q)) intent.categoryHint = 'devices'; else if (/(تجوال|دولي|دوليه)/.test(q)) intent.categoryHint = 'international'; else if (/(اضافه|اضافية|إضافة|ازود جيجا|باقة اضافية)/.test(q)) intent.categoryHint = 'addons'; else if (/(هوائي|we air|اير)/.test(q)) intent.categoryHint = 'air'; else if (/(عرض|عروض|ساحل|sa7el|قسيمه|قسيمة)/.test(q)) intent.categoryHint = 'offers'; else if (/(جولد|gold)/.test(q)) intent.categoryHint = 'gold'; if (/(تحويل الرقم|نقل الرقم|بين الشبكات|لشبكه تانيه|لشركه تانيه|شبكه اخري|شركه اخري|mnp)/.test(q) || ((/(رقمي|الرقم)/.test(q) && /(زي ما هو|زي ماهو|نفس الرقم|احتفظ)/.test(q)))) intent.systemHint = 'mnp';
     else if (/(هوائي|اير|air|بدون خط|ماي فاي)/.test(q)) intent.systemHint = 'we-air';
     else if (/(جولد|gold)/.test(q)) intent.systemHint = 'we-gold';
     else if (/(وان هوم|onehome|ون هوم)/.test(q)) intent.systemHint = 'we-onehome';
@@ -143,7 +143,7 @@
 
     function sysText(s) { return s.name_ar + ' ' + s.name_en + ' ' + s.description; }
     function pkgText(p, s) {
-      return [p.name, p.family || '', s.name_ar, s.name_en, (p.tags || []).join(' '), (p.features || []).join(' '), p.notes || '', p.code || '', p.variant || '', p.voice_variant || ''].join(' ');
+      return [p.name, p.family || '', s.name_ar, s.name_en, (p.tags || []).join(' '), (p.features || []).join(' '), p.notes || '', p.code || '', p.variant || '', p.voice_variant || '', S.kbCategory ? S.categoryLabel(S.kbCategory(p, s)) : '', S.kbTags ? S.kbTags(p, s).map(function (t) { return S.categoryLabel(t); }).join(' ') : '', p.reviewed_at || ''].join(' ');
     }
 
     /* system-level matches */
@@ -159,19 +159,20 @@
     systems.forEach(function (s) {
       var sysBoost = systemMatchesHint(s, intent.systemHint) ? 8 : 0;
       var pkgs = S.visiblePackages(s).concat((s.devices || []).filter(function (p) { return !S.state.admin.hiddenPackages[p.id]; })).map(function (p) {
-        var price = S.priceOf(p);
+        var _b = S.priceBreakdown ? S.priceBreakdown(p) : null; var price = _b ? _b.incl : S.priceOf(p);
         var text = pkgText(p, s);
         var sc = docScore(expanded, tokens(text)) + sysBoost;
         if (S.isGrandfather(p) && !sysBoost) sc -= 3; /* grandfather packages rank after current ones unless their system is named */
         if (S.validityState && S.validityState(p) !== 'current' && !sysBoost) sc -= 3; /* Phase 4: non-current offers stay findable but rank after current ones */
         if (normalize(p.name).indexOf(normalize(query)) !== -1 && normalize(query).length > 3) sc += 6;
-        return { kind: 'package', item: p, system: s, price: price, score: sc };
+        return { kind: 'package', item: p, system: s, price: price, breakdown: _b, category: S.kbCategory ? S.kbCategory(p, s) : null, validity: S.validityState ? S.validityState(p) : 'current', recommendable: S.isRecommendable ? S.isRecommendable(p) : true, source: S.sourceLine ? S.sourceLine(p, s) : 'المصدر: بيانات الشركة الرسمية', score: sc };
       }).filter(function (r) { return r.score > 0.8; });
       if (intent.budget) pkgs = pkgs.filter(function (r) { return r.price != null && r.price <= intent.budget; });
       if (intent.budgetMin) pkgs = pkgs.filter(function (r) { return r.price != null && r.price >= intent.budgetMin; });
       /* billing is a hard retrieval filter, not a ranking hint (Mission Phase 3):
          كارت asks never surface فاتورة packages and vice versa */
-      if (intent.billing && S.groupOfPackage) pkgs = pkgs.filter(function (r) { return S.groupOfPackage(r.item, s) === intent.billing; });
+      if (intent.billing && S.groupOfPackage) pkgs = pkgs.filter(function (r) { return S.groupOfPackage(r.item, s) === intent.billing && !(S.groupBasis && S.groupBasis(r.item, s).uncertain && r.item.billing == null); });
+      if (intent.categoryHint) pkgs = pkgs.filter(function (r) { var kc = S.kbCategory ? S.kbCategory(r.item, s) : null; var tg = S.kbTags ? S.kbTags(r.item, s) : []; return kc === intent.categoryHint || tg.indexOf(intent.categoryHint) !== -1; });
       if (pkgs.length) {
         pkgs.sort(function (a, b) { return b.score - a.score || (a.price || 1e9) - (b.price || 1e9); });
         groups.push({ system: s, items: pkgs, topScore: pkgs[0].score });
@@ -193,8 +194,8 @@
     var flat = [];
     groups.forEach(function (g) { g.items.forEach(function (r) { flat.push(r); }); });
     if (intent.type === 'cheapest' || intent.type === 'biggest' || intent.type === 'fastest') {
-      var _avail = flat.filter(function (r) { return !S.isGrandfather(r.item); });
-      if (_avail.length) flat = _avail; /* selling intents consider available packages only */
+      var _avail = flat.filter(function (r) { return S.isRecommendable ? S.isRecommendable(r.item, { billing: !!intent.billing }) : !S.isGrandfather(r.item); });
+      flat = _avail; /* selling intents consider recommendable current packages only */
     }
     if (intent.type === 'cheapest') {
       flat.sort(function (a, b) { return (a.price || 1e9) - (b.price || 1e9); });
@@ -224,13 +225,13 @@
     systems.forEach(function (s) { (s.codes || []).forEach(function (c) { allCodes.push({ code: c.code, service: c.service, system: s }); }); });
     (K.general.codes || []).forEach(function (c) { allCodes.push({ code: c.code, service: c.service, system: null, category: c.category }); });
     var codes = rankList(allCodes, function (c) { return c.code + ' ' + c.service + ' ' + (c.system ? c.system.name_ar + ' ' + c.system.name_en : (c.category || '')); })
-      .map(function (r) { return { kind: 'code', item: r.item, score: r.score }; });
+      .map(function (r) { var _idx = r.item.system ? (r.item.system.codes || []).indexOf(r.item) : -1; var _v = _idx >= 0 && S.factValidity ? S.factValidity('code:' + r.item.system.id + ':' + _idx + ':value') : null; return { kind: 'code', item: r.item, validity: _v ? _v.state : 'current', source: S.sourceLine ? S.sourceLine(null, r.item.system) : 'المصدر: بيانات الشركة الرسمية', score: r.score - (_v && _v.state !== 'current' ? 3 : 0) }; }).sort(function (a, b) { return b.score - a.score; });
 
     var allProcs = [];
     systems.forEach(function (s) { (s.procedures || []).forEach(function (p) { allProcs.push({ proc: p, system: s }); }); });
     (K.general.procedures || []).forEach(function (p) { allProcs.push({ proc: p, system: null }); });
     var procs = rankList(allProcs, function (x) { return x.proc.title + ' ' + (x.proc.keywords || []).join(' ') + ' ' + (x.proc.documents || []).join(' ') + ' ' + (x.system ? x.system.name_ar : (x.proc.category || '')); })
-      .map(function (r) { return { kind: 'procedure', item: r.item, score: r.score }; });
+      .map(function (r) { var _idx = r.item.system ? (r.item.system.procedures || []).indexOf(r.item.proc) : -1; var _v = _idx >= 0 && S.factValidity ? S.factValidity('proc:' + r.item.system.id + ':' + _idx) : null; return { kind: 'procedure', item: r.item, validity: _v ? _v.state : 'current', source: S.sourceLine ? S.sourceLine(null, r.item.system) : 'المصدر: بيانات الشركة الرسمية', score: r.score - (_v && _v.state !== 'current' ? 3 : 0) }; }).sort(function (a, b) { return b.score - a.score; });
 
     var forms = rankList(K.general.forms || [], function (f) { return f.title + ' ' + (f.keywords || []).join(' ') + ' ' + (f.purpose || ''); })
       .map(function (r) { return { kind: 'form', item: r.item, score: r.score }; });
@@ -239,7 +240,7 @@
     systems.forEach(function (s) { (s.fees || []).forEach(function (f) { allFees.push({ fee: f, system: s }); }); });
     (K.general.fees || []).forEach(function (f) { allFees.push({ fee: f, system: null }); });
     var fees = rankList(allFees, function (x) { return x.fee.name + ' ' + (x.fee.note || x.fee.notes || '') + ' ' + (x.system ? x.system.name_ar : ''); })
-      .map(function (r) { return { kind: 'fee', item: r.item, score: r.score }; });
+      .map(function (r) { var _idx = r.item.system ? (r.item.system.fees || []).indexOf(r.item.fee) : ((K.general.fees || []).indexOf(r.item.fee)); var _v = S.factValidity ? S.factValidity(r.item.system ? 'fee:' + r.item.system.id + ':' + _idx + ':amount' : 'genfee:' + _idx + ':amount') : null; return { kind: 'fee', item: r.item, breakdown: S.feeBreakdown ? S.feeBreakdown(r.item.fee) : null, validity: _v ? _v.state : 'current', source: S.sourceLine ? S.sourceLine(null, r.item.system) : 'المصدر: بيانات الشركة الرسمية', score: r.score - (_v && _v.state !== 'current' ? 3 : 0) }; }).sort(function (a, b) { return b.score - a.score; });
 
     var direct = null;
     if (intent.type === 'code' && codes.length) direct = { type: 'codes', items: codes.slice(0, 3) };

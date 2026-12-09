@@ -67,7 +67,7 @@ function buildData() {
   const { buildKbMetadata, writeKbFiles } = require('./build-kb-metadata');
   const { scrubKb, leakCheck } = require('./kb-scrub');
   const built = buildKbMetadata(K);
-  const employee = scrubKb(K, { billingByPkg: built.billingByPkg, conflicts: built.employeeConflicts });
+  const employee = scrubKb(K, { billingByPkg: built.billingByPkg, categoryByPkg: built.categoryByPkg, systemCategories: built.systemCategories, conflicts: built.employeeConflicts });
   const text = JSON.stringify(employee);
   leakCheck(text, 'employee KB payload (_client-kb.json)');
   const kbVersionBase = 'kb-' + sha256(Buffer.from(text, 'utf8')).slice(0, 12);
@@ -135,7 +135,7 @@ function buildKbData() {
   const built = buildKbMetadata(K);
   /* server KB copy: same scrub + billing bake as the employee payload
      (facts rendered from it must never carry provenance either) */
-  const scrubbed = scrubKb(K, { billingByPkg: built.billingByPkg, conflicts: built.employeeConflicts });
+  const scrubbed = scrubKb(K, { billingByPkg: built.billingByPkg, categoryByPkg: built.categoryByPkg, systemCategories: built.systemCategories, conflicts: built.employeeConflicts });
   const out = {
     systems: scrubbed.systems,
     general: { codes: (scrubbed.general || {}).codes || [], procedures: (scrubbed.general || {}).procedures || [], fees: (scrubbed.general || {}).fees || [] },

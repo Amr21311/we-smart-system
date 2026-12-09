@@ -124,13 +124,13 @@
         '<div><div class="muted small">تعارضات مفتوحة</div><div class="statnum">' + esc(c.conflicts_open) + '</div></div>' +
         '<div><div class="muted small">قائمة المراجعة</div><div class="statnum">' + esc((c.queue && (c.queue.docs_pending + c.queue.teeg + c.queue.drafts)) || 0) + '</div></div>' +
         '<div><div class="muted small">باقات بدون سعر</div><div class="statnum">' + esc(c.missing_price) + '</div></div></div>' +
-        '<p class="muted small">إصدار المعرفة: ' + esc(out.j.kb_version) + ' · تاريخ اليوم (القاهرة): ' + esc(out.j.today) + ' · متعارضة: ' + esc(c.conflicted) + ' · ثقة منخفضة: ' + esc(c.low_confidence) + ' · معدّلة: ' + esc(c.overridden) + '</p>';
+        '<p class="muted small">إصدار المعرفة: ' + esc(out.j.kb_version) + ' · تاريخ اليوم (القاهرة): ' + esc(out.j.today) + ' · متعارضة: ' + esc(c.conflicted) + ' · ثقة منخفضة: ' + esc(c.low_confidence) + ' · معدّلة: ' + esc(c.overridden) + (c.by_confirmation ? ' · تأكيد: مؤكدة ' + esc(c.by_confirmation.confirmed || 0) + ' / متعارضة ' + esc(c.by_confirmation.conflicted || 0) + ' / غير مؤكدة ' + esc(c.by_confirmation.uncertain || 0) : '') + '</p>';
     }).catch(function () { box.innerHTML = '<p class="muted small">تعذر تحميل الملخص (اتصال).</p>'; });
   }
 
   function factRow(r) {
     return '<div class="kv"><span><b>' + esc(r.entity_name) + '</b> ' + stateBadge(r) + ' ' + statusBadge(r) +
-      (r.conflicted ? ' <span class="badge red">تعارض</span>' : '') + (r.has_override ? ' <span class="badge amber">معدّلة</span>' : '') +
+      (r.kb_category ? ' <span class="badge">' + esc(r.kb_category) + '</span>' : '') + (r.confirmation_status ? ' <span class="badge">' + esc(r.confirmation_status) + '</span>' : '') + (r.conflicted ? ' <span class="badge red">تعارض</span>' : '') + (r.has_override ? ' <span class="badge amber">معدّلة</span>' : '') +
       '<br><span class="muted small">' + esc(KIND_AR[r.kind] || r.kind) + ' · ' + esc(r.system_name || '') + ' · القيمة: <b>' + esc(fmtVal(r.value)) + '</b>' +
       (r.base_value != null && String(r.base_value) !== String(r.value) ? ' (الأصلي: ' + esc(fmtVal(r.base_value)) + ')' : '') +
       (r.valid_to ? ' · حتى ' + esc(r.valid_to) : '') + (r.valid_from ? ' · من ' + esc(r.valid_from) : '') +

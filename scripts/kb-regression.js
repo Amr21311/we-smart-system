@@ -14,8 +14,12 @@ var path = require('path');
 var ROOT = path.join(__dirname, '..');
 
 var DEFAULT_SUITES = [
+  'tests/kb-phase5-e2e-test.js',
+  'tests/feat-merge-test.js',
   'tests/gold-standard-eval.js',
   'tests/dialect-eval.js',
+  'tests/chat-test.js',
+  'tests/advisor-budget-test.js',
   'tests/server-facts-test.js',
   'tests/gold-prices-test.js',
   'tests/security-test.js',
@@ -24,8 +28,11 @@ var DEFAULT_SUITES = [
   'tests/billing-materialization-test.js',
   'tests/conflict-registry-test.js',
   'tests/update-pipeline-test.js',
+  'tests/fn-consolidation-test.js',
+  'tests/doc-intelligence-test.js',
   'tests/kb-admin-test.js'
 ];
+var SUITE_TIMEOUT_MS = Number(process.env.KB_REGRESSION_TIMEOUT_MS || 300000);
 
 function suitesFromEnv() {
   if (process.env.KB_REGRESSION_SUITES) {
@@ -41,20 +48,27 @@ function suitesFromEnv() {
 function main() {
   var suites = suitesFromEnv();
   var failures = [];
+  var results = [];
   suites.forEach(function (suite) {
     var file = path.isAbsolute(suite) ? suite : path.join(ROOT, suite);
     process.stdout.write('kb-regression: ' + suite + ' ... ');
-    var r = cp.spawnSync(process.execPath, [file], { cwd: ROOT, encoding: 'utf8', env: process.env });
-    if (r.status === 0) {
-      process.stdout.write('PASS\n');
+    var t0 = Date.now();
+    var r = cp.spawnSync(process.execPath, [file], { cwd: ROOT, encoding: 'utf8', env: process.env, timeout: SUITE_TIMEOUT_MS, killSignal: 'SIGKILL' });
+    var ms = Date.now() - t0;
+    var timedOut = !!(r.error && r.error.code === 'ETIMEDOUT');
+    results.push({ suite: suite, status: r.status, timed_out: timedOut, ms: ms });
+    if (r.status === 0 && !timedOut) {
+      process.stdout.write('PASS (' + ms + 'ms)\n');
     } else {
-      process.stdout.write('FAIL (exit ' + r.status + ')\n');
+      process.stdout.write('FAIL (exit ' + r.status + (timedOut ? ', timeout ' + SUITE_TIMEOUT_MS + 'ms' : '') + ')\n');
       failures.push(suite);
       var out = String((r.stdout || '') + (r.stderr || ''));
       var tail = out.split('\n').slice(-25).join('\n');
       process.stdout.write(tail + '\n');
     }
   });
+  var report = { at: new Date().toISOString(), suites: results, failures: failures };
+  try { require('fs').writeFileSync(path.join(ROOT, 'tests/kb-regression-results.json'), JSON.stringify(report, null, 2)); } catch (e) {}
   if (failures.length) {
     process.stdout.write('kb-regression: FAILED — ' + failures.length + '/' + suites.length + ' suites: ' + failures.join(', ') + '\n');
     process.exit(1);

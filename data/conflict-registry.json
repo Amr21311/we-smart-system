@@ -1,6 +1,6 @@
 {
  "generated_at": "2026-12-08",
- "kb_version_base": "kb-66fb00ce970b",
+ "kb_version_base": "kb-01924341ab7a",
  "counts": {
   "total": 67,
   "open": 60,
@@ -24,6 +24,9 @@
    "disclosure": {
     "fires": false
    },
+   "scopes": [
+    "term"
+   ],
    "source_refs": [
     "source_page:14",
     "source_page:187",
@@ -57,6 +60,9 @@
    "disclosure": {
     "fires": false
    },
+   "scopes": [
+    "term"
+   ],
    "source_refs": [
     "source_page:16",
     "source_page:96",
@@ -81,6 +87,9 @@
    "disclosure": {
     "fires": false
    },
+   "scopes": [
+    "term"
+   ],
    "source_refs": [
     "source_page:55",
     "source_page:192"
@@ -109,6 +118,9 @@
    "disclosure": {
     "fires": false
    },
+   "scopes": [
+    "installment"
+   ],
    "source_refs": [
     "source_page:55"
    ],
@@ -133,6 +145,9 @@
    "disclosure": {
     "fires": false
    },
+   "scopes": [
+    "code"
+   ],
    "source_refs": [
     "source_page:68"
    ],
@@ -148,13 +163,20 @@
    "resolution": null,
    "needs": "BSS",
    "affected": {
-    "packages": [],
-    "systems": []
+    "packages": [
+     "tazbeet-46"
+    ],
+    "systems": [
+     "tazbeet-new"
+    ]
    },
    "values": {},
    "disclosure": {
     "fires": false
    },
+   "scopes": [
+    "price"
+   ],
    "source_refs": [
     "source_page:61",
     "source_page:81"
@@ -172,12 +194,17 @@
    "needs": "BSS",
    "affected": {
     "packages": [],
-    "systems": []
+    "systems": [
+     "fv-features"
+    ]
    },
    "values": {},
    "disclosure": {
     "fires": false
    },
+   "scopes": [
+    "term"
+   ],
    "source_refs": [
     "source_page:6",
     "source_page:9"
@@ -203,6 +230,9 @@
    "disclosure": {
     "fires": false
    },
+   "scopes": [
+    "term"
+   ],
    "source_refs": [
     "source_page:14"
    ],
@@ -225,6 +255,9 @@
    "disclosure": {
     "fires": false
    },
+   "scopes": [
+    "term"
+   ],
    "source_refs": [],
    "created": "2026-12-05",
    "updated": "2026-12-08"
@@ -256,6 +289,9 @@
     "fires": true,
     "rule": "mixplus-vat"
    },
+   "scopes": [
+    "price"
+   ],
    "source_refs": [
     "source_page:204"
    ],
@@ -278,6 +314,9 @@
    "disclosure": {
     "fires": false
    },
+   "scopes": [
+    "term"
+   ],
    "source_refs": [
     "source_page:35"
    ],
@@ -306,6 +345,9 @@
    "disclosure": {
     "fires": false
    },
+   "scopes": [
+    "price"
+   ],
    "source_refs": [
     "source_page:4"
    ],
@@ -321,13 +363,23 @@
    "resolution": null,
    "needs": "BSS",
    "affected": {
-    "packages": [],
-    "systems": []
+    "packages": [
+     "club-37",
+     "club-58",
+     "club-98",
+     "club-150"
+    ],
+    "systems": [
+     "we-club"
+    ]
    },
    "values": {},
    "disclosure": {
     "fires": false
    },
+   "scopes": [
+    "price"
+   ],
    "source_refs": [
     "source_page:62",
     "source_page:95"
@@ -351,6 +403,9 @@
    "disclosure": {
     "fires": false
    },
+   "scopes": [
+    "term"
+   ],
    "source_refs": [
     "source_page:54",
     "source_page:96",
@@ -375,6 +430,9 @@
    "disclosure": {
     "fires": false
    },
+   "scopes": [
+    "code"
+   ],
    "source_refs": [
     "source_page:71"
    ],
@@ -397,6 +455,9 @@
    "disclosure": {
     "fires": false
    },
+   "scopes": [
+    "code"
+   ],
    "source_refs": [
     "source_page:71",
     "source_page:72"
@@ -420,6 +481,9 @@
    "disclosure": {
     "fires": false
    },
+   "scopes": [
+    "term"
+   ],
    "source_refs": [
     "source_page:55",
     "source_page:190"
@@ -437,12 +501,17 @@
    "needs": "BSS",
    "affected": {
     "packages": [],
-    "systems": []
+    "systems": [
+     "fv-features"
+    ]
    },
    "values": {},
    "disclosure": {
     "fires": false
    },
+   "scopes": [
+    "price"
+   ],
    "source_refs": [
     "source_page:6",
     "source_page:209"
@@ -459,13 +528,21 @@
    "resolution": null,
    "needs": "BSS",
    "affected": {
-    "packages": [],
-    "systems": []
+    "packages": [
+     "life-800",
+     "life-1100"
+    ],
+    "systems": [
+     "we-life"
+    ]
    },
    "values": {},
    "disclosure": {
     "fires": false
    },
+   "scopes": [
+    "term"
+   ],
    "source_refs": [
     "source_page:16",
     "source_page:34"
@@ -494,6 +571,9 @@
    "disclosure": {
     "fires": false
    },
+   "scopes": [
+    "installment"
+   ],
    "source_refs": [
     "source_page:55"
    ],
@@ -520,6 +600,9 @@
    "disclosure": {
     "fires": false
    },
+   "scopes": [
+    "term"
+   ],
    "source_refs": [
     "source_page:36",
     "source_page:190"
@@ -543,6 +626,9 @@
    "disclosure": {
     "fires": false
    },
+   "scopes": [
+    "term"
+   ],
    "source_refs": [
     "source_page:54",
     "source_page:191"
@@ -572,6 +658,9 @@
    "disclosure": {
     "fires": false
    },
+   "scopes": [
+    "term"
+   ],
    "source_refs": [
     "source_page:211"
    ],
@@ -604,6 +693,9 @@
     "fires": true,
     "rule": "gold-staff-matrix"
    },
+   "scopes": [
+    "staff"
+   ],
    "source_refs": [
     "source_page:36"
    ],
@@ -636,6 +728,9 @@
     "fires": true,
     "rule": "gold-staff-matrix"
    },
+   "scopes": [
+    "staff"
+   ],
    "source_refs": [
     "source_page:36"
    ],
@@ -668,6 +763,9 @@
     "fires": true,
     "rule": "gold-staff-matrix"
    },
+   "scopes": [
+    "staff"
+   ],
    "source_refs": [
     "source_page:36"
    ],
@@ -697,6 +795,9 @@
    "disclosure": {
     "fires": false
    },
+   "scopes": [
+    "billing"
+   ],
    "source_refs": [
     "source_page:4"
    ],
@@ -726,6 +827,9 @@
    "disclosure": {
     "fires": false
    },
+   "scopes": [
+    "billing"
+   ],
    "source_refs": [
     "source_page:4"
    ],
@@ -755,6 +859,9 @@
    "disclosure": {
     "fires": false
    },
+   "scopes": [
+    "billing"
+   ],
    "source_refs": [
     "source_page:4"
    ],
@@ -784,6 +891,9 @@
    "disclosure": {
     "fires": false
    },
+   "scopes": [
+    "billing"
+   ],
    "source_refs": [
     "source_page:4"
    ],
@@ -813,6 +923,9 @@
    "disclosure": {
     "fires": false
    },
+   "scopes": [
+    "billing"
+   ],
    "source_refs": [
     "source_page:4"
    ],
@@ -842,6 +955,9 @@
    "disclosure": {
     "fires": false
    },
+   "scopes": [
+    "billing"
+   ],
    "source_refs": [
     "source_page:3"
    ],
@@ -871,6 +987,9 @@
    "disclosure": {
     "fires": false
    },
+   "scopes": [
+    "billing"
+   ],
    "source_refs": [
     "source_page:56"
    ],
@@ -900,6 +1019,9 @@
    "disclosure": {
     "fires": false
    },
+   "scopes": [
+    "billing"
+   ],
    "source_refs": [
     "source_page:56"
    ],
@@ -929,6 +1051,9 @@
    "disclosure": {
     "fires": false
    },
+   "scopes": [
+    "billing"
+   ],
    "source_refs": [
     "source_page:56"
    ],
@@ -958,6 +1083,9 @@
    "disclosure": {
     "fires": false
    },
+   "scopes": [
+    "billing"
+   ],
    "source_refs": [
     "source_page:56"
    ],
@@ -987,6 +1115,9 @@
    "disclosure": {
     "fires": false
    },
+   "scopes": [
+    "billing"
+   ],
    "source_refs": [
     "source_page:56"
    ],
@@ -1016,6 +1147,9 @@
    "disclosure": {
     "fires": false
    },
+   "scopes": [
+    "billing"
+   ],
    "source_refs": [
     "source_page:56"
    ],
@@ -1045,6 +1179,9 @@
    "disclosure": {
     "fires": false
    },
+   "scopes": [
+    "billing"
+   ],
    "source_refs": [
     "source_page:56"
    ],
@@ -1074,6 +1211,9 @@
    "disclosure": {
     "fires": false
    },
+   "scopes": [
+    "billing"
+   ],
    "source_refs": [
     "source_page:56"
    ],
@@ -1103,6 +1243,9 @@
    "disclosure": {
     "fires": false
    },
+   "scopes": [
+    "billing"
+   ],
    "source_refs": [
     "source_page:56"
    ],
@@ -1132,6 +1275,9 @@
    "disclosure": {
     "fires": false
    },
+   "scopes": [
+    "billing"
+   ],
    "source_refs": [
     "source_page:56"
    ],
@@ -1161,6 +1307,9 @@
    "disclosure": {
     "fires": false
    },
+   "scopes": [
+    "billing"
+   ],
    "source_refs": [
     "source_page:55"
    ],
@@ -1190,6 +1339,9 @@
    "disclosure": {
     "fires": false
    },
+   "scopes": [
+    "billing"
+   ],
    "source_refs": [
     "source_page:15"
    ],
@@ -1219,6 +1371,9 @@
    "disclosure": {
     "fires": false
    },
+   "scopes": [
+    "billing"
+   ],
    "source_refs": [
     "source_page:15"
    ],
@@ -1248,6 +1403,9 @@
    "disclosure": {
     "fires": false
    },
+   "scopes": [
+    "billing"
+   ],
    "source_refs": [
     "source_page:15"
    ],
@@ -1277,6 +1435,9 @@
    "disclosure": {
     "fires": false
    },
+   "scopes": [
+    "billing"
+   ],
    "source_refs": [
     "source_page:15"
    ],
@@ -1306,6 +1467,9 @@
    "disclosure": {
     "fires": false
    },
+   "scopes": [
+    "billing"
+   ],
    "source_refs": [
     "source_page:15"
    ],
@@ -1335,6 +1499,9 @@
    "disclosure": {
     "fires": false
    },
+   "scopes": [
+    "billing"
+   ],
    "source_refs": [
     "source_page:15"
    ],
@@ -1364,6 +1531,9 @@
    "disclosure": {
     "fires": false
    },
+   "scopes": [
+    "billing"
+   ],
    "source_refs": [
     "source_page:15"
    ],
@@ -1393,6 +1563,9 @@
    "disclosure": {
     "fires": false
    },
+   "scopes": [
+    "billing"
+   ],
    "source_refs": [
     "source_page:15"
    ],
@@ -1422,6 +1595,9 @@
    "disclosure": {
     "fires": false
    },
+   "scopes": [
+    "billing"
+   ],
    "source_refs": [
     "source_page:15"
    ],
@@ -1451,6 +1627,9 @@
    "disclosure": {
     "fires": false
    },
+   "scopes": [
+    "billing"
+   ],
    "source_refs": [
     "source_page:15"
    ],
@@ -1480,6 +1659,9 @@
    "disclosure": {
     "fires": false
    },
+   "scopes": [
+    "billing"
+   ],
    "source_refs": [
     "source_page:15"
    ],
@@ -1509,6 +1691,9 @@
    "disclosure": {
     "fires": false
    },
+   "scopes": [
+    "billing"
+   ],
    "source_refs": [
     "source_page:15"
    ],
@@ -1538,6 +1723,9 @@
    "disclosure": {
     "fires": false
    },
+   "scopes": [
+    "billing"
+   ],
    "source_refs": [
     "source_page:16"
    ],
@@ -1567,6 +1755,9 @@
    "disclosure": {
     "fires": false
    },
+   "scopes": [
+    "billing"
+   ],
    "source_refs": [
     "source_page:204"
    ],
@@ -1596,6 +1787,9 @@
    "disclosure": {
     "fires": false
    },
+   "scopes": [
+    "billing"
+   ],
    "source_refs": [
     "source_page:204"
    ],
@@ -1625,6 +1819,9 @@
    "disclosure": {
     "fires": false
    },
+   "scopes": [
+    "billing"
+   ],
    "source_refs": [
     "source_page:204"
    ],
@@ -1654,6 +1851,9 @@
    "disclosure": {
     "fires": false
    },
+   "scopes": [
+    "billing"
+   ],
    "source_refs": [
     "source_page:204"
    ],
@@ -1683,6 +1883,9 @@
    "disclosure": {
     "fires": false
    },
+   "scopes": [
+    "billing"
+   ],
    "source_refs": [
     "source_page:54"
    ],
@@ -1712,6 +1915,9 @@
    "disclosure": {
     "fires": false
    },
+   "scopes": [
+    "billing"
+   ],
    "source_refs": [
     "source_page:54"
    ],
@@ -1741,6 +1947,9 @@
    "disclosure": {
     "fires": false
    },
+   "scopes": [
+    "billing"
+   ],
    "source_refs": [
     "source_page:74"
    ],
@@ -1770,6 +1979,9 @@
    "disclosure": {
     "fires": false
    },
+   "scopes": [
+    "billing"
+   ],
    "source_refs": [
     "source_page:74"
    ],
@@ -1799,6 +2011,9 @@
    "disclosure": {
     "fires": false
    },
+   "scopes": [
+    "billing"
+   ],
    "source_refs": [
     "source_page:74"
    ],
@@ -1828,6 +2043,9 @@
    "disclosure": {
     "fires": false
    },
+   "scopes": [
+    "billing"
+   ],
    "source_refs": [
     "source_page:74"
    ],
@@ -1857,6 +2075,9 @@
    "disclosure": {
     "fires": false
    },
+   "scopes": [
+    "billing"
+   ],
    "source_refs": [
     "source_page:74"
    ],
@@ -1886,6 +2107,9 @@
    "disclosure": {
     "fires": false
    },
+   "scopes": [
+    "billing"
+   ],
    "source_refs": [
     "source_page:74"
    ],

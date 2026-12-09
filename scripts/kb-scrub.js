@@ -17,7 +17,7 @@ var STRIP_KEYS = {
   source_page: 1, source_pages: 1, source_ref: 1, source_notes: 1,
   billing_basis: 1, billing_uncertain: 1, confidence: 1, source_type: 1,
   last_reviewed: 1, approval_status: 1, valid_from: 1, valid_to: 1,
-  fact_type: 1, duplicate_of: 1
+  fact_type: 1, duplicate_of: 1, confirmation_status: 1, conflict_ids: 1
 };
 
 function stripDeep(node) {
@@ -36,7 +36,7 @@ function stripDeep(node) {
   });
 }
 
-/* opts: {billingByPkg: {pkgId: 'card'|'bill'|'corp'}, conflicts: [employee projection]} */
+/* opts: {billingByPkg, categoryByPkg, systemCategories, conflicts} */
 function scrubKb(K, opts) {
   opts = opts || {};
   var out = JSON.parse(JSON.stringify(K));
@@ -51,13 +51,17 @@ function scrubKb(K, opts) {
   };
   /* conflicts: registry employee projection (no pages, no internal values) */
   if (Array.isArray(opts.conflicts)) out.conflicts = JSON.parse(JSON.stringify(opts.conflicts));
-  /* bake stored billing_group (materialized classification, M1) */
-  var billing = opts.billingByPkg || {};
+  /* bake stored billing_group (M1) + Phase 5 taxonomy/review date */
+  var billing = opts.billingByPkg || {}; var cats = opts.categoryByPkg || {}; var sysCats = opts.systemCategories || {};
   (out.systems || []).forEach(function (s) {
+    if (sysCats[s.id]) { s.kb_category = sysCats[s.id].kb_category; s.reviewed_at = sysCats[s.id].reviewed_at; }
     (s.packages || []).concat(s.devices || []).forEach(function (p) {
       if (billing[p.id]) p.billing_group = billing[p.id];
+      if (cats[p.id]) { p.kb_category = cats[p.id].kb_category; p.kb_tags = cats[p.id].kb_tags; p.reviewed_at = cats[p.id].reviewed_at; }
     });
+    ['fees','codes','procedures'].forEach(function (k) { (s[k] || []).forEach(function (x) { if (x && typeof x === 'object') x.reviewed_at = s.reviewed_at || '2026-12-05'; }); });
   });
+  ['fees','codes','procedures'].forEach(function (k) { ((out.general || {})[k] || []).forEach(function (x) { if (x && typeof x === 'object') x.reviewed_at = '2026-12-05'; }); });
   return out;
 }
 

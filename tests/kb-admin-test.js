@@ -75,11 +75,12 @@ function t(name, cond, extra) { if (cond) pass++; else { fail++; console.log('FA
   /* ---------- counts + facts browsing ---------- */
   r = await kb('GET', { view: 'counts' });
   t('counts 200', r.statusCode === 200);
-  t('counts facts_total 1994', r.body.counts.facts_total === 1994, String(r.body.counts.facts_total));
+  t('counts facts_total 2507', r.body.counts.facts_total === 2507, String(r.body.counts.facts_total));
   t('counts conflicts open 60', r.body.counts.conflicts_open === 60, String(r.body.counts.conflicts_open));
   t('counts teeg 15', r.body.counts.queue.teeg === 15, String(r.body.counts.queue.teeg));
   r = await kb('GET', { view: 'facts', flag: 'conflicted', limit: '5' });
-  t('conflicted filter finds facts', r.body.total >= 50, String(r.body.total));
+  t('conflicted filter finds scoped conflicted facts', r.body.total >= 20 && r.body.total < 100, String(r.body.total));
+  t('conflicted facts are scoped (staff/billing/price only)', (r.body.facts || []).every(f => f.confirmation_status === 'conflicted'));
   r = await kb('GET', { view: 'facts', kind: 'price', q: 'gold-home-600' });
   t('facts search by key', r.body.facts.some(f => f.fact_key === 'pkg:gold-home-600:price'));
   r = await kb('GET', { view: 'fact', key: 'pkg:gold-home-600:price' });
