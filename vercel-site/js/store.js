@@ -19,7 +19,7 @@
     recentSearches: LS.get('recent', []),
     admin: LS.get('admin', null) || {
       pkgOverrides: {}, pkgCustomFields: {}, sysCustomFields: {}, sysOverrides: {},
-      addedPackages: {}, addedSystems: [], hiddenPackages: {}, hiddenSystems: {}
+      addedPackages: {}, addedSystems: [], addedCodes: {}, addedFees: {}, addedProcedures: {}, hiddenPackages: {}, hiddenSystems: {}
     }
   };
 
@@ -49,12 +49,12 @@
   function saveAdmin() { LS.set('admin', state.admin); if (state.kbVersion != null) LS.set('kbVersion', state.kbVersion); }
 
   function emptyAdminLayer() {
-    return { pkgOverrides: {}, pkgCustomFields: {}, sysCustomFields: {}, sysOverrides: {}, addedPackages: {}, addedSystems: [], hiddenPackages: {}, hiddenSystems: {} };
+    return { pkgOverrides: {}, pkgCustomFields: {}, sysCustomFields: {}, sysOverrides: {}, addedPackages: {}, addedSystems: [], addedCodes: {}, addedFees: {}, addedProcedures: {}, hiddenPackages: {}, hiddenSystems: {} };
   }
   function normalizeLayer(l) {
     var out = emptyAdminLayer();
     if (!l || typeof l !== 'object') return out;
-    ['pkgOverrides', 'pkgCustomFields', 'sysCustomFields', 'sysOverrides', 'addedPackages', 'hiddenPackages', 'hiddenSystems'].forEach(function (k) {
+    ['pkgOverrides', 'pkgCustomFields', 'sysCustomFields', 'sysOverrides', 'addedPackages', 'addedCodes', 'addedFees', 'addedProcedures', 'hiddenPackages', 'hiddenSystems'].forEach(function (k) {
       if (l[k] && typeof l[k] === 'object' && !Array.isArray(l[k])) out[k] = l[k];
     });
     if (Array.isArray(l.addedSystems)) out.addedSystems = l.addedSystems;
@@ -65,6 +65,7 @@
     return Object.keys(l.pkgOverrides || {}).length > 0 || Object.keys(l.sysOverrides || {}).length > 0 ||
       Object.keys(l.pkgCustomFields || {}).length > 0 || Object.keys(l.sysCustomFields || {}).length > 0 ||
       Object.keys(l.addedPackages || {}).length > 0 || (l.addedSystems || []).length > 0 ||
+      Object.keys(l.addedCodes || {}).length > 0 || Object.keys(l.addedFees || {}).length > 0 || Object.keys(l.addedProcedures || {}).length > 0 ||
       Object.keys(l.hiddenPackages || {}).length > 0 || Object.keys(l.hiddenSystems || {}).length > 0;
   }
   function layersEqual(a, b) {
@@ -260,6 +261,10 @@
       m.packages = (s.packages || []).map(effectivePackage)
         .concat((state.admin.addedPackages[s.id] || []).map(effectivePackage));
       if (s.devices) m.devices = s.devices.map(effectivePackage);
+      /* Phase 3: approved extracted codes/fees/procedures */
+      if (((state.admin.addedCodes || {})[s.id] || []).length) m.codes = (s.codes || []).concat(state.admin.addedCodes[s.id]);
+      if (((state.admin.addedFees || {})[s.id] || []).length) m.fees = (s.fees || []).concat(state.admin.addedFees[s.id]);
+      if (((state.admin.addedProcedures || {})[s.id] || []).length) m.procedures = (s.procedures || []).concat(state.admin.addedProcedures[s.id]);
       m._hidden = !!state.admin.hiddenSystems[s.id];
       m._edited = !!so;
       return m;
@@ -286,6 +291,9 @@
   function buildIndexLight() {
     var stamp = JSON.stringify([Object.keys(state.admin.pkgOverrides).length, (state.admin.addedSystems || []).length,
       Object.keys(state.admin.addedPackages).reduce(function (a, k) { return a + state.admin.addedPackages[k].length; }, 0),
+      Object.keys(state.admin.addedCodes || {}).reduce(function (a, k) { return a + state.admin.addedCodes[k].length; }, 0),
+      Object.keys(state.admin.addedFees || {}).reduce(function (a, k) { return a + state.admin.addedFees[k].length; }, 0),
+      Object.keys(state.admin.addedProcedures || {}).reduce(function (a, k) { return a + state.admin.addedProcedures[k].length; }, 0),
       Object.keys(state.admin.hiddenSystems).length, Object.keys(state.admin.hiddenPackages).length,
       Object.keys(state.admin.sysOverrides).length]);
     if (stamp !== _idxStamp) { _idxStamp = stamp; buildIndex(); }

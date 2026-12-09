@@ -790,6 +790,29 @@ function applyFactOverrides(bundle) {
     });
   });
   buildIndexes(_kb);
+  /* 1b) Phase 3: approved extracted codes/fees/procedures join their system */
+  Object.keys(bundle.addedCodes || {}).forEach(function (sid) {
+    var s = _sysById[sid]; if (!s) return;
+    s.codes = s.codes || [];
+    (bundle.addedCodes[sid] || []).forEach(function (c) {
+      var cc = cloneJsonKb(c); s.codes.push(cc); _addedEntities.push({ arr: s.codes, obj: cc }); n++;
+    });
+  });
+  Object.keys(bundle.addedFees || {}).forEach(function (sid) {
+    var s = _sysById[sid]; if (!s) return;
+    s.fees = s.fees || [];
+    (bundle.addedFees[sid] || []).forEach(function (f) {
+      var ff = cloneJsonKb(f); s.fees.push(ff); _addedEntities.push({ arr: s.fees, obj: ff }); n++;
+    });
+  });
+  Object.keys(bundle.addedProcedures || {}).forEach(function (sid) {
+    var s = _sysById[sid]; if (!s) return;
+    s.procedures = s.procedures || [];
+    (bundle.addedProcedures[sid] || []).forEach(function (pr) {
+      var pp = cloneJsonKb(pr); s.procedures.push(pp); _addedEntities.push({ arr: s.procedures, obj: pp }); n++;
+    });
+  });
+  buildIndexes(_kb);
   /* 2) pkg/sys field records (billing_group applied after raw billing) */
   var fields = (bundle.fields || []).slice().sort(function (a, b) {
     var aw = /:billing_group$/.test(a.key) ? 1 : 0, bw = /:billing_group$/.test(b.key) ? 1 : 0;

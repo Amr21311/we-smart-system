@@ -1924,3 +1924,28 @@ body.textedit-on [data-nkey]:hover { outline-style: solid; }
 .te-num-entity { font-weight: 700; margin: 0 0 4px; }
 .te-num-input { width: 100%; box-sizing: border-box; font-size: 20px; font-weight: 700; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); color: var(--text); text-align: center; }
 .te-num-err { color: var(--danger-text); font-size: 13px; min-height: 18px; margin: 4px 0 0; }
+
+/* Phase 3: document intelligence admin panel */
+.doc-progress{margin-top:10px}
+.doc-progress-bar{height:10px;border:1px solid var(--border);border-radius:999px;overflow:hidden;background:var(--surface-muted)}
+.doc-progress-bar span{display:block;height:100%;background:var(--primary);transition:width .2s}
+.doc-error{color:var(--danger-text);font-size:13px}
+.doc-coverage{display:flex;flex-wrap:wrap;gap:6px}
+.doc-cand{margin-bottom:12px}
+.doc-cand.doc-low{border-color:var(--danger);box-shadow:0 0 0 1px var(--danger)}
+.doc-cand-head{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:8px}
+.doc-compare{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}
+.doc-cur,.doc-new{border:1px solid var(--border);border-radius:10px;padding:8px 10px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.doc-cur span,.doc-new span{font-size:12px;color:var(--text-secondary)}
+.doc-cur b,.doc-new b{font-size:16px;overflow-wrap:anywhere}
+.doc-new{background:var(--surface-muted)}
+.doc-rowctx{font-size:13px;line-height:1.7;border:1px dashed var(--border);border-radius:8px;padding:6px 8px;margin:6px 0;overflow-wrap:anywhere}
+.doc-label{display:block;font-size:13px;font-weight:700;margin:10px 0 4px}
+.doc-val,.doc-target,.doc-sys{width:100%;box-sizing:border-box;min-height:44px;font-size:15px;padding:9px 10px;border:1px solid var(--border);border-radius:10px;background:var(--surface);color:var(--text);margin-bottom:8px}
+.doc-confirm{display:flex;gap:8px;align-items:flex-start;font-size:14px;min-height:44px;padding:8px 0}
+.doc-confirm input{width:20px;height:20px;accent-color:var(--primary);flex:0 0 20px}
+.doc-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.doc-match{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0}
+.doc-filters label{display:inline-flex;gap:6px;align-items:center;font-size:13px;margin:4px 6px 4px 0;min-height:44px}
+.doc-filters select,.doc-filters input[type="search"]{min-height:44px;font-size:14px;padding:8px;border:1px solid var(--border);border-radius:10px;background:var(--surface);color:var(--text)}
+@media (max-width:560px){.doc-compare{grid-template-columns:1fr}}

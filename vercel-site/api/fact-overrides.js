@@ -24,9 +24,11 @@
    Viewer writes → 403. Every write is audit-logged old→new with
    who/when/why and bumps kb_version when the published set changes. */
 'use strict';
+const crypto = require('crypto');
 const { denyUnlessAuthed, requireAuth } = require('./_auth');
 const audit = require('./_audit');
 const factstore = require('./_factstore');
+const docstore = require('./_docstore');
 const kb = require('./_kb');
 const numStore = require('./_numstore');
 const textApi = require('./text-overrides');
@@ -208,6 +210,404 @@ async function metaHandler(req, res) {
   }
 }
 
+/* ----- document intelligence (Phase 3; merged route, admin-only) -----
+   /api/kb-docs       -> ?action=docs        (registry + review queue)
+   /api/kb-doc-upload -> ?action=doc-upload  (Vercel Blob client-token
+   handshake; the token request cannot carry our auth header, so it is
+   bound to a one-time nonce issued by the admin-authed preflight).
+   Extraction runs in the admin browser; this server stores documents,
+   candidates and review decisions, and publishes ONLY on approval. */
+const DOC_TYPES = {
+  pdf: { kind: 'pdf', max: 40 * 1024 * 1024, contentTypes: ['application/pdf'], magic: [0x25, 0x50, 0x44, 0x46] },
+  xlsx: { kind: 'excel', max: 15 * 1024 * 1024, contentTypes: ['application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'], magic: [0x50, 0x4b, 0x03, 0x04] },
+  docx: { kind: 'word', max: 15 * 1024 * 1024, contentTypes: ['application/vnd.openxmlformats-officedocument.wordprocessingml.document'], magic: [0x50, 0x4b, 0x03, 0x04] },
+  csv: { kind: 'excel', max: 5 * 1024 * 1024, contentTypes: ['text/csv', 'text/plain'], magic: null }
+};
+const DOC_MAX_BODY = 4000000;
+function docExt(name) { const m = String(name || '').toLowerCase().match(/\.([a-z0-9]+)$/); return m ? m[1] : ''; }
+function safeDocName(name) {
+  const ext = docExt(name);
+  const base = String(name || 'document').replace(/\.[^.]*$/, '').replace(/[^\w\- ]+/g, '-').replace(/\s+/g, '-').slice(0, 60) || 'document';
+  return base + '.' + ext;
+}
+function magicOk(ext, bytes) {
+  const spec = DOC_TYPES[ext]; if (!spec || !bytes || !bytes.length) return false;
+  if (!spec.magic) { /* csv: printable text, no NUL */
+    for (let i = 0; i < Math.min(bytes.length, 512); i++) if (bytes[i] === 0) return false;
+    return true;
+  }
+  return spec.magic.every(function (b, i) { return bytes[i] === b; });
+}
+function hexToBytes(hex) {
+  const h = String(hex || '').replace(/[^0-9a-f]/gi, '').slice(0, 64);
+  const out = [];
+  for (let i = 0; i + 1 < h.length; i += 2) out.push(parseInt(h.slice(i, i + 2), 16));
+  return out;
+}
+function sha256Hex(buf) { return crypto.createHash('sha256').update(buf).digest('hex'); }
+function docSourceType(doc) {
+  if (!doc) return 'document';
+  if (doc.kind === 'pdf') return 'pdf';
+  if (doc.kind === 'excel') return 'excel';
+  if (doc.kind === 'word') return 'word';
+  return 'document';
+}
+function publicDoc(doc) {
+  if (!doc) return null;
+  const out = Object.assign({}, doc);
+  delete out.upload_nonce_hash;
+  return out;
+}
+async function docCurrentValue(targetKey, bundle, numProj) {
+  if (!targetKey) return null;
+  const p = targetKey.split(':');
+  if (p[0] === 'text') {
+    const t = (bundle.text || {})[targetKey.slice(5)];
+    return t ? t.text : null;
+  }
+  if (factstore.isNumKey(targetKey) || ['fee', 'genfee', 'code', 'gencode', 'matrix', 'inst'].indexOf(p[0]) !== -1) {
+    const v = kb._effectiveValue(targetKey, numProj);
+    return v === undefined ? null : v;
+  }
+  const v2 = kb._factEffectiveValue(targetKey, bundle);
+  return v2 === undefined ? null : v2;
+}
+function docValuesEqual(a, b) {
+  if (a == null || b == null) return false;
+  if (typeof a === 'number' && typeof b === 'number') return Math.abs(a - b) <= 0.011;
+  return String(a).trim() === String(b).trim();
+}
+async function classifyDocCandidate(cand, bundle, numProj) {
+  if (!cand.target_key) return cand.match_status === 'ambiguous' ? 'ambiguous' : 'unmatched';
+  if (cand.append) return 'new';
+  const cur = await docCurrentValue(cand.target_key, bundle, numProj);
+  cand.current_value = (typeof cur === 'number' || typeof cur === 'string') ? cur : null;
+  if (cur == null) return 'new';
+  return docValuesEqual(cur, cand.value) ? 'duplicate' : 'conflict';
+}
+async function verifyBlobDoc(doc, blobInfo) {
+  /* Verify the uploaded blob really is the preflighted file: pathname,
+     size, magic bytes (range fetch) and SHA-256 (streamed). */
+  const pathname = String((blobInfo && blobInfo.pathname) || doc.pathname || '');
+  if (pathname !== doc.pathname) return { error: 'مسار الملف المرفوع غير مطابق' };
+  const { list } = require('@vercel/blob');
+  const r = await list({ prefix: pathname, limit: 5 });
+  const blob = (r.blobs || []).find(function (b) { return b.pathname === pathname; });
+  if (!blob) return { error: 'الملف المرفوع غير موجود في التخزين' };
+  if (Number(blob.size) !== Number(doc.size)) return { error: 'حجم الملف المرفوع غير مطابق للحجم المسجل' };
+  const resp = await fetch(blob.url, { headers: { Range: 'bytes=0-15' } });
+  if (!resp.ok && resp.status !== 206) return { error: 'تعذر فحص بداية الملف' };
+  const head = Buffer.from(await resp.arrayBuffer());
+  if (!magicOk(doc.ext, head)) return { error: 'نوع الملف غير مطابق لامتداده (فحص التوقيع)' };
+  const full = await fetch(blob.url);
+  if (!full.ok || !full.body) return { error: 'تعذر قراءة الملف للتحقق من بصمته' };
+  const hash = crypto.createHash('sha256');
+  const reader = full.body.getReader();
+  for (;;) { const chunk = await reader.read(); if (chunk.done) break; hash.update(Buffer.from(chunk.value)); }
+  if (hash.digest('hex') !== doc.sha256) return { error: 'بصمة الملف (SHA-256) غير مطابقة' };
+  return { blob: blob };
+}
+async function docUploadHandler(req, res) {
+  res.setHeader('Cache-Control', 'no-store');
+  if (req.method !== 'POST') { res.status(405).json({ ok: false, reason: 'method' }); return; }
+  let body = req.body;
+  if (typeof body === 'string') { try { body = JSON.parse(body || '{}'); } catch (e) { res.status(400).json({ ok: false, reason: 'bad_json' }); return; } }
+  body = body || {};
+  try {
+    const { handleUpload } = require('@vercel/blob/client');
+    const result = await handleUpload({
+      body: body,
+      request: req,
+      onBeforeGenerateToken: async function (pathname, clientPayload) {
+        let payload = {};
+        try { payload = JSON.parse(clientPayload || '{}'); } catch (e) { throw new Error('bad_payload'); }
+        const doc = await docstore.getDoc(String(payload.docId || ''));
+        if (!doc || doc.status !== 'uploading') throw new Error('doc_not_ready');
+        if (pathname !== doc.pathname) throw new Error('bad_pathname');
+        if (Date.now() > Number(doc.upload_expires_at || 0)) throw new Error('upload_expired');
+        const nonceHash = sha256Hex(Buffer.from(String(payload.nonce || ''), 'utf8'));
+        if (!doc.upload_nonce_hash || nonceHash !== doc.upload_nonce_hash) throw new Error('bad_nonce');
+        await docstore.updateDoc(doc.id, { status: 'uploading', token_issued_at: new Date().toISOString() });
+        return {
+          allowedContentTypes: DOC_TYPES[doc.ext].contentTypes,
+          maximumSizeInBytes: doc.size,
+          addRandomSuffix: false,
+          allowOverwrite: true,
+          validUntil: Date.now() + 10 * 60 * 1000,
+          tokenPayload: JSON.stringify({ docId: doc.id })
+        };
+      },
+      onUploadCompleted: async function (evt) {
+        try {
+          const payload = JSON.parse((evt && evt.tokenPayload) || '{}');
+          const doc = await docstore.getDoc(String(payload.docId || ''));
+          if (doc && evt.blob && evt.blob.pathname === doc.pathname) {
+            await docstore.updateDoc(doc.id, { status: 'uploaded', blob_url: evt.blob.url, blob_size: evt.blob.size || doc.size });
+          }
+        } catch (e) { /* registration step re-verifies everything */ }
+      }
+    });
+    res.status(200).json(result);
+  } catch (e) {
+    res.status(400).json({ ok: false, reason: 'upload_token_failed', error: 'تعذر إصدار تصريح الرفع — أعد المحاولة من لوحة الإدارة' });
+  }
+}
+async function publishDocCandidate(cand, doc, body, auth) {
+  const now = new Date().toISOString();
+  const value = body.value !== undefined ? body.value : cand.value;
+  const edited = body.value !== undefined || (body.target_key && body.target_key !== cand.target_key) || !!body.target_type;
+  let target = body.target_key || cand.target_key;
+  const targetType = body.target_type || null;
+  const sysId = body.system_id || cand.system_id;
+  let publishValue = value;
+  if (targetType === 'new-code') {
+    if (!sysId) return { error: 'اختر النظام اللي الكود تابع له' };
+    target = 'code-add:' + sysId + ':doc-' + cand.id.replace(/[^a-z0-9-]/gi, '').slice(-16);
+    publishValue = { code: String(value || '').trim(), service: String(body.service || cand.field_label || cand.title || 'خدمة مستخرجة').slice(0, 200) };
+  } else if (targetType === 'new-fee') {
+    if (!sysId) return { error: 'اختر النظام اللي الرسوم تابعة له' };
+    target = 'fee-add:' + sysId + ':doc-' + cand.id.replace(/[^a-z0-9-]/gi, '').slice(-16);
+    publishValue = { name: String(body.fee_name || cand.fee_name || cand.field_label || 'رسوم مستخرجة').slice(0, 200), amount_incl: value };
+  } else if (targetType === 'new-procedure') {
+    if (!sysId) return { error: 'اختر النظام اللي الإجراء تابع له' };
+    target = 'proc-add:' + sysId + ':doc-' + cand.id.replace(/[^a-z0-9-]/gi, '').slice(-16);
+    const steps = Array.isArray(body.steps) ? body.steps : String(value || '').split(/\n+/).map(function (x) { return x.trim(); }).filter(Boolean);
+    publishValue = { title: String(body.title || cand.title || 'إجراء مستخرج').slice(0, 300), steps: steps, documents: Array.isArray(body.documents) ? body.documents : [] };
+  } else if (targetType === 'append-condition' || targetType === 'append-feature' || (cand.append && target)) {
+    if (!sysId && !target) return { error: 'اختر النظام' };
+    const field = targetType === 'append-feature' ? 'system_features' : 'conditions';
+    target = 'sys:' + (sysId || target.split(':')[1]) + ':' + field;
+    const bundle0 = await factstore.getBundle();
+    const curArr = kb._factEffectiveValue(target, bundle0);
+    const arr = Array.isArray(curArr) ? curArr.slice() : [];
+    const txt = String(value || '').trim();
+    if (!txt) return { error: 'النص مطلوب' };
+    if (arr.indexOf(txt) === -1) arr.push(txt.slice(0, 500));
+    publishValue = arr;
+  }
+  if (!target) return { error: 'حدد مكان الحفظ (باقة/حقل) قبل الاعتماد' };
+  if (target.indexOf('text:') === 0 && typeof publishValue === 'string') publishValue = { text: publishValue };
+  const validated = await validateFact(target, publishValue);
+  if (validated.error) return { error: validated.error };
+  const bundle = await factstore.getBundle();
+  const numProj = await factstore.numProjection();
+  const old = await docCurrentValue(target, bundle, numProj);
+  const provenance = Object.assign({}, cand.provenance, {
+    confidence: cand.confidence, candidate_id: cand.id,
+    reviewer: auth.role, reviewed_at: now, edited: edited
+  });
+  const linked = (target.indexOf('fee:') === 0 || target.indexOf('genfee:') === 0) ? kb._sameNameFeeKeys(target) : [target];
+  let kbv = null;
+  for (const lk of linked) {
+    const lOld = await docCurrentValue(lk, bundle, numProj);
+    const out = await factstore.setFact(lk, {
+      value: validated.value, old_value: lOld === undefined ? null : lOld,
+      source_type: docSourceType(doc), source_ref: 'doc:' + doc.id + (cand.provenance && cand.provenance.page ? ':p' + cand.provenance.page : ''),
+      provenance: provenance, approval_status: 'Published',
+      why: 'اعتماد استخراج مستند بعد مراجعة الأدمن'
+    }, auth.role);
+    kbv = out.kb_version;
+  }
+  await audit.log(auth.role, 'doc_fact_publish', target + ' ' + fmtVal(old) + ' -> ' + fmtVal(validated.value),
+    { old: fmtVal(old), new: fmtVal(validated.value), kb_version: kbv, source_type: docSourceType(doc), document_id: doc.id, candidate_id: cand.id, confidence: cand.confidence });
+  try { await kb.refreshFactOverrides(true); } catch (e) {}
+  return { target: target, value: validated.value, old: old === undefined ? null : old, kb_version: kbv, edited: edited };
+}
+async function docsHandler(req, res) {
+  res.setHeader('Cache-Control', 'no-store');
+  if (denyUnlessAuthed(req, res, 'admin')) return;
+  const auth = requireAuth(req, 'admin');
+  if (req.method === 'GET') {
+    try {
+      const q = req.query || {};
+      const docs = (await docstore.listDocs()).map(publicDoc);
+      const candOut = await docstore.listCandidates({
+        document_id: q.doc || null, status: q.status || null, comparison: q.comparison || null,
+        type: q.type || null, low_confidence: q.low === '1', q: q.q || null,
+        limit: q.limit, offset: q.offset
+      });
+      res.status(200).json({ ok: true, docs: docs, candidates: candOut.items, candidates_total: candOut.total, counts: await docstore.candidateCounts(), backend: docstore.backend(), kb_version: await factstore.kbVersion() });
+    } catch (e) { res.status(500).json({ ok: false, reason: 'store_unavailable', error: 'تعذر تحميل المستندات' }); }
+    return;
+  }
+  if (req.method !== 'POST') { res.status(405).json({ ok: false, reason: 'method' }); return; }
+  if (rateLimited(req)) { res.status(429).json({ ok: false, reason: 'rate_limited', error: 'محاولات كتير في وقت قصير — استنى دقيقة وحاول تاني' }); return; }
+  let body = req.body;
+  if (typeof body === 'string') { try { body = JSON.parse(body || '{}'); } catch (e) { res.status(400).json({ ok: false, reason: 'bad_json' }); return; } }
+  body = body || {};
+  if (JSON.stringify(body).length > DOC_MAX_BODY) { res.status(413).json({ ok: false, reason: 'too_large', error: 'حجم الطلب أكبر من الحد المسموح' }); return; }
+  const op = String(body.op || '');
+  try {
+    if (op === 'preflight') {
+      const ext = docExt(body.fileName);
+      const spec = DOC_TYPES[ext];
+      if (!spec) { res.status(400).json({ ok: false, reason: 'bad_type', error: 'نوع الملف غير مدعوم — ارفع PDF أو Excel أو Word أو CSV' }); return; }
+      const size = Number(body.size);
+      if (!isFinite(size) || size <= 0) { res.status(400).json({ ok: false, reason: 'bad_size', error: 'حجم الملف غير صالح' }); return; }
+      if (size > spec.max) { res.status(413).json({ ok: false, reason: 'too_large', error: 'حجم الملف أكبر من الحد المسموح (' + Math.round(spec.max / 1048576) + ' ميجا)' }); return; }
+      const sha = String(body.sha256 || '').toLowerCase();
+      if (!/^[0-9a-f]{64}$/.test(sha)) { res.status(400).json({ ok: false, reason: 'bad_sha', error: 'بصمة الملف غير صالحة' }); return; }
+      if (!magicOk(ext, hexToBytes(body.magicHex))) { res.status(400).json({ ok: false, reason: 'bad_magic', error: 'توقيع الملف غير مطابق لامتداده' }); return; }
+      const docId = 'doc-' + Date.now().toString(36) + '-' + crypto.randomBytes(3).toString('hex');
+      const nonce = crypto.randomBytes(24).toString('hex');
+      const doc = {
+        id: docId, file_name: String(body.fileName || '').slice(0, 200), ext: ext, kind: spec.kind,
+        size: size, sha256: sha, content_type: String(body.contentType || spec.contentTypes[0]).slice(0, 120),
+        pathname: 'kb-docs/' + docId + '/' + safeDocName(body.fileName),
+        status: 'uploading', uploaded_by: auth.role, created_at: new Date().toISOString(), updated_at: new Date().toISOString(),
+        upload_nonce_hash: sha256Hex(Buffer.from(nonce, 'utf8')), upload_expires_at: Date.now() + 15 * 60 * 1000,
+        blob_url: null, coverage: [], summary: null, candidate_count: 0
+      };
+      await docstore.putDoc(doc);
+      await audit.log(auth.role, 'doc_preflight', docId + ' ' + doc.file_name, { size: size, kind: spec.kind });
+      res.status(200).json({ ok: true, doc: publicDoc(doc), nonce: nonce, upload_url: 'api/kb-doc-upload' });
+      return;
+    }
+    if (op === 'upload-small') {
+      const doc = await docstore.getDoc(String(body.docId || ''));
+      if (!doc || doc.status !== 'uploading') { res.status(404).json({ ok: false, reason: 'not_found', error: 'المستند غير موجود أو مش في حالة رفع' }); return; }
+      const buf = Buffer.from(String(body.base64 || ''), 'base64');
+      if (buf.length !== doc.size) { res.status(400).json({ ok: false, reason: 'bad_size', error: 'حجم الملف غير مطابق' }); return; }
+      if (!magicOk(doc.ext, buf)) { res.status(400).json({ ok: false, reason: 'bad_magic', error: 'توقيع الملف غير مطابق لامتداده' }); return; }
+      if (sha256Hex(buf) !== doc.sha256) { res.status(400).json({ ok: false, reason: 'bad_sha', error: 'بصمة الملف غير مطابقة' }); return; }
+      let blobUrl = null;
+      if (process.env.BLOB_READ_WRITE_TOKEN) {
+        const { put } = require('@vercel/blob');
+        const blob = await put(doc.pathname, buf, { access: 'public', contentType: doc.content_type, allowOverwrite: true });
+        blobUrl = blob.url;
+      } else if (process.env.VERCEL) {
+        res.status(503).json({ ok: false, reason: 'blob_unavailable', error: 'تخزين الملفات غير متاح حاليًا' }); return;
+      }
+      const updated = await docstore.updateDoc(doc.id, { status: 'registered', blob_url: blobUrl, verified: 'magic+sha256' });
+      await audit.log(auth.role, 'doc_register', doc.id, { verified: 'magic+sha256', size: doc.size });
+      res.status(200).json({ ok: true, doc: publicDoc(updated) });
+      return;
+    }
+    if (op === 'register') {
+      const doc = await docstore.getDoc(String(body.docId || ''));
+      if (!doc) { res.status(404).json({ ok: false, reason: 'not_found', error: 'المستند غير موجود' }); return; }
+      const verified = await verifyBlobDoc(doc, body.blob || {});
+      if (verified.error) { res.status(400).json({ ok: false, reason: 'verify_failed', error: verified.error }); return; }
+      const updated = await docstore.updateDoc(doc.id, { status: 'registered', blob_url: verified.blob.url, verified: 'magic+sha256' });
+      await audit.log(auth.role, 'doc_register', doc.id, { verified: 'magic+sha256', size: doc.size });
+      res.status(200).json({ ok: true, doc: publicDoc(updated) });
+      return;
+    }
+    if (op === 'submit') {
+      const doc = await docstore.getDoc(String(body.docId || ''));
+      if (!doc || ['registered', 'uploaded', 'extracted', 'extracting'].indexOf(doc.status) === -1) {
+        res.status(404).json({ ok: false, reason: 'not_found', error: 'المستند غير مسجل — ارفع الملف الأول' }); return;
+      }
+      const raw = Array.isArray(body.candidates) ? body.candidates : [];
+      if (raw.length > 300) { res.status(413).json({ ok: false, reason: 'too_many', error: 'عدد المرشحين في الطلب الواحد أكبر من الحد — ابعت على دفعات' }); return; }
+      kb._loadKb();
+      const bundle = await factstore.getBundle();
+      const numProj = await factstore.numProjection();
+      const prepared = [];
+      for (const r of raw) {
+        const c = docstore.sanitizeCandidate(r, doc);
+        if (!c) continue;
+        c.comparison = await classifyDocCandidate(c, bundle, numProj);
+        prepared.push(c);
+      }
+      const stored = await docstore.putCandidates(doc, prepared);
+      const patch = { status: body.final ? 'extracted' : 'extracting' };
+      if (body.final) {
+        patch.coverage = docstore.sanitizeCoverage(body.coverage);
+        const all = await docstore.listCandidates({ document_id: doc.id, limit: 200, offset: 0 });
+        patch.candidate_count = all.total;
+        patch.summary = body.summary && typeof body.summary === 'object' ? {
+          total: all.total,
+          low_confidence: all.items.filter(function (c) { return c.low_confidence; }).length,
+          conflicts: all.items.filter(function (c) { return c.comparison === 'conflict'; }).length,
+          duplicates: all.items.filter(function (c) { return c.comparison === 'duplicate'; }).length
+        } : null;
+        patch.extracted_at = new Date().toISOString();
+        patch.extractor = String(body.extractor || '').slice(0, 60);
+      }
+      const updated = await docstore.updateDoc(doc.id, patch);
+      if (body.final) await audit.log(auth.role, 'doc_extract', doc.id, { candidates: updated.candidate_count, coverage_pages: (updated.coverage || []).length });
+      res.status(200).json({ ok: true, stored: stored.length, doc: publicDoc(updated) });
+      return;
+    }
+    if (op === 'update-candidate') {
+      const cand = await docstore.getCandidate(String(body.candidateId || ''));
+      if (!cand || cand.status !== 'Pending Review') { res.status(404).json({ ok: false, reason: 'not_found', error: 'المرشح غير موجود أو اتراجع خلاص' }); return; }
+      const patch = {};
+      if (body.value !== undefined) patch.edited_value = body.value;
+      if (body.target_key !== undefined) patch.target_key = typeof body.target_key === 'string' && body.target_key.length <= 200 ? body.target_key : null;
+      if (body.system_id !== undefined) patch.system_id = String(body.system_id || '').slice(0, 80) || null;
+      if (body.package_id !== undefined) patch.package_id = String(body.package_id || '').slice(0, 80) || null;
+      const bundle = await factstore.getBundle();
+      const numProj = await factstore.numProjection();
+      const merged = Object.assign({}, cand, patch, { value: patch.edited_value !== undefined ? patch.edited_value : cand.value });
+      patch.comparison = await classifyDocCandidate(merged, bundle, numProj);
+      patch.current_value = merged.current_value;
+      const updated = await docstore.updateCandidate(cand.id, patch);
+      res.status(200).json({ ok: true, candidate: updated });
+      return;
+    }
+    if (op === 'review') {
+      const cand = await docstore.getCandidate(String(body.candidateId || ''));
+      if (!cand) { res.status(404).json({ ok: false, reason: 'not_found', error: 'المرشح غير موجود' }); return; }
+      if (cand.status !== 'Pending Review') { res.status(409).json({ ok: false, reason: 'already_reviewed', error: 'المرشح ده اتراجع خلاص' }); return; }
+      const doc = await docstore.getDoc(cand.document_id);
+      if (!doc) { res.status(404).json({ ok: false, reason: 'doc_missing', error: 'مستند المرشح غير موجود' }); return; }
+      const decision = String(body.decision || '');
+      const now = new Date().toISOString();
+      if (decision === 'reject') {
+        const updated = await docstore.updateCandidate(cand.id, { status: 'Rejected', reviewed_by: auth.role, reviewed_at: now, review_note: String(body.note || '').slice(0, 500) });
+        await audit.log(auth.role, 'doc_review_reject', cand.id, { document_id: doc.id, type: cand.type });
+        res.status(200).json({ ok: true, candidate: updated });
+        return;
+      }
+      if (decision !== 'approve' && decision !== 'edit-approve') { res.status(400).json({ ok: false, reason: 'bad_decision', error: 'قرار المراجعة غير صالح' }); return; }
+      if (cand.low_confidence && !body.confirm_low_confidence) {
+        res.status(400).json({ ok: false, reason: 'low_confidence_confirm', error: 'المرشح ده ثقته منخفضة — أكّد إنك راجعت القيمة والمصدر قبل الاعتماد' }); return;
+      }
+      const effectiveBody = Object.assign({}, body);
+      if (effectiveBody.value === undefined && cand.edited_value != null) effectiveBody.value = cand.edited_value;
+      /* exact duplicate: approve as no-change (never create a redundant override) */
+      const bundle = await factstore.getBundle();
+      const numProj = await factstore.numProjection();
+      const target0 = effectiveBody.target_key || cand.target_key;
+      const value0 = effectiveBody.value !== undefined ? effectiveBody.value : cand.value;
+      if (target0 && !effectiveBody.target_type && !cand.append) {
+        const cur0 = await docCurrentValue(target0, bundle, numProj);
+        if (cur0 != null && docValuesEqual(cur0, value0) && !body.force_publish) {
+          const updated = await docstore.updateCandidate(cand.id, { status: 'Approved', reviewed_by: auth.role, reviewed_at: now, review_note: 'مكرر — القيمة الحالية مطابقة، لم يُنشر تعديل', published_key: null });
+          await audit.log(auth.role, 'doc_review_duplicate', cand.id, { document_id: doc.id, target: target0 });
+          res.status(200).json({ ok: true, candidate: updated, duplicate: true, kb_version: await factstore.kbVersion() });
+          return;
+        }
+      }
+      const published = await publishDocCandidate(cand, doc, effectiveBody, auth);
+      if (published.error) { res.status(400).json({ ok: false, reason: 'bad_value', error: published.error }); return; }
+      const updated = await docstore.updateCandidate(cand.id, {
+        status: 'Approved', reviewed_by: auth.role, reviewed_at: now,
+        review_note: String(body.note || '').slice(0, 500),
+        published_key: published.target, edited_value: published.edited ? published.value : cand.edited_value
+      });
+      res.status(200).json({ ok: true, candidate: updated, published_key: published.target, old: published.old, kb_version: published.kb_version, admin_layer: await factstore.adminLayer(), num_overrides: await factstore.numProjection() });
+      return;
+    }
+    if (op === 'archive-doc') {
+      const doc = await docstore.getDoc(String(body.docId || ''));
+      if (!doc) { res.status(404).json({ ok: false, reason: 'not_found', error: 'المستند غير موجود' }); return; }
+      if (doc.blob_url && process.env.BLOB_READ_WRITE_TOKEN) {
+        try { const { del } = require('@vercel/blob'); await del(doc.blob_url); } catch (e) {}
+      }
+      const updated = await docstore.updateDoc(doc.id, { status: 'archived', blob_url: null });
+      await audit.log(auth.role, 'doc_archive', doc.id, {});
+      res.status(200).json({ ok: true, doc: publicDoc(updated) });
+      return;
+    }
+    res.status(400).json({ ok: false, reason: 'bad_op', error: 'عملية غير معروفة' });
+  } catch (e) {
+    res.status(500).json({ ok: false, reason: 'store_unavailable', error: 'تعذر تنفيذ العملية — حاول تاني' });
+  }
+}
+
 /* ---------- validation ---------- */
 const DENY_PKG_FIELDS = { id: 1, source_page: 1, source_pages: 1, source_ref: 1, source_notes: 1, tags: 1, official: 1, _edited: 1, _updated_at: 1, _hidden: 1, _adminAdded: 1, _source: 1 };
 const ARRAY_FIELDS = { features: 1, system_features: 1, conditions: 1 };
@@ -332,6 +732,35 @@ async function validateFact(key, value) {
     if (value.availability && ['current', 'grandfather', 'check'].indexOf(value.availability) !== -1) clean.availability = value.availability;
     return { value: clean };
   }
+  /* Phase 3: approved extracted additions (new code / fee / procedure) */
+  if (p[0] === 'code-add' && p.length === 3) {
+    if (!(await entityExists('sys', p[1]))) return { error: 'النظام غير موجود' };
+    if (!value || typeof value !== 'object' || Array.isArray(value)) return { error: 'بيانات الكود غير صالحة' };
+    if (!validCodeValue(value.code)) return { error: 'قيمة الكود غير صالحة — اكتب الكود زي ما هو في السيستم (أرقام و* و#)' };
+    if (!value.service || typeof value.service !== 'string' || !value.service.trim() || value.service.length > 200) return { error: 'اسم خدمة الكود مطلوب' };
+    const cleanC = { id: p[2], code: String(value.code).trim(), service: value.service.trim().slice(0, 200) };
+    if (value.category && typeof value.category === 'string') cleanC.category = value.category.slice(0, 100);
+    return { value: cleanC };
+  }
+  if (p[0] === 'fee-add' && p.length === 3) {
+    if (!(await entityExists('sys', p[1]))) return { error: 'النظام غير موجود' };
+    if (!value || typeof value !== 'object' || Array.isArray(value)) return { error: 'بيانات الرسوم غير صالحة' };
+    if (!value.name || typeof value.name !== 'string' || !value.name.trim() || value.name.length > 200) return { error: 'اسم الرسوم مطلوب' };
+    const amt = buildNumValue('number', value.amount_incl != null ? value.amount_incl : value.amount);
+    if (amt.error) return { error: 'مبلغ الرسوم: ' + amt.error };
+    const cleanF = { id: p[2], name: value.name.trim().slice(0, 200), amount_incl: amt.value };
+    if (value.note && typeof value.note === 'string') cleanF.note = value.note.slice(0, 500);
+    return { value: cleanF };
+  }
+  if (p[0] === 'proc-add' && p.length === 3) {
+    if (!(await entityExists('sys', p[1]))) return { error: 'النظام غير موجود' };
+    if (!value || typeof value !== 'object' || Array.isArray(value)) return { error: 'بيانات الإجراء غير صالحة' };
+    if (!value.title || typeof value.title !== 'string' || !value.title.trim() || value.title.length > 300) return { error: 'عنوان الإجراء مطلوب' };
+    if (!validStringArray(value.steps, 30, 1000) || !value.steps.length) return { error: 'خطوات الإجراء مطلوبة (قائمة نصوص)' };
+    const cleanP = { id: p[2], title: value.title.trim().slice(0, 300), steps: value.steps.map(function (x) { return x.slice(0, 1000); }), documents: validStringArray(value.documents, 20, 300) ? value.documents.slice() : [] };
+    if (value.category && typeof value.category === 'string') cleanP.category = value.category.slice(0, 100);
+    return { value: cleanP };
+  }
   if (p[0] === 'custom' && p.length === 3 && (p[1] === 'pkg' || p[1] === 'sys')) {
     if (!(await entityExists(p[1], p[2]))) return { error: 'العنصر غير موجود' };
     if (!Array.isArray(value) || value.length > 20) return { error: 'الحقول المخصصة غير صالحة' };
@@ -440,6 +869,21 @@ function layerToDesired(layer) {
       if (pkg && pkg.id) desired['pkg-add:' + sid + ':' + pkg.id] = { value: pkg, source_type: 'admin-manual' };
     });
   });
+  Object.keys(L.addedCodes || {}).forEach(function (sid) {
+    (L.addedCodes[sid] || []).forEach(function (c) {
+      if (c && c.id) desired['code-add:' + sid + ':' + c.id] = { value: c, source_type: 'admin-manual' };
+    });
+  });
+  Object.keys(L.addedFees || {}).forEach(function (sid) {
+    (L.addedFees[sid] || []).forEach(function (f) {
+      if (f && f.id) desired['fee-add:' + sid + ':' + f.id] = { value: f, source_type: 'admin-manual' };
+    });
+  });
+  Object.keys(L.addedProcedures || {}).forEach(function (sid) {
+    (L.addedProcedures[sid] || []).forEach(function (pr) {
+      if (pr && pr.id) desired['proc-add:' + sid + ':' + pr.id] = { value: pr, source_type: 'admin-manual' };
+    });
+  });
   (L.addedSystems || []).forEach(function (sys) {
     if (sys && sys.id) desired['sys-add:' + sys.id] = { value: sys, source_type: 'admin-manual' };
   });
@@ -458,7 +902,7 @@ function layerToDesired(layer) {
   return desired;
 }
 
-const MANAGED_KINDS = { 'pkg-field': 1, 'sys-field': 1, 'pkg-add': 1, 'sys-add': 1, 'custom-fields': 1, 'visibility': 1 };
+const MANAGED_KINDS = { 'pkg-field': 1, 'sys-field': 1, 'pkg-add': 1, 'sys-add': 1, 'code-add': 1, 'fee-add': 1, 'proc-add': 1, 'custom-fields': 1, 'visibility': 1 };
 async function applyLayer(layer, actor, opts) {
   opts = opts || {};
   const desired = layerToDesired(layer);
@@ -543,6 +987,8 @@ async function handler(req, res) {
   const act = routeAction(req);
   if (act === 'meta') return metaHandler(req, res);
   if (act === 'num') return numHandler(req, res);
+  if (act === 'docs') return docsHandler(req, res);
+  if (act === 'doc-upload') return docUploadHandler(req, res);
   const method = req.method;
   if (method === 'GET') {
     if (denyUnlessAuthed(req, res)) return;
@@ -658,6 +1104,7 @@ async function handler(req, res) {
       const out = await factstore.setFact(key, {
         value: validated.value, old_value: old === undefined ? null : old,
         source_type: body.source_type || 'admin-manual', source_ref: body.source_ref,
+        provenance: body.provenance,
         why: body.why || '', approval_status: body.approval_status,
         valid_from: body.valid_from, valid_to: body.valid_to
       }, auth.role);
@@ -684,3 +1131,7 @@ module.exports._metaHandler = metaHandler;
 module.exports._routeAction = routeAction;
 module.exports._applyLayer = applyLayer;
 module.exports._layerToDesired = layerToDesired;
+module.exports._docsHandler = docsHandler;
+module.exports._docUploadHandler = docUploadHandler;
+module.exports._magicOk = magicOk;
+module.exports._publishDocCandidate = publishDocCandidate;

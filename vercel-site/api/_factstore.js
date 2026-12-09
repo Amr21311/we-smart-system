@@ -132,6 +132,9 @@ function kindOf(key) {
   if (p[0] === 'text') return 'text';
   if (p[0] === 'pkg-add') return 'pkg-add';
   if (p[0] === 'sys-add') return 'sys-add';
+  if (p[0] === 'code-add') return 'code-add';
+  if (p[0] === 'fee-add') return 'fee-add';
+  if (p[0] === 'proc-add') return 'proc-add';
   if (p[0] === 'custom') return 'custom-fields';
   if (p[0] === 'vis') return 'visibility';
   if (p[0] === 'meta') return 'meta';
@@ -208,7 +211,7 @@ async function textProjection() {
    classic kinds only — numeric pkg fields travel via numProjection and
    are mirrored client-side by textedit.js, exactly as before. */
 function layerFromRecords(records) {
-  const layer = { pkgOverrides: {}, pkgCustomFields: {}, sysCustomFields: {}, sysOverrides: {}, addedPackages: {}, addedSystems: [], hiddenPackages: {}, hiddenSystems: {} };
+  const layer = { pkgOverrides: {}, pkgCustomFields: {}, sysCustomFields: {}, sysOverrides: {}, addedPackages: {}, addedSystems: [], addedCodes: {}, addedFees: {}, addedProcedures: {}, hiddenPackages: {}, hiddenSystems: {} };
   const pub = publishedRecords(records);
   Object.keys(pub).sort().forEach(function (key) {
     const r = pub[key];
@@ -227,6 +230,12 @@ function layerFromRecords(records) {
       (layer.addedPackages[p[1]] = layer.addedPackages[p[1]] || []).push(clone(r.value));
     } else if (p[0] === 'sys-add' && p.length === 2) {
       layer.addedSystems.push(clone(r.value));
+    } else if (p[0] === 'code-add' && p.length === 3) {
+      (layer.addedCodes[p[1]] = layer.addedCodes[p[1]] || []).push(clone(r.value));
+    } else if (p[0] === 'fee-add' && p.length === 3) {
+      (layer.addedFees[p[1]] = layer.addedFees[p[1]] || []).push(clone(r.value));
+    } else if (p[0] === 'proc-add' && p.length === 3) {
+      (layer.addedProcedures[p[1]] = layer.addedProcedures[p[1]] || []).push(clone(r.value));
     } else if (p[0] === 'custom' && p.length === 3) {
       if (p[1] === 'pkg') layer.pkgCustomFields[p[2]] = clone(r.value);
       else layer.sysCustomFields[p[2]] = clone(r.value);
@@ -247,6 +256,9 @@ async function getBundle() {
   const fields = [];
   const addedSystems = [];
   const addedPackages = {};
+  const addedCodes = {};
+  const addedFees = {};
+  const addedProcedures = {};
   const hiddenPackages = [];
   const hiddenSystems = [];
   Object.keys(pub).sort().forEach(function (key) {
@@ -254,6 +266,9 @@ async function getBundle() {
     const p = key.split(':');
     if (p[0] === 'sys-add') addedSystems.push(clone(r.value));
     else if (p[0] === 'pkg-add') (addedPackages[p[1]] = addedPackages[p[1]] || []).push(clone(r.value));
+    else if (p[0] === 'code-add') (addedCodes[p[1]] = addedCodes[p[1]] || []).push(clone(r.value));
+    else if (p[0] === 'fee-add') (addedFees[p[1]] = addedFees[p[1]] || []).push(clone(r.value));
+    else if (p[0] === 'proc-add') (addedProcedures[p[1]] = addedProcedures[p[1]] || []).push(clone(r.value));
     else if (p[0] === 'vis') { if (r.value) (p[1] === 'pkg' ? hiddenPackages : hiddenSystems).push(p[2]); }
     else if ((p[0] === 'pkg' || p[0] === 'sys') && p.length === 3 && !isNumKey(key)) fields.push({ key: key, value: r.value });
   });
@@ -263,6 +278,9 @@ async function getBundle() {
     fields: fields,
     addedSystems: addedSystems,
     addedPackages: addedPackages,
+    addedCodes: addedCodes,
+    addedFees: addedFees,
+    addedProcedures: addedProcedures,
     hiddenPackages: hiddenPackages,
     hiddenSystems: hiddenSystems,
     kb_version: kbVersionString(await getVersion())
@@ -272,7 +290,35 @@ async function getBundle() {
 /* ---------- writes ---------- */
 function cleanWhy(w) { return w == null ? '' : String(w).slice(0, 300); }
 function cleanSourceType(s) {
-  return ['pdf', 'wiki', 'te.eg', 'bss', 'admin-manual'].indexOf(s) !== -1 ? s : 'admin-manual';
+  return ['pdf', 'wiki', 'te.eg', 'bss', 'admin-manual', 'excel', 'word', 'document', 'ocr'].indexOf(s) !== -1 ? s : 'admin-manual';
+}
+/* Phase 3: internal extraction provenance. Admin-only — projections to
+   employees (num/text/layer) never include it; the provenance-leak test
+   guards that. Whitelisted + capped so a client cannot smuggle payloads. */
+function cleanProvenance(p, prev) {
+  const src = (p && typeof p === 'object') ? p : (prev && typeof prev === 'object' ? prev : null);
+  if (!src) return null;
+  function s(v, max) { return v == null ? null : String(v).slice(0, max || 300); }
+  function n(v) { const x = Number(v); return isFinite(x) ? x : null; }
+  function arr(v, maxItems, maxLen) {
+    if (!Array.isArray(v)) return [];
+    return v.slice(0, maxItems).map(function (x) { return String(x == null ? '' : x).slice(0, maxLen); });
+  }
+  return {
+    document_id: s(src.document_id, 80), file_name: s(src.file_name, 200),
+    page: src.page != null ? n(src.page) : null, sheet: s(src.sheet, 120),
+    table_id: s(src.table_id, 80),
+    row_index: src.row_index != null ? n(src.row_index) : null,
+    col_index: src.col_index != null ? n(src.col_index) : null,
+    row_context: arr(src.row_context, 12, 400), header_context: arr(src.header_context, 12, 200),
+    label: s(src.label, 300), cell_text: s(src.cell_text, 500), heading: s(src.heading, 300),
+    method: s(src.method, 40), extractor: s(src.extractor, 40),
+    confidence: src.confidence != null ? n(src.confidence) : null,
+    ocr_confidence: src.ocr_confidence != null ? n(src.ocr_confidence) : null,
+    candidate_id: s(src.candidate_id, 100),
+    reviewer: s(src.reviewer, 60), reviewed_at: s(src.reviewed_at, 40),
+    edited: !!src.edited
+  };
 }
 
 /* Set (create or update) one fact record. opts: {value, old_value, why,
@@ -296,6 +342,7 @@ async function setFact(key, opts, actor) {
     old_value: oldValue === undefined ? null : oldValue,
     source_type: cleanSourceType(opts.source_type || (prev && prev.source_type)),
     source_ref: opts.source_ref != null ? String(opts.source_ref).slice(0, 200) : (prev ? prev.source_ref || null : null),
+    provenance: cleanProvenance(opts.provenance, prev ? prev.provenance : null),
     why: cleanWhy(opts.why),
     updated_by: String(actor || 'admin').slice(0, 60),
     updated_at: now,
@@ -307,7 +354,12 @@ async function setFact(key, opts, actor) {
   };
   record.history.push({
     value: record.value, old_value: record.old_value, by: record.updated_by, at: now,
-    why: record.why, status: status, kb_version: record.kb_version
+    why: record.why, status: status, kb_version: record.kb_version,
+    provenance: record.provenance ? {
+      document_id: record.provenance.document_id, page: record.provenance.page,
+      confidence: record.provenance.confidence, candidate_id: record.provenance.candidate_id,
+      reviewer: record.provenance.reviewer, reviewed_at: record.provenance.reviewed_at
+    } : null
   });
   await writeRecord(key, record, servedChanged ? newVersion : null);
   return { record: record, kb_version: kbVersionString(newVersion), version: newVersion, changed: !prev || !deepEqual(prev.value, record.value) || prev.approval_status !== status };
@@ -367,6 +419,7 @@ module.exports = {
   adminLayer: adminLayer, layerFromRecords: layerFromRecords, getBundle: getBundle,
   setFact: setFact, transitionFact: transitionFact, archiveFact: archiveFact, restoreFact: restoreFact,
   kindOf: kindOf, isNumKey: isNumKey, deepEqual: deepEqual, publishedRecords: publishedRecords,
+  cleanProvenance: cleanProvenance, cleanSourceType: cleanSourceType,
   STATUSES: STATUSES, TRANSITIONS: TRANSITIONS, SOURCE_TAG: SOURCE_TAG, KV_HASH: KV_HASH,
   _reset: _reset
 };

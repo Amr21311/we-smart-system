@@ -23,7 +23,10 @@
     num_override_set: 'تعديل رقم', num_override_reset: 'استعادة رقم',
     fact_override_set: 'تعديل بيانات (قاعدة المعرفة)', fact_override_archive: 'أرشفة/استعادة تعديل',
     fact_transition: 'تغيير حالة اعتماد', fact_restore: 'استعادة نسخة سابقة',
-    kb_migrate: 'ترحيل تعديلات محلية للسيرفر'
+    kb_migrate: 'ترحيل تعديلات محلية للسيرفر',
+    doc_preflight: 'بدء رفع مستند', doc_register: 'تسجيل مستند مصدر', doc_extract: 'استخراج بيانات من مستند',
+    doc_fact_publish: 'اعتماد حقيقة مستخرجة', doc_review_reject: 'رفض مرشح استخراج',
+    doc_review_duplicate: 'اعتماد مرشح مكرر (بدون تغيير)', doc_archive: 'أرشفة مستند'
   };
   /* Phase 2 (H1): every classic-editor mutation publishes through the
      unified server fact store (S.persistAdmin). The success toast/close
@@ -504,6 +507,7 @@
     ['content', 'المحتوى'],
     ['prices', 'الأسعار'],
     ['sources', 'المصادر والتعارضات'],
+    ['docs', 'المستندات والمراجعة'],
     ['forms', 'النماذج'],
     ['texts', 'النصوص والأرقام'],
     ['settings', 'الإعدادات']
@@ -553,6 +557,7 @@
       '<button class="btn secondary sm" data-admgo="prices">🌐 مراجعة أسعار te.eg (' + esc(diffs.length) + ')</button>' +
       '<button class="btn secondary sm" data-admgo="content">🛠️ تعديل المحتوى</button>' +
       '<button class="btn secondary sm" data-admgo="sources">📌 التعارضات (' + esc(openCf) + ' مفتوح)</button>' +
+      '<button class="btn secondary sm" data-admgo="docs">📥 المستندات ومراجعة الاستخراج</button>' +
       '<button class="btn ghost sm" data-admview="forms">📄 النماذج والمستندات</button>' +
       '<button class="btn ghost sm" data-admview="settings">⚙️ الإعدادات والنسخ الاحتياطي</button>' +
       '</div><p class="muted small">كل تعديلاتك محفوظة على السيرفر وبتظهر لكل الموظفين فورًا، وبتدخل في النسخة الاحتياطية.</p></div>';
@@ -756,7 +761,7 @@
   function renderAdminPanel(el) {
     var sections = {
       overview: overviewHtml(), content: contentHtml(), prices: pricesHtml(),
-      sources: sourcesHtml(), forms: formsAdminHtml(), texts: textsHtml(), settings: settingsAdminHtml()
+      sources: sourcesHtml(), docs: '<div id="admDocs"></div>', forms: formsAdminHtml(), texts: textsHtml(), settings: settingsAdminHtml()
     };
     el.innerHTML = '<header class="ws-head"><p class="ws-eyebrow">إدارة النظام</p><h1 class="view-title ws-title">🛠️ لوحة الإدارة</h1>' +
       '<p class="ws-sub">كل وظائف المدير الحالية في مكان واحد: حالة البيانات، تعديل المحتوى والأسعار، مراجعة المصادر، النماذج، والإعدادات. الصلاحيات زي ما هي — المشاهد مش بيشوف اللوحة دي.</p>' +
@@ -796,6 +801,16 @@
     var ra = $('#admResetAll', el); if (ra) ra.onclick = resetAllAdmin;
     var tb = $('#admThemeBtn', el); if (tb) tb.onclick = function () { var t = document.getElementById('themeBtn'); if (t) t.click(); };
     bindTexts(el);
+    /* Phase 3: document intelligence panel (upload + extraction review) */
+    var docsBox = $('#admDocs', el);
+    if (docsBox && root.WEDocs) {
+      var docCtx = {
+        esc: esc, $: $, $all: $all,
+        toast: function (m) { U().toast(m); },
+        rerender: function () { var d = $('#admDocs', el); if (d && root.WEDocs) root.WEDocs.renderAdminDocs(d, docCtx); }
+      };
+      root.WEDocs.renderAdminDocs(docsBox, docCtx);
+    }
     loadAudit(el);
     /* build stamp + cloud forms count: real values, filled when readable */
     if (typeof fetch === 'function') {

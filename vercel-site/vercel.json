@@ -6,6 +6,9 @@
     "api/chat.js": {
       "maxDuration": 60
     },
+    "api/fact-overrides.js": {
+      "maxDuration": 60
+    },
     "api/forms-download.js": {
       "includeFiles": "forms/**"
     }
@@ -28,7 +31,7 @@
       "headers": [
         {
           "key": "Content-Security-Policy",
-          "value": "default-src 'self'; script-src 'self' blob: https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://*.public.blob.vercel-storage.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+          "value": "default-src 'self'; script-src 'self' blob: https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://*.public.blob.vercel-storage.com https://blob.vercel-storage.com https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; worker-src 'self' blob: https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
         },
         {
           "key": "X-Content-Type-Options",
@@ -79,6 +82,14 @@
     {
       "source": "/api/num-overrides",
       "destination": "/api/fact-overrides?action=num"
+    },
+    {
+      "source": "/api/kb-docs",
+      "destination": "/api/fact-overrides?action=docs"
+    },
+    {
+      "source": "/api/kb-doc-upload",
+      "destination": "/api/fact-overrides?action=doc-upload"
     }
   ]
 }
