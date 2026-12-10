@@ -1,6 +1,6 @@
 {
   "framework": null,
-  "buildCommand": "node -e \"const fs=require('fs');(async()=>{const r=await fetch('https://data.jsdelivr.com/v1/package/npm/pdfjs-dist@4.2.67/flat');const j=await r.json();const files=j.files.map(f=>f.name).filter(n=>n.startsWith('/standard_fonts/')||n.startsWith('/cmaps/'));for(const n of files){const dest='js/vendor'+n;fs.mkdirSync(dest.split('/').slice(0,-1).join('/'),{recursive:true});const b=Buffer.from(await (await fetch('https://cdn.jsdelivr.net/npm/pdfjs-dist@4.2.67'+n)).arrayBuffer());fs.writeFileSync(dest,b);}console.log('pdf.js assets:',files.length);})().catch(e=>{console.error(e);process.exit(1)})\"",
+  "buildCommand": "node scripts/fetch-pdf-assets.js",
   "outputDirectory": null,
   "functions": {
     "api/chat.js": {
