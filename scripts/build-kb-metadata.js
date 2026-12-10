@@ -399,6 +399,11 @@ function writeKbFiles(kbVersionBase) {
   fs.writeFileSync(path.join(ROOT, 'data/conflicts.json'), JSON.stringify(built.employeeConflicts, null, 1), 'utf8');
   /* server-only copy for the admin-gated /api/kb-meta */
   fs.writeFileSync(path.join(ROOT, 'vercel-site/api/_kb-metadata.json'), JSON.stringify({ kb_version_base: built.metadata.kb_version_base, metadata: built.metadata, registry: registryDoc }), 'utf8');
+  /* AI CORE 4.0 Phase د (additive): unified product schema artifacts.
+     Emitted after the outputs above and never reads/writes them, so the
+     kb-metadata outputs stay byte-stable (hash-proven in the Phase د
+     report). Runtime wiring is deferred to the coordinator. */
+  require('./build-product-schema').writeProductSchemaFiles();
   return built;
 }
 

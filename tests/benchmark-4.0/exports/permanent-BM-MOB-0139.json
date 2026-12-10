@@ -1,0 +1,109 @@
+{
+  "export_version": "1.0.0",
+  "exported_at": "2026-12-10T12:46:31.528643+00:00",
+  "kb_sha256": "48efd8318ffe2d30824f9b320cb1f00f0250b4ddd67d0db0edce3e712df125d8",
+  "origin": {
+    "kind": "benchmark_failure",
+    "detail": "exported from benchmark run; pass=False",
+    "source_case_id": "BM-MOB-0139",
+    "failure_layer": "Ranking/Metric",
+    "observed_answer_excerpt": "⚖️ مقارنة سريعة موبايل WE إكسترا 5 موبايل إكسترا 15 السعر شامل 6.15 ج/شهر 18.46 ج/شهر السعة — — السرعة — — ج/جيجا — — أول فاتورة 6.15 ج 18.46 ج 🏆 الخلاصة: موبايل WE إكسترا 5 أرخص بـ12.31 ج. موبايل WE إكسترا 5 موبايل إكسترا 15"
+  },
+  "case": {
+    "id": "BM-MOB-0139",
+    "bucket": "mobile",
+    "tags": [
+      "superlative",
+      "addon_trap",
+      "rca20",
+      "rca:RCA-04"
+    ],
+    "meaning_id": null,
+    "turns": [
+      "انهي باقة موبايل أرخص؟"
+    ],
+    "expected_query": {
+      "intent": "superlative",
+      "service_line": "mobile",
+      "category": null,
+      "payment_type": null,
+      "system_id": null,
+      "product_id": null,
+      "operation": null,
+      "metric": "monthly_equiv_incl",
+      "scope": {
+        "availability": "current",
+        "customer_type": "consumer",
+        "exclude_categories": [
+          "addon",
+          "device",
+          "recharge"
+        ],
+        "exclude_systems": [
+          "agda3-shahna",
+          "dex-cordless-d1005",
+          "internet-addons",
+          "mifi-devices",
+          "nitro-extra",
+          "recharge-services",
+          "roaming",
+          "routers-cpe"
+        ]
+      }
+    },
+    "expected_answer": {
+      "type": "product",
+      "product_ids": [
+        "nitro-15"
+      ],
+      "numbers": [
+        {
+          "value": 21.43,
+          "unit": "EGP/month",
+          "role": "monthly_equiv",
+          "product_id": "nitro-15",
+          "formula": "price_incl/period_months"
+        }
+      ],
+      "codes": [],
+      "must_include": [
+        "21.43",
+        "Nitro 15"
+      ],
+      "must_not_include": [
+        "Extra",
+        "WE Business Internet Nitro 15"
+      ],
+      "subtype": null,
+      "successor_system_id": null
+    },
+    "source": {
+      "kind": "computed_from_kb",
+      "detail": "cheapest consumer Mobile by monthly_equiv; addons excluded by definition"
+    },
+    "scoring": {
+      "layers": [
+        "intent",
+        "entity",
+        "answer",
+        "numeric",
+        "grounded"
+      ],
+      "pass_rule": "all_required_layers",
+      "tolerance_egp": 0.01,
+      "note": null
+    },
+    "provenance": {
+      "kb_file": "data/merged-v4.json",
+      "derivation": "cheapest consumer Mobile by monthly_equiv; addons excluded by definition",
+      "inputs": [
+        "winner nitro-15 monthly_equiv=21.43"
+      ]
+    }
+  },
+  "validation": {
+    "validator": "tests/benchmark-4.0/scripts/validate_benchmark.py",
+    "verdict": "PENDING",
+    "notes": "append to benchmark-dev.json with a fresh id, then re-run the validator; expectations must re-derive from KB"
+  }
+}

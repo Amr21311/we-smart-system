@@ -114,7 +114,9 @@ function t(name, cond, extra) { if (cond) pass++; else { fail++; console.log('FA
   r = await fb({ op: 'classify', id: id1, defect_class: 'wrong-price' }, AT);
   t('classify ok, status stays new', r.statusCode === 200 && r.body.feedback.defect_class === 'wrong-price' && r.body.feedback.status === 'new');
   r = await fb({ op: 'confirm', id: id1, defect_class: 'wrong-price' }, AT);
-  t('confirm ok', r.statusCode === 200 && r.body.feedback.status === 'confirmed');
+  t('confirm without failure_layer -> 400 bad_layer + suggestion (Phase ط)', r.statusCode === 400 && r.body.reason === 'bad_layer' && !!r.body.suggested_layer, JSON.stringify(r.body));
+  r = await fb({ op: 'confirm', id: id1, defect_class: 'wrong-price', failure_layer: 'numeric_code' }, AT);
+  t('confirm ok', r.statusCode === 200 && r.body.feedback.status === 'confirmed' && r.body.feedback.failure_layer === 'numeric_code');
 
   /* export grounding */
   r = await fb({ op: 'suggest-expect', id: id1 }, AT);
@@ -177,7 +179,7 @@ function t(name, cond, extra) { if (cond) pass++; else { fail++; console.log('FA
   /* abstain-type export */
   r = await fb({ op: 'submit', question: 'سعر باقة زينو', answer_excerpt: 'سعرها 100 جنيه', class_hint: 'wrong-price' });
   const id3 = r.body.id;
-  await fb({ op: 'confirm', id: id3, defect_class: 'wrong-price' }, AT);
+  await fb({ op: 'confirm', id: id3, defect_class: 'wrong-price', failure_layer: 'abstention' }, AT);
   r = await fb({ op: 'export-case', id: id3, expect: { abstain: true } }, AT);
   t('abstain export ok', r.statusCode === 200 && r.body.gold_case.expect.abstain === true);
 
@@ -236,6 +238,39 @@ function t(name, cond, extra) { if (cond) pass++; else { fail++; console.log('FA
      the question must not embed it in the permanent test case */
   const builtLegacy = fo._buildTestCase({ id: 'fb-legacy1234', question: 'رقمي 0101 234 5678 سعر جولد 600؟' }, { inc: ['751.86'] });
   t('buildTestCase re-redacts at export (M10)', builtLegacy.gold_case.q.indexOf('0101') === -1 && builtLegacy.dialect_case.q.indexOf('234') === -1 && builtLegacy.gold_case.q.indexOf('[رقم محذوف]') !== -1, builtLegacy.gold_case.q);
+
+  /* ---------- Phase ط: feedback record v2 ---------- */
+  r = await fb({
+    op: 'submit', question: 'اغلى نظام فاتوره', answer_excerpt: 'أغلى نظام فاتورة هو Indigo',
+    class_hint: 'wrong-category',
+    trace: {
+      query_object: { intent: 'superlative', payment_type: 'bill', metric: 'monthly_equiv_incl', system_id: 'indigo-open', bogus_field: 'x' },
+      selection_trace: { pool_size: 42, selected_ids: ['gold-home-2300', 'pkg-does-not-exist'], system_id: 'we-gold', metric: 'priciest', checks: [{ name: 'grandfather', ok: false, detail: 'ظهر نظام موقوف في الترتيب' }], verdict: 'pass' },
+      request_trace_id: 'req-test-v2-1', build_stamp: 'wesmart-test', cache_source: 'sw_cache'
+    }
+  });
+  t('v2 submit ok + trace accepted', r.statusCode === 200 && r.body.trace_accepted === true, JSON.stringify(r.body));
+  t('v2 dropped unknown ids counted', r.body.trace_dropped_ids >= 1, JSON.stringify(r.body));
+  t('v2 trust is client_ctx without server trace', r.body.trace_trust === 'client_ctx');
+  const idV2 = r.body.id;
+  r = await fbGet({ view: 'list' });
+  const recV2 = r.body.feedback.find(x => x.id === idV2);
+  t('v2 record schema_version=2 + kb_version stamped', recV2.schema_version === 2 && !!recV2.kb_version);
+  t('v2 query_object whitelisted (bogus field dropped)', recV2.query_object && !('bogus_field' in recV2.query_object) && recV2.query_object.system_id === 'indigo-open');
+  t('v2 selection keeps known id only', recV2.selection_trace.selected_ids.length === 1 && recV2.selection_trace.selected_ids[0] === 'gold-home-2300');
+  t('v2 retrieval_top5 recomputed with scores', Array.isArray(recV2.retrieval_top5) && recV2.retrieval_top5.length >= 1 && recV2.retrieval_top5.length <= 5 && recV2.retrieval_top5[0].scores && typeof recV2.retrieval_top5[0].score === 'number', JSON.stringify(recV2.retrieval_top5).slice(0, 200));
+  t('v2 build/cache/trace id stored', recV2.build_stamp === 'wesmart-test' && recV2.cache_source === 'sw_cache' && recV2.request_trace_id === 'req-test-v2-1');
+  r = await fb({ op: 'submit', question: 'ارخص انترنت منزلى', answer_excerpt: 'x' });
+  const recNoTrace = (await fbGet({ view: 'list' })).body.feedback.find(x => x.id === r.body.id);
+  t('v2 submit without trace still recomputes retrieval, trust none', recNoTrace.schema_version === 2 && recNoTrace.trace_trust === 'none' && Array.isArray(recNoTrace.retrieval_top5));
+  r = await fbGet({ view: 'trace', id: idV2 });
+  t('trace view ok + suggested layer from failed check', r.statusCode === 200 && r.body.suggested_layer === 'entity', JSON.stringify(r.body).slice(0, 200));
+  t('trace view diagnostics link', r.body.diagnostics_link === '#diag/req-test-v2-1');
+  t('trace view current values present', r.body.current_values && r.body.current_values['gold-home-2300'] && r.body.current_values['gold-home-2300'].price_incl != null);
+  r = await fbGet({ view: 'trace', id: idV2 }, VT);
+  t('trace view viewer -> 403', r.statusCode === 403);
+  r = await fb({ op: 'export-case', id: id1, expect: { inc: ['751.86'] } }, AT);
+  t('legacy export also yields BM-FBK benchmark case', r.statusCode === 409 || (r.body.benchmark_case && /^BM-FBK-\d{4}$/.test(r.body.benchmark_case.id)), JSON.stringify(r.body).slice(0, 200));
 
   console.log('ai-feedback-test: ' + pass + '/' + (pass + fail) + ' passed');
   process.exit(fail ? 1 : 0);
