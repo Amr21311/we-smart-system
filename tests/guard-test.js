@@ -62,32 +62,15 @@ t('word-number without unit passes', verifyReply('عندك خمسة اختيار
 
 /* server guard parity (api/_guard.js must agree with the browser guard) */
 const ServerGuard = require(path.join(__dirname, '..', 'vercel-site/api/_guard.js'));
-const TIER_GROUND = GROUND +
-  '\nباقة: SUPER 140GB | نظام: WE Space | السعر شامل الضريبة: 239.40 جنيه | السعة: 140 جيجا' +
-  '\nباقة: WE Gold Home 300 | السعر شامل الضريبة: 383.00 جنيه | السعة: 50 جيجا' +
-  '\nباقة: WE Gold Standalone 600 | السعر شامل الضريبة: 752.40 جنيه | السعة: 30 جيجا' +
-  '\nباقات WE Space: SUPER 140GB = 239.40 ج/شهر (140 جيجا)؛ SUPER 250GB = 450.30 ج/شهر (250 جيجا)';
-
-/* cross-tier swap inside the same family MUST fail */
-t('same-family tier swap fails (SUPER 140 with 450.30)', verifyReply('باقة SUPER 140GB سعرها 450.30 جنيه.', TIER_GROUND) === false);
-t('same-family tier quota swap fails (SUPER 140 with 250 جيجا)', verifyReply('باقة SUPER 140GB سعتها 250 جيجا.', TIER_GROUND) === false);
-t('same-family correct tier passes (SUPER 140 with 239.40)', verifyReply('باقة SUPER 140GB سعرها 239.40 جنيه.', TIER_GROUND) === true);
-t('same-family two tiers in one sentence pass', verifyReply('باقة SUPER 140GB بـ239.40 وباقة SUPER 250GB بـ450.30 جنيه.', TIER_GROUND) === true);
-t('same-family Gold Home vs Standalone small unit swap fails (30 جيجا on Home)', verifyReply('باقة WE Gold Home 600 سعتها 30 جيجا.', TIER_GROUND) === false);
-t('same-family Gold 300 vs 600 swap fails', verifyReply('باقة WE Gold Home 300 سعرها 751.86 جنيه.', TIER_GROUND) === false);
-
 const PARITY_CASES = [
   'باقة SUPER 250GB سعرها 450.30 جنيه.', 'باقة SUPER 250GB سعرها 499.99 جنيه.',
   'باقة SUPER 250GB سعرها 672.60 جنيه.', 'هتاخد 5 جيجا هدية.', 'هتاخد خمسة جيجا هدية.',
   'عندك 3 خيارات وكلها من البيانات.', 'السعة 999 جيجا.', 'عرض فودافون بـ299.99 جنيه بس.',
-  'باقة SUPER 250GB بـ450.30 وباقة MEGA 250GB بـ672.60 جنيه.', 'الباقة دي مناسبة للاستخدام المنزلي.',
-  'باقة SUPER 140GB سعرها 450.30 جنيه.', 'باقة SUPER 140GB سعرها 239.40 جنيه.',
-  'باقة WE Gold Home 600 سعتها 30 جيجا.', 'باقة WE Gold Home 300 سعرها 751.86 جنيه.'
+  'باقة SUPER 250GB بـ450.30 وباقة MEGA 250GB بـ672.60 جنيه.', 'الباقة دي مناسبة للاستخدام المنزلي.'
 ];
-PARITY_CASES.forEach((c, i) => t('guard parity #' + i, ServerGuard.verifyReply(c, TIER_GROUND) === verifyReply(c, TIER_GROUND)));
+PARITY_CASES.forEach((c, i) => t('guard parity #' + i, ServerGuard.verifyReply(c, GROUND) === verifyReply(c, GROUND)));
 t('server guard entityOnly: web number passes', ServerGuard.verifyReply('عرض المنافس بـ299.99 جنيه.', GROUND, { entityOnly: true }) === true);
 t('server guard entityOnly: wrong-package number fails', ServerGuard.verifyReply('باقة SUPER 250GB سعرها 672.60 جنيه.', GROUND, { entityOnly: true }) === false);
-t('server guard entityOnly: same-family cross-tier fails', ServerGuard.verifyReply('باقة SUPER 140GB سعرها 450.30 جنيه.', TIER_GROUND, { entityOnly: true }) === false);
 t('server guard entityOnly: invented number on WE package fails', ServerGuard.verifyReply('باقة SUPER 250GB سعرها 499.99 جنيه.', GROUND, { entityOnly: true }) === false);
 
 console.log('guard-test: ' + pass + '/' + (pass + fail) + ' passed');

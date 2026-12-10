@@ -136,11 +136,17 @@ function recompute(today) {
   t('missing_quota matches', h.packages.missing_quota.length === exp.missQ, h.packages.missing_quota.length + ' vs ' + exp.missQ);
   t('missing_speed matches', h.packages.missing_speed.length === exp.missS);
   t('missing_code matches', h.packages.missing_code.length === exp.missC);
-  t('conflicts 67/60/7', h.conflicts.total === 67 && h.conflicts.open === 60 && h.conflicts.resolved === 7,
-    h.conflicts.total + '/' + h.conflicts.open + '/' + h.conflicts.resolved);
+  /* Phase 10: conflict counts recomputed from the registry file itself
+     (the single source of truth) instead of hardcoded 67/60/7 — the
+     registry legitimately moved to 69/59/10 when Phase 9 regenerated
+     it, and a hardcoded pin would flag correct data as a failure. */
+  const REG = JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'conflict-registry.json'), 'utf8'));
+  const regTotal = REG.counts.total, regOpen = REG.counts.open, regResolved = REG.counts.resolved;
+  t('conflicts match registry file', h.conflicts.total === regTotal && h.conflicts.open === regOpen && h.conflicts.resolved === regResolved,
+    h.conflicts.total + '/' + h.conflicts.open + '/' + h.conflicts.resolved + ' vs registry ' + regTotal + '/' + regOpen + '/' + regResolved);
   t('conflict severity matches', h.conflicts.by_severity.high === exp.high && h.conflicts.by_severity.medium === exp.medium,
     JSON.stringify(h.conflicts.by_severity) + ' vs ' + exp.high + '/' + exp.medium);
-  t('conflict age buckets sum to open', (h.conflicts.by_age.le7 + h.conflicts.by_age.d8_30 + h.conflicts.by_age.gt30 + h.conflicts.by_age.unknown) === 60);
+  t('conflict age buckets sum to open', (h.conflicts.by_age.le7 + h.conflicts.by_age.d8_30 + h.conflicts.by_age.gt30 + h.conflicts.by_age.unknown) === regOpen);
   t('oldest_open sorted desc + capped', h.conflicts.oldest_open.length <= 8 && h.conflicts.oldest_open.every((x, i, a) => i === 0 || (a[i - 1].age_days || 0) >= (x.age_days || 0)));
   t('teeg pending = 15', h.queue.teeg_pending === 15, String(h.queue.teeg_pending));
   t('queue total = docs+teeg+drafts', h.queue.total === h.queue.docs_pending + h.queue.teeg_pending + h.queue.drafts);
@@ -155,7 +161,7 @@ function recompute(today) {
   const mean = Math.round(comps.reduce((a, c) => a + c.percent, 0) / comps.length * 10) / 10;
   t('score = plain mean of components', h.score === mean, h.score + ' vs ' + mean);
   t('price component = 402/433', comps[0].numerator === 402 && comps[0].denominator === 433);
-  t('conflict component = 7/67', comps[4].numerator === 7 && comps[4].denominator === 67);
+  t('conflict component = resolved/total from registry', comps[4].numerator === regResolved && comps[4].denominator === regTotal, comps[4].numerator + '/' + comps[4].denominator + ' vs ' + regResolved + '/' + regTotal);
   t('definitions shipped', !!h.definitions.missing_price && !!h.definitions.score);
 
   /* ---------- issue jump targets ---------- */

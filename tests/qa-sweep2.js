@@ -72,6 +72,8 @@ function moneyStr(v) { return S.fmtMoney(v); }
   (raw.general && raw.general.gold_matrix ? [raw.general.gold_matrix] : []).forEach(() => {});
   const gm = JSON.stringify(raw).match(/"staff[^"]*"\s*:\s*\{[^}]*\}/g) || [];
   JSON.stringify(raw).replace(/:\s*(\d+\.\d{2})\b/g, (m, v) => { allowedPrices.add(parseFloat(v)); return m; });
+  /* staff-50 prices (some stored as integers, e.g. 1697) are legitimate monthly figures */
+  S.allPackages(true).forEach(p => { const st = (p.extra && (p.extra.staff50_price_incl ?? p.extra.discount50_incl)) ?? p.staff50_price_incl; if (st != null) allowedPrices.add(st); });
 
   /* ---------- 1. EVERY package: price + first payment + ctx ---------- */
   allPkgs.forEach(({ p, sys }) => {
@@ -310,7 +312,7 @@ function moneyStr(v) { return S.fmtMoney(v); }
     var r = Chat.answer(S, 'سعر ' + p.name, {});
     var txt = strip(r.html);
     if (p.staff50_price_incl) {
-      check('17 gold-staff ' + p.id, txt.indexOf(S.fmtNum(p.staff50_price_incl)) !== -1 && txt.indexOf('خصم 50%') !== -1, txt.slice(0, 160));
+      check('17 gold-staff ' + p.id, txt.indexOf(S.fmtNum(p.staff50_price_incl)) !== -1 && txt.indexOf('بعد خصم الموظفين 50%') !== -1 && txt.indexOf('السعر قبل الخصم') !== -1, txt.slice(0, 160));
     }
     if (p.deposit_egp) check('17 gold-deposit ' + p.id, txt.indexOf('المبلغ التأميني: ' + S.fmtNum(p.deposit_egp)) !== -1, txt.slice(0, 200));
   });
@@ -418,7 +420,7 @@ function moneyStr(v) { return S.fmtMoney(v); }
   var mix355 = strip(Chat.answer(S, 'سعر WE Mix 355', {}).html);
   check('24 mix-355-confirmed', mix355.indexOf('507.65') !== -1, mix355.slice(0, 180));
   var air = strip(Chat.answer(S, 'سعر WE Air 290 Prepaid', {}).html);
-  check('24 air-290-confirmed', air.indexOf('414.28') !== -1 && air.indexOf('سعر البيع المؤكد') !== -1 && air.indexOf('أكّد من السيستم الحي') === -1, air.slice(0, 240));
+  check('24 air-290-confirmed', air.indexOf('414.28') !== -1 && air.indexOf('سعر البيع الشامل المؤكد') !== -1 && air.indexOf('أكّد من السيستم الحي') === -1, air.slice(0, 240));
   var oh = strip(Chat.answer(S, 'سعر OneHome ULTRA 3000 سنوي', {}).html);
   check('24 onehome-ultra3000', oh.indexOf('10,312') !== -1 && oh.indexOf('يُؤكد من BSS قبل البيع') === -1, oh.slice(0, 220));
   var oh50 = strip(Chat.answer(S, 'سعر OneHome ULTRA 3000 سنوي صوت 50', {}).html);

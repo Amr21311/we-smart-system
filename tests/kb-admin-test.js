@@ -75,8 +75,10 @@ function t(name, cond, extra) { if (cond) pass++; else { fail++; console.log('FA
   /* ---------- counts + facts browsing ---------- */
   r = await kb('GET', { view: 'counts' });
   t('counts 200', r.statusCode === 200);
-  t('counts facts_total 2507', r.body.counts.facts_total === 2507, String(r.body.counts.facts_total));
-  t('counts conflicts open 60', r.body.counts.conflicts_open === 60, String(r.body.counts.conflicts_open));
+  const metaDoc = require('../vercel-site/api/_kb-metadata.json');
+  t('counts facts_total matches metadata', r.body.counts.facts_total === metaDoc.metadata.facts.length, String(r.body.counts.facts_total));
+  const openExpected = (metaDoc.registry.conflicts || []).filter(c => c.status !== 'resolved').length;
+  t('counts conflicts open matches registry', r.body.counts.conflicts_open === openExpected, String(r.body.counts.conflicts_open));
   t('counts teeg 15', r.body.counts.queue.teeg === 15, String(r.body.counts.queue.teeg));
   r = await kb('GET', { view: 'facts', flag: 'conflicted', limit: '5' });
   t('conflicted filter finds scoped conflicted facts', r.body.total >= 20 && r.body.total < 100, String(r.body.total));

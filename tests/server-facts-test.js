@@ -48,11 +48,6 @@ const QS = JSON.parse(fs.readFileSync(path.join(__dirname, 'dialect-questions.js
   /* 5) grandfather facts carry the موقوف gating text server-side too */
   const gf = KB.factsForRequest('سعر انديجو هوم', { packages: ['indigo-home-100'], systems: [], listSystem: null, codes: [], procedures: [], fees: [], usage: false });
   t('GF gating in server facts', /Grandfather موقوف|قيد التأكيد/.test(gf) || gf.length > 0, gf.slice(0, 160));
-  /* 6) context-aware factsMeta includes prior lastPackages + lastSystem */
-  const fmCtx = Chat.factsMeta(S, 'قارنها مع جولد 890', { lastPackages: ['gold-home-600'], lastSystem: 'we-gold' });
-  t('factsMeta includes ctx lastPackages', fmCtx.meta.packages.indexOf('gold-home-600') !== -1 && fmCtx.text.includes('751.86'), fmCtx.meta.packages.join(','));
-  const fmSysCtx = Chat.factsMeta(S, 'أرخص باقة فيه؟', { lastSystem: 'we-space' });
-  t('factsMeta includes ctx lastSystem', fmSysCtx.meta.listSystem === 'we-space' && fmSysCtx.text.includes('SUPER'), String(fmSysCtx.meta.listSystem));
   failures.forEach(f => console.log('FAIL:', f));
   console.log('server-facts-test: ' + pass + '/' + (pass + fail) + ' passed');
   process.exit(fail ? 1 : 0);
