@@ -361,7 +361,11 @@ body.login-mode nav.bottomnav,body.login-mode header.topbar,body.login-mode #sid
   .logo-sub2{display:none}
   .logo-name{font-size:15px}
   header.topbar{padding:0 8px;gap:6px}
-  #themeBtn{display:none}
+  /* Amr 2026-12-10: the sun/moon theme toggle stays visible on phones;
+     the role badge (duplicated in the account menu + dashboard chip)
+     yields the space instead */
+  .rolebadge{display:none}
+  #themeBtn{display:inline-flex}
 }
 @media print{
   #sidebar,header.topbar,nav.bottomnav,#aiFab,.drawer,.drawer-back{display:none !important}
@@ -2166,14 +2170,14 @@ html[data-theme="dark"] .login-security-txt span{color:#BDB8CC}
 }
 
 /* ===== homepage redesign 2026-12-10 (Amr master brief) =====
-   Shared design tokens for the global design-system project: the
-   homepage consumes ONLY these + the existing root tokens
-   (--primary/--secondary/--accent/--surface/--border/--text/
-   --radius-*/--shadow-*), so internal pages can adopt the same
-   variables verbatim and never look disconnected. */
+   Global design-system alignment: the homepage consumes the shared
+   root tokens plus the global --gd-* tokens defined below (same
+   WE purple palette, radius and shadow scale), so internal pages
+   and the homepage never look disconnected. Homepage-only tokens
+   are aliases onto the global ones. */
 :root{
-  --brand-grad:linear-gradient(135deg,#2E0A63 0%,var(--primary) 55%,var(--secondary) 100%);
-  --brand-grad-accent:linear-gradient(120deg,#2E0A63,var(--primary) 60%,var(--accent));
+  --brand-grad:var(--gd-grad);
+  --brand-grad-accent:var(--gd-grad);
   --brand-deep:#2E0A63;
   --on-brand-soft:#E9E2FA;
   --brand-ring-a:#F0A6D8;
@@ -2182,8 +2186,8 @@ html[data-theme="dark"] .login-security-txt span{color:#BDB8CC}
   --gold-border:#D99A26;
   --gold-text:#2A1E00;
   --gold-text-soft:#4A3800;
-  --radius-xl:22px;
-  --shadow-brand:0 10px 28px rgba(46,10,99,.28);
+  --radius-xl:var(--gd-radius);
+  --shadow-brand:var(--gd-shadow-hover);
 }
 
 .hp-hero{position:relative;overflow:hidden;border-radius:var(--radius-xl);padding:20px 16px 16px;margin-bottom:14px;color:#fff;background:var(--brand-grad);box-shadow:var(--shadow-brand)}
@@ -2194,30 +2198,30 @@ html[data-theme="dark"] .login-security-txt span{color:#BDB8CC}
 .hp-hero .dash-welcome{position:relative;margin-bottom:14px}
 .hp-hero .dash-title{color:#fff;font-size:24px}
 .hp-hero .dash-sub{color:var(--on-brand-soft)}
-.hp-hero .dash-role{background:rgba(255,255,255,.14);border-color:rgba(255,255,255,.35);color:#fff}
+.hp-hero .dash-role{background:rgba(24,4,52,.30);border-color:rgba(255,255,255,.5);color:#fff}
 .hp-hero .we-hero{position:relative;background:transparent;border:none;box-shadow:none;padding:0;margin:0}
 .hp-hero .we-search{background:#fff;border-radius:999px;padding:5px;border:1px solid rgba(255,255,255,.5)}
-.hp-hero .we-search input{color:#242331;font-size:15px}
+.hp-hero .we-search input{background:#fff;color:#242331;font-size:15px}
 .hp-hero .we-search input::placeholder{color:#5B5870;font-size:14px}
 .hp-hero .we-search-ic{color:var(--primary-text)}
 .we-search-filter{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;min-width:44px;border:none;border-radius:999px;background:#F1EBFB;color:var(--primary-text);cursor:pointer}
 .we-search-filter .we-icon svg{width:20px;height:20px}
-.hp-hero .we-hero-chips .chip{background:rgba(255,255,255,.16);border-color:rgba(255,255,255,.4);color:#fff}
-.hp-hero .dash-recent-chips .chip{background:rgba(255,255,255,.16);border-color:rgba(255,255,255,.4);color:#fff}
+.hp-hero .we-hero-chips .chip{background:rgba(24,4,52,.30);border-color:rgba(255,255,255,.5);color:#fff}
+.hp-hero .dash-recent-chips .chip{background:rgba(24,4,52,.30);border-color:rgba(255,255,255,.5);color:#fff}
 .hp-target{border-radius:var(--radius-xl);padding:16px;color:#fff;background:var(--brand-grad);box-shadow:var(--shadow-brand)}
 .hp-target .dash-sec-head{margin-bottom:6px}
 .hp-target-title{display:flex;align-items:center;gap:8px;color:#fff;margin:0}
 .hp-target-title .we-icon svg{width:22px;height:22px;color:var(--brand-ring-a)}
-.hp-target-btn{background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.45);color:#fff;min-height:44px}
+.hp-target-btn{background:rgba(24,4,52,.30);border:1px solid rgba(255,255,255,.5);color:#fff;min-height:44px}
 .hp-rings{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-top:10px}
 .hp-ring{position:relative;display:flex;flex-direction:column;align-items:center;text-align:center;gap:2px;padding:10px 4px;border:none;background:transparent;color:#fff}
 .hp-ring-svg{width:76px;height:76px}
 .hp-ring-pct{position:absolute;top:34px;inset-inline:0;font-size:17px;font-weight:800;color:#fff}
 .hp-ring-lbl{font-size:13px;font-weight:800;color:#fff;margin-top:2px}
-.hp-ring-sub{font-size:11px;color:var(--on-brand-soft);line-height:1.5}
-.hp-ring-state{font-size:11px;color:var(--brand-ring-a);font-weight:700;line-height:1.5}
+.hp-ring-sub{font-size:11px;color:#F3EFFF;line-height:1.5}
+.hp-ring-state{font-size:11px;color:#FFE3F4;font-weight:700;line-height:1.5}
 .hp-target-empty{color:var(--on-brand-soft);font-size:13px;margin:8px 0 2px}
-.hp-target-behind{color:#FFD9A8;font-size:13px;font-weight:700;margin:10px 0 2px}
+.hp-target-behind{color:#FFE9C4;font-size:13px;font-weight:700;margin:10px 0 2px}
 .hp-quick{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none;margin-top:0}
 .hp-quick::-webkit-scrollbar{display:none}
 .hp-quick .dash-act{flex:0 0 104px;min-height:88px;border-radius:var(--radius-lg)}
@@ -2237,6 +2241,7 @@ html[data-theme="dark"] .hp-cat-ic{background:#2A1B4D;color:#C9B3F5}
 .hp-cat-gold{background:var(--gold-grad);border-color:var(--gold-border);color:var(--gold-text)}
 .hp-cat-gold .hp-cat-desc{color:var(--gold-text-soft)}
 .hp-cat-gold .hp-cat-price{color:var(--gold-text)}
+.hp-cat-gold .we-div-counts{color:var(--gold-text-soft)}
 .hp-cat-gold .hp-cat-ic{background:rgba(255,255,255,.55);color:#7A5200}
 .hp-cat-gold .hp-cat-chev{color:var(--gold-text-soft)}
 .hp-cat-pay .hp-cat-ic{background:var(--primary);color:var(--on-brand)}
@@ -2388,3 +2393,27 @@ input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px soli
 /* ---- focus & scrollbars ---- */
 :focus-visible{outline:3px solid var(--focus);outline-offset:2px}
 *{scrollbar-width:thin;scrollbar-color:var(--gd-lav-2) transparent}
+
+/* ---- GD: theme toggle ALWAYS visible in unified header (Amr 05:32) ---- */
+header.topbar #themeBtn{display:inline-flex !important;align-items:center;justify-content:center;min-width:44px;min-height:44px;flex:0 0 auto;border-radius:50%;background:var(--gd-lav);color:var(--primary-text);border:1px solid var(--gd-lav-2)}
+header.topbar #themeBtn .we-icon svg{width:22px;height:22px}
+header.topbar .hdr-search{min-width:0}
+@media(max-width:430px){header.topbar{gap:4px;padding:0 6px}header.topbar .iconbtn{min-width:44px;min-height:44px}}
+/* homepage fidelity 2026-12-10 (Amr reference): purple top zone on dashboard */
+body.dash-mode header.topbar{background:var(--brand-grad);color:#fff;border-bottom:none}
+body.dash-mode header.topbar .iconbtn{color:#fff;background:rgba(255,255,255,.14);border-color:rgba(255,255,255,.3)}
+body.dash-mode header.topbar .logo-name,body.dash-mode header.topbar .logo-sub2{color:#fff}
+body.dash-mode header.topbar .hdr-search{background:rgba(255,255,255,.16);color:#fff;border-color:rgba(255,255,255,.35)}
+body.dash-mode header.topbar .rolebadge{color:#fff}
+body.dash-mode #view{padding-top:0}
+body.dash-mode .hp-hero{border-radius:0 0 var(--radius-xl) var(--radius-xl);margin-inline:-14px;padding-top:14px}
+@media (min-width:1024px){body.dash-mode .hp-hero{margin-inline:0;border-radius:var(--radius-xl)}}
+.hp-act-new{position:relative}
+.hp-new-badge{position:absolute;top:6px;inset-inline-start:6px;background:var(--accent);color:#fff;font-size:11px;font-weight:800;border-radius:999px;padding:2px 8px}
+.hp-act-hot{background:var(--brand-grad);color:#fff;border-color:transparent}
+.hp-act-hot .dash-act-ic{background:rgba(255,255,255,.2);color:#fff}
+.hp-quick-wrap{position:relative}
+.hp-quick{padding-inline-end:52px}
+.hp-quick-more{position:absolute;inset-inline-end:0;top:50%;transform:translateY(-50%);width:44px;height:44px;border-radius:999px;border:1px solid var(--we-border);background:var(--we-card);color:var(--primary-text);display:inline-flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:var(--we-shadow)}
+.hp-quick-more .we-icon svg{width:20px;height:20px}
+@media (min-width:768px){.hp-quick-more{display:none}.hp-quick{padding-inline-end:0}}

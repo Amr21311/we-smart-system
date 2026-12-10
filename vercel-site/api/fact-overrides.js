@@ -37,6 +37,7 @@ const numStore = require('./_numstore');
 const textApi = require('./text-overrides');
 const ratelimit = require('./_ratelimit');
 const storage = require('./_storage');
+const backup = require('./_backup');
 
 const MAX_BODY = 600000;
 /* Phase 9 M5: per-route KV-backed budgets via _ratelimit.enforce
@@ -83,7 +84,9 @@ function routeAction(req) {
 /* ----- numeric overrides (ex /api/num-overrides) ----- */
 const SOURCE_TAG = 'تعديل أدمن — بيانات الشركة';
 const MAX_NUM = 10000000;
-const CODE_RE = /^[^\s<>"'&\\]{2,40}$/;
+/* Template codes in company data carry Arabic placeholders with spaces
+   («*7*3*2*الرقم السري*1*…») — allow internal spaces, forbid markup. */
+const CODE_RE = /^[^\s<>"'&\\][^<>"'&\\]{1,79}$/;
 function validCodeValue(v) {
   return typeof v === 'string' && CODE_RE.test(v.trim()) && /[\d*]/.test(v);
 }
@@ -652,8 +655,139 @@ async function docsHandler(req, res) {
 }
 
 /* ---------- validation ---------- */
-const DENY_PKG_FIELDS = { id: 1, source_page: 1, source_pages: 1, source_ref: 1, source_notes: 1, tags: 1, official: 1, _edited: 1, _updated_at: 1, _hidden: 1, _adminAdded: 1, _source: 1 };
-const ARRAY_FIELDS = { features: 1, system_features: 1, conditions: 1 };
+/* Editability audit (2026-12-10): tags + official became editable (Amr
+   audits everything himself); billing_uncertain/billing_basis are derived
+   materialization fields and stay non-editable — the manual billing
+   classification supersedes them. source_page stays denied: provenance
+   is internal by Amr's rule. */
+const DENY_PKG_FIELDS = { id: 1, source_page: 1, source_pages: 1, source_ref: 1, source_notes: 1, billing_uncertain: 1, billing_basis: 1, _edited: 1, _updated_at: 1, _hidden: 1, _adminAdded: 1, _source: 1 };
+const ARRAY_FIELDS = { features: 1, system_features: 1, conditions: 1, tags: 1, kb_tags: 1, source_notes: 1 };
+const KB_CATEGORY_IDS = { mobile: 1, home: 1, air: 1, landline: 1, wallet: 1, gold: 1, devices: 1, addons: 1, international: 1, offers: 1, systems: 1 };
+const SYS_EDITABLE_FIELDS = { name_ar: 1, name_en: 1, description: 1, system_features: 1, conditions: 1, availability: 1, availability_note: 1, division: 1, official_url: 1, official_url_type: 1, successor: 1, kb_category: 1, billing_group: 1, billing_confirmed: 1, fees: 1, codes: 1, procedures: 1, faqs: 1, matrices: 1, installments: 1, cross_refs: 1, source_notes: 1 };
+function validNumOrNull(v) { return v == null || (typeof v === 'number' && isFinite(v) && v >= 0); }
+function validateFeesArray(value) {
+  if (!Array.isArray(value) || value.length > 100) return { error: 'قائمة الرسوم غير صالحة' };
+  const clean = [];
+  for (const f of value) {
+    if (!f || typeof f !== 'object' || Array.isArray(f)) return { error: 'عنصر رسوم غير صالح' };
+    if (typeof f.name !== 'string' || !f.name.trim() || f.name.length > 300) return { error: 'اسم الرسوم مطلوب' };
+    const c = { name: f.name };
+    ['amount_incl', 'amount_excl', 'amount'].forEach(function (k) { if (f[k] != null) c[k] = f[k]; });
+    if (!validNumOrNull(c.amount_incl) || !validNumOrNull(c.amount_excl) || !validNumOrNull(c.amount)) return { error: 'مبلغ الرسوم «' + f.name + '» لازم يكون رقمًا صفر أو أكبر' };
+    if (f.note != null) { if (typeof f.note !== 'string' || f.note.length > 1000) return { error: 'ملحوظة الرسوم أطول من الحد' }; c.note = f.note; }
+    if (f.notes != null) { if (typeof f.notes !== 'string' || f.notes.length > 1000) return { error: 'ملحوظة الرسوم أطول من الحد' }; c.notes = f.notes; }
+    if (f.reviewed_at != null) { if (typeof f.reviewed_at !== 'string' || f.reviewed_at.length > 30) return { error: 'تاريخ مراجعة الرسوم غير صالح' }; c.reviewed_at = f.reviewed_at; }
+    if (f.source != null) { if (typeof f.source !== 'string' || f.source.length > 300) return { error: 'مصدر الرسوم غير صالح' }; c.source = f.source; }
+    clean.push(c);
+  }
+  return { value: clean };
+}
+function validateCodesArray(value) {
+  if (!Array.isArray(value) || value.length > 400) return { error: 'قائمة الأكواد غير صالحة' };
+  const clean = [];
+  for (const c of value) {
+    if (!c || typeof c !== 'object' || Array.isArray(c)) return { error: 'عنصر كود غير صالح' };
+    if (!validCodeValue(c.code)) return { error: 'قيمة الكود غير صالحة — اكتب الكود زي ما هو في السيستم (أرقام و* و#)' };
+    const svc = c.service != null ? c.service : c.desc;
+    if (typeof svc !== 'string' || !svc.trim() || svc.length > 300) return { error: 'اسم خدمة الكود مطلوب' };
+    const cc = { code: String(c.code).trim(), service: svc };
+    if (c.category != null) { if (typeof c.category !== 'string' || c.category.length > 100) return { error: 'تصنيف الكود غير صالح' }; cc.category = c.category; }
+    if (c.reviewed_at != null) { if (typeof c.reviewed_at !== 'string' || c.reviewed_at.length > 30) return { error: 'تاريخ مراجعة الكود غير صالح' }; cc.reviewed_at = c.reviewed_at; }
+    clean.push(cc);
+  }
+  return { value: clean };
+}
+function validateProceduresArray(value) {
+  if (!Array.isArray(value) || value.length > 80) return { error: 'قائمة الإجراءات غير صالحة' };
+  const clean = [];
+  for (const pr of value) {
+    if (!pr || typeof pr !== 'object' || Array.isArray(pr)) return { error: 'عنصر إجراء غير صالح' };
+    if (typeof pr.title !== 'string' || !pr.title.trim() || pr.title.length > 300) return { error: 'عنوان الإجراء مطلوب' };
+    if (!validStringArray(pr.steps || [], 40, 2000)) return { error: 'خطوات «' + pr.title + '» لازم تكون قائمة نصوص' };
+    if (!validStringArray(pr.documents || [], 40, 500)) return { error: 'مستندات «' + pr.title + '» لازم تكون قائمة نصوص' };
+    const c = { title: pr.title, steps: (pr.steps || []).slice(), documents: (pr.documents || []).slice() };
+    if (pr.category != null) { if (typeof pr.category !== 'string' || pr.category.length > 100) return { error: 'تصنيف الإجراء غير صالح' }; c.category = pr.category; }
+    if (pr.notes != null) { if (typeof pr.notes !== 'string' || pr.notes.length > 2000) return { error: 'ملحوظات الإجراء أطول من الحد' }; c.notes = pr.notes; }
+    if (pr.wiki != null) { if (typeof pr.wiki !== 'boolean' && typeof pr.wiki !== 'string') return { error: 'علامة الويكي غير صالحة' }; c.wiki = pr.wiki; }
+    if (pr.reviewed_at != null) { if (typeof pr.reviewed_at !== 'string' || pr.reviewed_at.length > 30) return { error: 'تاريخ مراجعة الإجراء غير صالح' }; c.reviewed_at = pr.reviewed_at; }
+    clean.push(c);
+  }
+  return { value: clean };
+}
+function validateFaqsArray(value) {
+  if (!Array.isArray(value) || value.length > 80) return { error: 'قائمة الأسئلة غير صالحة' };
+  const clean = [];
+  for (const fq of value) {
+    if (!fq || typeof fq !== 'object' || Array.isArray(fq)) return { error: 'عنصر سؤال غير صالح' };
+    if (typeof fq.q !== 'string' || !fq.q.trim() || fq.q.length > 1000) return { error: 'نص السؤال مطلوب' };
+    if (typeof fq.a !== 'string' || fq.a.length > 4000) return { error: 'نص الإجابة غير صالح' };
+    clean.push({ q: fq.q, a: fq.a });
+  }
+  return { value: clean };
+}
+function validateInstallmentsArray(value) {
+  if (!Array.isArray(value) || value.length > 40) return { error: 'قائمة التقسيط غير صالحة' };
+  const NUMK = { cash_incl: 1, down20: 1, monthly12_down20: 1, down50: 1, monthly12_down50: 1, months: 1, total_excl: 1, total_incl: 1, down_payment_incl: 1, monthly_excl: 1, monthly_count: 1, monthly_incl: 1, down_payment: 1, monthly: 1, total: 1 };
+  const clean = [];
+  for (const x of value) {
+    if (!x || typeof x !== 'object' || Array.isArray(x)) return { error: 'عنصر تقسيط غير صالح' };
+    const c = {};
+    for (const k of Object.keys(x)) {
+      if (NUMK[k]) { if (!validNumOrNull(x[k])) return { error: 'قيمة «' + k + '» في التقسيط لازم تكون رقمًا صفر أو أكبر' }; c[k] = x[k]; }
+      else if (k === 'device' || k === 'note' || k === 'source' || k === 'label') { if (typeof x[k] !== 'string' || x[k].length > 500) return { error: 'حقل «' + k + '» في التقسيط غير صالح' }; c[k] = x[k]; }
+    }
+    clean.push(c);
+  }
+  return { value: clean };
+}
+function validateMatrices(value) {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return { error: 'جداول الأسعار غير صالحة' };
+  const clean = {};
+  for (const mn of Object.keys(value)) {
+    if (mn !== 'gold_home_regular_price_incl' && mn !== 'gold_home_staff50_price_incl') return { error: 'جدول «' + mn + '» غير معروف' };
+    const m = value[mn];
+    if (!m || typeof m !== 'object' || !m.rows_super_gb || typeof m.rows_super_gb !== 'object') return { error: 'جدول «' + mn + '» غير صالح' };
+    const rows = {};
+    for (const gb of Object.keys(m.rows_super_gb)) {
+      if (!/^\d+$/.test(gb)) return { error: 'سعة «' + gb + '» في الجدول غير صالحة' };
+      rows[gb] = {};
+      for (const tier of Object.keys(m.rows_super_gb[gb])) {
+        const v = m.rows_super_gb[gb][tier];
+        if (v != null && !validNumOrNull(v)) return { error: 'خلية الجدول (' + gb + '/' + tier + ') لازم تكون رقمًا صفر أو أكبر' };
+        if (v != null) rows[gb][tier] = v;
+      }
+    }
+    clean[mn] = { rows_super_gb: rows };
+    if (m.note != null) { if (typeof m.note !== 'string' || m.note.length > 1000) return { error: 'ملحوظة الجدول أطول من الحد' }; clean[mn].note = m.note; }
+  }
+  return { value: clean };
+}
+function validateCrossRefs(value) {
+  if (!Array.isArray(value) || value.length > 40) return { error: 'قائمة الروابط غير صالحة' };
+  const clean = [];
+  for (const x of value) {
+    if (!x || typeof x !== 'object' || Array.isArray(x)) return { error: 'عنصر رابط غير صالح' };
+    if (typeof x.system !== 'string' || !x.system || x.system.length > 100) return { error: 'نظام الرابط مطلوب' };
+    if (typeof x.note !== 'string' || x.note.length > 1000) return { error: 'نص الرابط غير صالح' };
+    clean.push({ system: x.system, note: x.note });
+  }
+  return { value: clean };
+}
+function validateFormsArray(value) {
+  if (!Array.isArray(value) || value.length > 200) return { error: 'قائمة النماذج غير صالحة' };
+  const clean = [];
+  for (const fm of value) {
+    if (!fm || typeof fm !== 'object' || Array.isArray(fm)) return { error: 'عنصر نموذج غير صالح' };
+    if (typeof fm.id !== 'string' || !fm.id || fm.id.length > 100) return { error: 'معرّف النموذج مطلوب' };
+    if (typeof fm.title !== 'string' || !fm.title.trim() || fm.title.length > 300) return { error: 'عنوان النموذج مطلوب' };
+    const c = Object.assign({}, fm);
+    ['purpose', 'notes', 'category', 'file'].forEach(function (k) { if (c[k] != null && (typeof c[k] !== 'string' || c[k].length > 2000)) return; });
+    if (c.documents != null && !validStringArray(c.documents, 40, 500)) return { error: 'مستندات النموذج لازم تكون قائمة نصوص' };
+    if (c.fields != null && !validStringArray(c.fields, 60, 1000)) return { error: 'حقول النموذج لازم تكون قائمة نصوص' };
+    clean.push(c);
+  }
+  return { value: clean };
+}
 function validStringArray(v, maxItems, maxLen) {
   return Array.isArray(v) && v.length <= maxItems && v.every(function (x) { return typeof x === 'string' && x.length <= maxLen; });
 }
@@ -678,6 +812,44 @@ function validateFieldValue(field, value, baseVal) {
     const ids = divisionIds();
     if (ids.length && ids.indexOf(value) === -1) return { error: 'القسم غير صالح' };
     if (typeof value !== 'string' || value.length > 30) return { error: 'القسم غير صالح' };
+    return { value: value };
+  }
+  /* editability audit (2026-12-10) field validators */
+  if (field === 'billing_group') return buildNumValue('billing', value);
+  if (field === 'billing_confirmed') {
+    if (typeof value !== 'boolean') return { error: 'حالة تأكيد التصنيف لازم تكون نعم/لا' };
+    return { value: value };
+  }
+  if (field === 'kb_category') {
+    if (value !== '' && !KB_CATEGORY_IDS[value]) return { error: 'فئة المعرفة غير صالحة' };
+    return { value: value };
+  }
+  if (field === 'kb_tags') {
+    if (!Array.isArray(value) || value.length > 11 || !value.every(function (x) { return KB_CATEGORY_IDS[x]; })) return { error: 'وسوم الفئات لازم تكون من الفئات المعروفة' };
+    return { value: value.slice() };
+  }
+  if (field === 'official') {
+    if (!value || typeof value !== 'object' || Array.isArray(value)) return { error: 'بيانات السعر الرسمي غير صالحة' };
+    const c = {};
+    if (value.excl != null) { if (!validNumOrNull(value.excl)) return { error: 'السعر الرسمي قبل الضريبة لازم يكون رقمًا صفر أو أكبر' }; c.excl = value.excl; }
+    if (value.incl != null) { if (!validNumOrNull(value.incl)) return { error: 'السعر الرسمي شامل الضريبة لازم يكون رقمًا صفر أو أكبر' }; c.incl = value.incl; }
+    if (value.checked != null) { if (typeof value.checked !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value.checked)) return { error: 'تاريخ الفحص الرسمي غير صالح' }; c.checked = value.checked; }
+    if (value.note != null) { if (typeof value.note !== 'string' || value.note.length > 500) return { error: 'ملحوظة السعر الرسمي أطول من الحد' }; c.note = value.note; }
+    return { value: c };
+  }
+  if (field === 'installments') return validateInstallmentsArray(value);
+  if (field === 'fees') return validateFeesArray(value);
+  if (field === 'codes') return validateCodesArray(value);
+  if (field === 'procedures') return validateProceduresArray(value);
+  if (field === 'faqs') return validateFaqsArray(value);
+  if (field === 'matrices') return validateMatrices(value);
+  if (field === 'cross_refs') return validateCrossRefs(value);
+  if (field === 'successor') {
+    if (typeof value !== 'string' || value.length > 100) return { error: 'النظام البديل غير صالح' };
+    return { value: value };
+  }
+  if (field === 'official_url') {
+    if (typeof value !== 'string' || value.length > 500 || (value && !/^https?:\/\//.test(value))) return { error: 'الرابط الرسمي غير صالح' };
     return { value: value };
   }
   if (ARRAY_FIELDS[field]) {
@@ -744,6 +916,8 @@ async function validateFact(key, value) {
       } else if (ARRAY_FIELDS[f]) {
         if (!validStringArray(value[f], 60, 500)) return { error: 'حقل «' + f + '» لازم يكون قائمة نصوص' };
         clean[f] = value[f].slice();
+      } else if (f === 'official' || f === 'installments' || f === 'kb_tags' || f === 'kb_category') {
+        const b = validateFieldValue(f, value[f], null); if (b.error) return b; clean[f] = b.value;
       } else if (f === 'billing_group') {
         const b = buildNumValue('billing', value[f]); if (b.error) return b; clean[f] = b.value;
       } else if (f === 'billing') {
@@ -819,6 +993,63 @@ async function validateFact(key, value) {
     if (typeof value !== 'boolean') return { error: 'قيمة الإظهار/الإخفاء لازم تكون نعم/لا' };
     return { value: value };
   }
+  /* editability audit (2026-12-10): general content / divisions / profiles /
+     synonyms / coach / KB meta / package moves */
+  if (p[0] === 'gen' && p.length === 2) {
+    if (p[1] === 'codes') return validateCodesArray(value);
+    if (p[1] === 'fees') return validateFeesArray(value);
+    if (p[1] === 'procedures') return validateProceduresArray(value);
+    if (p[1] === 'forms') return validateFormsArray(value);
+    return { error: 'محتوى عام غير قابل للتعديل' };
+  }
+  if (p[0] === 'div' && p.length === 3) {
+    if (divisionIds().indexOf(p[1]) === -1) return { error: 'القسم غير موجود' };
+    if (['name_ar', 'name_en', 'description', 'icon'].indexOf(p[2]) === -1) return { error: 'حقل القسم غير قابل للتعديل' };
+    if (typeof value !== 'string' || value.length > 2000) return { error: 'قيمة حقل القسم غير صالحة' };
+    if ((p[2] === 'name_ar') && !value.trim()) return { error: 'اسم القسم مطلوب' };
+    return { value: value };
+  }
+  if (p[0] === 'prof' && p.length === 3) {
+    const K = kb._loadKb();
+    if (!((K && K.usage_profiles) || []).some(function (x) { return x.id === p[1]; })) return { error: 'ملف الاستخدام غير موجود' };
+    if (p[2] === 'label' || p[2] === 'description') {
+      if (typeof value !== 'string' || value.length > 500 || (p[2] === 'label' && !value.trim())) return { error: 'قيمة ملف الاستخدام غير صالحة' };
+      return { value: value };
+    }
+    if (p[2] === 'gb_per_user_month' || p[2] === 'speed_mbps') return buildNumValue('number', value);
+    return { error: 'حقل ملف الاستخدام غير قابل للتعديل' };
+  }
+  if (p[0] === 'syn' && p.length === 2) {
+    if (!p[1] || p[1].length > 100) return { error: 'مصطلح المرادفات غير صالح' };
+    if (!validStringArray(value, 20, 100)) return { error: 'المرادفات لازم تكون قائمة نصوص' };
+    return { value: value.slice() };
+  }
+  if (p[0] === 'coach' && p.length >= 2) {
+    const K = kb._loadKb();
+    void K;
+    if (typeof value === 'string') {
+      if (value.length > 4000) return { error: 'نص المدرب أطول من الحد' };
+      return { value: value };
+    }
+    if (validStringArray(value, 40, 2000)) return { value: value.slice() };
+    return { error: 'قيمة نص المدرب غير صالحة' };
+  }
+  if (p[0] === 'kbmeta' && p.length === 2) {
+    if (p[1] === 'vat_rate') {
+      if (typeof value !== 'number' || !isFinite(value) || value < 0 || value >= 1) return { error: 'نسبة الضريبة لازم تكون رقمًا بين 0 و1 (مثال 0.14)' };
+      return { value: value };
+    }
+    if (p[1] === 'source_note') {
+      if (typeof value !== 'string' || value.length > 2000) return { error: 'نص التنبيه غير صالح' };
+      return { value: value };
+    }
+    return { error: 'إعداد غير قابل للتعديل' };
+  }
+  if (p[0] === 'pkg-move' && p.length === 2) {
+    if (!(await entityExists('pkg', p[1]))) return { error: 'الباقة غير موجودة' };
+    if (typeof value !== 'string' || !(await entityExists('sys', value))) return { error: 'النظام المستهدف غير موجود' };
+    return { value: value };
+  }
   /* numeric grammar (incl. billing via fact target) */
   kb._loadKb();
   const numT = kb._resolveNumTarget(key);
@@ -835,7 +1066,7 @@ async function validateFact(key, value) {
     if (p[2] === 'code' || p[2] === 'cancel_code') return buildNumValue('code', value);
     return validateFieldValue(p[2], value, null);
   }
-  if (p[0] === 'sys' && p.length === 3 && (await entityExists('sys', p[1]))) {
+  if (p[0] === 'sys' && p.length === 3 && SYS_EDITABLE_FIELDS[p[2]] && (await entityExists('sys', p[1]))) {
     return validateFieldValue(p[2], value, null);
   }
   return { error: 'مفتاح غير صالح أو الحقل غير قابل للتعديل' };
@@ -846,6 +1077,13 @@ async function oldValueFor(key, bundle) {
   if (p[0] === 'text') return (bundle.text || {})[key.slice(5)] || null;
   if (p[0] === 'vis') return (p[1] === 'pkg' ? bundle.hiddenPackages : bundle.hiddenSystems).indexOf(p[2]) !== -1;
   if (p[0] === 'pkg-add' || p[0] === 'sys-add' || p[0] === 'custom') return null;
+  const ex = bundle.extras || {};
+  if (p[0] === 'gen') return (ex.gen || {})[p[1]] != null ? ex.gen[p[1]] : null;
+  if (p[0] === 'div') return ((ex.div || {})[p[1]] || {})[p[2]] != null ? ex.div[p[1]][p[2]] : null;
+  if (p[0] === 'prof') return ((ex.prof || {})[p[1]] || {})[p[2]] != null ? ex.prof[p[1]][p[2]] : null;
+  if (p[0] === 'syn') return (ex.syn || {})[p[1]] != null ? ex.syn[p[1]] : null;
+  if (p[0] === 'kbmeta') return (ex.kbmeta || {})[p[1]] != null ? ex.kbmeta[p[1]] : null;
+  if (p[0] === 'pkg-move') return (ex.moves || {})[p[1]] != null ? ex.moves[p[1]] : null;
   return kb._factEffectiveValue(key, bundle);
 }
 
@@ -866,7 +1104,12 @@ function layerToDesired(layer) {
     const so = L.sysOverrides[sid] || {};
     Object.keys(so).forEach(function (f) {
       if (f.charAt(0) === '_') return;
+      /* Editability audit: editor-owned full arrays (no _num flag) persist
+         as whole-array sys facts so structure/text edits (add/edit/delete
+         rows) survive; numeric-mirror arrays (flagged) keep diffing into
+         per-cell num facts exactly as before. */
       if (f === 'fees' && Array.isArray(so.fees)) {
+        if (!so._numFees) { desired['sys:' + sid + ':fees'] = { value: so.fees, source_type: 'admin-manual' }; return; }
         so.fees.forEach(function (fee, i) {
           const amt = fee.amount_incl != null ? fee.amount_incl : fee.amount;
           const base = kb._baseValue('fee:' + sid + ':' + i + ':amount');
@@ -875,6 +1118,7 @@ function layerToDesired(layer) {
         return;
       }
       if (f === 'codes' && Array.isArray(so.codes)) {
+        if (!so._numCodes) { desired['sys:' + sid + ':codes'] = { value: so.codes, source_type: 'admin-manual' }; return; }
         so.codes.forEach(function (c, i) {
           const base = kb._baseValue('code:' + sid + ':' + i + ':value');
           if (c.code != null && c.code !== base) desired['code:' + sid + ':' + i + ':value'] = { value: c.code, source_type: 'admin-manual' };
@@ -882,6 +1126,7 @@ function layerToDesired(layer) {
         return;
       }
       if (f === 'installments' && Array.isArray(so.installments)) {
+        if (!so._numInst) { desired['sys:' + sid + ':installments'] = { value: so.installments, source_type: 'admin-manual' }; return; }
         so.installments.forEach(function (x, i) {
           Object.keys(x).forEach(function (fld) {
             if (typeof x[fld] !== 'number') return;
@@ -892,6 +1137,7 @@ function layerToDesired(layer) {
         return;
       }
       if (f === 'matrices' && so.matrices) {
+        if (!so._numMatrices) { desired['sys:' + sid + ':matrices'] = { value: so.matrices, source_type: 'admin-manual' }; return; }
         Object.keys(so.matrices).forEach(function (mn) {
           const m = so.matrices[mn];
           if (!m || !m.rows_super_gb) return;
@@ -906,6 +1152,32 @@ function layerToDesired(layer) {
       }
       desired['sys:' + sid + ':' + f] = { value: so[f], source_type: 'admin-manual' };
     });
+  });
+  /* editability audit buckets */
+  Object.keys(L.generalOverrides || {}).forEach(function (f) {
+    desired['gen:' + f] = { value: L.generalOverrides[f], source_type: 'admin-manual' };
+  });
+  Object.keys(L.divisionOverrides || {}).forEach(function (did) {
+    Object.keys(L.divisionOverrides[did] || {}).forEach(function (f) {
+      desired['div:' + did + ':' + f] = { value: L.divisionOverrides[did][f], source_type: 'admin-manual' };
+    });
+  });
+  Object.keys(L.profileOverrides || {}).forEach(function (pid) {
+    Object.keys(L.profileOverrides[pid] || {}).forEach(function (f) {
+      desired['prof:' + pid + ':' + f] = { value: L.profileOverrides[pid][f], source_type: 'admin-manual' };
+    });
+  });
+  Object.keys(L.synonymOverrides || {}).forEach(function (term) {
+    desired['syn:' + term] = { value: L.synonymOverrides[term], source_type: 'admin-manual' };
+  });
+  Object.keys(L.coachOverrides || {}).forEach(function (k) {
+    desired['coach:' + k] = { value: L.coachOverrides[k], source_type: 'admin-manual' };
+  });
+  Object.keys(L.kbmetaOverrides || {}).forEach(function (f) {
+    desired['kbmeta:' + f] = { value: L.kbmetaOverrides[f], source_type: 'admin-manual' };
+  });
+  Object.keys(L.pkgMoves || {}).forEach(function (pkgId) {
+    desired['pkg-move:' + pkgId] = { value: L.pkgMoves[pkgId], source_type: 'admin-manual' };
   });
   Object.keys(L.addedPackages || {}).forEach(function (sid) {
     (L.addedPackages[sid] || []).forEach(function (pkg) {
@@ -945,13 +1217,32 @@ function layerToDesired(layer) {
   return desired;
 }
 
-const MANAGED_KINDS = { 'pkg-field': 1, 'sys-field': 1, 'pkg-add': 1, 'sys-add': 1, 'code-add': 1, 'fee-add': 1, 'proc-add': 1, 'custom-fields': 1, 'visibility': 1 };
+const MANAGED_KINDS = { 'pkg-field': 1, 'sys-field': 1, 'pkg-add': 1, 'sys-add': 1, 'code-add': 1, 'fee-add': 1, 'proc-add': 1, 'custom-fields': 1, 'visibility': 1, 'gen-field': 1, 'div-field': 1, 'prof-field': 1, 'synonym': 1, 'coach-field': 1, 'kbmeta': 1, 'pkg-move': 1 };
 async function applyLayer(layer, actor, opts) {
   opts = opts || {};
   const desired = layerToDesired(layer);
-  /* validate everything before writing anything */
+  /* additions validate+write first so dependent edits in the same layer
+     (fields of a just-added system/package) validate against them */
   const validated = {};
+  const addKeys = Object.keys(desired).filter(k => /^(sys-add|pkg-add|code-add|fee-add|proc-add):/.test(k))
+    .sort((a, b) => (a.startsWith('sys-add:') ? 0 : 1) - (b.startsWith('sys-add:') ? 0 : 1));
+  const bundle0 = await factstore.getBundle();
+  for (const key of addKeys) {
+    const v = await validateFact(key, desired[key].value);
+    if (v.error) return { error: v.error, key: key };
+    validated[key] = { value: v.value, source_type: desired[key].source_type };
+    const want = validated[key];
+    const old = await oldValueFor(key, bundle0);
+    await factstore.setFact(key, {
+      value: want.value, old_value: old === undefined ? null : old,
+      source_type: want.source_type, why: opts.why || 'تعديل أدمن'
+    }, actor);
+    await audit.log(actor, 'fact_override_set', key + ' ' + fmtVal(old) + ' -> ' + fmtVal(want.value),
+      { old: fmtVal(old), new: fmtVal(want.value), why: opts.why || '', source_type: want.source_type });
+  }
+  /* validate everything else before writing anything */
   for (const key of Object.keys(desired)) {
+    if (validated[key]) continue;
     const v = await validateFact(key, desired[key].value);
     if (v.error) return { error: v.error, key: key };
     validated[key] = { value: v.value, source_type: desired[key].source_type };
@@ -1098,6 +1389,13 @@ function factValueFor(f, bundle) {
     return v === undefined ? null : v;
   }
   const v2 = kb._factEffectiveValue(rk, bundle);
+  if (v2 != null) return v2;
+  /* billing-system facts: the derived group is the effective value until
+     Amr sets his manual classification */
+  if (f.kind === 'billing-system' && kb._systemGroupKb) {
+    const sys = kbSystems().find(function (s) { return s.id === f.system; });
+    return sys ? kb._systemGroupKb(sys) : null;
+  }
   return v2 === undefined ? null : v2;
 }
 function factBaseValueFor(f) {
@@ -1529,6 +1827,20 @@ async function kbAdminHandler(req, res) {
         }, auth.role);
         await audit.log(auth.role, 'fact_override_set', recKey + ' ' + fmtVal(old) + ' -> ' + fmtVal(v.value),
           { old: fmtVal(old), new: fmtVal(v.value), why: why, fact_key: key, kb_version: out.kb_version, source_type: body.source_type || 'admin-manual' });
+        /* Manual billing classification (Amr, 2026-12-10): setting a
+           system's billing type by hand IS the confirmation. */
+        const _bp = recKey.split(':');
+        if (publish && _bp[0] === 'sys' && _bp[2] === 'billing_group') {
+          const ck = 'sys:' + _bp[1] + ':billing_confirmed';
+          const cold = await oldValueFor(ck, ctx.bundle);
+          const cout = await factstore.setFact(ck, {
+            value: true, old_value: cold === undefined ? null : cold,
+            source_type: 'admin-manual', why: 'تأكيد تصنيف الفوترة يدويًا — عمرو', approval_status: 'Published'
+          }, auth.role);
+          await audit.log(auth.role, 'fact_override_set', ck + ' ' + fmtVal(cold) + ' -> true',
+            { old: fmtVal(cold), new: 'true', why: 'تأكيد تصنيف الفوترة يدويًا — عمرو', kb_version: cout.kb_version, source_type: 'admin-manual' });
+          out = cout;
+        }
       }
       if (publish && f) {
         /* a published edit must not stay blocked by an older meta state */
@@ -2199,9 +2511,89 @@ async function feedbackHandler(req, res) {
 }
 
 /* ---------- handler ---------- */
+/* ----- Phase 10: backup + restore drill (merged route) -----
+   /api/backup       -> ?action=backup       (admin-only)
+   /api/backup-cron  -> ?action=backup-cron  (Vercel Cron, CRON_SECRET)
+   GET  ?view=list (default) | ?view=download&id=
+   POST {op:'create'} | {op:'drill', id} |
+        {op:'restore', id, confirm:'استعادة', confirm_id:id} */
+async function backupHandler(req, res) {
+  res.setHeader('Cache-Control', 'no-store');
+  if (await denyUnlessAuthed(req, res, 'admin')) return;
+  const auth = requireAuth(req, 'admin');
+  if (req.method === 'GET') {
+    if (await rl(req, res, 'backup-read', 60)) return;
+    try {
+      const q = req.query || {};
+      if (String(q.view || '') === 'download') {
+        const bundle = await backup.bundleRead(String(q.id || ''));
+        if (!bundle) { res.status(404).json({ ok: false, reason: 'not_found', error: 'النسخة الاحتياطية غير موجودة' }); return; }
+        await audit.log(auth.role, 'backup_download', bundle.id, { bundle_sha256: bundle.bundle_sha256 });
+        res.status(200).json({ ok: true, bundle: bundle });
+        return;
+      }
+      res.status(200).json({ ok: true, backups: await backup.listBackups(), retention: backup.RETENTION, backend: backup.backend() });
+    } catch (e) { if (!storageFail(e, res)) res.status(500).json({ ok: false, reason: 'store_unavailable', error: 'تعذر تحميل النسخ الاحتياطية' }); }
+    return;
+  }
+  if (req.method !== 'POST') { res.status(405).json({ ok: false, reason: 'method' }); return; }
+  if (await rl(req, res, 'backup-write', 30)) return;
+  let body = req.body;
+  if (typeof body === 'string') { try { body = JSON.parse(body || '{}'); } catch (e) { res.status(400).json({ ok: false, reason: 'bad_json' }); return; } }
+  body = body || {};
+  try {
+    const op = String(body.op || '');
+    if (op === 'create') {
+      const out = await backup.createBackup({ created_by: auth.role, trigger: 'manual' });
+      await audit.log(auth.role, 'backup_create', out.summary.id, { bundle_sha256: out.summary.bundle_sha256, kb_version: out.summary.kb_version, pruned: out.pruned.length });
+      res.status(200).json({ ok: true, backup: out.summary, pruned: out.pruned });
+      return;
+    }
+    if (op === 'drill') {
+      const drill = await backup.runDrill(String(body.id || ''));
+      await audit.log(auth.role, 'backup_drill', String(body.id || ''), { ok: drill.ok, duration_ms: drill.duration_ms || 0 });
+      res.status(drill.ok ? 200 : 400).json({ ok: drill.ok, drill: drill });
+      return;
+    }
+    if (op === 'restore') {
+      const out = await backup.restoreProduction(String(body.id || ''), body.confirm, body.confirm_id, auth.role);
+      if (!out.ok) { res.status(400).json({ ok: false, reason: out.reason, error: out.error || 'الاستعادة مرفوضة' }); return; }
+      try { await kb.refreshFactOverrides(true); } catch (e) {}
+      res.status(200).json({ ok: true, restored: out });
+      return;
+    }
+    res.status(400).json({ ok: false, reason: 'bad_op', error: 'عملية غير معروفة' });
+  } catch (e) {
+    if (storageFail(e, res)) return;
+    res.status(500).json({ ok: false, reason: 'store_unavailable', error: 'تعذر تنفيذ العملية — حاول تاني' });
+  }
+}
+
+/* Vercel Cron entry: authenticated by CRON_SECRET bearer (Vercel
+   injects it when the env var exists) or an admin token. Without a
+   configured secret the cron path refuses — never an open endpoint. */
+async function backupCronHandler(req, res) {
+  res.setHeader('Cache-Control', 'no-store');
+  const viaCron = backup.cronAuthorized(req);
+  if (!viaCron) {
+    if (await denyUnlessAuthed(req, res, 'admin')) return;
+  }
+  if (await rl(req, res, 'backup-cron', 5)) return;
+  try {
+    const out = await backup.createBackup({ created_by: viaCron ? 'cron' : 'admin', trigger: 'scheduled' });
+    await audit.log(viaCron ? 'cron' : 'admin', 'backup_create', out.summary.id, { trigger: 'scheduled', bundle_sha256: out.summary.bundle_sha256, kb_version: out.summary.kb_version, pruned: out.pruned.length });
+    res.status(200).json({ ok: true, backup: out.summary, pruned: out.pruned });
+  } catch (e) {
+    if (storageFail(e, res)) return;
+    res.status(500).json({ ok: false, reason: 'store_unavailable', error: 'تعذر إنشاء النسخة الاحتياطية المجدولة' });
+  }
+}
+
 async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
   const act = routeAction(req);
+  if (act === 'backup') return backupHandler(req, res);
+  if (act === 'backup-cron') return backupCronHandler(req, res);
   if (act === 'health') return healthHandler(req, res);
   if (act === 'feedback') return feedbackHandler(req, res);
   if (act === 'retrieval') return retrievalHandler(req, res);
@@ -2380,3 +2772,5 @@ module.exports._buildFactRow = buildFactRow;
 module.exports._buildTestCase = buildTestCase;
 module.exports._consumeDocNonce = consumeDocNonce;
 module.exports._publicDoc = publicDoc;
+module.exports._backupHandler = backupHandler;
+module.exports._backupCronHandler = backupCronHandler;
