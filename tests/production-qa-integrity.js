@@ -16,7 +16,7 @@ function note(s) { notes.push(s); console.log('NOTE ' + s); }
 
 const raw = fs.readFileSync(path.join(ROOT, 'data/merged-v4.json'), 'utf8');
 const hash = crypto.createHash('sha256').update(raw).digest('hex');
-check('data hash starts 284e53c7', hash.startsWith('284e53c7'), hash);
+check('data hash starts 48efd831', hash.startsWith('48efd831'), hash);
 const K = JSON.parse(raw);
 const systems = K.systems || [];
 const allPkgs = [];

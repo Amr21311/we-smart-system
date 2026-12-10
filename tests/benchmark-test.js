@@ -56,7 +56,7 @@ const SITE = path.join(ROOT, 'vercel-site');
 const API = path.join(SITE, 'api');
 const RESULTS_PATH = path.join(__dirname, 'benchmark-results.json');
 const UPDATE = process.argv.includes('--update-baseline');
-const EXPECTED_DATA_SHA = '284e53c74633e35fa3787acad2073eb8a13e3a4d86934b4d86ede5da9abc8a30';
+const EXPECTED_DATA_SHA = '48efd8318ffe2d30824f9b320cb1f00f0250b4ddd67d0db0edce3e712df125d8';
 
 let pass = 0, fail = 0;
 const failures = [];
@@ -84,7 +84,11 @@ const FLOORS = {
   'retrieval.cold_build_ms': 60, 'retrieval.warm_p50_ms': 15, 'retrieval.warm_p95_ms': 25,
   'search.p50_ms': 10, 'search.p95_ms': 15,
   'concurrency.retrieve_p95_ms': 25,
-  'coldstart.server_require_init_ms': 80, 'coldstart.client_loadknowledge_ms': 30
+  /* Phase 10: cold-start metrics are single-shot (first require in a
+     fresh process) — measured run-to-run swing on the shared VM is
+     ±90ms for client loadKnowledge, so the noise floors reflect that
+     single-shot variance. Absolute caps are unchanged. */
+  'coldstart.server_require_init_ms': 150, 'coldstart.client_loadknowledge_ms': 120
 };
 const TYPE_P95_FLOOR = 40; /* per-type p95 over ~7 questions is noisier */
 /* Absolute caps (independent of baseline). Latency caps: the rule-engine

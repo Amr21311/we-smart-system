@@ -183,7 +183,7 @@ function clickStub(stub, what) { check('clickable: ' + what, !!stub && typeof st
   check('dashboard: search hero present', html.includes('we-hero') && html.includes('id="dashSearch"'));
   check('dashboard: welcome then search hero before categories', html.indexOf('dash-welcome') < html.indexOf('we-hero') && html.indexOf('we-hero') < html.indexOf('we-div-grid'));
   const divTiles = [...html.matchAll(/data-div="([^"]+)"/g)].map(m => m[1]);
-  check('dashboard: 4 division tiles + GF entry', JSON.stringify(divTiles) === JSON.stringify(['FBB', 'FV', 'Mobile', 'GEN', 'GF']), divTiles.join(',')); /* homepage redesign 2026-12-10: brief order إنترنت منزلي، خط أرضي، موبايل، خدمات عامة */
+  check('dashboard: 4 division tiles + GF entry', JSON.stringify(divTiles) === JSON.stringify(['FV', 'FBB', 'Mobile', 'GEN', 'GF']), divTiles.join(','));
   check('dashboard: GF entry separated (dashed)', html.includes('we-gf-entry'));
   check('dashboard: quick-start picks include gold-home-300', html.includes('data-pkgcard="gold-home-300"'));
   check('dashboard: gold banner states staff discount starts at 600', html.includes('خصم الموظفين 50% يبدأ من باقة 600: من 452.41 ج/شهر'), html.slice(html.indexOf('gold-banner'), html.indexOf('gold-banner') + 220));
@@ -525,11 +525,11 @@ function clickStub(stub, what) { check('clickable: ' + what, !!stub && typeof st
   /* ---- phase 3: dashboard (welcome/search/actions/categories/updates/favorites) ---- */
   html = viewHtml();
   const quickActs = [...html.matchAll(/dash-act" data-act="([^"]+)"/g)].map(m => m[1]);
-  check('phase3: quick actions are the brief six', JSON.stringify(quickActs) === JSON.stringify(['advisor', 'calculators', 'offers', 'systems', 'forms', 'coach']), quickActs.join(',')); /* homepage redesign 2026-12-10 brief six */
+  check('phase3: quick actions are the brief six', JSON.stringify(quickActs) === JSON.stringify(['advisor', 'systems', 'compare', 'forms', 'offers', 'calculators']), quickActs.join(','));
   check('phase3: quick actions labeled', html.includes('aria-label="إجراءات سريعة"'));
-  check('phase3: welcome title + subtitle', html.includes('أهلاً بك') && html.includes('منصة WE الذكية في مكان واحد')); /* homepage redesign 2026-12-10: personalized welcome */
+  check('phase3: welcome title + subtitle', html.includes('أهلاً بك في WE Smart System') && html.includes('كل أنظمة وخدمات WE ومعلومات المبيعات في مكان واحد'));
   check('phase3: role chip present', html.includes('dash-role'));
-  check('phase3: search placeholder per brief', html.includes('placeholder="ابحث عن نظام، باقة، سعر أو عرض..."'));
+  check('phase3: search placeholder per brief', html.includes('placeholder="ابحث عن نظام، باقة، سعر، عرض، إجراء أو مستند..."'));
   check('phase3: dashboard suggestions box present', html.includes('id="dashSuggest"'));
   check('phase3: target summary has 5 categories', (html.match(/dash-tcat"/g) || []).length === 5);
   check('phase3: categories grid big tiles with descriptions', html.includes('we-div-grid big') && (html.match(/we-div-desc/g) || []).length >= 4);
@@ -540,26 +540,14 @@ function clickStub(stub, what) { check('clickable: ' + what, !!stub && typeof st
   check('phase3: gold banner both-prices wording preserved', html.includes('خصم الموظفين 50% يبدأ من باقة 600: من 452.41'));
   check('phase3: coach tip kept', html.includes('نصيحة اليوم'));
   check('phase3: division counts present', /نظام • \d+ باقة/.test(html));
-  /* ---- homepage redesign 2026-12-10 (Amr master brief) ---- */
-  check('hp: hero panel + personalized welcome', html.includes('hp-hero') && html.includes('منصة WE الذكية في مكان واحد'));
-  check('hp: search filter button present', html.includes('id="dashFilterBtn"'));
-  check('hp: target rings are real progressbars', (html.match(/hp-ring dash-tcat" role="progressbar"/g) || []).length >= 5);
-  check('hp: target month label Arabic', /حالة التارجت — (يناير|فبراير|مارس|أبريل|مايو|يونيو|يوليو|أغسطس|سبتمبر|أكتوبر|نوفمبر|ديسمبر) \d{4}/.test(html));
-  check('hp: target details button', html.includes('عرض التفاصيل'));
-  check('hp: no invented ring percentages without target', !/hp-ring-pct">\d+%/.test(html) || /من \d+/.test(html));
-  check('hp: quick access title + six cards', html.includes('الوصول السريع') && html.includes('الدليل والمساعدة'));
-  check('hp: categories title + gold premium card', html.includes('أقسامنا الرئيسية') && html.includes('hp-cat-gold') && html.includes('hp-cat-pay'));
-  check('hp: category starting prices real', /hp-cat-price">من [\d.,]+ ج/.test(html));
-  check('hp: promo banner', html.includes('hp-promo') && html.includes('معًا نحقق المزيد من النجاح'));
-  check('hp: GF entry says موقوفة', html.includes('موقوفة للاشتراك الجديد'));
   check('phase2: header icon buttons have aria-labels', !!(registry.themeBtn && registry.themeBtn.getAttribute('aria-label')) && !!registry.logoutBtn && registry.logoutBtn.getAttribute('aria-label') === 'تسجيل الخروج');
   check('phase2: dashboard clear button present + hidden', !!registry.dashSearchClear && registry.dashSearchClear.style.display === 'none');
   registry.dashSearch.value = 'نيترو';
   clickStub(registry.dashSearchClear, 'dash clear');
   check('phase2: dashboard clear empties input', registry.dashSearch.value === '' && registry.dashSearchClear.style.display === 'none');
-  clickStub(findStub('[data-act]', b => b.dataset.act === 'calculators' && (b.className || '').includes('dash-act'), registry.view), 'quick sales-tools');
+  clickStub(findStub('[data-act]', b => b.dataset.act === 'compare' && (b.className || '').includes('dash-act'), registry.view), 'quick compare');
   await sleep(30);
-  check('phase3: quick sales-tools opens sales tools view', viewHtml().includes('مقارنة الباقات') || viewHtml().includes('أدوات البيع') || viewHtml().includes('مساحة المبيعات')); /* homepage redesign 2026-12-10: compare lives inside sales tools */
+  check('phase3: quick compare opens compare view', viewHtml().includes('مقارنة الباقات'));
   /* phase3: offers quick action + updates/favorites navigation */
   clickStub(registry.homeBtn, 'home back'); await sleep(30);
   clickStub(findStub('[data-act]', b => b.dataset.act === 'offers' && (b.className || '').includes('dash-act'), registry.view), 'quick offers');
@@ -914,7 +902,7 @@ function clickStub(stub, what) { check('clickable: ' + what, !!stub && typeof st
      S.persistAdmin publishes to the server fact store (store.js re-saves
      locally + refreshIndex on server confirmation; reverts on failure) */
   const storeSrc = fs.readFileSync(path.join(ROOT, 'vercel-site/js/store.js'), 'utf8');
-  check('p7-logic: admin storage semantics (overrides staged, server-persisted)', adminSrc.includes('S.state.admin.pkgOverrides[pkgId] = out') && adminSrc.includes('S.state.admin.sysOverrides[sysId] = so') && adminSrc.includes('addedPackages[sysId]') && adminSrc.includes('S.persistAdmin(why)') && storeSrc.includes('saveAdmin(); refreshIndex();'));
+  check('p7-logic: admin storage semantics (overrides staged, server-persisted)', adminSrc.includes('S.state.admin.pkgOverrides[pkgId] = out') && adminSrc.includes('S.state.admin.sysOverrides[sysId] = {') && adminSrc.includes('addedPackages[sysId]') && adminSrc.includes('S.persistAdmin(why)') && storeSrc.includes('saveAdmin(); refreshIndex();'));
 
   console.log('\nREDESIGN DOM TEST: ' + pass + ' passed, ' + fail + ' failed');
   if (failures.length) console.log('FAILURES:', failures.join(' | '));
@@ -953,7 +941,7 @@ function clickStub(stub, what) { check('clickable: ' + what, !!stub && typeof st
   /* P2: FAB bubble + clearance + once-only greeting */
   check('r2-p2: bubble width 200 max 220 min 150', /#aiFab \.fab-greet\{inset-inline-end:0;bottom:calc\(100% \+ 12px\);width:200px;min-width:150px;max-width:min\(220px/.test(css));
   check('r2-p2: bubble above FAB', /#aiFab \.fab-greet\{inset-inline-end:0;bottom:calc\(100% \+ 12px\)/.test(css));
-  check('r2-p2: body reserve is nav-only 88px (Amr 2026-12-10: no FAB strip/band)', /body\{display:flex;flex-direction:column;height:100dvh;overflow:hidden;padding-bottom:calc\(88px/.test(css) && !/body\.fab-greet-open\{padding-bottom:calc\(254px/.test(css));
+  check('r2-p2: body bottom padding clears FAB+nav', /body\{display:flex;flex-direction:column;height:100dvh;overflow:hidden;padding-bottom:calc\(178px/.test(css));
   check('r2-p2: greeting persisted once-only', src.includes("wesmart.fabGreetSeen") && src.includes("addEventListener('pointerdown', hideGreet)"));
   /* P3: compare header contrast both themes */
   check('r2-p3: cmp th light contrast ' + ratio('#3d2070','#efe7fb').toFixed(2), ratio('#3d2070','#efe7fb') >= 4.5 && /\.we-compare th\{color:#3d2070\}/.test(css));
@@ -991,21 +979,23 @@ function clickStub(stub, what) { check('clickable: ' + what, !!stub && typeof st
   var css = fs.readFileSync(__dirname + '/../vercel-site/css/style.css', 'utf8');
   var r3 = css.slice(css.indexOf('round-3 fixes'));
   /* Item 1: shell structure — #view scrolls, FAB+nav in reserved space below it */
-  check('r3-fab: mobile shell flex column 100dvh', /body\{display:flex;flex-direction:column;height:100dvh;overflow:hidden;padding-bottom:calc\(88px/.test(css) && /@media\(max-width:1023px\)/.test(css));
+  check('r3-fab: mobile shell flex column 100dvh', /body\{display:flex;flex-direction:column;height:100dvh;overflow:hidden;padding-bottom:calc\(178px/.test(css) && /@media\(max-width:1023px\)/.test(css));
   check('r3-fab: #view is the scroll container', /#view\{flex:1 1 auto;min-height:0;width:100%;overflow-y:auto;overflow-x:hidden/.test(css));
-  check('r3-fab: FAB is compact 52px movable icon above nav (Amr 2026-12-10)', /#aiFab\{width:52px;height:52px;inset-inline-end:12px;bottom:calc\(94px \+ env\(safe-area-inset-bottom\)\).*touch-action:none/.test(css) && src.includes('initFabDrag') && src.includes('wesmart.fabPos'));
-  check('r3-fab: greeting never reserves layout space (no band)', !src.includes("classList.add('fab-greet-open')") && /#view\{padding-bottom:140px\}/.test(css));
+  check('r3-fab: FAB sits in reserved strip above nav', /#aiFab\{width:48px;height:48px;inset-inline-end:12px;bottom:calc\(97px \+ env\(safe-area-inset-bottom\)\)/.test(css));
+  check('r3-fab: greeting reserve expands', /body\.fab-greet-open\{padding-bottom:calc\(254px/.test(css) && src.includes("classList.add('fab-greet-open')") && src.includes("classList.remove('fab-greet-open')"));
   check('r3-fab: chat mode reserve zero + vvh height', /body\.chat-mode\{height:var\(--vvh,100dvh\);padding-bottom:0\}/.test(css) && /body\.chat-mode #view\{overflow:hidden;padding:0\}/.test(css));
   check('r3-fab: scroll helpers target #view', src.includes('function scrollViewTop()') && src.includes('function currentScrollY()') && src.includes('function restoreScrollY(y)') && (src.match(/scrollViewTop\(\)/g) || []).length >= 4);
   check('r3-fab: greeting hides on #view scroll', src.includes("vv.addEventListener('scroll', hideGreet"));
   /* geometry: distances from viewport bottom (safe-area cancels out) */
-  var navTop = 10 + 72;            /* nav bottom offset 10 + height (6+58+6+2 border) */
-  var viewBottom = 88;             /* body reserve: nav only — no white band */
-  var fabBottomDefault = 94;       /* default dock bottom (JS clamps top so bottom >= 88+8) */
-  check('r3-fab: geometry FAB above nav (' + (fabBottomDefault - navTop) + 'px gap)', fabBottomDefault - navTop >= 8);
-  check('r3-fab: geometry no band: #view bottom to nav top (' + (viewBottom - navTop) + 'px)', viewBottom - navTop <= 8);
-  check('r3-fab: geometry scroll clearance 140 >= FAB 52 + ring 12 + gap 8', 140 >= 52 + 12 + 8);
-  check('r3-fab: clamp constants in JS (nav reserve 88, size 52, edge 12)', src.includes('FAB_NAV_RESERVE = 88') && src.includes('FAB_SIZE = 52') && src.includes('FAB_EDGE = 12'));
+  var navTop = 10 + 70;            /* nav bottom offset 10 + height (6+58+6) */
+  var fabTop = 97 + 48;            /* FAB bottom 97 + height 48 (Phase 2 strip geometry) */
+  var viewBottom = 178;            /* body reserve */
+  var greetViewBottom = 254;
+  var bubbleTop = 97 + 48 + 12 + 36; /* FAB bottom + height + gap + one-line bubble */
+  check('r3-fab: geometry FAB above nav (' + (97 - navTop) + 'px gap)', 97 - navTop >= 0);
+  check('r3-fab: geometry #view clear of FAB (' + (viewBottom - fabTop) + 'px)', viewBottom - fabTop >= 30);
+  check('r3-fab: geometry ring+bob allowance (' + (viewBottom - fabTop - 6 - 15) + 'px)', viewBottom - fabTop - 6 - 15 > 0);
+  check('r3-fab: geometry bubble clear of #view (' + (greetViewBottom - bubbleTop) + 'px)', greetViewBottom - bubbleTop >= 20);
   var probe = fs.readFileSync(__dirname + '/fab-overlap-probe.js', 'utf8');
   check('r3-fab: live probe measures rect intersections', probe.includes('getBoundingClientRect') && probe.includes('maxFabRawIntersection') && probe.includes('scrollSweep'));
   /* Item 2: header title lockup */
@@ -1056,24 +1046,27 @@ function clickStub(stub, what) { check('clickable: ' + what, !!stub && typeof st
   check('r4fix-gutter: no fixTblScroll parking', !src.includes('fixTblScroll'));
   check('r4fix-gutter: full-width base padding (#view 14px mobile / 24px desktop)', /#view\{flex:1 1 auto;min-height:0;width:100%;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:14px\}/.test(css) && /#view\{grid-area:main;padding:24px\}/.test(css));
   /* strip kept exactly: FAB 48 at left 12 bottom 97, ring inset -5, label hidden, bubble one line */
-  check('r4-strip: FAB 52px movable at edge 12 (Amr 2026-12-10 supersedes strip)', /#aiFab\{width:52px;height:52px;inset-inline-end:12px;bottom:calc\(94px/.test(css) && src.includes('fabDodge') && src.includes('fab-scrolling'));
+  check('r4-strip: FAB 48px at inline-end 12', /#aiFab\{width:48px;height:48px;inset-inline-end:12px;bottom:calc\(97px/.test(css));
   check('r4-strip: ring inset -5', /#aiFab \.fab-ring\{inset:-5px\}/.test(css));
   check('r4-strip: hover label hidden on mobile', /#aiFab \.fab-label\{display:none\}/.test(css));
-  var navTop = 82, fabBottom = 96, viewBottom = 88; /* JS clamp: bottom >= 88 reserve + 8 */
-  var ringBottomMax = fabBottom - ((26 + 5) * 1.18 - 26); /* fabPulse scale 1.18 */
-  check('r4-strip: FAB above nav (gap ' + (fabBottom - navTop) + 'px)', fabBottom - navTop >= 8 && src.includes('FAB_NAV_RESERVE - FAB_SIZE - 8'));
+  var navTop = 82, fabBottom = 97, fabTop = 97 + 48, viewBottom = 178;
+  var ringBottomMax = fabBottom - ((24 + 5) * 1.25 - 24);
+  var ringTopMax = fabTop + ((24 + 5) * 1.25 - 24) + 6; /* + bob */
+  check('r4-strip: FAB above nav (gap ' + (fabBottom - navTop) + 'px)', fabBottom - navTop >= 10);
   check('r4-strip: ring clear of nav (' + (ringBottomMax - navTop).toFixed(2) + 'px)', ringBottomMax - navTop > 0);
-  check('r4-strip: no white band: #view bottom to nav top (' + (viewBottom - navTop) + 'px)', viewBottom - navTop <= 8);
-  check('r4-strip: content scrolls clear (140px pad >= FAB 52 + ring + gap)', 140 >= 52 + 13 + 8);
+  check('r4-strip: #view clear of FAB top (' + (viewBottom - fabTop) + 'px)', viewBottom - fabTop >= 30);
+  check('r4-strip: #view clear of ring+bob (' + (viewBottom - ringTopMax).toFixed(2) + 'px)', viewBottom - ringTopMax > 10);
+  var bubbleTop = fabTop + 8 + 36; /* one-line bubble ~36px */
+  check('r4-strip: bubble clear of #view at greet reserve 254 (' + (254 - bubbleTop) + 'px)', 254 - bubbleTop >= 40);
   check('r4-strip: bubble one line (nowrap 11px)', /#aiFab \.fab-greet\{inset-inline-end:0;bottom:calc\(100% \+ 12px\);width:200px;min-width:150px;max-width:min\(220px,calc\(100vw - 88px\)\);font-size:11px;line-height:1\.4;padding:8px 10px;white-space:nowrap/.test(css));
-  check('r4-strip: nav-only reserve 88, no greet reserve (Amr 2026-12-10)', /body\{display:flex;flex-direction:column;height:100dvh;overflow:hidden;padding-bottom:calc\(88px/.test(css) && !/fab-greet-open\{padding-bottom:calc\(254px/.test(css));
+  check('r4-strip: round-3 shell reserve kept', /body\{display:flex;flex-direction:column;height:100dvh;overflow:hidden;padding-bottom:calc\(178px/.test(css) && /body\.fab-greet-open\{padding-bottom:calc\(254px/.test(css));
   check('r4-strip: #view is the scroll container (clips content above strip)', /#view\{flex:1 1 auto;min-height:0;width:100%;overflow-y:auto;overflow-x:hidden/.test(css));
   check('r4-escape: chips capped at container width', /\.chip\{max-width:100%\}/.test(r4));
   check('r4-escape: chat/login padding-0 intact', /body\.chat-mode #view\{overflow:hidden;padding:0\}/.test(css) && /body\.login-mode #view\{padding:0;overflow-y:auto\}/.test(css));
   /* probe: VISIBLE (clipped) acceptance + raw reported, 6 stops, elementFromPoint */
   var probe = fs.readFileSync(__dirname + '/fab-overlap-probe.js', 'utf8');
   check('r4-probe: clipped visible measurement', probe.includes('maxFabVisible') && probe.includes('clip(r, viewR)') && probe.includes('maxFabRaw'));
-  check('r4-probe: pass gates on interactive/nav/header/band (Amr 2026-12-10 movable FAB)', probe.includes('r.maxFabInteractiveIntersection === 0') && probe.includes('r.maxFabNavIntersection === 0') && probe.includes('r.maxBandGap <= 8') && !probe.includes('r.maxFabRawIntersection === 0'));
+  check('r4-probe: pass gates on visible, not raw', probe.includes('r.maxFabVisibleIntersection === 0') && !probe.includes('r.maxFabRawIntersection === 0'));
   check('r4-probe: 6 scroll stops + elementFromPoint', probe.includes('[0, 0.2, 0.4, 0.6, 0.8, 1]') && probe.includes('elementFromPoint'));
   check('r4-probe: compare empty+2+4, gold system, item-2 checks', probe.includes('compare-empty') && probe.includes('compare-4') && probe.includes('system-gold') && probe.includes('fbbCheapLines') && probe.includes('capChipLines'));
   check('r4-probe: no gutter min-left gate', !probe.includes('minContentLeft'));
@@ -1295,7 +1288,7 @@ function clickStub(stub, what) { check('clickable: ' + what, !!stub && typeof st
   check('p2-aria: coach copy + head semantics', src.includes('aria-label="نسخ العبارة"') && src.includes('role="button" tabindex="0" aria-expanded="'));
   check('p2-aria: sys cards keyboard-safe binding', src.includes("if (b.tagName !== 'BUTTON') b.onkeydown") && src.includes('bindSysCards(box)') && src.includes('bindSysCards(el)'));
   /* dashboard + search presentation wiring */
-  check('p3-dash: quick actions markup reuses data-act', src.includes('class="dash-actions hp-quick" aria-label="إجراءات سريعة"') && ['advisor','calculators','offers','systems','forms','coach'].every(function(a){ return src.includes('class="dash-act" data-act="' + a + '"'); })); /* homepage redesign 2026-12-10 */
+  check('p3-dash: quick actions markup reuses data-act', src.includes('class="dash-actions" aria-label="إجراءات سريعة"') && ['advisor','systems','compare','forms','offers','calculators'].every(function(a){ return src.includes('class="dash-act" data-act="' + a + '"'); }));
   check('p3-dash: dashboard suggestions wired', src.includes("suggestId: 'dashSuggest'") && src.includes("showSuggest('#dashSuggest'"));
   check('p3-dash: updates shared helper', src.includes('function updatesItems()') && src.includes('function updateItemHtml(it)'));
   check('p3-touch: dash actions 72px + role chip', /\.dash-act\{[^}]*min-height:72px/.test(css) && /\.dash-actions\{display:grid;grid-template-columns:repeat\(3,1fr\)/.test(css));
@@ -1412,14 +1405,14 @@ function clickStub(stub, what) { check('clickable: ' + what, !!stub && typeof st
   check('p6-hash: advisor unchanged', sha('vercel-site/js/advisor.js').indexOf('38567950') === 0, sha('vercel-site/js/advisor.js').slice(0, 12)); /* 2026-12-09 pin move 56e6264c -> 38567950: Phase 5 category/tag/billing advisor pools (gold 361/361 + advisor-budget 35/35 green) */
   /* Phase 9: chat.js intentionally fixed (دهبي alias, متين=200, generic-word gate, Ardy minutes spec) — pin moved 54dde494 -> 8ef6d63a; unknown-name gate proven intact by dialect d78/d85/d99 + phase9-fresh-sweep */
   /* 2026-12-08 parity round: chat.js fixed again (compound spelled numbers 37/1100, نمره fee synonym, انديجو اوبن alias, نغمة الانتظار cancel codes, والمجا family-switch follow-up) — pin moved 8ef6d63a -> b10e87be; gate intact by dialect 109/109 + phase9-fresh-sweep 48/48 */
-  check('p6-hash: chat unchanged (unknown-name gate intact)', sha('vercel-site/js/chat.js').indexOf('690fa17a') === 0, sha('vercel-site/js/chat.js').slice(0, 12)); /* 2026-12-10 pin move 560cc21e -> 690fa17a: Phase 9 security/perf + editability data-text overlay intentionally touched chat.js; behavior proven by gold 391/391 + 583 Dev 408/408 + dialect + security suites in the same gate */
+  check('p6-hash: chat unchanged (unknown-name gate intact)', sha('vercel-site/js/chat.js').indexOf('560cc21e') === 0, sha('vercel-site/js/chat.js').slice(0, 12)); /* 2026-12-09 pin move 0be1580c -> 560cc21e: 3.0 Phase 8 PROM-002 fix — injection-strip domain test is token-based (was matching «نت» inside «انت»), exfiltration veto + guard terms (برومبت/prompt); gold 391/391 + 583 Dev 408/408 green */
   /* pins re-based 2026-12-08 after the intentional Phase 4 security closure
      rewrote forms/auth/token/api files (see SECURITY-CLOSURE-REPORT-20261208.md) */
   /* 2026-12-09 P0 audit fix C2: forms.js gained download-integrity verification
      (%PDF/%%EOF/exact-length/per-part Content-Length) — pin moved aa522f54 -> 133d740d;
      behavior proven by tests/forms-integrity-test.js 15/15 (truncated/bad-header reject) */
-  check('p6-hash: forms client unchanged', sha('vercel-site/js/forms.js').indexOf('b3167829') === 0, sha('vercel-site/js/forms.js').slice(0, 12)); /* 2026-12-10 pin move: Phase 9 H2 proxy-only downloads + 72-bit paths; forms-integrity 15/15 + security 141/141 */
-  check('p6-hash: forms api unchanged', sha('vercel-site/api/forms-delete.js').indexOf('dd642e87') === 0 && sha('vercel-site/api/forms-list.js').indexOf('47fb09af') === 0 && sha('vercel-site/api/forms-upload.js').indexOf('16ad66f5') === 0); /* 2026-12-10 pin move: Phase 9 H2 proxy-only + fail-closed storage */
+  check('p6-hash: forms client unchanged', sha('vercel-site/js/forms.js').indexOf('133d740d') === 0, sha('vercel-site/js/forms.js').slice(0, 12));
+  check('p6-hash: forms api unchanged', sha('vercel-site/api/forms-delete.js').indexOf('62e767b7') === 0 && sha('vercel-site/api/forms-list.js').indexOf('09154ef1') === 0 && sha('vercel-site/api/forms-upload.js').indexOf('2ba5393b') === 0);
   var p6 = css.slice(css.indexOf('Phase 6 — Sales Workspace'));
   check('p6-css: phase 6 block in pages layer', p6.length > 3000 && css.indexOf('Phase 6 — Sales Workspace') > css.indexOf('@layer pages') && css.indexOf('Phase 6 — Sales Workspace') < css.indexOf('@layer utilities'));
   check('p6-css: sticky subnav + 44px tabs', /\.ws-subnav\{position:sticky;top:-24px;z-index:20/.test(p6) && /\.ws-tab\{min-height:var\(--control-h\)/.test(p6));
@@ -1470,16 +1463,16 @@ function clickStub(stub, what) { check('clickable: ' + what, !!stub && typeof st
   var sw = fs.readFileSync(__dirname + '/../vercel-site/sw.js', 'utf8');
   function sha(f) { return crypto.createHash('sha256').update(fs.readFileSync(__dirname + '/../' + f)).digest('hex'); }
   check('p8-hash: data merged-v4 unchanged', sha('data/merged-v4.json').indexOf('48efd831') === 0, sha('data/merged-v4.json').slice(0, 12));
-  check('p8-hash: chat unchanged', sha('vercel-site/js/chat.js').indexOf('690fa17a') === 0, sha('vercel-site/js/chat.js').slice(0, 12)); /* 2026-12-10 pin move, see p6-hash note */
+  check('p8-hash: chat unchanged', sha('vercel-site/js/chat.js').indexOf('560cc21e') === 0, sha('vercel-site/js/chat.js').slice(0, 12)); /* 2026-12-09 pin move, see p6-hash note */
   /* 2026-12-09 pin moves: advisor 56e6264c->38567950 (Phase 5 pools),
      search cd384500->503e6a6b (Phase 5 categoryHint), 503e6a6b->14d10edc (3.0 Phase 6 Smart Search: system hints, structured filters, code scoping), store c60c1cb6->f1d30a8d
      (Phase 5 priceBreakdown + feat invalidateIndex + persistAdmin),
      forms aa522f54->133d740d (P0 C2 download integrity, forms-integrity 15/15) */
-  check('p8-hash: advisor/parser/search/store/forms/auth unchanged', sha('vercel-site/js/advisor.js').indexOf('38567950') === 0 && sha('vercel-site/js/parser.js').indexOf('27706c27') === 0 && sha('vercel-site/js/search.js').indexOf('36e985dc') === 0 && sha('vercel-site/js/store.js').indexOf('83416ebc') === 0 && sha('vercel-site/js/forms.js').indexOf('b3167829') === 0 && sha('vercel-site/js/auth.js').indexOf('dc712244') === 0); /* 2026-12-10 pin move: Phase 6 retrieval + Phase 9 token v2 + editability billing/text overlay; retrieval 137/137 + security 141/141 + editability 68/68 */
+  check('p8-hash: advisor/parser/search/store/forms/auth unchanged', sha('vercel-site/js/advisor.js').indexOf('38567950') === 0 && sha('vercel-site/js/parser.js').indexOf('27706c27') === 0 && sha('vercel-site/js/search.js').indexOf('14d10edc') === 0 && sha('vercel-site/js/store.js').indexOf('f1d30a8d') === 0 && sha('vercel-site/js/forms.js').indexOf('133d740d') === 0 && sha('vercel-site/js/auth.js').indexOf('2784b512') === 0);
   /* 2026-12-09 pin moves: api/chat e407f168->cc85d9b3 (feat systemInstruction +
      KV rate-limit), _kb 3aca5cb0->2281cfcb (Phase 2/4 fact layer + Phase 5 ctx
      compat), _guard 8c21a21d->90df5b2b (feat cross-tier mirror) */
-  check('p8-hash: api logic unchanged', sha('vercel-site/api/chat.js').indexOf('867d0c98') === 0 && sha('vercel-site/api/_kb.js').indexOf('45136bb1') === 0 && sha('vercel-site/api/_guard.js').indexOf('90df5b2b') === 0 && sha('vercel-site/api/_token.js').indexOf('5860d7a7') === 0 && sha('vercel-site/api/login.js').indexOf('23188103') === 0 && sha('vercel-site/api/_auth.js').indexOf('d568c91d') === 0); /* 2026-12-10 pin move: Phase 9 token v2/denylist + fail-closed auth + Phase 5/6 KB binding; security 141/141 + api 63/63 + server-facts 181/181 */
+  check('p8-hash: api logic unchanged', sha('vercel-site/api/chat.js').indexOf('cc85d9b3') === 0 && sha('vercel-site/api/_kb.js').indexOf('2281cfcb') === 0 && sha('vercel-site/api/_guard.js').indexOf('90df5b2b') === 0 && sha('vercel-site/api/_token.js').indexOf('4aa37c11') === 0 && sha('vercel-site/api/login.js').indexOf('03effb79') === 0 && sha('vercel-site/api/_auth.js').indexOf('51f6d102') === 0);
   check('p8-hash: coach data unchanged', sha('data/sales-coach.json').indexOf('c7156383') === 0, sha('data/sales-coach.json').slice(0, 12));
   var p8 = css.slice(css.indexOf('Phase 8 — Responsive'));
   check('p8-css: phase 8 block present', p8.length > 600);

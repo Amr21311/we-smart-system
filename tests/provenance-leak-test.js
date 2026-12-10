@@ -77,7 +77,7 @@ function deepHasKey(node, keys) {
   const buildSrc = fs.readFileSync(path.join(ROOT, 'scripts', 'build.js'), 'utf8');
   t('build.js leak-checks employee payload', /leakCheck/.test(buildSrc) && buildSrc.includes('_client-kb.json'));
   t('build.js leak-checks text registry', buildSrc.includes('text-registry'));
-  t('build.js guards merged-v4 SHA', buildSrc.includes('284e53c74633e35fa3787acad2073eb8a13e3a4d86934b4d86ede5da9abc8a30'));
+  t('build.js guards merged-v4 SHA', buildSrc.includes('48efd8318ffe2d30824f9b320cb1f00f0250b4ddd67d0db0edce3e712df125d8'));
 
   /* shipped artifacts are clean */
   const clientKb = fs.readFileSync(path.join(API, '_client-kb.json'), 'utf8');
