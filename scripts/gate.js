@@ -213,7 +213,13 @@ if (!buildRun.ok) {
      login within one reload. These exist because the Phase 9 probe
      server never sent CSP, letting the blob: boot regression ship. */
   runOnce('boot-fresh-test', 'node', ['tests/boot-fresh-test.js'], { label: 'headless-boot', timeoutMs: 300000 });
+  runOnce('global-design-test', 'node', ['tests/global-design-test.js'], { label: 'global-design', timeoutMs: 120000 });
   runOnce('boot-sw-heal-test', 'node', ['tests/boot-sw-heal-test.js'], { label: 'headless-boot', timeoutMs: 300000 });
+  /* 6c. login redesign probe (2026-12-10, PERMANENT): measured login
+     QA at 360/390/430/tablet/desktop in light+dark — zero overflow,
+     >=11px fonts, >=44px touch, >=4.5:1 contrast (worst gradient
+     stop), intersection 0, eye/forgot/remember interactions. */
+  runOnce('login-redesign-probe', 'node', ['tests/login-redesign-probe.js'], { label: 'headless-login', timeoutMs: 300000 });
 
   /* 7. flake detection: top every timing-sensitive suite up to 3 runs */
   FLAKE_SUITES.forEach(name => {

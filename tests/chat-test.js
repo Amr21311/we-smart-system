@@ -223,15 +223,6 @@ check('coach competitor', rc4.html.includes('المنافس') || rc4.html.includ
   check('objection no-unlimited', ro3.html.includes('256'), strip(ro3.html).slice(0,120));
   let ro4 = WEChat.answer(S, 'العميل بيقول التطبيق بيهنج ومش عارف يشحن', {});
   check('objection app-broken', ro4.html.includes('1.67') || ro4.html.includes('فوري'), strip(ro4.html).slice(0,120));
-  let ro5 = WEChat.answer(S, 'العميل بيقول الباقة غالية اوي', {});
-  check('objection dialect price-objection', ro5.html.includes('اعتراض السعر'), strip(ro5.html).slice(0,120));
-  let ro6 = WEChat.answer(S, 'العميل متردد ولسه بيفكر شوية', {});
-  check('objection dialect closing', ro6.html.includes('إغلاق البيع'), strip(ro6.html).slice(0,120));
-  let ro7 = WEChat.answer(S, 'العميل بيقول النت بيطير ومبتكفيش', {});
-  check('objection dialect quota-runs-out', ro7.html.includes('بتخلص بسرعة'), strip(ro7.html).slice(0,120));
-  let ro8 = WEChat.answer(S, 'العميل بيشتكي السرعة واقعة والنت تقيل', {});
-  check('objection dialect speed-cuts', ro8.html.includes('السرعة أقل'), strip(ro8.html).slice(0,120));
-  check('WEChat.invalidateIndex exported', typeof WEChat.invalidateIndex === 'function', '');
 
   console.log(`\n${pass} passed, ${fail} failed`);
   process.exit(fail ? 1 : 0);

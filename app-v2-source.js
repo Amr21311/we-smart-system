@@ -146,6 +146,7 @@
     robot: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8V4"></path><circle cx="12" cy="3" r="1"></circle><rect x="5" y="8" width="14" height="11" rx="3"></rect><path d="M5 13H3M21 13h-2"></path><path d="M9.5 13.5h.01M14.5 13.5h.01"></path><path d="M9.5 16.5h5"></path></svg>',
     send: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 3 10.5 13.5"></path><path d="M21 3l-6.8 18-3.7-7.5L3 9.8 21 3Z"></path></svg>',
     refresh: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.6-6.3"></path><path d="M21 3v6h-6"></path></svg>',
+    crown: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8l4.5 4L12 5l4.5 7L21 8l-1.6 9H4.6L3 8Z"></path><path d="M5 20h14"></path></svg>',
     flag: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4"></path><path d="M5 4h13l-2.5 4L18 12H5"></path></svg>'
   };
   function weIcon(name, cls) {
@@ -1127,6 +1128,7 @@
         });
       return;
     }
+    document.body.classList.toggle('dash-mode', view === 'dashboard');
     if (view === 'dashboard') renderDashboard(el);
     else if (view === 'systems') renderDivisions(el);
     else if (view === 'division') renderDivision(el);
@@ -1540,20 +1542,21 @@
         (behind.length ? '<p class="hp-target-behind">⚠️ فئات متأخرة عن المعدل: ' + behind.map(function (c) { return esc(c.label); }).join('، ') + '</p>' : '')) +
       '</div></section>' +
       /* 3) quick access */
-      '<section class="we-sec"><h2 class="sec-title">الوصول السريع</h2><nav class="dash-actions hp-quick" aria-label="إجراءات سريعة">' +
-      '<button class="dash-act" data-act="advisor"><span class="dash-act-ic">' + weIcon('robot') + '</span><b>المساعد الذكي</b></button>' +
+      '<section class="we-sec"><h2 class="sec-title">الوصول السريع</h2><div class="hp-quick-wrap"><nav class="dash-actions hp-quick" aria-label="إجراءات سريعة">' +
+      '<button class="hp-act-new dash-act" data-act="advisor"><span class="hp-new-badge">جديد</span><span class="dash-act-ic">' + weIcon('robot') + '</span><b>المساعد الذكي</b></button>' +
       '<button class="dash-act" data-act="calculators"><span class="dash-act-ic">' + weIcon('calc') + '</span><b>أدوات المبيعات</b></button>' +
-      '<button class="dash-act" data-act="offers"><span class="dash-act-ic">' + weIcon('tag') + '</span><b>العروض</b></button>' +
+      '<button class="hp-act-hot dash-act" data-act="offers"><span class="dash-act-ic">' + weIcon('tag') + '</span><b>العروض</b></button>' +
       '<button class="dash-act" data-act="systems"><span class="dash-act-ic">' + weIcon('layers') + '</span><b>الأنظمة</b></button>' +
       '<button class="dash-act" data-act="forms"><span class="dash-act-ic">' + weIcon('doc') + '</span><b>النماذج</b></button>' +
-      '<button class="dash-act" data-act="coach"><span class="dash-act-ic">' + weIcon('book') + '</span><b>الدليل والمساعدة</b></button></nav></section>' +
+      '<button class="dash-act" data-act="coach"><span class="dash-act-ic">' + weIcon('book') + '</span><b>الدليل والمساعدة</b></button></nav>' +
+      '<button type="button" class="hp-quick-more" id="hpQuickMore" aria-label="تمرير الاختصارات للمزيد">' + weIcon('chevL') + '</button></div></section>' +
       /* 4) main service categories (real counts + starting prices) */
       '<section class="we-sec"><h2 class="sec-title">أقسامنا الرئيسية</h2><div class="we-div-grid big hp-cats">' +
       catOrder.filter(function (id) { return catById[id]; }).map(function (id) {
         var d = catById[id];
         return homeCatCard({ div: d.id, icon: divisionIcon(d.id), titleHtml: dtk('div:' + d.id + ':name_ar', d.name_ar), descHtml: dtk('div:' + d.id + ':desc', d.desc || ''), metaHtml: divMeta(d) });
       }).join('') +
-      (goldSys ? homeCatCard({ sys: 'we-gold', cls: 'hp-cat-gold', icon: 'star', titleHtml: 'WE Gold', descHtml: 'مزايا أكثر — قيمة أكبر: باقات شاملة قبل الخصم وبعد خصم الموظفين 50%', metaHtml: '<span class="we-div-counts">' + esc(S.visiblePackages(goldSys).length) + ' باقة</span>' + (goldCheap ? '<span class="hp-cat-price">' + esc(cheapestLine(goldCheap)) + '</span>' : '') }) : '') +
+      (goldSys ? homeCatCard({ sys: 'we-gold', cls: 'hp-cat-gold', icon: 'crown', titleHtml: 'WE Gold', descHtml: 'مزايا أكثر — قيمة أكبر: باقات شاملة قبل الخصم وبعد خصم الموظفين 50%', metaHtml: '<span class="we-div-counts">' + esc(S.visiblePackages(goldSys).length) + ' باقة</span>' + (goldCheap ? '<span class="hp-cat-price">' + esc(cheapestLine(goldCheap)) + '</span>' : '') }) : '') +
       (paySys ? homeCatCard({ sys: 'we-pay', cls: 'hp-cat-pay', icon: 'wallet', titleHtml: 'WE Pay — المحفظة', descHtml: 'ادفع بكل سهولة وأمان: أكواد وخدمات المحفظة', metaHtml: '<span class="we-div-counts">' + esc((paySys.codes || []).length) + ' كود • ' + esc(S.visiblePackages(paySys).length) + ' باقة</span>' }) : '') +
       '</div>' +
       '<button class="we-gf-entry" data-div="GF">' + weIcon('clock') + '<span><b>الأنظمة القديمة (Grandfather)</b><span class="we-gf-sub">موقوفة للاشتراك الجديد — للعملاء الحاليين فقط، وكل نظام معروض مع بديله الحالي</span></span></button></section>' +
@@ -1578,6 +1581,7 @@
       (recent.length ? '<section class="we-sec"><h2 class="sec-title">🧾 آخر المبيعات</h2><div class="card">' + recent.map(eventRow).join('') + '</div></section>' : '<section class="we-sec"><div class="card"><p class="muted">لسه مفيش مبيعات مسجلة. ' + (isAdmin() ? 'استورد شيت BSS من مركز التارجت أو ضيف بيع يدوي.' : '') + '</p></div></section>');
     function dashGoSearch(q) { pendingSearchQ = q; go('search'); }
     var fb = $('#dashFilterBtn'); if (fb) fb.onclick = function () { dashGoSearch($('#dashSearch').value); };
+    var qm = $('#hpQuickMore'); if (qm) qm.onclick = function () { var q = $('.hp-quick', el); if (q) q.scrollBy({ left: -220, behavior: 'smooth' }); };
     $('#dashSearchBtn').onclick = function () { hideSuggest('#dashSuggest'); dashGoSearch($('#dashSearch').value); };
     $('#dashSearch').addEventListener('keydown', function (e) { if (e.key === 'Enter') $('#dashSearchBtn').click(); if (e.key === 'Escape') hideSuggest('#dashSuggest'); });
     $('#dashSearch').addEventListener('input', function (e) { showSuggest('#dashSuggest', e.target.value, function (s) { hideSuggest('#dashSuggest'); dashGoSearch(s.send); }); });

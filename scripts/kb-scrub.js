@@ -14,8 +14,11 @@
 'use strict';
 
 var STRIP_KEYS = {
-  source_page: 1, source_pages: 1, source_ref: 1, source_notes: 1,
-  billing_basis: 1, billing_uncertain: 1, confidence: 1, source_type: 1,
+  source_page: 1, source_pages: 1, source_ref: 1,
+  /* source_notes are employee-facing warnings («أكّد من السيستم الحي»),
+     provenance-safe by wording — editability audit (2026-12-10) restored
+     them to the payload so employees see them and Amr can audit/edit them */
+  billing_basis: 1, confidence: 1, source_type: 1,
   last_reviewed: 1, approval_status: 1, valid_from: 1, valid_to: 1,
   fact_type: 1, duplicate_of: 1, confirmation_status: 1, conflict_ids: 1
 };
@@ -53,10 +56,14 @@ function scrubKb(K, opts) {
   if (Array.isArray(opts.conflicts)) out.conflicts = JSON.parse(JSON.stringify(opts.conflicts));
   /* bake stored billing_group (M1) + Phase 5 taxonomy/review date */
   var billing = opts.billingByPkg || {}; var cats = opts.categoryByPkg || {}; var sysCats = opts.systemCategories || {};
+  var uncertain = opts.uncertainByPkg || {};
   (out.systems || []).forEach(function (s) {
     if (sysCats[s.id]) { s.kb_category = sysCats[s.id].kb_category; s.reviewed_at = sysCats[s.id].reviewed_at; }
     (s.packages || []).concat(s.devices || []).forEach(function (p) {
       if (billing[p.id]) p.billing_group = billing[p.id];
+      /* classification-confidence flag (not provenance): Amr's billing
+         review list + assistant uncertain-exclusion read it client-side */
+      if (uncertain[p.id]) p.billing_uncertain = true; else delete p.billing_uncertain;
       if (cats[p.id]) { p.kb_category = cats[p.id].kb_category; p.kb_tags = cats[p.id].kb_tags; p.reviewed_at = cats[p.id].reviewed_at; }
     });
     ['fees','codes','procedures'].forEach(function (k) { (s[k] || []).forEach(function (x) { if (x && typeof x === 'object') x.reviewed_at = s.reviewed_at || '2026-12-05'; }); });
@@ -73,12 +80,12 @@ var TEXT_MARKERS = [
   { re: /"source_page"\s*:/, label: 'source_page key' },
   { re: /"source_pages"\s*:/, label: 'source_pages key' },
   { re: /"source_ref"\s*:/, label: 'source_ref key' },
-  { re: /"source_notes"\s*:/, label: 'source_notes key' },
   { re: /"billing_basis"\s*:/, label: 'billing_basis key' },
   { re: /"confidence"\s*:/, label: 'confidence key' },
   { re: /"pages"\s*:\s*\[/, label: 'conflict pages array' },
   { re: /صفحة\s*\d/, label: 'Arabic page-number reference' },
   { re: /صفحات\s*\d/, label: 'Arabic pages-number reference' },
+  { re: /All In One/, label: 'source PDF name All In One' },
   { re: /merged-v4/, label: 'internal file name merged-v4' },
   { re: /kb-metadata/, label: 'internal file name kb-metadata' },
   { re: /conflict-registry/, label: 'internal file name conflict-registry' },

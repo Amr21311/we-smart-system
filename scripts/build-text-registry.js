@@ -25,6 +25,11 @@ const SOURCES = [
   'vercel-site/js/search.js',
   'vercel-site/js/store.js',
   'vercel-site/js/auth.js',
+  /* editability audit (2026-12-10): document-engine surfaces (Phase 3/6/7/9)
+     and the text editor's own chrome join the registry */
+  'vercel-site/js/doccore.js',
+  'vercel-site/js/docengine.js',
+  'vercel-site/js/textedit.js',
   'vercel-site/js/parser.js',
   'vercel-site/index.html'
 ];

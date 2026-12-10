@@ -263,7 +263,7 @@ t('sonic-oh-base', 'سعر Sonic GAMERZ صوت 40', ['375']);
 /* wiki price adoption 2026-12-05 */
 t('wiki-mix-250', 'سعر WE Mix 250', ['357.50', 'جدول الويكي الرسمي', (txt) => txt.indexOf('يحتاج تأكيدًا من BSS') === -1 || 'mix still warns BSS']);
 t('wiki-mix-355', 'سعر WE Mix 355', ['507.65', (txt) => txt.indexOf('357.15') === -1 || 'old p54 value leaked as price']);
-t('wiki-air-290-pre', 'سعر WE Air 290 Prepaid', ['414.28', 'سعر البيع المؤكد', (txt) => txt.indexOf('أكّد من السيستم الحي') === -1 || 'air still warns']);
+t('wiki-air-290-pre', 'سعر WE Air 290 Prepaid', ['414.28', 'سعر البيع الشامل المؤكد', (txt) => txt.indexOf('أكّد من السيستم الحي') === -1 || 'air still warns']);
 t('wiki-air-1270-post', 'سعر WE Air 1270 Postpaid', ['1,576.76']);
 t('wiki-onehome-ultra3000-annual', 'سعر OneHome ULTRA 3000 سنوي', ['10,312', (txt) => txt.indexOf('يُؤكد من BSS قبل البيع') === -1 || 'ultra3000 still warns']);
 t('wiki-onehome-ultra3000-50', 'سعر OneHome ULTRA 3000 سنوي صوت 50', ['10,419']);
