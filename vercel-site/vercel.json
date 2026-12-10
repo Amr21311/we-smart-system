@@ -1,6 +1,6 @@
 {
   "framework": null,
-  "buildCommand": "mkdir -p js/vendor/standard_fonts js/vendor/cmaps && curl -sL https://unpkg.com/pdfjs-dist@4.2.67/standard_fonts/ -o /tmp/sf.html && python3 -c \"import re,urllib.request; h=open('/tmp/sf.html').read(); [urllib.request.urlretrieve('https://unpkg.com/pdfjs-dist@4.2.67/standard_fonts/'+f,'js/vendor/standard_fonts/'+f) for f in re.findall(r'href=\\\"([^\\\"]+\\.(?:ttf|pfb))\\\"',h)]\" && curl -sL https://unpkg.com/pdfjs-dist@4.2.67/cmaps/ -o /tmp/cm.html && python3 -c \"import re,urllib.request; h=open('/tmp/cm.html').read(); [urllib.request.urlretrieve('https://unpkg.com/pdfjs-dist@4.2.67/cmaps/'+f,'js/vendor/cmaps/'+f) for f in re.findall(r'href=\\\"([^\\\"]+\\.bcmap)\\\"',h)]\" && ls js/vendor/standard_fonts | wc -l && ls js/vendor/cmaps | wc -l",
+  "buildCommand": "node -e \"const fs=require('fs');(async()=>{const r=await fetch('https://data.jsdelivr.com/v1/package/npm/pdfjs-dist@4.2.67/flat');const j=await r.json();const files=j.files.map(f=>f.name).filter(n=>n.startsWith('/standard_fonts/')||n.startsWith('/cmaps/'));for(const n of files){const dest='js/vendor'+n;fs.mkdirSync(dest.split('/').slice(0,-1).join('/'),{recursive:true});const b=Buffer.from(await (await fetch('https://cdn.jsdelivr.net/npm/pdfjs-dist@4.2.67'+n)).arrayBuffer());fs.writeFileSync(dest,b);}console.log('pdf.js assets:',files.length);})().catch(e=>{console.error(e);process.exit(1)})\"",
   "outputDirectory": null,
   "functions": {
     "api/chat.js": {
