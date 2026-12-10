@@ -430,12 +430,36 @@
        verification; anything else falls back to the chunked path
        below, unchanged. Test harnesses that stub fetch with the full
        KB text are accepted directly, exactly like manifestChunks. */
+    /* FE↔API↔KB version compatibility (Runtime Integrity brief): the
+       frontend build (build.json, no-cache) must equal the API build
+       reported by /api/data. A mismatch means mixed generations —
+       heal once with a cache-busting navigation instead of running
+       mismatched code. Guarded against loops per build pair. */
+    function checkBuildCompat() {
+      if (!state.serverBuild || typeof fetch !== 'function') return;
+      fetch('build.json', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (b) {
+        if (!b || !b.build) return;
+        state.feBuild = b.build;
+        if (b.build === state.serverBuild) return;
+        var key = 'wesmart.compatHeal.' + b.build + '.' + state.serverBuild;
+        try {
+          if (sessionStorage.getItem(key)) return;
+          sessionStorage.setItem(key, '1');
+        } catch (e) { return; }
+        if (typeof location !== 'undefined' && location.replace) {
+          location.replace(location.pathname + '?wesmart-heal=' + Date.now());
+        }
+      }).catch(function () {});
+    }
     function allInOne() {
       return fetchText('api/data?part=all').then(function (t) {
         var j = null;
         try { j = JSON.parse(t); } catch (e) { throw 0; }
         if (j && Array.isArray(j.systems)) return { text: t, coach: null, hasCoach: false };
         if (!j || !j.ok || typeof j.text !== 'string' || j.text.length !== j.chars) throw 0;
+        if (j.build) state.serverBuild = j.build;
+        if (j.kb_version != null) state.kbVersion = j.kb_version;
+        checkBuildCompat();
         var out = { text: j.text, coach: ('coach' in j ? j.coach : null), hasCoach: ('coach' in j) };
         if (j.sha256 && root.crypto && crypto.subtle && crypto.subtle.digest) {
           return crypto.subtle.digest('SHA-256', new TextEncoder().encode(j.text)).then(function (h) {

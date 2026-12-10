@@ -167,6 +167,14 @@
     {
       "source": "/api/backup-cron",
       "destination": "/api/fact-overrides?action=backup-cron"
+    },
+    {
+      "source": "/api/trace",
+      "destination": "/api/fact-overrides?action=trace"
+    },
+    {
+      "source": "/api/runtime",
+      "destination": "/api/fact-overrides?action=runtime"
     }
   ],
   "crons": [
