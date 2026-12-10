@@ -54,6 +54,16 @@ function verifyReply(text, groundText, opts) {
     var m = line.match(/باقة:\s*([^|]+)/) || line.match(/^\s*([^:=|]{3,40})[:=]/);
     if (m) pushEntity(m[1], line);
   });
+  /* Gold staff-price binding (2026-12-10 Q9 defect): the staff-50% price is
+     a TABLE value (452.41), never a computed half of the incl. price
+     (375.93). Any money number in a staff-discount sentence must appear
+     in a ground segment that itself carries the staff price — a model-
+     computed 50% is rejected even if it coincidentally appears elsewhere
+     in the ground text. */
+  var staffCtxNums = {};
+  String(groundText || '').split('\n').forEach(function (line) {
+    if (line.indexOf('خصم الموظفين') !== -1) numsIn(line).forEach(function (g) { staffCtxNums[g.canon] = 1; });
+  });
   var sentences = String(text || '').split(/\n|(?<=[.!؟])\s+/);
   for (var si = 0; si < sentences.length; si++) {
     var sent = sentences[si];
@@ -78,6 +88,7 @@ function verifyReply(text, groundText, opts) {
       var unitBefore = /(سرعه|سرعة|سعر|سعرها|باقه|باقة|سعه|سعة|قيمه|قيمة)\s*$/.test(n.before || '');
       var priceCtx = /(سعر|باقه|باقة|جيجا|ميجا|جنيه|دقيقه|دقيقة)/.test(sent);
       if (!isDec && +n.canon < 32 && !hasUnit && !unitBefore && !(+n.canon >= 10 && priceCtx)) continue;
+      if ((sent.indexOf('خصم الموظفين') !== -1 || sent.indexOf('بعد خصم') !== -1) && isDec && !staffCtxNums[n.canon]) return false;
       if (!entityOnly && !ground[n.canon]) return false;
       if (mentions.length && (isDec || +n.canon >= 32 || hasUnit || unitBefore)) {
         var maxAt = -1;

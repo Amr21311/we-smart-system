@@ -3257,6 +3257,9 @@
      the smart reply passes the quality + numeric-grounding guards. */
   function enhanceWithLLM(myId, text, r, ctx) {
     if (!r || !r.llm) return;
+    /* Deterministic pipeline: a locked rule-engine selection is final —
+       the composer never rephrases or replaces it. */
+    if (r.deterministic) return;
     var _fm = window.WEChat.factsMeta(S, text, ctx);
     var factsTxt = _fm.text;
     var hist = chatHistoryFor(myId);
@@ -3271,7 +3274,7 @@
       if (ruleHasPrice && !/\d/.test(gt)) return false;
       /* numeric grounding (brief 2.3): verifyReply — every significant number in the smart reply must be
          grounded in the rule answer or facts, bound to its sentence's package context. No competitor/web exemption. */
-      if (!window.WEChat.verifyReply(gt, (r.html || '').replace(/<[^>]+>/g, ' ') + '\n' + (factsTxt || ''))) return false;
+      if (!window.WEChat.validateFinal(gt, r.selection || null, (r.html || '').replace(/<[^>]+>/g, ' ') + '\n' + (factsTxt || ''))) return false;
       if (!web && /غير متاحة في البيانات/.test(gt)) return false;
       var didSearch = WEB_SEARCH_ENABLED && !!(web && j.searched);
       var srcHtml = '';
@@ -3281,6 +3284,7 @@
       var myIdx = -1;
       for (var _i = 0; _i < chatMsgs.length; _i++) { if (chatMsgs[_i]._id === myId) { myIdx = _i; break; } }
       if (myIdx === -1) return true;
+      emitTrace(r._reqId || myId, text, r, { invoked: true, accepted: true, web: !!web, beBuild: j.build || null, kbVersion: j.kb_version || null });
       chatMsgs[myIdx] = { role: 'bot', _id: myId, ts: chatMsgs[myIdx].ts, html: (r.webAppend && didSearch) ? (r.html + '<hr style="border:none;border-top:1px dashed #cbb8e8;margin:10px 0"><b>🌐 أحدث المعلومات من الإنترنت:</b><br>' + webBlock) : webBlock };
       saveChat();
       var b3 = $('#chatBox'); if (!b3) return true;
@@ -3288,12 +3292,13 @@
       return true;
     };
     var llmCall = function (mode) {
-      return fetch('api/chat', { method: 'POST', headers: apiHeaders(), body: JSON.stringify({ q: text, meta: _fm.meta, history: hist, mode: mode || undefined }) })
+      return fetch('api/chat', { method: 'POST', headers: apiHeaders(), body: JSON.stringify({ q: text, meta: _fm.meta, history: hist, mode: mode || undefined, requestId: r._reqId || undefined }) })
         .then(function (resp) { return resp.json(); });
     };
     /* quiet honest note when the smart layer is unavailable: the rule answer stays
        primary; the user never sees an error bubble (fix2 item 1) */
     var noteSmartOff = function () {
+      emitTrace(r._reqId || myId, text, r, { invoked: true, accepted: false, note: 'smart layer unavailable or rejected by validator — rule answer stands' });
       var idx = -1;
       for (var _i = 0; _i < chatMsgs.length; _i++) { if (chatMsgs[_i]._id === myId) { idx = _i; break; } }
       if (idx === -1 || /البحث الحي غير متاح/.test(chatMsgs[idx].html)) return;
@@ -3317,6 +3322,39 @@
     }
   }
 
+  /* Runtime Integrity trace: one structured record per assistant
+     question, keyed by Request ID, stored server-side for the admin
+     trace viewer. Carries build/KB/SW identities, intent slots, the
+     locked selection with prices+sources, Gemini involvement and the
+     validation outcome — never credentials. */
+  var _convId = null;
+  function emitTrace(reqId, text, r, geminiInfo) {
+    try {
+      if (!_convId) _convId = 'conv-' + Date.now().toString(36) + '-' + Math.floor(Math.random() * 1e6).toString(36);
+      var U = null;
+      try { U = window.WEChat._understand(S, text, text, chatCtx); } catch (e) {}
+      var sel = (r && r.selection) || null;
+      var prices = ((sel && sel.productIds) || []).map(function (id) {
+        var p = S.getPackage(id); if (!p) return { productId: id, missing: true };
+        return { productId: id, name: p.name, priceIncl: S.priceOf(p), staff50: p.staff50_price_incl != null ? p.staff50_price_incl : null, source: p.price_confirmed || null, taxInclusion: 'incl. VAT (stored)', approvalStatus: p.price_confirmed ? 'confirmed' : 'unconfirmed' };
+      });
+      var swV = null;
+      try { swV = (navigator.serviceWorker && navigator.serviceWorker.controller) ? 'controlled' : 'none'; } catch (e) {}
+      var trace = {
+        requestId: reqId, conversationId: _convId, sessionId: (S.state && S.state.sessionId) || null,
+        feBuild: (S.state && S.state.feBuild) || null, beBuild: (S.state && S.state.serverBuild) || null,
+        kbVersion: (S.state && S.state.kbVersion) || null, swState: swV,
+        question: String(text || '').slice(0, 500),
+        intent: U ? { intent: U.intent, superlative: U.superlative || null, category: U.category || null, division: U.division || null, billing: U.billing || null, system: U.system || null } : null,
+        deterministic: !!(r && r.deterministic), selection: sel ? { productIds: sel.productIds, systemId: sel.systemId, names: sel.names } : null,
+        prices: prices, gemini: geminiInfo || { invoked: false },
+        validation: { weak: !!(r && r.weak), signals: (r && r._signals) || null },
+        finalText: String((r && r.html) || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 600)
+      };
+      fetch('api/trace', { method: 'POST', headers: apiHeaders(), body: JSON.stringify({ trace: trace }) }).catch(function () {});
+    } catch (e) { /* tracing never breaks an answer */ }
+  }
+
   function sendChat(text) {
     hideSuggest('#chatSuggest'); hideSuggest('#searchSuggest');
     text = (text || '').trim(); if (!text) return;
@@ -3331,6 +3369,9 @@
       try { r = window.WEChat.answer(S, text, chatCtx); } catch (e) { _ansErr = true; r = { html: 'حصلت مشكلة لحظية في الرد، جرّب تاني.', ctx: chatCtx }; }
       chatCtx = r.ctx || chatCtx;
       var myId = 'm' + Date.now() + '-' + Math.floor(Math.random() * 1e6);
+      var reqId = 'req-' + Date.now().toString(36) + '-' + Math.floor(Math.random() * 1e9).toString(36);
+      r._reqId = reqId;
+      if (!r.llm && !r.weak) emitTrace(reqId, text, r, { invoked: false });
       var _botMsg = { role: 'bot', html: r.html, _id: myId, ts: Date.now() };
       if (_ansErr) { _botMsg.err = true; _botMsg._q = text; }
       else if (shown) _botMsg._fbq = shown;

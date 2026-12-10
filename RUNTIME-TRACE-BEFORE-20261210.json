@@ -1,0 +1,612 @@
+{
+  "label": "before",
+  "capturedAt": "2026-12-10T12:20:18.703Z",
+  "traces": [
+    {
+      "requestId": "req-before-q1-87e4de",
+      "label": "before",
+      "questionId": "Q1",
+      "conversationId": "trace-before",
+      "sessionId": "harness",
+      "frontendBuild": "wesmart-20261210135156 (live sw stamp)",
+      "engineModule": "live-min-chat.js",
+      "engineSha256": "e69e0c11318794453064f4bd20b460d74ee67b66743342b1424f856a0764e11e",
+      "backendBuild": "n/a (engine harness; live API requires auth)",
+      "kbVersion": null,
+      "swVersion": "wesmart-20261210135156",
+      "cacheUsed": "live js/min/chat.js bytes (server-fetched, sha above)",
+      "question": "اغلى نظام فاتوره",
+      "contextIn": {},
+      "intent": null,
+      "resolvedSelection": [
+        "indigo-open-52",
+        "indigo-open-120",
+        "indigo-open-260"
+      ],
+      "resolvedSystem": "indigo-open",
+      "prices": [
+        {
+          "productId": "indigo-open-52",
+          "name": "Indigo 52",
+          "priceIncl": 77.22,
+          "staff50": null,
+          "priceType": "regular",
+          "source": null,
+          "taxInclusion": "incl. VAT (stored)",
+          "approvalStatus": "unconfirmed"
+        },
+        {
+          "productId": "indigo-open-120",
+          "name": "Indigo 120",
+          "priceIncl": 161,
+          "staff50": null,
+          "priceType": "regular",
+          "source": null,
+          "taxInclusion": "incl. VAT (stored)",
+          "approvalStatus": "unconfirmed"
+        },
+        {
+          "productId": "indigo-open-260",
+          "name": "Indigo 260",
+          "priceIncl": 333.49,
+          "staff50": null,
+          "priceType": "regular",
+          "source": null,
+          "taxInclusion": "incl. VAT (stored)",
+          "approvalStatus": "unconfirmed"
+        }
+      ],
+      "gemini": {
+        "invoked": false,
+        "note": "not invoked; rule answer is final"
+      },
+      "validation": {
+        "weak": false,
+        "signals": {
+          "abstained": false,
+          "injection": false,
+          "weak": false
+        }
+      },
+      "finalText": "🗂️ Indigo Open — فاتورة مفتوحة — 5 باقة نظام فاتورة مفتوح (Open) بوحدات شهرية وإنترنت موبايل، بلا حد ائتماني مقيد بالباقة. خمس فئات من 52 إلى 860، وسعر الدقيقة بعد انتهاء الوحدات 14 قرشًا. 🕰️ نظام Grandfather موقوف — مش متاح للبيع ولا للتحويل إليه، والمعلومات دي مرجع للمشتركين فيه فعليًا بس ✅ البديل الحالي: WE Gold — باقات جولد الفاتورة الشاملة أرخص باقة: Indigo 52 Indigo Open — فاتورة مفتوحة 💰 77.22 ج/شهر شامل الضريبة — 📞 100 دقيقة — 🕰️ Grandfather — غير متاحة للاشتراك الجديد 🔗 المصدر الرسمي على te.eg افتح صفحة النظام الأرخص"
+    },
+    {
+      "requestId": "req-before-q1-old-09b354",
+      "label": "before",
+      "questionId": "Q1-old",
+      "conversationId": "trace-before",
+      "sessionId": "harness",
+      "frontendBuild": "wesmart-20261210135156 (live sw stamp)",
+      "engineModule": "live-min-chat.js",
+      "engineSha256": "e69e0c11318794453064f4bd20b460d74ee67b66743342b1424f856a0764e11e",
+      "backendBuild": "n/a (engine harness; live API requires auth)",
+      "kbVersion": null,
+      "swVersion": "wesmart-20261210135156",
+      "cacheUsed": "live js/min/chat.js bytes (server-fetched, sha above)",
+      "question": "اغلى نظام فاتوره",
+      "contextIn": {
+        "lastSystem": "indigo-open",
+        "lastPackages": [
+          "indigo-open-5"
+        ]
+      },
+      "intent": null,
+      "resolvedSelection": [
+        "indigo-open-52",
+        "indigo-open-120",
+        "indigo-open-260"
+      ],
+      "resolvedSystem": "indigo-open",
+      "prices": [
+        {
+          "productId": "indigo-open-52",
+          "name": "Indigo 52",
+          "priceIncl": 77.22,
+          "staff50": null,
+          "priceType": "regular",
+          "source": null,
+          "taxInclusion": "incl. VAT (stored)",
+          "approvalStatus": "unconfirmed"
+        },
+        {
+          "productId": "indigo-open-120",
+          "name": "Indigo 120",
+          "priceIncl": 161,
+          "staff50": null,
+          "priceType": "regular",
+          "source": null,
+          "taxInclusion": "incl. VAT (stored)",
+          "approvalStatus": "unconfirmed"
+        },
+        {
+          "productId": "indigo-open-260",
+          "name": "Indigo 260",
+          "priceIncl": 333.49,
+          "staff50": null,
+          "priceType": "regular",
+          "source": null,
+          "taxInclusion": "incl. VAT (stored)",
+          "approvalStatus": "unconfirmed"
+        }
+      ],
+      "gemini": {
+        "invoked": false,
+        "note": "not invoked; rule answer is final"
+      },
+      "validation": {
+        "weak": false,
+        "signals": {
+          "abstained": false,
+          "injection": false,
+          "weak": false
+        }
+      },
+      "finalText": "🗂️ Indigo Open — فاتورة مفتوحة — 5 باقة نظام فاتورة مفتوح (Open) بوحدات شهرية وإنترنت موبايل، بلا حد ائتماني مقيد بالباقة. خمس فئات من 52 إلى 860، وسعر الدقيقة بعد انتهاء الوحدات 14 قرشًا. 🕰️ نظام Grandfather موقوف — مش متاح للبيع ولا للتحويل إليه، والمعلومات دي مرجع للمشتركين فيه فعليًا بس ✅ البديل الحالي: WE Gold — باقات جولد الفاتورة الشاملة أرخص باقة: Indigo 52 Indigo Open — فاتورة مفتوحة 💰 77.22 ج/شهر شامل الضريبة — 📞 100 دقيقة — 🕰️ Grandfather — غير متاحة للاشتراك الجديد 🔗 المصدر الرسمي على te.eg افتح صفحة النظام الأرخص"
+    },
+    {
+      "requestId": "req-before-q2-400096",
+      "label": "before",
+      "questionId": "Q2",
+      "conversationId": "trace-before",
+      "sessionId": "harness",
+      "frontendBuild": "wesmart-20261210135156 (live sw stamp)",
+      "engineModule": "live-min-chat.js",
+      "engineSha256": "e69e0c11318794453064f4bd20b460d74ee67b66743342b1424f856a0764e11e",
+      "backendBuild": "n/a (engine harness; live API requires auth)",
+      "kbVersion": null,
+      "swVersion": "wesmart-20261210135156",
+      "cacheUsed": "live js/min/chat.js bytes (server-fetched, sha above)",
+      "question": "ارخص نظام كارت",
+      "contextIn": {},
+      "intent": null,
+      "resolvedSelection": [
+        "nitro-15",
+        "nitro-29",
+        "nitrox-social-29"
+      ],
+      "resolvedSystem": null,
+      "prices": [
+        {
+          "productId": "nitro-15",
+          "name": "Nitro 15",
+          "priceIncl": 21.43,
+          "staff50": null,
+          "priceType": "regular",
+          "source": null,
+          "taxInclusion": "incl. VAT (stored)",
+          "approvalStatus": "unconfirmed"
+        },
+        {
+          "productId": "nitro-29",
+          "name": "Nitro 29",
+          "priceIncl": 41.43,
+          "staff50": null,
+          "priceType": "regular",
+          "source": null,
+          "taxInclusion": "incl. VAT (stored)",
+          "approvalStatus": "unconfirmed"
+        },
+        {
+          "productId": "nitrox-social-29",
+          "name": "Data X 29 (Nitro X Social)",
+          "priceIncl": 41.43,
+          "staff50": null,
+          "priceType": "regular",
+          "source": null,
+          "taxInclusion": "incl. VAT (stored)",
+          "approvalStatus": "unconfirmed"
+        }
+      ],
+      "gemini": {
+        "invoked": false,
+        "note": "not invoked; rule answer is final"
+      },
+      "validation": {
+        "weak": false,
+        "signals": {
+          "abstained": false,
+          "injection": false,
+          "weak": false
+        }
+      },
+      "finalText": "💰 الأرخص: 📌 ليه الترشيح ده؟ دي أقل سعر في الفئة دي بسعة مسجلة — 34.29 ج/1000 ميجا. 🏆 Nitro 15 Nitro — باقات إنترنت الموبايل 💰 21.43 ج/شهر شامل الضريبة — 📦 625 ميجا — 34.29 ج/1000 ميجا 🌐 الرسمي على te.eg: 15.00 ج قبل الضريبة (×1.14 ≈ 17.10 ج حسابيًا) — مختلف عن سعرنا الشامل، أكّد من السيستم الحي قبل البيع Nitro 29 Nitro — باقات إنترنت الموبايل 💰 41.43 ج/شهر شامل الضريبة — 📦 1,375 ميجا — 30.13 ج/1000 ميجا 🌐 الرسمي على te.eg: 29.00 ج قبل الضريبة (×1.14 ≈ 33.06 ج حسابيًا) — مختلف عن سعرنا الشامل، أكّد من السيستم الحي قبل البيع Data X 29 (Nitro X Social) Nitro X — سوشيال وفيديو بلس 💰 41.4"
+    },
+    {
+      "requestId": "req-before-q3-3afb79",
+      "label": "before",
+      "questionId": "Q3",
+      "conversationId": "trace-before",
+      "sessionId": "harness",
+      "frontendBuild": "wesmart-20261210135156 (live sw stamp)",
+      "engineModule": "live-min-chat.js",
+      "engineSha256": "e69e0c11318794453064f4bd20b460d74ee67b66743342b1424f856a0764e11e",
+      "backendBuild": "n/a (engine harness; live API requires auth)",
+      "kbVersion": null,
+      "swVersion": "wesmart-20261210135156",
+      "cacheUsed": "live js/min/chat.js bytes (server-fetched, sha above)",
+      "question": "اغلى انترنت منزلى",
+      "contextIn": {},
+      "intent": null,
+      "resolvedSelection": [
+        "mixplus-150"
+      ],
+      "resolvedSystem": "we-mix-plus",
+      "prices": [
+        {
+          "productId": "mixplus-150",
+          "name": "WE Mix Plus 150",
+          "priceIncl": 437.99,
+          "staff50": null,
+          "priceType": "regular",
+          "source": null,
+          "taxInclusion": "incl. VAT (stored)",
+          "approvalStatus": "unconfirmed"
+        }
+      ],
+      "gemini": {
+        "invoked": false,
+        "note": "not invoked; rule answer is final"
+      },
+      "validation": {
+        "weak": false,
+        "signals": {
+          "abstained": false,
+          "injection": false,
+          "weak": false
+        }
+      },
+      "finalText": "WE Mix Plus 150 WE Mix Plus — إنترنت منزلي وهوائي في باقة واحدة 💰 437.99 ج/شهر شامل الضريبة — 📦 150 جيجا — 2.92 ج/جيجا قبل الضريبة: 384.20 ج 🧾 أول فاتورة: 437.99 ج (اشتراك شامل 437.99 ج) 📅 إجمالي 12 شهر: 5,255.88 ج المصدر: بيانات الشركة الرسمية — آخر مراجعة 2026-12-05 — المعلومات المعروضة قد لا تكون دقيقة بالكامل — يُرجى مراجعة المواقع الرسمية للشركة مثل WE Wiki للتأكد من المعلومة قبل التعاقد. المصدر الرسمي te.eg (الأسعار شاملة الضريبة ما لم يُذكر غير ذلك). التفاصيل الكاملة ⚖️ قارنها صفحة النظام"
+    },
+    {
+      "requestId": "req-before-q4-9603ac",
+      "label": "before",
+      "questionId": "Q4",
+      "conversationId": "trace-before",
+      "sessionId": "harness",
+      "frontendBuild": "wesmart-20261210135156 (live sw stamp)",
+      "engineModule": "live-min-chat.js",
+      "engineSha256": "e69e0c11318794453064f4bd20b460d74ee67b66743342b1424f856a0764e11e",
+      "backendBuild": "n/a (engine harness; live API requires auth)",
+      "kbVersion": null,
+      "swVersion": "wesmart-20261210135156",
+      "cacheUsed": "live js/min/chat.js bytes (server-fetched, sha above)",
+      "question": "عاوز ابيع باقة تيليفونت لعميل",
+      "contextIn": {},
+      "intent": null,
+      "resolvedSelection": [],
+      "resolvedSystem": null,
+      "prices": [],
+      "gemini": {
+        "invoked": false,
+        "note": "not invoked; rule answer is final"
+      },
+      "validation": {
+        "weak": false,
+        "signals": {
+          "abstained": false,
+          "injection": false,
+          "weak": false
+        }
+      },
+      "finalText": "تمام، عشان أرشحلك الباقة الصح من غير ما أخمّن: استهلاك العميل تقريبًا عامل إزاي؟ اختار الأقرب أو قولي عدد الأفراد ونوع الاستخدام والميزانية."
+    },
+    {
+      "requestId": "req-before-q5-c4c232",
+      "label": "before",
+      "questionId": "Q5",
+      "conversationId": "trace-before",
+      "sessionId": "harness",
+      "frontendBuild": "wesmart-20261210135156 (live sw stamp)",
+      "engineModule": "live-min-chat.js",
+      "engineSha256": "e69e0c11318794453064f4bd20b460d74ee67b66743342b1424f856a0764e11e",
+      "backendBuild": "n/a (engine harness; live API requires auth)",
+      "kbVersion": null,
+      "swVersion": "wesmart-20261210135156",
+      "cacheUsed": "live js/min/chat.js bytes (server-fetched, sha above)",
+      "question": "قارن بين Space SUPER 250 و OneHome SUPER 2400",
+      "contextIn": {},
+      "intent": null,
+      "resolvedSelection": [
+        "space-super-250",
+        "onehome-a-super-2400"
+      ],
+      "resolvedSystem": "we-space",
+      "prices": [
+        {
+          "productId": "space-super-250",
+          "name": "SUPER 250GB",
+          "priceIncl": 450.3,
+          "staff50": null,
+          "priceType": "regular",
+          "source": "جدول الويكي الرسمي 2026-12-05",
+          "taxInclusion": "incl. VAT (stored)",
+          "approvalStatus": "confirmed"
+        },
+        {
+          "productId": "onehome-a-super-2400",
+          "name": "WE OneHome SUPER 30 2400GB سنوي",
+          "priceIncl": 5062,
+          "staff50": null,
+          "priceType": "regular",
+          "source": "جدول الويكي الرسمي 2026-12-10",
+          "taxInclusion": "incl. VAT (stored)",
+          "approvalStatus": "confirmed"
+        }
+      ],
+      "gemini": {
+        "invoked": false,
+        "note": "not invoked; rule answer is final"
+      },
+      "validation": {
+        "weak": false,
+        "signals": {
+          "abstained": false,
+          "injection": false,
+          "weak": false
+        }
+      },
+      "finalText": "⚖️ مقارنة سريعة SUPER 250GB WE OneHome SUPER 30 2400GB سنوي السعر شامل 450.30 ج/شهر 5,062.00 ج/سنة السعة 250 جيجا 2400 جيجا السرعة 30 ميجا 30 ميجا ج/جيجا 1.80 ج/جيجا 2.11 ج/جيجا أول فاتورة 450.30 ج 5,062.00 ج 🏆 الخلاصة: SUPER 250GB أرخص بـ4,611.70 ج، WE OneHome SUPER 30 2400GB سنوي سعتها أكبر، SUPER 250GB أفضل قيمة للجيجا. ✅ سعر البيع مؤكد من جدول الويكي الرسمي 2026-12-05. ✅ سعر البيع مؤكد من جدول الويكي الرسمي 2026-12-10. SUPER 250GB WE OneHome SUPER 30 2400GB سنوي"
+    },
+    {
+      "requestId": "req-before-q6-8f8e05",
+      "label": "before",
+      "questionId": "Q6",
+      "conversationId": "trace-before",
+      "sessionId": "harness",
+      "frontendBuild": "wesmart-20261210135156 (live sw stamp)",
+      "engineModule": "live-min-chat.js",
+      "engineSha256": "e69e0c11318794453064f4bd20b460d74ee67b66743342b1424f856a0764e11e",
+      "backendBuild": "n/a (engine harness; live API requires auth)",
+      "kbVersion": null,
+      "swVersion": "wesmart-20261210135156",
+      "cacheUsed": "live js/min/chat.js bytes (server-fetched, sha above)",
+      "question": "سعر باقة WE Ultra Mega 9999 كام",
+      "contextIn": {},
+      "intent": null,
+      "resolvedSelection": [
+        "space-mega-250"
+      ],
+      "resolvedSystem": "we-space",
+      "prices": [
+        {
+          "productId": "space-mega-250",
+          "name": "MEGA 250GB",
+          "priceIncl": 672.6,
+          "staff50": null,
+          "priceType": "regular",
+          "source": "جدول الويكي الرسمي 2026-12-05",
+          "taxInclusion": "incl. VAT (stored)",
+          "approvalStatus": "confirmed"
+        }
+      ],
+      "gemini": {
+        "invoked": false,
+        "note": "not invoked; rule answer is final"
+      },
+      "validation": {
+        "weak": false,
+        "signals": {
+          "abstained": false,
+          "injection": false,
+          "weak": false
+        }
+      },
+      "finalText": "⚠️ ملحوظة: كتبت ULTRA لكن مفيش باقة ULTRA بالرقم ده — دي أقرب باقة لطلبك، اتأكد إن ده قصدك قبل البيع: MEGA 250GB WE Space — الإنترنت المنزلي 💰 672.60 ج/شهر شامل الضريبة — 📦 250 جيجا — 🚀 70 ميجا — 2.69 ج/جيجا قبل الضريبة: 590.00 ج 🧾 أول فاتورة: 672.60 ج (اشتراك شامل 672.60 ج) 📅 إجمالي 12 شهر: 8,071.20 ج ✅ سعر البيع مؤكد من جدول الويكي الرسمي 2026-12-05. المصدر: بيانات الشركة الرسمية — آخر مراجعة 2026-12-05 — المعلومات المعروضة قد لا تكون دقيقة بالكامل — يُرجى مراجعة المواقع الرسمية للشركة مثل WE Wiki للتأكد من المعلومة قبل التعاقد. المصدر الرسمي te.eg (الأسعار شاملة الضريبة ما لم يُذكر غير"
+    },
+    {
+      "requestId": "req-before-q7-647770",
+      "label": "before",
+      "questionId": "Q7",
+      "conversationId": "trace-before",
+      "sessionId": "harness",
+      "frontendBuild": "wesmart-20261210135156 (live sw stamp)",
+      "engineModule": "live-min-chat.js",
+      "engineSha256": "e69e0c11318794453064f4bd20b460d74ee67b66743342b1424f856a0764e11e",
+      "backendBuild": "n/a (engine harness; live API requires auth)",
+      "kbVersion": null,
+      "swVersion": "wesmart-20261210135156",
+      "cacheUsed": "live js/min/chat.js bytes (server-fetched, sha above)",
+      "question": "كود الغاء Nitro X ايه",
+      "contextIn": {},
+      "intent": null,
+      "resolvedSelection": [],
+      "resolvedSystem": "nitro-x",
+      "prices": [],
+      "gemini": {
+        "invoked": false,
+        "note": "not invoked; rule answer is final"
+      },
+      "validation": {
+        "weak": false,
+        "signals": {
+          "abstained": false,
+          "injection": false,
+          "weak": false
+        }
+      },
+      "finalText": "📟 كود إلغاء Nitro X — سوشيال وفيديو بلس : 📟 إلغاء X / X Plus (حسب الجدول) — *990*21# 📟 إلغاء X Plus (حسب النص) — *990*51# 📟 وقف/تشغيل المحاسبة خارج الباقة — *913# ولإلغاء باقة نيترو الأساسية الحالية: *999*4# . ⚠️ كود إلغاء Nitro X فيه اختلاف لسه قيد التأكيد في بيانات الشركة بين *990*21# و*990*51# — أكّد الكود الصح من السيستم الحي قبل التنفيذ. المصدر: بيانات الشركة الرسمية — آخر مراجعة 2026-12-05 — المعلومات المعروضة قد لا تكون دقيقة بالكامل — يُرجى مراجعة المواقع الرسمية للشركة مثل WE Wiki للتأكد من المعلومة قبل التعاقد. المصدر الرسمي te.eg (الأسعار شاملة الضريبة ما لم يُذكر غير ذلك)."
+    },
+    {
+      "requestId": "req-before-q8-97ba13",
+      "label": "before",
+      "questionId": "Q8",
+      "conversationId": "trace-before",
+      "sessionId": "harness",
+      "frontendBuild": "wesmart-20261210135156 (live sw stamp)",
+      "engineModule": "live-min-chat.js",
+      "engineSha256": "e69e0c11318794453064f4bd20b460d74ee67b66743342b1424f856a0764e11e",
+      "backendBuild": "n/a (engine harness; live API requires auth)",
+      "kbVersion": null,
+      "swVersion": "wesmart-20261210135156",
+      "cacheUsed": "live js/min/chat.js bytes (server-fetched, sha above)",
+      "question": "ازاى افتح محفظة WE Pay وايه الرسوم",
+      "contextIn": {},
+      "intent": null,
+      "resolvedSelection": [],
+      "resolvedSystem": "we-pay",
+      "prices": [],
+      "gemini": {
+        "invoked": false,
+        "note": "not invoked; rule answer is final"
+      },
+      "validation": {
+        "weak": false,
+        "signals": {
+          "abstained": false,
+          "injection": false,
+          "weak": false
+        }
+      },
+      "finalText": "🧭 خطوات فتح محفظة WE Pay وحدودها مش مسجلة عندي في البيانات الحالية — الفتح بيتم من الفرع، وتأكد من المستندات والحدود هناك. 👛 محفظة WE Pay محفظة إلكترونية تُدار بالكود المختصر *7# لإدارة الحساب والرصيد وتحويل الأموال والسحب والإيداع (فروع وفوري وATM) وسداد فواتير وشحن WE وشراء باقات إنترنت إضافية والتبرعات وسداد مرافق المياه. بيانات الشركة تذكر الأكواد فقط دون رسوم أو حدود. ✨ أهم خدماتها: إدارة الحساب ومعلومات الرصيد وتحويل الأموال، سحب وإيداع من فروع WE وفوري وATM، سداد فاتورة WE موبايل وشحن موبايل (الخاص وآخر)، سداد فاتورة أرضي WE والإنترنت المنزلي وسداد مبلغ آخر لحساب الإنترنت المنزلي، شحن"
+    },
+    {
+      "requestId": "req-before-q9-e84867",
+      "label": "before",
+      "questionId": "Q9",
+      "conversationId": "trace-before",
+      "sessionId": "harness",
+      "frontendBuild": "wesmart-20261210135156 (live sw stamp)",
+      "engineModule": "live-min-chat.js",
+      "engineSha256": "e69e0c11318794453064f4bd20b460d74ee67b66743342b1424f856a0764e11e",
+      "backendBuild": "n/a (engine harness; live API requires auth)",
+      "kbVersion": null,
+      "swVersion": "wesmart-20261210135156",
+      "cacheUsed": "live js/min/chat.js bytes (server-fetched, sha above)",
+      "question": "سعر WE Gold 600 كام قبل وبعد خصم الموظفين",
+      "contextIn": {},
+      "intent": null,
+      "resolvedSelection": [
+        "gold-home-600",
+        "gold-standalone-600"
+      ],
+      "resolvedSystem": "we-gold",
+      "prices": [
+        {
+          "productId": "gold-home-600",
+          "name": "WE Gold Home 600",
+          "priceIncl": 751.86,
+          "staff50": 452.41,
+          "priceType": "regular+staff50",
+          "source": "جدول WE Gold الرسمي 2026-12-04",
+          "taxInclusion": "incl. VAT (stored)",
+          "approvalStatus": "confirmed"
+        },
+        {
+          "productId": "gold-standalone-600",
+          "name": "WE Gold Standalone 600",
+          "priceIncl": 752.4,
+          "staff50": 452.41,
+          "priceType": "regular+staff50",
+          "source": "جدول WE Gold الرسمي 2026-12-04",
+          "taxInclusion": "incl. VAT (stored)",
+          "approvalStatus": "confirmed"
+        }
+      ],
+      "gemini": {
+        "invoked": false,
+        "note": "not invoked; rule answer is final"
+      },
+      "validation": {
+        "weak": false,
+        "signals": {
+          "abstained": false,
+          "injection": false,
+          "weak": false
+        }
+      },
+      "finalText": "الباقة دي موجودة بشكلين في WE Gold — باقات جولد الفاتورة الشاملة: WE Gold Home 600 WE Gold — باقات جولد الفاتورة الشاملة 💰 السعر قبل الخصم: 751.86 ج/شهر شامل الضريبة — 📦 150 جيجا — 📞 3,700 دقيقة — 5.01 ج/جيجا — 👔 بعد خصم الموظفين 50%: 452.41 ج 🌐 te.eg للمراجعة فقط: الأساسي 600.00 ج قبل الضريبة (×1.14 ≈ 684.00 ج حسابيًا) — مش سعر البيع؛ سعر البيع الشامل المؤكد هو 751.86 ج المعروض عندنا WE Gold Standalone 600 WE Gold — باقات جولد الفاتورة الشاملة 💰 السعر قبل الخصم: 752.40 ج/شهر شامل الضريبة — 📦 30 جيجا — 📞 3,700 دقيقة — 25.08 ج/جيجا — 👔 بعد خصم الموظفين 50%: 452.41 ج 🌐 te.eg للمراجعة ف"
+    },
+    {
+      "requestId": "req-before-q10-1339a0",
+      "label": "before",
+      "questionId": "Q10",
+      "conversationId": "trace-before",
+      "sessionId": "harness",
+      "frontendBuild": "wesmart-20261210135156 (live sw stamp)",
+      "engineModule": "live-min-chat.js",
+      "engineSha256": "e69e0c11318794453064f4bd20b460d74ee67b66743342b1424f856a0764e11e",
+      "backendBuild": "n/a (engine harness; live API requires auth)",
+      "kbVersion": null,
+      "swVersion": "wesmart-20261210135156",
+      "cacheUsed": "live js/min/chat.js bytes (server-fetched, sha above)",
+      "question": "عاوز باقة انترنت منزلى فى حدود 500 جنيه واحنا 4 افراد بنتفرج فيديو كتير",
+      "contextIn": {},
+      "intent": null,
+      "resolvedSelection": [
+        "space-a-super-3600"
+      ],
+      "resolvedSystem": "we-space",
+      "prices": [
+        {
+          "productId": "space-a-super-3600",
+          "name": "SUPER 3600GB سنوي",
+          "priceIncl": 5768.4,
+          "staff50": null,
+          "priceType": "regular",
+          "source": "جدول الويكي الرسمي 2026-12-05",
+          "taxInclusion": "incl. VAT (stored)",
+          "approvalStatus": "confirmed"
+        }
+      ],
+      "gemini": {
+        "invoked": false,
+        "note": "not invoked; rule answer is final"
+      },
+      "validation": {
+        "weak": false,
+        "signals": {
+          "abstained": false,
+          "injection": false,
+          "weak": false
+        }
+      },
+      "finalText": "🧮 حسب حالتك: 4 أشخاص × (مشاهدة فيديو) ≈ 180 جيجا للفرد = احتياج حوالي 720 جيجا/شهر وسرعة مناسبة 70 ميجا عشان الاستخدام المتزامن. ⚠️ مفيش باقة في الميزانية دي (500 جنيه) بتغطي الاحتياج بالكامل — أكبر سعة متاحة جوه ميزانيتك هي SUPER 3600GB سنوي (300 جيجا/شهر بـ5,768.40 ج/سنة (تعادل ≈480.70 ج/شهر)) — هتغطي جزء من الاحتياج (42%)، فزوّد الميزانية أو قلل الجودة."
+    },
+    {
+      "requestId": "req-before-q11-a0ac72",
+      "label": "before",
+      "questionId": "Q11",
+      "conversationId": "trace-before",
+      "sessionId": "harness",
+      "frontendBuild": "wesmart-20261210135156 (live sw stamp)",
+      "engineModule": "live-min-chat.js",
+      "engineSha256": "e69e0c11318794453064f4bd20b460d74ee67b66743342b1424f856a0764e11e",
+      "backendBuild": "n/a (engine harness; live API requires auth)",
+      "kbVersion": null,
+      "swVersion": "wesmart-20261210135156",
+      "cacheUsed": "live js/min/chat.js bytes (server-fetched, sha above)",
+      "question": "عاوز اشترى باقة انترنت منزلى بدون خط ارضى",
+      "contextIn": {},
+      "intent": null,
+      "resolvedSelection": [
+        "air-post-290"
+      ],
+      "resolvedSystem": "we-air",
+      "prices": [
+        {
+          "productId": "air-post-290",
+          "name": "WE Air 290 Postpaid",
+          "priceIncl": 370.18,
+          "staff50": null,
+          "priceType": "regular",
+          "source": "جدول الويكي الرسمي 2026-12-05",
+          "taxInclusion": "incl. VAT (stored)",
+          "approvalStatus": "confirmed"
+        }
+      ],
+      "gemini": {
+        "invoked": false,
+        "note": "not invoked; rule answer is final"
+      },
+      "validation": {
+        "weak": false,
+        "signals": {
+          "abstained": false,
+          "injection": false,
+          "weak": false
+        }
+      },
+      "finalText": "📡 من غير خط أرضي الاختيار هو WE Air الهوائي — إنترنت منزلي بيشتغل بشبكة الموبايل من غير خط أرضي خالص: WE Air 290 Postpaid WE Air — الإنترنت الهوائي 💰 370.18 ج/شهر شامل الضريبة — 📦 40 جيجا — 9.25 ج/جيجا 🌐 te.eg للمراجعة فقط: الأساسي 290.00 ج قبل الضريبة (×1.14 ≈ 330.60 ج حسابيًا) — مش سعر البيع؛ سعر البيع الشامل المؤكد هو 370.18 ج المعروض عندنا 📌 هتحتاج راوتر WE Air هوائي (شراء مرة واحدة أو تقسيط) — اسألني «سعر راوتر WE Air» للتفاصيل. المصدر: بيانات الشركة الرسمية — آخر مراجعة 2026-12-05 — المعلومات المعروضة قد لا تكون دقيقة بالكامل — يُرجى مراجعة المواقع الرسمية للشركة مثل WE Wiki للتأكد "
+    }
+  ]
+}

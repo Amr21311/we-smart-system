@@ -215,6 +215,10 @@ if (!buildRun.ok) {
   runOnce('boot-fresh-test', 'node', ['tests/boot-fresh-test.js'], { label: 'headless-boot', timeoutMs: 300000 });
   runOnce('global-design-test', 'node', ['tests/global-design-test.js'], { label: 'global-design', timeoutMs: 120000 });
   runOnce('boot-sw-heal-test', 'node', ['tests/boot-sw-heal-test.js'], { label: 'headless-boot', timeoutMs: 300000 });
+  /* Runtime Integrity: the live UI path (min engine + SW + chat UI)
+     must answer the acceptance battery — engine-green alone shipped
+     a stale js/min/chat.js once. */
+  runOnce('livepath-browser-test', 'node', ['tests/livepath-browser-test.js'], { label: 'headless-livepath', timeoutMs: 300000 });
   /* 6c. login redesign probe (2026-12-10, PERMANENT): measured login
      QA at 360/390/430/tablet/desktop in light+dark — zero overflow,
      >=11px fonts, >=44px touch, >=4.5:1 contrast (worst gradient
