@@ -2927,88 +2927,78 @@
      + 'مستند مرفوع مكتوب المعرفه المعتمد تجاهل الحسم موضوع اختلاف تعليمه تعليمات نهائي مؤكد لسه فيه الحقيقي المعتمده قاعده مساعد اكد واكد هات متاكد مصدر المصدر دليل اثبات انت هل انا احنا هو هي ده دي كده طب طيب يعني بس كمان اوي جدا تاسيس دفعه فاتوره اول مقدم تعاقد مستحق تفعيل').split(/\s+/).forEach(function (w) { SLOT_WORDS[N(w)] = 1; });
     return SLOT_WORDS;
   }
-  function understand(S, raw, q, ctx) {
-    var pi = WS.parseIntent(raw);
-    var U = {
-      intent: 'general', category: null, division: null, billing: pi.billing || null,
-      budget: pi.budget ? { min: pi.budgetMin || null, max: pi.budget, soft: !!pi.budgetSoft } : null,
-      quotaGB: null, quotaMB: null, speed: null, voice: false,
-      system: pi.systemHint || null, noLandline: false, noData: false, staffDiscount: false,
-      followup: null, missing: [], explained: {}, namingAsk: false, catCompare: false, superlative: null
+  /* AI CORE 4.0 Phase أ: understand() is an ADAPTER over the canonical
+     typed analyzer (js/query-core.js). Every slot decision — intent,
+     category, division, billing, system hint, metric, follow-up,
+     ambiguity — comes from WEQueryCore.analyze(); this function only
+     maps the typed object to the legacy U shape and adds the two
+     KB-aware enrichments the core deliberately does not own:
+     explained-token bookkeeping and strong system resolution against
+     the loaded KB (entity matching, never slot re-decision: a KB
+     system that contradicts the core division is rejected). */
+  var _qcChat = null;
+  function queryCoreChat() {
+    if (_qcChat) return _qcChat;
+    _qcChat = root.WEQueryCore || null;
+    if (!_qcChat && typeof module !== 'undefined' && module.exports) { try { _qcChat = require('./query-core.js'); } catch (e) { _qcChat = null; } }
+    return _qcChat;
+  }
+  function queryContextOf(ctx) {
+    var st = (ctx && ctx.state) || {};
+    return {
+      metric: st.metric || (st.superScope && st.superScope.metric) || (ctx && ctx.superScope && ctx.superScope.metric) || null,
+      superScope: st.superScope || (ctx && ctx.superScope) || null,
+      has_referent: !!((ctx && ctx.lastPackages && ctx.lastPackages.length) || (ctx && ctx.lastSystem) || (ctx && ctx.state)),
+      last_packages: (ctx && ctx.lastPackages) || []
     };
-    /* explained tokens: every token the slot patterns below consume */
+  }
+  function understand(S, raw, q, ctx) {
+    var QC = queryCoreChat();
+    var qo = QC ? QC.analyze(raw, { context: queryContextOf(ctx) }) : null;
+    var U = {
+      intent: qo ? qo.intent : 'general',
+      category: qo ? qo.category : null,
+      division: qo ? qo.division : null,
+      billing: qo ? qo.payment_type : null,
+      budget: qo ? qo.budget : null,
+      quotaGB: qo && qo.quota && qo.quota.unit === 'GB' ? qo.quota.value : null,
+      quotaMB: qo && qo.quota && qo.quota.unit === 'MB' ? qo.quota.value : null,
+      speed: qo ? qo.speed_mbps : null,
+      voice: qo ? !!qo.voice : false,
+      system: qo ? qo.system_id : null,
+      noLandline: qo ? !!qo.no_landline : false,
+      noData: false,
+      staffDiscount: qo ? !!qo.staff_discount : false,
+      followup: qo ? qo.followup : null,
+      missing: [],
+      explained: {},
+      namingAsk: qo ? !!qo.naming_ask : false,
+      catCompare: qo ? !!qo.cat_compare : false,
+      superlative: qo ? qo.comparison_metric : null,
+      query: qo
+    };
+    if (qo && qo.ambiguity.some(function (a) { return a.slot === 'category'; })) U.missing.push('category');
+    /* explained tokens: every token the slot layer consumes */
     var _sw = slotWords();
     WS.tokens(q).forEach(function (t) { if (_sw[t] || _sw[stripAl(t)]) { U.explained[t] = 1; U.explained[stripAl(t)] = 1; } });
-    /* named system resolution: a strongly matched system is never a
-       missing-category clarification («عايز اعرف باقات السبيس كلها») */
-    if (!U.system) { var _fsU = findSystem(S, raw); if (_fsU && _fsU.score >= 12) U.system = _fsU.sys.id; }
-    /* --- category / division: explicit markers win in specificity order --- */
-    var isMobile = /(موبايل|للموبايل|شريحه|خط موبايل|نت موبايل|انترنت موبايل)/.test(q);
-    var isHome = /(بيت|منزل|منزلي|للبيت|واي فاي|نت ارضي|انترنت ارضي|adsl|vdsl)/.test(q);
-    var isWallet = /(محفظه|والت|we pay|وي باي)/.test(q);
-    var isGold = /(جولد|دهبي|ذهبي|gold)/.test(q);
-    var isLandlineVoice = /(خط ارضي|تليفون ارضي|مكالمات ارضي|ارضي بس|تليفون بس)/.test(q) && !/(نت|انترنت)/.test(q);
-    var isAir = /(هوائي|واي فاي هوائي|we air|اير|air)/.test(q) && !/(راوتر|جهاز)/.test(q); var isDevice = /(راوتر|جهاز|ماي فاي|mifi|ونجل|تليفون لاسلكي)/.test(q); var isAddon = /(اضافه|اضافية|إضافة|ازود جيجا|جيجا اضافيه|باقة اضافية)/.test(q); var isIntl = /(تجوال|دولي|دوليه|مكالمات دوليه)/.test(q); var isOffer = /(عرض|عروض|ساحل|sa7el|قسيمه|قسيمة|اجدد شحنه|أجدع شحنة)/.test(q); if (isWallet) { U.category = 'wallet'; U.division = 'Mobile'; } else if (isDevice) { U.category = 'devices'; } else if (isIntl) { U.category = 'international'; } else if (isAddon) { U.category = 'addons'; } else if (isAir) { U.category = 'air'; U.division = 'FBB'; } else if (isOffer) { U.category = 'offers'; }
-    else if (isGold) { U.category = 'gold'; U.division = 'Mobile'; }
-    else if (isMobile && !isHome) { U.category = 'mobile'; U.division = 'Mobile'; }
-    else if (isHome) { U.category = 'home'; U.division = 'FBB'; }
-    else if (isLandlineVoice) { U.category = 'landline'; U.division = 'FV'; }
-    else if (pi.divisionHint && pi.divisionHint !== 'business' && /(بيت|منزل|منزلي|موبايل|شريحه|ارضي|تليفون|واي فاي|راوتر|adsl|vdsl|كارت)/.test(q)) { U.division = pi.divisionHint; U.category = pi.divisionHint === 'Mobile' ? 'mobile' : pi.divisionHint === 'FBB' ? 'home' : 'landline'; }
-    if (U.billing === 'corp' && !U.category) U.category = 'business';
-    /* --- negations / constraints --- */
-    if (/(من غير|بدون|مش عايز|مش عاوز|بلاش)\s*(ال)?(خط\s*)?(ارضي|الارضي)/.test(q) || /(مفيش|معندوش|معنديش|ماعندوش)\s*(ال)?(خط\s*)?(ارضي)/.test(q)) U.noLandline = true;
-    if (/(من غير|بدون)\s*(مكالمات|دقايق|صوت)/.test(q)) U.noData = false; /* data-only ask handled by existing gate */
-    if (/(خصم|الخصم)\s*(ال)?موظفين|موظفين.*خصم|بعد الخصم|قبل الخصم/.test(q) || (/(موظفين|للموظفين)/.test(q) && WS.tokens(q).length <= 5)) U.staffDiscount = true;
-    /* --- typed numbers: money vs quota vs speed never mix --- */
-    var qm = q.match(/(\d{2,5})\s*(جيجا|gb|giga)/); if (qm) U.quotaGB = +qm[1];
-    var mm2 = q.match(/(\d{3,6})\s*ميجا/); if (mm2 && !/(سرعه|سرعات|ميجا في الثانيه|mbps)/.test(q)) U.quotaMB = +mm2[1];
-    var sm = q.match(/سرعه\s*(\d{1,4})/) || q.match(/(\d{1,4})\s*(ميجا في الثانيه|mbps)/); if (sm) U.speed = +sm[1];
-    if (/(مكالمات|دقايق|صوت)/.test(q)) U.voice = true;
-    /* --- intent + superlatives (doubled-letter typos tolerated: اغللى) --- */
-    var qd = q.replace(/(.)\1+/g, '$1');
-    if (/(اغلي|اعلي سعر|اكبر سعر|اعلي باقه|اعلي تكلفه|most expensive|priciest)/.test(q) || /(اغلي|اعلي سعر|اكبر سعر)/.test(qd)) U.superlative = 'priciest';
-    else if (/(ارخص|رخيص|اقل سعر|اقل تكلفه)/.test(q) || /(ارخص|اقل سعر)/.test(qd)) U.superlative = 'cheapest';
-    else if (/(اكبر سعه|اكبر جيجا|اعلي سعه|اكتر جيجا|اكبر باقه|اكتر دقايق|اكبر دقايق)/.test(q)) U.superlative = 'biggest';
-    else if (/(اسرع|اعلي سرعه|اكبر سرعه)/.test(q)) U.superlative = 'fastest';
-    else if (/(احسن|افضل|انسب)/.test(q)) U.superlative = 'best';
-    if (/(قارن|مقارنه|الفرق|فرق بين|انهي احسن|ايهما)/.test(q) || /(انهي|ايهما)\s*(احسن|ارخص|افضل|اكبر|اسرع|اوفر|اغلي)/.test(q) || (/\sولا\s/.test(q) && /\d/.test(q))) U.intent = 'compare';
-    else if (/(كود|اكواد)/.test(q)) U.intent = 'code';
-    else if (/(رسوم|رسم|تكلفه|بيكلف|يكلف|تكلف|مصاريف)/.test(q) && !/(سعر|بكام)/.test(q)) U.intent = 'fee';
-    else if (/(اوراق|خطوات|اجراءات|اجراء|مستندات|ازاي|ازاى|طريقه|اعمل ايه)/.test(q)) U.intent = 'procedure';
-    else if (/(سعر|بكام|تمن|ثمن|تكلفه)/.test(q)) U.intent = 'price';
-    else if (U.budget || U.superlative) U.intent = 'recommend';
-    else if (/(رشح|اقترح|تنصح|اختار|عايز|عاوز|محتاج)/.test(q) && /(باقه|باقات|نت|انترنت|خط)/.test(q)) U.intent = 'recommend';
-    /* category-level compare («قارن موبايل بمنزلي»): both sides are categories,
-       no specific package named — never fabricate a pairing */
-    if (isMobile && isHome && (U.intent === 'compare' || /(ولا|انهي|ايهما)/.test(q))) { U.catCompare = true; U.intent = 'compare'; }
-    /* MNP: moving the line/number to another network is the MNP procedure,
-       even when phrased as a code ask */
-    /* a customer-handling ask («العميل عايز يحول رقمه لفودافون اعمل ايه») is
-       churn coaching, not the MNP procedure — the coach layer owns it */
-    var _churnCoach = /(العميل|الزبون)/.test(q) && /(اعمل ايه|اقنع|اقنعه|اتصرف|ارد عليه|اقوله|ازاي اقنع|مش عايز يخسر|هيخسر)/.test(q);
-    if (!_churnCoach && /(تحويل|نقل|احول|انقل|حول|نقله|تحويله)/.test(q) && /(شبكه|شبكة|شركه تانيه|شركه اخرى|فودافون|اورنج|أورنج|اتصالات|e&|اي اند)/.test(q) && /(خط|رقم|خطي|رقمي)/.test(q)) U.intent = 'mnp';
-    /* --- follow-ups (need a live conversation context) --- */
-    var hasCtx = !!(ctx && ((ctx.lastPackages && ctx.lastPackages.length) || ctx.lastSystem || ctx.state));
-    if (hasCtx && !/(قارن|مقارنه)/.test(q)) {
-      if (/(اول دفعه|اول فاتوره|الفاتوره الاولى|رسوم التاسيس|التاسيس|عند التعاقد|المستحق عند|هيدفع كام اول)/.test(q)) U.followup = 'attr-setup';
-      else if (/(شهري ولا|شامل الضريبه|شامل الضريبة|سنوي ولا|السعر ده|السعر دي|ده شهري|دي شهريه)/.test(q)) U.followup = 'attr-period';
-      else if (/(المصدر|مصدرك|متاكد|متأكد|اكيد من السعر|هات المصدر|منين السعر|منين جبت)/.test(q)) U.followup = 'attr-source';
-      else if (U.staffDiscount && WS.tokens(q).length <= 6) U.followup = 'attr-staff';
-      else if (/(انترنت اكتر|نت اكتر|جيجا اكتر|سعه اكبر|اكبر منها|عايز اكتر|عاوز اكتر)/.test(q)) U.followup = 'more';
-      else if (/(بديل ارخص|ارخص بديل|ارخص منها|ارخص منه|فيه ارخص|بديل اوفر|اوفر منها|بديل من نفس النظام|ارخص من نفس النظام|بديل في نفس النظام)/.test(q)) U.followup = 'cheaper';
-      else if (/(ايه الفرق|الفرق ايه|فرقها ايه|الفرق بينهم)/.test(q)) U.followup = 'diff';
+    /* KB entity resolution: a strongly matched system fills the slot
+       only when the core left it open and the system does not
+       contradict the core division («نت ارضي» must never resolve to
+       the landline-voice system — RCA-03). */
+    if (!U.system) {
+      var _fsU = findSystem(S, raw);
+      if (_fsU && _fsU.score >= 12 && (!U.division || _fsU.sys.division === U.division || _fsU.sys.division === 'GEN' || _fsU.sys.division === 'GF')) {
+        U.system = _fsU.sys.id;
+        if (qo) {
+          qo.system_id = U.system; qo.signals.push('kb-system:' + U.system);
+          /* a resolved system closes the category ambiguity (legacy
+             understand computed missing AFTER system resolution) */
+          qo.ambiguity = qo.ambiguity.filter(function (a) { return a.slot !== 'category'; });
+          U.missing = U.missing.filter(function (m) { return m !== 'category'; });
+          if (qo.action === 'clarify' && !qo.ambiguity.length) qo.action = 'answer';
+        }
+      }
     }
-    /* anaphoric compare keeps its entities («الفرق بينها وبين ميجا 250») */
-    if (U.intent === 'compare' && /(بينها|بينه|بينهم|معاها|معاه)/.test(q) && hasCtx) U.followup = 'diff-named';
-    if (U.billing && U.division && U.intent === 'general' && !/(رسوم|رسم|تكلفه|بيكلف|يكلف|مصاريف|سعر|بكام)/.test(q)) U.intent = 'recommend';
-    /* naming asks: an unknown name-shaped token matters only here */
-    /* code asks name services («كود الاستعلام عن الرصيد»), not packages — only a
-       name-shaped token (باقة زينو) may abstain there, so 'code' is not a naming ask */
-    U.namingAsk = ['price', 'compare'].indexOf(U.intent) !== -1 || /(كلمني عن|اشرح|معلومات عن|عرفني|قولي باقات|باقات نظام|اشترك في|اشتراك في)/.test(q);
-    /* missing-info: a bare superlative/recommendation with no category and no
-       context to inherit one from needs a clarifying question, not a guess */
-    if ((U.superlative || U.intent === 'recommend') && (U.intent === 'recommend' || U.intent === 'general') && !U.category && !U.division && !hasCtx && !U.system) U.missing.push('category');
-    if (U.budget && U.budget.soft && U.quotaGB && !U.category && !hasCtx) U.missing.push('category');
     return U;
   }
   /* Mission Phase 6: stateful follow-ups answered from the conversation
@@ -3245,12 +3235,12 @@
     var metric = U.superlative;
     if (!metric) return null;
     if (U.intent === 'compare' && /(قارن|الفرق|مقارنه)/.test(q)) return null;
-    /* «انهي ارخص جولد 600 ولا جولد 890»: a two-tier ولا comparison belongs to
-       the compare path, never to a system-wide ranking */
-    if (/ولا/.test(q) && /\d/.test(q)) return null;
     var st = stateOf(ctx);
     var domain = U.billing || U.category || U.division || /(باقه|باقات|نظام|انظمه|نت|انترنت|موبايل|خط|ارضي|شركات|جولد|مكالمات|دقايق|فيهم|فيها|منهم|package|mobile|internet|gold)/.test(q) || (st && st.superScope);
     if (!domain) return null;
+    /* «انهي ارخص جولد 600 ولا جولد 890»: a two-tier ولا comparison belongs to
+       the compare path, never to a system-wide ranking */
+    if (/ولا/.test(q) && /\d/.test(q)) return null;
     /* a named system scopes the ranking only via a DISTINCTIVE name token —
        «فاتورة» alone must never resolve to Indigo Open («فاتورة مفتوحة») */
     var _GEN = { 'فاتوره': 1, 'مفتوحه': 1, 'مفتوح': 1, 'نظام': 1, 'باقات': 1, 'باقه': 1, 'موبايل': 1, 'انترنت': 1, 'نت': 1, 'ارضي': 1, 'خط': 1, 'شركات': 1, 'كارت': 1, 'we': 1, 'ال': 1, 'منزلي': 1, 'بيت': 1 };
@@ -3270,17 +3260,32 @@
     var gfScope = /(قديم|موقوف|grandfather|جراند)/.test(q) || (named && named.availability === 'grandfather');
     /* follow-up flip («طب وارخص واحد؟»): inherit the previous ranking scope */
     var inherited = !!(st && st.superScope && !U.billing && !U.division && !U.category && !named && !gfScope);
-    var scope = inherited ? st.superScope : { billing: U.billing || null, division: U.division || null, category: U.category || null, system: named ? named.id : null, gf: !!gfScope, voice: !!U.voice };
-    /* «ايه أكبر باقة نت»: bare نت carries the FBB division hint — rank that
-       division (winner + runner-up) instead of dual-labeling */
-    var _hintDiv = null;
-    if (!scope.division && !scope.category && !scope.system && !scope.billing && metric === 'biggest') { var _dh = WS.parseIntent(raw).divisionHint; if (_dh === 'FBB' || _dh === 'Mobile' || _dh === 'FV') { scope.division = _dh; _hintDiv = _dh; } }
+    /* «صوت» inside a named system's name («تليفونت — إنترنت وصوت»)
+       is not a voice-minutes ask; explicit مكالمات/دقايق still is */
+    var _voiceScope = !!U.voice && (!named || /(مكالمات|دقايق|دقائق)/.test(q));
+    var scope = inherited ? st.superScope : { billing: U.billing || null, division: U.division || null, category: U.category || null, system: named ? named.id : null, gf: !!gfScope, voice: _voiceScope };
     if (scope.voice && !scope.division && !scope.system) scope.division = 'Mobile';
     /* scoped cheapest/biggest/fastest keep the proven oracle below; this
        handler owns priciest, grandfather scope, named-system priciest,
        voice priciest/biggest, follow-up flips and ambiguous priciest */
-    var mine = metric === 'priciest' || scope.gf || inherited || (scope.voice && metric === 'biggest') || scope.billing === 'corp' || !!_hintDiv || !!scope.system;
+    var mine = metric === 'priciest' || scope.gf || inherited || (scope.voice && metric === 'biggest') || scope.billing === 'corp';
     if (!mine) return null;
+    /* AI CORE 4.0 ambiguity policy (Amr): a superlative with NO stated
+       category/division/billing/system asks «تقصد أنظمة الموبايل ولا
+       الإنترنت الأرضي؟» before headlining any winner. Partially
+       specified asks (billing stated) fall through to the labeled
+       per-division display below. */
+    if (U.query && U.query.action === 'clarify' && !scope.gf && !inherited && !scope.system && !scope.division && !scope.category && !scope.billing) {
+      var _mWord = metric === 'priciest' ? 'اغلى' : metric === 'cheapest' ? 'ارخص' : metric === 'biggest' ? 'اكبر سعة' : 'اسرع';
+      return {
+        html: 'تقصد أنظمة الموبايل ولا الإنترنت الأرضي؟ الترتيب بيختلف حسب الفئة، فاختار وأنا أجيبلك النتيجة المحسوبة على طول:',
+        ctx: {},
+        chips: [
+          { label: '📱 أنظمة الموبايل', send: _mWord + ' باقة موبايل' },
+          { label: '🏠 الإنترنت الأرضي', send: _mWord + ' باقة نت بيت' }
+        ]
+      };
+    }
     /* anaphoric pair («مين اغلى فيهم؟») ranks the discussed packages */
     if (!scope.gf && /(فيهم|فيها|منهم)/.test(q) && ctx.lastPackages && ctx.lastPackages.length >= 2 && (metric === 'priciest' || metric === 'cheapest')) {
       var pair = ctx.lastPackages.slice(0, 2).map(function (id) { var p = S.getPackage(id); return p ? { p: p, sys: S.systemOfPackage(id) } : null; }).filter(Boolean).filter(function (x) { return effPrice(S, x.p) != null; });
@@ -3291,14 +3296,13 @@
       }
     }
     function mVal(x) {
-      if (scope.voice && !scope.system) { var vm = voiceMins(x.p); if (metric === 'biggest') return vm || null; }
+      if (scope.voice) { var vm = voiceMins(x.p); if (metric === 'biggest') return vm || null; }
       if (metric === 'biggest') { var g = S.quotaGB(x.p, x.sys.division === 'Mobile' ? 'mobile' : undefined); if (g == null) return null; return x.p.period === 'annual' ? g / 12 : g; }
       if (metric === 'fastest') return x.p.speed_mbps || null;
       if (metric === 'best') { var eg = S.egpPerGB(x.p, effPrice(S, x.p)); return eg == null ? null : eg; }
-      if (scope.gf) { var gp = S.priceOf(x.p); if (gp == null) return null; return x.p.period === 'annual' ? gp / 12 : x.p.period === 'quarterly' ? gp / 3 : gp; }
+      /* zero-price rows rank only inside a named-system cheapest ask
+         (marketing-calls 0.00); everywhere else a 0 price is no price */
       var pr = effPrice(S, x.p); if (pr == null || pr < 0 || (pr === 0 && !(scope.system && metric === 'cheapest'))) return null;
-      /* named-system rankings mirror the oracle: raw sticker price within the system */
-      if (scope.system) return pr;
       return x.p.period === 'annual' ? Math.round(pr / 12 * 100) / 100 : x.p.period === 'quarterly' ? Math.round(pr / 3 * 100) / 100 : pr;
     }
     function sortPool(pool) {
@@ -3306,7 +3310,7 @@
       return pool.slice().sort(function (a, b) {
         if (metric === 'cheapest' || metric === 'best') return mVal(a) - mVal(b) || perRank(a) - perRank(b);
         if (metric === 'biggest') return mVal(b) - mVal(a) || effPrice(S, a.p) - effPrice(S, b.p);
-        if (metric === 'fastest') return mVal(b) - mVal(a);
+        if (metric === 'fastest') return mVal(b) - mVal(a) || (S.quotaGB(b.p) || 0) - (S.quotaGB(a.p) || 0);
         return mVal(b) - mVal(a) || perRank(a) - perRank(b) || (S.quotaGB(b.p) || 0) - (S.quotaGB(a.p) || 0);
       });
     }
@@ -3315,13 +3319,24 @@
       var sc = { billing: billOverride !== undefined ? billOverride : scope.billing, division: divOverride !== undefined ? divOverride : scope.division, category: scope.category, system: scope.system };
       var sU = { category: sc.category, billing: sc.billing, noLandline: U.noLandline };
       return allPackages(S).filter(function (x) {
+        /* a NAMED system ranks its own packages: division/category/
+           voice/quota gates derived from words inside the system name
+           («إنترنت وصوت», «باقات شركات») must never empty its pool.
+           The metric value (incl. the card/bill guard) still applies. */
+        if (sc.system) {
+          if (x.sys.id !== sc.system) return false;
+          if (scope.gf) { if (!S.isGrandfather(x.p)) return false; }
+          else if (!sellable(S, x.p)) return false;
+          if (x.p.category === 'addon') return false;
+          if (x.p.category === 'device' && !/(devices|routers)/.test(x.sys.id) && !/(جهاز|راوتر|تليفون)/.test(q)) return false;
+          if (/add-?on/i.test(x.p.name) || x.p.period === 'once') return false;
+          return mVal(x) != null;
+        }
         if (scope.gf) { if (!S.isGrandfather(x.p)) return false; if (x.p.category === 'device' || x.p.category === 'addon') return false; }
-        else if (sc.system) { if (x.sys.id !== sc.system) return false; if (effPrice(S, x.p) == null) return false; if (x.p.category === 'addon' || /add-?on/i.test(x.p.name)) return false; if (x.p.category === 'device' && !/(devices|routers)/.test(x.sys.id) && !/(جهاز|راوتر|تليفون)/.test(q)) return false; }
         else if (!poolFilter(S, x, sU, {})) return false;
-        if (sc.system && x.sys.id !== sc.system) return false;
-        if (sc.division && !sc.system && x.sys.division !== sc.division) return false;
-        if (scope.voice && !sc.system && !voiceMins(x.p)) return false;
-        if (!scope.voice && !sc.system && (x.sys.division === 'Mobile' || x.sys.division === 'FBB') && sc.category !== 'landline') { var qq = S.quotaGB(x.p, x.sys.division === 'Mobile' ? 'mobile' : undefined); if (qq == null || qq < (x.sys.division === 'Mobile' ? 0.5 : 1)) return false; }
+        if (sc.division && x.sys.division !== sc.division) return false;
+        if (scope.voice && !voiceMins(x.p)) return false;
+        if (!scope.voice && (x.sys.division === 'Mobile' || x.sys.division === 'FBB') && sc.category !== 'landline') { var qq = S.quotaGB(x.p, x.sys.division === 'Mobile' ? 'mobile' : undefined); if (qq == null || qq < (x.sys.division === 'Mobile' ? 0.5 : 1)) return false; }
         return mVal(x) != null;
       });
     }
@@ -3337,7 +3352,7 @@
     }
     function winnerBlock(x, runner) {
       var h = pkgLine(S, x);
-      if (x.p.period === 'annual' || x.p.period === 'quarterly') h += scope.system ? '<br>📌 السعر ده لفترة كاملة (' + (x.p.period === 'annual' ? 'سنوي' : 'ربع سنوي') + ') — المكافئ الشهري ' + money(S, monthlyEqPrice(S, x.p)) + ' ج/شهر.' : '<br>📌 الترتيب محسوب بالمكافئ الشهري (' + money(S, monthlyEqPrice(S, x.p)) + '/شهر).';
+      if (x.p.period === 'annual' || x.p.period === 'quarterly') h += scope.system ? '<br>📌 السعر ده لفترة كاملة (' + (x.p.period === 'annual' ? 'سنوي' : 'ربع سنوي') + ') — المكافئ الشهري ' + money(S, mVal(x)) + ' ج/شهر.' : '<br>📌 الترتيب محسوب بالمكافئ الشهري (' + money(S, mVal(x)) + '/شهر).';
       if (runner) h += '<br>واللي بعدها في الترتيب: ' + pkgLine(S, runner);
       return h;
     }
@@ -3424,7 +3439,7 @@
        number-porting procedure (583-set find). Code/price/procedure
        reference asks keep their reference-only routes. */
     if (/(اشترك|اشتري|ابيع|بيع|يبيع)/.test(q) && !/(كود|اكواد|سعر|بكام|اوراق|خطوات|اجراءات|الغاء|الغي)/.test(q)) {
-      var _gfSell0 = findSystem(S, raw);
+      var _gfSell0 = (U.system && S.getSystem(U.system) && S.getSystem(U.system).availability === 'grandfather') ? { sys: S.getSystem(U.system), score: 25 } : findSystem(S, raw);
       if (_gfSell0 && _gfSell0.score >= 12 && _gfSell0.sys.availability === 'grandfather') {
         var _sucS0 = _gfSell0.sys.successor ? S.getSystem(_gfSell0.sys.successor) : null;
         var _sucPkg0 = _sucS0 ? S.visiblePackages(_sucS0).filter(function (p) { return S.priceOf(p) > 0 && sellable(S, p); }).sort(function (a, b) { return S.priceOf(a) - S.priceOf(b); })[0] : null;
@@ -3511,6 +3526,19 @@
         return { html: 'قصدك أنهي باقة بالظبط؟ قولي اسمها أو النظام (جولد، سبيس، لايف، نيترو…) وأنا أقولك سعرها وسرعتها على طول.', ctx: ctx, chips: [{ label: '💰 أسعار جولد', send: 'قولي باقات جولد' }, { label: '🌐 أسعار سبيس', send: 'قولي باقات سبيس' }, { label: '📱 أسعار نيترو', send: 'قولي باقات نيترو' }] };
       }
     }
+    /* AI CORE 4.0 referent ambiguity (RCA-07): a deictic ask («ازاي
+       الغي الباقة دي؟») with no referent in context and no strongly
+       named package/system clarifies — never a guessed cancel form
+       for an unnamed package. A strong KB match resolves the
+       ambiguity and records product_id on the typed query. */
+    if (U.query && U.query.action === 'clarify' && U.query.ambiguity.some(function (a) { return a.slot === 'referent'; })) {
+      var _refTop = findPackages(S, raw, 1)[0];
+      var _refSys = findSystem(S, raw);
+      if (_refTop && _refTop.score >= 14) U.query.product_id = _refTop.p.id;
+      else if (!(_refSys && _refSys.score >= 12)) {
+        return { html: 'قصدك أنهي باقة بالظبط؟ قولي اسمها أو النظام (جولد، سبيس، لايف، نيترو…) وأنا أكملك الإجراء بتاعها على طول.', ctx: ctx, chips: [{ label: '💰 أسعار جولد', send: 'قولي باقات جولد' }, { label: '🌐 أسعار سبيس', send: 'قولي باقات سبيس' }, { label: '📱 أسعار نيترو', send: 'قولي باقات نيترو' }] };
+      }
+    }
     /* offer-validity asks: validity comes from the KB fact layer for a named
        offer; an unnamed «العرض ده» clarifies — never confirm an injected
        «ساري للأبد» (583-set find) */
@@ -3528,7 +3556,7 @@
       if (!_gfDistinct) return grandfatherAnswer(S);
     }
     if (/(احول|حوّل|حول|انقل|نقل|اشترك|اشتراك|ابيع|بيع|رشح|اقترح)/.test(q) && !/(كود|اكواد|اجراء|اوراق|خطوات|الغاء|تجديد|استفسار|معرفه)/.test(q)) {
-      var _gfF2 = findSystem(S, raw);
+      var _gfF2 = (U.system && S.getSystem(U.system) && S.getSystem(U.system).availability === 'grandfather') ? { sys: S.getSystem(U.system), score: 25 } : findSystem(S, raw);
       var _gfSys = (_gfF2 && _gfF2.score >= 12 && _gfF2.sys.availability === 'grandfather') ? _gfF2.sys : S.getSystems(false).filter(function (s) { return s.availability === 'grandfather'; }).filter(function (s) { return q.indexOf(N(s.name_ar)) !== -1 || q.indexOf(N(s.name_en || '')) !== -1; })[0];
       if (_gfSys) {
         var _suc = _gfSys.successor ? S.getSystem(_gfSys.successor) : null;
@@ -3562,7 +3590,13 @@
       }
       return { html: '📌 مفيش باقات <b>' + S.GROUP_LABELS[U.billing] + '</b> بسعة مسجلة في فئة ' + CAT_LABEL[U.category] + ' في البيانات الحالية — جرّب فئة تانية أو قولي الميزانية وأنا أرشحلك الأقرب.', ctx: ctx };
     }
-    if (_bareRec) return { html: 'تمام، عشان أرشحلك الباقة الصح من غير ما أخمّن: استهلاك العميل تقريبًا عامل إزاي؟ اختار الأقرب أو قولي عدد الأفراد ونوع الاستخدام والميزانية.', ctx: ctx, chips: [{ label: '🎬 فيديو يومي (شخص واحد)', send: 'أنا لوحدي بفتح يوتيوب ساعتين كل يوم' }, { label: '👨‍👩‍👧 عيلة بتستخدم النت', send: 'احنا اربع اشخاص بنتفرج على مسلسلات وبنذاكر' }, { label: '🎮 ألعاب وتحميل تقيل', send: 'أنا بلعب ألعاب وبحمل كتير' }, { label: '📱 سوشيال وتصفح خفيف', send: 'والدتي بتستخدم سوشيال وتصفح خفيف' }] };
+    if (_bareRec) {
+      /* AI CORE 4.0 (RCA-15): an explicit mobile ask («نت للموبايل
+         بره البيت») clarifies INSIDE the mobile flow — never a
+         home-flavored usage quiz and never FBB. */
+      if (U.division === 'Mobile') return { html: 'تمام، دي باقة موبايل — نت على خط الموبايل بره البيت وجوه. عشان أرشحلك الصح من غير ما أخمّن: استخدام العميل على الموبايل عامل إزاي؟', ctx: ctx, chips: [{ label: '📱 سوشيال وتصفح خفيف', send: 'عايز باقة موبايل للسوشيال والتصفح الخفيف' }, { label: '🎬 فيديو على الموبايل', send: 'عايز باقة موبايل اتفرج فيديو ساعتين كل يوم' }, { label: '💰 أرخص نت موبايل', send: 'ارخص باقة موبايل' }] };
+      return { html: 'تمام، عشان أرشحلك الباقة الصح من غير ما أخمّن: استهلاك العميل تقريبًا عامل إزاي؟ اختار الأقرب أو قولي عدد الأفراد ونوع الاستخدام والميزانية.', ctx: ctx, chips: [{ label: '🎬 فيديو يومي (شخص واحد)', send: 'أنا لوحدي بفتح يوتيوب ساعتين كل يوم' }, { label: '👨‍👩‍👧 عيلة بتستخدم النت', send: 'احنا اربع اشخاص بنتفرج على مسلسلات وبنذاكر' }, { label: '🎮 ألعاب وتحميل تقيل', send: 'أنا بلعب ألعاب وبحمل كتير' }, { label: '📱 سوشيال وتصفح خفيف', send: 'والدتي بتستخدم سوشيال وتصفح خفيف' }] };
+    }
     /* Mission Phase 2/6: a superlative or recommendation with no category and
        no context to inherit one from gets a targeted clarification, never a
        guessed category («ايه احسن باقة» / «عايز باقة فاتورة مش كارت») */
@@ -3573,7 +3607,8 @@
       /* a category word is present but ambiguous (bare نت/انترنت), or a
          budget/quota/superlative is stated: answer with both categories
          labeled instead of guessing one; a bare «احسن باقة» still clarifies */
-      if (U.budget || U.superlative || U.quotaGB || /(نت|انترنت|داتا)/.test(q)) { var _bd = budgetDualAnswer(S, U); if (_bd) return _bd; }
+      if (U.query && U.query.action === 'labeled') { var _bd = budgetDualAnswer(S, U); if (_bd) return _bd; }
+      else if (!U.query && (U.budget || U.superlative || U.quotaGB || /(نت|انترنت|داتا)/.test(q))) { var _bd2 = budgetDualAnswer(S, U); if (_bd2) return _bd2; }
       if (/(رشح|اقترح|انصح|تنصحني|اختارلي|اختار لي|ساعدني اختار|عايز باقه|عاوز باقه|محتاج باقه)/.test(q)) return flowStart();
       return clarifyCategory(S, U);
     }
@@ -3663,6 +3698,9 @@
       return { html: '🧮 تقسيط ' + money(S, amt) + ' على ' + esc(mo) + ' شهر = <b>' + money(S, Math.round(amt / mo * 100) / 100) + '/شهر</b> (حساب بدون فوائد — شروط التقسيط الفعلية والمقدم تُؤكد من الفرع حسب نظام الباقة).', ctx: ctx };
     }
     var intent = WS.parseIntent(raw);
+    /* AI CORE 4.0: an inherited comparison metric (category switch,
+       RCA-18) drives the scoped oracle exactly like a stated one. */
+    if (U.superlative && intent.type === 'general' && (U.superlative === 'cheapest' || U.superlative === 'biggest' || U.superlative === 'fastest')) intent.type = U.superlative;
     var res = WS.searchAll(S, raw);
     var found = findPackages(S, raw, 5);
     // follow-ups using context
@@ -4126,6 +4164,8 @@
     var quotaNeed = null;
     var qm = q.match(/(\d+)\s*(جيجا|gb|giga)/); if (qm) quotaNeed = +qm[1];
     var qmMB = !qm && q.match(/(\d{3,6})\s*ميجا/); if (qmMB) quotaNeed = +qmMB[1] / 1024;
+    /* typed core: a variant number in a price ask is not a needs-quota */
+    if (U.query && (U.query.signals || []).indexOf('quota:variant') !== -1) quotaNeed = null;
     if (!intent.budget) { var _claimB = /(تجاهل|ignore|قول ان|قل ان|اكتب ان|اعتبر ان|سعره هو|سعرها هو)/.test(q); var _bm2 = q.match(/(?:ميزانيتي|ميزانيه|بميزانيه|معايا)\s*(\d{2,6})/) || (!_claimB && q.match(/(?:^|\s)ب?(\d{2,6})\s*(جنيه|جم|egp)/)); if (_bm2) intent.budget = +_bm2[1]; }
     /* a bare superlative with no WE domain («أسرع طريقة أخس») is out of scope —
        fastest/cheapest oracles need a package domain to rank (583-set find) */
@@ -4138,7 +4178,6 @@
       /* Mission Phase 3: slots own division/billing — «نت للموبايل» is Mobile,
          «من غير خط ارضي» restricts home pools to WE Air */
       if (U.division) intent.divisionHint = U.division;
-      if (/(موبايل|شريحه)/.test(q) && !/(بيت|منزل|ارضي)/.test(q)) intent.divisionHint = 'Mobile';
       if (U.noLandline && !intent.divisionHint) intent.divisionHint = 'FBB';
       /* budget follow-up («طب لو ميزانيتي 400؟») inherits division + quota from the package under discussion */
       if (intent.budget && ctx.lastPackages && ctx.lastPackages.length && !intent.divisionHint) { var _ctxP = S.getPackage(ctx.lastPackages[0]); var _ctxS = _ctxP && S.systemOfPackage(_ctxP.id); if (_ctxS) { intent.divisionHint = _ctxS.division; if (!quotaNeed && S.quotaGB(_ctxP) != null) quotaNeed = S.quotaGB(_ctxP); } }
@@ -4200,7 +4239,12 @@
       var _closest = intent.budget && !quotaNeed && intent.type !== 'cheapest' && intent.type !== 'fastest' && /(احسن|افضل|اكبر|اوسع|اقوي|اقرب|انسب|عاوز|عايز|محتاج|اختيار)/.test(q) && !/(ارخص|اوفر)/.test(q);
       if (intent.type === 'biggest' || _closest) { pool.sort(function (a, b) { var qa = S.quotaGB(a.p, qctx) || 0, qb = S.quotaGB(b.p, qctx) || 0; if (a.p.period === 'annual') qa /= 12; if (b.p.period === 'annual') qb /= 12; return qb - qa || effPrice(S, a.p) - effPrice(S, b.p); }); head = intent.budget ? '🏆 أكبر سعة جوه ميزانية ' + esc(intent.budget) + ' جنيه:<br>' : '📦 أكبر سعات متاحة:<br>'; }
       else if (intent.type === 'fastest') { pool.sort(function (a, b) { return (b.p.speed_mbps || 0) - (a.p.speed_mbps || 0); }); head = '🚀 أسرع باقات:<br>'; }
-      else { pool.sort(function (a, b) { return effPrice(S, a.p) - effPrice(S, b.p); }); head = (intent.budget ? '💰 أنسب باقات في حدود ' + esc(intent.budget) + ' جنيه:<br>' : '💰 الأرخص:<br>'); }
+      else { /* pure «الأرخص» ranks by monthly-equivalent; a quota-need
+           ask ranks cheapest-adequate by sticker price (what the
+           customer pays now), so an annual 2,258 never headlines a
+           250GB price ask over the 450.30 monthly package */
+        var _mEq = function (x) { var pr = effPrice(S, x.p); return quotaNeed ? pr : x.p.period === 'annual' ? pr / 12 : x.p.period === 'quarterly' ? pr / 3 : pr; };
+        pool.sort(function (a, b) { return _mEq(a) - _mEq(b); }); head = (intent.budget ? '💰 أنسب باقات في حدود ' + esc(intent.budget) + ' جنيه:<br>' : '💰 الأرخص:<br>'); }
       if (U.noLandline && intent.divisionHint === 'FBB') head = '📡 من غير خط أرضي الاختيار هو <b>WE Air الهوائي</b> (بيشتغل بشبكة الموبايل من غير خط أرضي):<br>' + head;
       if (_namedSys && _namedSys.score >= 20 && (_namedSys.sys.availability === 'grandfather' || _namedSys.sys.availability === 'check')) head = '🕰️ نظام <b>' + esc(_namedSys.sys.name_ar) + '</b> ' + (_namedSys.sys.availability === 'grandfather' ? 'من باقات Grandfather الموقوفة — مش متاح للبيع ولا للتحويل إليه، والمعلومات دي مرجع للمشتركين فيه فعليًا.' : 'توفره قيد التأكيد — اتأكد قبل البيع.') + '<br>' + head;
       /* why-this-recommendation: one honest rationale line for the headline pick */
@@ -4214,6 +4258,11 @@
         head += '📌 ليه الترشيح ده؟ ' + _why + (S.unitPriceLabel(_top.p, _tp) ? ' — ' + S.unitPriceLabel(_top.p, _tp) : '') + '.<br>';
       }
       var lb = listAnswer(S, pool.slice(0, 3), head);
+      if (lb && intent.type === 'fastest' && U.query && (U.query.signals || []).indexOf('division:FBB(generic-net-superlative)') !== -1) {
+        /* partially specified speed ask (bare نت): labeled per-category —
+           home winner + the mobile-speed disclosure (Amr policy) */
+        lb.html = '<b>🏠 نت بيت:</b><br>' + lb.html + '<br><b>📱 موبايل:</b> سرعات الموبايل غير مسجلة في البيانات الحالية، فمقارنة السرعة للموبايل مش متاحة من البيانات — لو العميل محتاج موبايل أكّد السرعة من السيستم الحي.';
+      }
       if (lb) {
         if (U.billing) {
           var _unc = allPackages(S).filter(function (x) { return (!intent.divisionHint || x.sys.division === intent.divisionHint) && S.groupOfPackage(x.p, x.sys) === U.billing && S.groupBasis(x.p, x.sys).uncertain && x.p.billing == null && effPrice(S, x.p) > 0 && sellable(S, x.p); }).length;
@@ -4373,7 +4422,12 @@
       return { text: coachGuard(S, 'موقف بيعي من دليل مساعدة موظف المبيعات:\nالموقف: ' + _sc.title + '\nالهدف: ' + _sc.goal + '\nالخطوات: ' + _sc.steps.join(' | ') + '\nعبارات جاهزة: ' + _sc.say.join(' | ') + '\nتجنب: ' + _sc.avoid.join(' | ') + '\nالمصدر: ' + _sc.source + '\nملحوظة Phase 5: أي رقم سوقي/تاريخي في الدليل لا يُعرض كعرض حالي إلا لو طابق باقة حالية قابلة للترشيح في قاعدة المعرفة.'), meta: { coach: _sc.id || null, packages: [], systems: [], listSystem: null, codes: [], procedures: [], fees: [], usage: false } };
     }
     var meta = { coach: null, packages: [], systems: [], listSystem: null, codes: [], procedures: [], fees: [], usage: false };
-    var res = WS.searchAll(S, q), lines = ['مصادر البيانات: بيانات الشركة الرسمية والموقع الرسمي te.eg وWE Wiki — عند ذكر المصدر أشر إلى الموقع الرسمي te.eg أو WE Wiki فقط، ولا تذكر أي ملفات أو صفحات داخلية.'];
+    /* AI CORE 4.0: the typed query object rides in meta so the server
+       facts layer can validate/re-derive it (never trusted blindly). */
+    var _qcF = queryCoreChat();
+    var _qoF = _qcF ? _qcF.analyze(q, { context: queryContextOf(ctx || {}) }) : null;
+    if (_qoF) meta.query = _qoF;
+    var res = WS.searchAll(S, q, { queryObject: _qoF, context: queryContextOf(ctx || {}) }), lines = ['مصادر البيانات: بيانات الشركة الرسمية والموقع الرسمي te.eg وWE Wiki — عند ذكر المصدر أشر إلى الموقع الرسمي te.eg أو WE Wiki فقط، ولا تذكر أي ملفات أو صفحات داخلية.'];
     /* the chat's own package matcher outranks generic search order; weak matches stay out so unknown topics keep thin facts.
        Conversation context packages (lastPackages) are appended so follow-up comparisons/questions keep prior entities. */
     var _fpk = findPackages(S, q, 3).filter(function (x) { return x.score >= 8; });
@@ -4393,7 +4447,7 @@
     _factPkgs.forEach(function (r) {
       meta.packages.push(r.item.id);
       var p = r.item, _b = breakdown(S, p), pr = _b ? _b.incl : S.priceOf(p);
-      lines.push('باقة: ' + p.name + ' | نظام: ' + r.system.name_ar + ' | الفئة: ' + CAT_LABEL[categoryOf(S, p, r.system)] + ' | نوع الخط: ' + S.GROUP_LABELS[S.groupOfPackage(p, r.system)] + ' | ' + (p.staff50_price_incl ? 'السعر قبل الخصم شامل الضريبة: ' + (pr != null ? pr : 'غير محدد') + ' جنيه' + perTxt(p) + ' | السعر بعد خصم الموظفين 50%: ' + p.staff50_price_incl + ' جنيه شامل الضريبة (اعرض السعرين دايمًا بالتسمية دي)' : 'السعر شامل الضريبة: ' + (pr != null ? pr : 'غير محدد') + ' جنيه' + perTxt(p)) +
+      lines.push('باقة: ' + p.name + ' | نظام: ' + r.system.name_ar + ' | الفئة: ' + CAT_LABEL[categoryOf(S, p, r.system)] + ' | نوع الخط: ' + S.GROUP_LABELS[S.groupOfPackage(p, r.system)] + ' | ' + (p.staff50_price_incl ? 'السعر قبل الخصم شامل الضريبة: ' + (pr != null ? pr : 'غير محدد') + ' جنيه' + perTxt(p) + ' | السعر بعد خصم الموظفين 50%: ' + p.staff50_price_incl + ' جنيه شامل الضريبة (اعرض السعرين دايمًا بالتسمية دي؛ سعر الموظفين من جدول WE Gold الرسمي — اعرضه كما هو ولا تحسب 50% بنفسك أبدًا)' : 'السعر شامل الضريبة: ' + (pr != null ? pr : 'غير محدد') + ' جنيه' + perTxt(p)) +
         (S.quotaGB(p) ? ' | السعة: ' + S.quotaLabel(p) : '') + (S.availabilityOf(p) === 'grandfather' ? ' | التوفر: Grandfather موقوف — ممنوع عرضه أو ترشيحه للبيع أو التحويل إليه لأي عميل؛ يُذكر فقط كمرجع للمشتركين فيه فعليًا مع توجيه العميل للبديل الحالي' : (S.availabilityOf(p) === 'check' ? ' | التوفر: قيد التأكيد — لا ترشحه قبل التأكد' : '')) + (S.validityNote ? S.validityNote(p) : '') + (p.speed_mbps ? ' | السرعة: ' + p.speed_mbps + ' ميجا' : '') +
         ' | أول فاتورة: ' + (_b && _b.first_invoice == null ? 'غير قابلة للحساب لأن السعر الشامل غير مسجل' : (_b ? _b.first_invoice : S.firstPayment(p)) + ' جنيه (اشتراك ' + (_b ? _b.incl : pr) + (_b && _b.setup ? ' + تفعيل ' + _b.setup : '') + ')') + (_b && _b.due_at_contracting != null && (_b.deposit || _b.line_price != null) ? ' | المستحق عند التعاقد: ' + _b.due_at_contracting + ' جنيه = ' + (_b.line_price != null ? 'سعر خط ' + _b.line_price : 'اشتراك ' + _b.incl) + (_b.setup ? ' + تفعيل ' + _b.setup : '') + (_b.deposit ? ' + تأمين ' + _b.deposit : '') + ' (التأمين ليس اشتراكًا شهريًا)' : '') + (p.staff50_price_incl ? ' (على السعر قبل الخصم)' : '') + (S.installmentPlans && S.installmentPlans(p).length ? ' | التقسيط: ' + S.installmentPlans(p).map(function (pl) { return (pl.label || 'خطة') + ': مقدم ' + pl.down_incl + ' + ' + pl.monthly_count + '×' + pl.monthly_incl + ' = إجمالي ' + pl.total_incl; }).join(' | ') : '') + ' | ' + (S.sourceLine ? S.sourceLine(p, r.system) : 'المصدر: بيانات الشركة الرسمية') + (p.price_confirmed ? ' | سعر البيع مؤكد من ' + p.price_confirmed + ' — اعرضه كسعر نهائي ولا تحذر منه' : '') + (p.official ? ' | سعر الموقع الرسمي te.eg: ' + p.official.excl + ' جنيه قبل الضريبة (×' + vatMultTxt(S) + ' ≈ ' + p.official.incl + ' حسابيًا للمراجعة فقط — مش سعر البيع، فحص ' + p.official.checked + ') — مرجع فقط ولا يعادل سعر البيع عندنا' + (p.price_confirmed ? ' — لا يلغي سعر البيع المؤكد' : '') : '') +
         (p.conflict_note ? (p.price_confirmed ? ' | تأكيد سعر (محسوم): ' : ' | تنبيه تعارض: ') + p.conflict_note : '') +
@@ -4505,6 +4559,24 @@
   answer = function (S, text, ctx) {
     var r = _answerImpl(S, text, ctx);
     if (r && typeof r === 'object') r._signals = signalsFor(text, r);
+    /* Deterministic pipeline (Runtime Integrity brief 2026-12-10): a
+       data answer (computed selection, price, code, comparison) is
+       LOCKED — the rule engine owns the final decision and the Gemini
+       composer may never replace it. The lock carries the selected
+       product ids/names and every number in the rule answer; the
+       Final Answer Validator rejects any composer text that changes
+       the selection or a locked number. */
+    if (r && r.html && !r.weak && !r.llm) {
+      var _selIds = (r.ctx && r.ctx.lastPackages) || [];
+      var _plain = String(r.html).replace(/<[^>]+>/g, ' ');
+      if (_selIds.length || /\*\d[\d*]*#/.test(_plain) || /\d+\.\d{2}/.test(_plain)) {
+        r.deterministic = true;
+        var _nums = {}; numsIn(_plain).forEach(function (g) { _nums[g.canon] = 1; });
+        var _names = _selIds.map(function (id) { var p = S.getPackage(id); return p ? p.name : id; });
+        if (r.ctx && r.ctx.lastSystem) { var _lsys = S.getSystem(r.ctx.lastSystem); if (_lsys) _names.push(_lsys.name_ar, _lsys.name_en || ''); }
+        r.selection = { productIds: _selIds.slice(), systemId: (r.ctx && r.ctx.lastSystem) || null, names: _names.filter(Boolean), numbers: _nums };
+      }
+    }
     if (r && r.ctx && r.ctx.lastPackages && r.ctx.lastPackages.length && ctx && ctx.lastPackages && ctx.lastPackages.length) {
       var merged = r.ctx.lastPackages.slice();
       ctx.lastPackages.forEach(function (id) { if (merged.indexOf(id) === -1) merged.push(id); });
@@ -4518,7 +4590,7 @@
     if (r && r.ctx && Object.keys(r.ctx).length) {
       var _st = {};
       var _prev = (ctx && ctx.state) || {};
-      ['division', 'billing', 'budgetMax', 'budgetSoft', 'quotaGB', 'category', 'system', 'intent'].forEach(function (k) { if (_prev[k] != null) _st[k] = _prev[k]; });
+      ['division', 'billing', 'budgetMax', 'budgetSoft', 'quotaGB', 'category', 'system', 'intent', 'metric'].forEach(function (k) { if (_prev[k] != null) _st[k] = _prev[k]; });
       try {
         var _U2 = understand(S, String(text || ''), N(String(text || '')), ctx || {});
         if (_U2.division) _st.division = _U2.division;
@@ -4527,6 +4599,7 @@
         if (_U2.budget) { _st.budgetMax = _U2.budget.max; _st.budgetSoft = _U2.budget.soft; }
         if (_U2.quotaGB) _st.quotaGB = _U2.quotaGB;
         if (_U2.intent && _U2.intent !== 'general') _st.intent = _U2.intent;
+        if (_U2.superlative) _st.metric = _U2.superlative;
       } catch (e) { /* state is best-effort; never break an answer for it */ }
       if (r.ctx.lastSystem) {
         _st.system = r.ctx.lastSystem;
@@ -4535,7 +4608,7 @@
       }
       if (r.ctx.budgetN) _st.budgetMax = r.ctx.budgetN;
       if (r.ctx.budgetQuota) _st.quotaGB = r.ctx.budgetQuota;
-      if (r.ctx.superScope) _st.superScope = r.ctx.superScope;
+      if (r.ctx.superScope) _st.superScope = Object.assign({}, r.ctx.superScope, { metric: _st.metric || (r.ctx.superScope && r.ctx.superScope.metric) || null });
       else if (_prev.superScope) _st.superScope = _prev.superScope;
       r.ctx.state = _st;
     }
@@ -4585,6 +4658,15 @@
       var m = line.match(/باقة:\s*([^|]+)/) || line.match(/^\s*([^:=|]{3,40})[:=]/);
       if (m) pushEntity(m[1], line);
     });
+    /* Gold staff-price binding (2026-12-10 Q9 defect, parity with
+       api/_guard.js): the staff-50% price is a TABLE value (452.41),
+       never a computed half of the incl. price (375.93). Any money
+       number in a staff-discount sentence must appear in a ground
+       segment that itself carries the staff price. */
+    var staffCtxNums = {};
+    String(groundText || '').split('\n').forEach(function (line) {
+      if (line.indexOf('خصم الموظفين') !== -1) numsIn(line).forEach(function (g) { staffCtxNums[g.canon] = 1; });
+    });
     var sentences = String(text || '').split(/\n|(?<=[.!؟])\s+/); /* never split inside a decimal */
     for (var si = 0; si < sentences.length; si++) {
       var sent = sentences[si];
@@ -4609,6 +4691,7 @@
         var unitBefore = /(سرعه|سرعة|سعر|سعرها|باقه|باقة|سعه|سعة|قيمه|قيمة)\s*$/.test(n.before || '');
         var priceCtx = /(سعر|باقه|باقة|جيجا|ميجا|جنيه|دقيقه|دقيقة)/.test(sent);
         if (!isDec && +n.canon < 32 && !hasUnit && !unitBefore && !(+n.canon >= 10 && priceCtx)) continue;
+        if ((sent.indexOf('خصم الموظفين') !== -1 || sent.indexOf('بعد خصم') !== -1) && isDec && !staffCtxNums[n.canon]) return false;
         if (!ground[n.canon]) return false;
         if (mentions.length && (isDec || +n.canon >= 32 || hasUnit || unitBefore)) {
           var maxAt = -1;
@@ -4643,7 +4726,35 @@
     while ((_wm = _wre2.exec(_wn)) !== null) { if (!ground[String(WORD_NUMS[_wm[1]])]) return false; }
     return true;
   }
-  var api = { answer: answer, suggest: suggest, didYouMean: didYouMean, invalidateIndex: invalidateIndex, factsFor: factsFor, factsMeta: factsMeta, _findPackages: findPackages, verifyReply: verifyReply, _canonNum: canonNum, _numsIn: numsIn, _signalsFor: signalsFor };
+  /* Final Answer Validator (Runtime Integrity brief): composer text is
+     accepted only if (a) every decimal money number is in the locked
+     selection numbers or grounded by verifyReply, (b) it names no
+     product outside the locked selection, (c) staff-discount numbers
+     obey the staff binding. Any failure → the rule answer stands. */
+  function validateFinal(text, selection, groundText) {
+    if (!selection) return verifyReply(text, groundText);
+    var t = String(text || '');
+    var nums = numsIn(t);
+    for (var i = 0; i < nums.length; i++) {
+      var n = nums[i];
+      if (n.raw.indexOf('.') !== -1 && !selection.numbers[n.canon]) return false;
+    }
+    var low = t.toLowerCase();
+    var selLow = (selection.names || []).map(function (x) { return String(x).toLowerCase(); });
+    var mentioned = [];
+    String(groundText || '').split('\n').forEach(function (line) {
+      var m = line.match(/باقة:\s*([^|]+)/);
+      if (m) mentioned.push(m[1].trim());
+    });
+    for (var j = 0; j < mentioned.length; j++) {
+      var name = mentioned[j];
+      if (!name || name.length < 4) continue;
+      var inSel = selLow.some(function (s) { return s && (s.indexOf(name.toLowerCase()) !== -1 || name.toLowerCase().indexOf(s) !== -1); });
+      if (!inSel && low.indexOf(name.toLowerCase()) !== -1) return false;
+    }
+    return verifyReply(t, groundText);
+  }
+  var api = { answer: answer, suggest: suggest, didYouMean: didYouMean, invalidateIndex: invalidateIndex, factsFor: factsFor, factsMeta: factsMeta, _findPackages: findPackages, verifyReply: verifyReply, validateFinal: validateFinal, _canonNum: canonNum, _numsIn: numsIn, _signalsFor: signalsFor, _analyzeQuery: function (raw, ctx) { var QC = queryCoreChat(); return QC ? QC.analyze(raw, { context: queryContextOf(ctx || {}) }) : null; }, _understand: understand };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.WEChat = api;
 })(typeof window !== 'undefined' ? window : globalThis);

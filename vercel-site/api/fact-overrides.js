@@ -38,6 +38,7 @@ const textApi = require('./text-overrides');
 const ratelimit = require('./_ratelimit');
 const storage = require('./_storage');
 const backup = require('./_backup');
+const tracestore = require('./_tracestore');
 
 const MAX_BODY = 600000;
 /* Phase 9 M5: per-route KV-backed budgets via _ratelimit.enforce
@@ -2589,9 +2590,73 @@ async function backupCronHandler(req, res) {
   }
 }
 
+/* ---------- Runtime Integrity: request traces + diagnostics ----------
+   /api/trace   -> ?action=trace   POST (any session) stores one trace;
+                    GET (admin) lists traces or ?id=<requestId> detail.
+   /api/runtime -> ?action=runtime GET (admin): build identities for the
+                    diagnostics screen + FE↔API↔KB compatibility check. */
+function buildMeta() {
+  try { return require('./_build.json'); } catch (e) { return { build: null, builtAt: null }; }
+}
+async function traceHandler(req, res) {
+  res.setHeader('Cache-Control', 'no-store');
+  if (req.method === 'POST') {
+    if (await denyUnlessAuthed(req, res)) return;
+    if (await rl(req, res, 'trace-write', 240)) return;
+    let body = req.body;
+    if (typeof body === 'string') { try { body = JSON.parse(body || '{}'); } catch (e) { res.status(400).json({ ok: false, reason: 'bad_json' }); return; } }
+    try {
+      const out = await tracestore.put((body && body.trace) || {});
+      res.status(out.ok ? 200 : 400).json(out);
+    } catch (e) {
+      if (storageFail(e, res)) return;
+      res.status(500).json({ ok: false, reason: 'store_unavailable' });
+    }
+    return;
+  }
+  if (await denyUnlessAuthed(req, res, 'admin')) return;
+  if (await rl(req, res, 'trace-read', 60)) return;
+  try {
+    const id = req.query && req.query.id;
+    if (id) {
+      const t = await tracestore.get(String(id));
+      if (!t) { res.status(404).json({ ok: false, reason: 'not_found' }); return; }
+      res.status(200).json({ ok: true, trace: t });
+      return;
+    }
+    res.status(200).json({ ok: true, traces: await tracestore.list(30) });
+  } catch (e) {
+    res.status(500).json({ ok: false, reason: 'store_unavailable' });
+  }
+}
+async function runtimeHandler(req, res) {
+  res.setHeader('Cache-Control', 'no-store');
+  if (await denyUnlessAuthed(req, res, 'admin')) return;
+  if (await rl(req, res, 'runtime', 60)) return;
+  try {
+    kb._loadKb();
+    const bm = buildMeta();
+    res.status(200).json({
+      ok: true,
+      runtime: {
+        backendBuild: bm.build, builtAt: bm.builtAt,
+        apiVersion: 'fact-overrides/trace+runtime (merged, 11 functions)',
+        kbVersion: await factstore.kbVersion(),
+        dbVersion: await factstore.kbVersion(),
+        storageBackend: factstore.backend(),
+        health: { ok: true, checkedAt: new Date().toISOString() }
+      }
+    });
+  } catch (e) {
+    res.status(500).json({ ok: false, reason: 'store_unavailable' });
+  }
+}
+
 async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
   const act = routeAction(req);
+  if (act === 'trace') return traceHandler(req, res);
+  if (act === 'runtime') return runtimeHandler(req, res);
   if (act === 'backup') return backupHandler(req, res);
   if (act === 'backup-cron') return backupCronHandler(req, res);
   if (act === 'health') return healthHandler(req, res);

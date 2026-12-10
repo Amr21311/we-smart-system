@@ -119,7 +119,9 @@ async function handler(req, res) {
         const base = JSON.parse(served.text);
         coach.fact_validity = base.fact_validity || null;
       }
-      res.status(200).json({ ok: true, kb_version: served.kb_version, sha256: served.sha256, chars: served.text.length, text: served.text, coach: coach });
+      let _bm = { build: null, builtAt: null };
+      try { _bm = require('./_build.json'); } catch (e) {}
+      res.status(200).json({ ok: true, kb_version: served.kb_version, sha256: served.sha256, chars: served.text.length, text: served.text, coach: coach, build: _bm.build, builtAt: _bm.builtAt });
       return;
     }
     if (part === 'coach') {

@@ -992,8 +992,50 @@
     ['texts', 'النصوص والأرقام'],
     ['audit', '🛡️ سجل التدقيق'],
     ['backup', '💾 النسخ الاحتياطي'],
+    ['runtime', '🩺 تشخيص التشغيل'],
     ['settings', 'الإعدادات']
   ];
+
+  /* Runtime Integrity diagnostics (admin only): build identities +
+     request-trace viewer keyed by Request ID. */
+  function renderRuntime(box) {
+    box.innerHTML = '<div class="card"><h2 class="h-sec">🩺 تشخيص التشغيل</h2><p class="muted">جارٍ التحميل…</p></div>';
+    var hdr = (root.WEAuth && WEAuth.authHeaders) ? WEAuth.authHeaders({}) : {};
+    Promise.all([
+      fetch('api/runtime', { headers: hdr }).then(function (r) { return r.json(); }).catch(function () { return null; }),
+      fetch('build.json', { cache: 'no-store' }).then(function (r) { return r.json(); }).catch(function () { return null; }),
+      fetch('api/trace', { headers: hdr }).then(function (r) { return r.json(); }).catch(function () { return null; })
+    ]).then(function (res) {
+      var rt = res[0] && res[0].runtime, fe = res[1], tr = res[2];
+      var swState = '—';
+      try { swState = (navigator.serviceWorker && navigator.serviceWorker.controller) ? 'SW متحكم' : 'بدون SW'; } catch (e) {}
+      var compat = fe && rt ? (fe.build === rt.backendBuild ? '✅ متوافق' : '⚠️ غير متوافق — الواجهة ' + esc(fe.build || '؟') + ' مقابل السيرفر ' + esc(rt.backendBuild || '؟')) : '—';
+      var h = '<div class="card"><h2 class="h-sec">🩺 تشخيص التشغيل</h2>' +
+        kpi('بناء الواجهة (FE)', (fe && fe.build) || (S.state.feBuild || '—'), '') +
+        kpi('بناء السيرفر (BE)', (rt && rt.backendBuild) || '—', (rt && rt.builtAt) || '') +
+        kpi('نسخة قاعدة المعرفة', (rt && rt.kbVersion) || S.state.kbVersion || '—', '') +
+        kpi('حالة Service Worker', swState, '') +
+        kpi('توافق FE ↔ API', compat, '') +
+        kpi('آخر فحص صحة', (rt && rt.health && rt.health.checkedAt) || '—', (rt && rt.storageBackend) || '') +
+        '</div>';
+      h += '<div class="card"><h2 class="h-sec">🧭 تتبع طلبات المساعد</h2>';
+      if (tr && tr.ok && tr.traces && tr.traces.length) {
+        h += tr.traces.map(function (t) {
+          return '<div class="row-between" style="gap:8px;flex-wrap:wrap"><span><b>' + esc(t.requestId) + '</b> — ' + esc(t.question || '') + '</span><span class="muted small">' + esc(t.storedAt || '') + '</span><button class="btn ghost sm" data-trace="' + esc(t.requestId) + '">عرض التتبع</button></div>';
+        }).join('');
+      } else h += '<p class="muted">لا توجد آثار مسجلة بعد — اسأل المساعد أي سؤال وارجع هنا.</p>';
+      h += '<div id="admTraceDetail"></div></div>';
+      box.innerHTML = h;
+      $all('[data-trace]', box).forEach(function (b) {
+        b.onclick = function () {
+          fetch('api/trace?id=' + encodeURIComponent(b.dataset.trace), { headers: hdr }).then(function (r) { return r.json(); }).then(function (j) {
+            var d = $('#admTraceDetail', box); if (!d) return;
+            d.innerHTML = j && j.ok ? '<pre style="white-space:pre-wrap;word-break:break-word" dir="ltr">' + esc(JSON.stringify(j.trace, null, 2)) + '</pre>' : '<p class="muted">تعذر تحميل التتبع.</p>';
+          }).catch(function () {});
+        };
+      });
+    }).catch(function () { box.innerHTML = '<div class="card"><p class="muted">تعذر تحميل التشخيص.</p></div>'; });
+  }
 
   function kpi(label, value, sub) {
     return '<div class="card we-kpi"><div class="muted small">' + esc(label) + '</div><div class="statnum we-kpi-num">' + esc(value) + '</div>' +
@@ -1498,7 +1540,7 @@
   function renderAdminPanel(el) {
     var sections = {
       overview: overviewHtml(), health: '<div id="admHealth"></div>', aifeedback: '<div id="admAiFb"></div>', kbm: '<div id="admKbm"></div>', queue: '<div id="admQueue"></div>', content: contentHtml(), billing: billingHtml(), general: generalHtml(), kbsettings: kbSettingsHtml(), prices: pricesHtml(),
-      sources: sourcesHtml(), docs: '<div id="admDocs"></div>', forms: formsAdminHtml(), texts: textsHtml(), audit: '<div id="admAuditFull"></div>', backup: '<div id="admBackup"></div>', settings: settingsAdminHtml()
+      sources: sourcesHtml(), docs: '<div id="admDocs"></div>', forms: formsAdminHtml(), texts: textsHtml(), audit: '<div id="admAuditFull"></div>', backup: '<div id="admBackup"></div>', runtime: '<div id="admRuntime"></div>', settings: settingsAdminHtml()
     };
     el.innerHTML = '<header class="ws-head"><p class="ws-eyebrow">إدارة النظام</p><h1 class="view-title ws-title">🛠️ لوحة الإدارة</h1>' +
       '<p class="ws-sub">كل وظائف المدير الحالية في مكان واحد: حالة البيانات، تعديل المحتوى والأسعار، مراجعة المصادر، النماذج، والإعدادات. الصلاحيات زي ما هي — المشاهد مش بيشوف اللوحة دي.</p>' +
@@ -1557,6 +1599,7 @@
       var qBox = $('#admQueue', el); if (qBox) root.WEKbAdmin.renderQueue(qBox, kbCtx);
       var auBox = $('#admAuditFull', el); if (auBox) root.WEKbAdmin.renderAudit(auBox, kbCtx);
       var bkBox = $('#admBackup', el); if (bkBox && root.WEKbAdmin.renderBackup) root.WEKbAdmin.renderBackup(bkBox, kbCtx);
+      var rtBox = $('#admRuntime', el); if (rtBox) renderRuntime(rtBox);
       var kpiBox = $('#admKbKpis', el); if (kpiBox) root.WEKbAdmin.renderKbKpis(kpiBox);
     }
     /* Phase 3: document intelligence panel (upload + extraction review) */
