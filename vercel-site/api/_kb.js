@@ -53,10 +53,12 @@ function buildIndexes(K) {
 function priceOf(p) { return p.price_incl != null ? p.price_incl : (p.price_egp != null ? p.price_egp : null); }
 function priceExclOf(p) { return p.price_excl != null ? p.price_excl : (p.price_excl_monthly != null ? p.price_excl_monthly : null); }
 function round2Kb(n) { return Math.round(n * 100) / 100; }
+function vatRateKb() { var v = _kb && _kb.meta && _kb.meta.vat_rate; return (typeof v === 'number' && v >= 0 && v < 1) ? v : 0.14; }
+function vatMultTextKb() { return String(Math.round((1 + vatRateKb()) * 10000) / 10000); }
 function breakdownKb(p) {
   var sys = _pkgSys[p.id]; var incl = priceOf(p); var excl = priceExclOf(p); var derived = false;
-  if (incl == null && excl != null && sys && sys.division !== 'Mobile') { incl = round2Kb(excl * 1.14); derived = true; }
-  if (excl == null && incl != null && sys && sys.division !== 'Mobile') excl = round2Kb(incl / 1.14);
+  if (incl == null && excl != null && sys && sys.division !== 'Mobile') { incl = round2Kb(excl * (1 + vatRateKb())); derived = true; }
+  if (excl == null && incl != null && sys && sys.division !== 'Mobile') excl = round2Kb(incl / (1 + vatRateKb()));
   var setup = setupOf(p); var deposit = p.deposit_egp != null ? p.deposit_egp : (p.deposit != null ? p.deposit : 0); var line = p.line_price_incl != null ? p.line_price_incl : null;
   var first = incl == null ? null : round2Kb(incl + setup);
   var due = (incl != null || line != null) ? round2Kb((line != null ? line : incl) + setup + deposit) : null;
@@ -175,8 +177,23 @@ function divisionDefaultGroupKb(div) { return (div === 'FV' || div === 'GEN') ? 
    arrive via fact application). The classifier below is the
    suggestion-only fallback, mirroring js/store.js groupBasis. */
 function groupOfPackageKb(p, sys) {
+  /* Manual billing classification (Amr, 2026-12-10) — mirrors store.js:
+     per-package exception > system manual classification > stored group */
+  if (p._billing_exception === 'card' || p._billing_exception === 'bill' || p._billing_exception === 'corp') return p._billing_exception;
+  if (sys && (sys.billing_group === 'card' || sys.billing_group === 'bill' || sys.billing_group === 'corp')) return sys.billing_group;
   if (p.billing_group === 'card' || p.billing_group === 'bill' || p.billing_group === 'corp') return p.billing_group;
   return suggestGroupOfPackageKb(p, sys);
+}
+function systemGroupKb(sys) {
+  if (!sys) return 'card';
+  if (sys.billing_group === 'card' || sys.billing_group === 'bill' || sys.billing_group === 'corp') return sys.billing_group;
+  var c = { card: 0, bill: 0, corp: 0 };
+  (sys.packages || []).concat(sys.devices || []).forEach(function (p) { c[groupOfPackageKb(p, sys)]++; });
+  var order = ['card', 'bill', 'corp'];
+  var best = order.filter(function (g) { return c[g] > 0; });
+  if (best.length) return best[0];
+  if (systemCorporateKb(sys)) return 'corp';
+  return divisionDefaultGroupKb(sys.division);
 }
 function suggestGroupOfPackageKb(p, sys) {
   var e = p;
@@ -266,14 +283,15 @@ function disclosureForKb(p, sys) {
   }
   if (sys.id === 'we-mix-plus' && p.price_excl != null && p.price_incl != null) {
     if (conflictResolvedKb('conflict-10')) return null;
-    var calc = Math.round(p.price_excl * 1.14 * 100) / 100;
+    var _multKb = 1 + vatRateKb();
+    var calc = Math.round(p.price_excl * _multKb * 100) / 100;
     if (Math.abs(p.price_incl - calc) > 1) {
       var sibOk = 0;
       (sys.packages || []).forEach(function (q) {
-        if (q.price_excl != null && q.price_incl != null && Math.abs(q.price_incl - Math.round(q.price_excl * 1.14 * 100) / 100) <= 1) sibOk++;
+        if (q.price_excl != null && q.price_incl != null && Math.abs(q.price_incl - Math.round(q.price_excl * _multKb * 100) / 100) <= 1) sibOk++;
       });
       if (sibOk >= 2) {
-        return 'السعر الشامل المعروض ' + fmtMoney(p.price_incl) + ' ج لا يساوي ' + fmtMoney(p.price_excl) + '×1.14 = ' + fmtMoney(calc) + ' ج — تعارض في بيانات الشركة، أكّد السعر من السيستم الحي قبل البيع.';
+        return 'السعر الشامل المعروض ' + fmtMoney(p.price_incl) + ' ج لا يساوي ' + fmtMoney(p.price_excl) + '×' + vatMultTextKb() + ' = ' + fmtMoney(calc) + ' ج — تعارض في بيانات الشركة، أكّد السعر من السيستم الحي قبل البيع.';
       }
     }
   }
@@ -305,7 +323,7 @@ function renderFacts(meta) {
     var _billL = GROUP_LABELS_KB[groupOfPackageKb(p, sys)];
     lines.push('باقة: ' + p.name + ' | نظام: ' + sys.name_ar + ' | الفئة: ' + _catL + ' | نوع الخط: ' + _billL + ' | ' + (p.staff50_price_incl ? 'السعر قبل الخصم شامل الضريبة: ' + (pr != null ? pr : 'غير محدد') + ' جنيه' + perTxt(p) + ' | السعر بعد خصم الموظفين 50%: ' + p.staff50_price_incl + ' جنيه شامل الضريبة (اعرض السعرين دايمًا بالتسمية دي)' : 'السعر شامل الضريبة: ' + (pr != null ? pr : 'غير محدد') + ' جنيه' + perTxt(p)) +
       (quotaGB(p) ? ' | السعة: ' + quotaLabel(p) : '') + (availabilityOf(p) === 'grandfather' ? ' | التوفر: Grandfather موقوف — ممنوع عرضه أو ترشيحه للبيع أو التحويل إليه لأي عميل؛ يُذكر فقط كمرجع للمشتركين فيه فعليًا مع توجيه العميل للبديل الحالي' : (availabilityOf(p) === 'check' ? ' | التوفر: قيد التأكيد — لا ترشحه قبل التأكد' : '')) + validityNoteKb(p) + (p.speed_mbps ? ' | السرعة: ' + p.speed_mbps + ' ميجا' : '') +
-      ' | أول فاتورة: ' + (_b.first_invoice == null ? 'غير قابلة للحساب لأن السعر الشامل غير مسجل' : _b.first_invoice + ' جنيه (اشتراك ' + _b.incl + (_b.setup ? ' + تفعيل ' + _b.setup : '') + ')') + (_b.due_at_contracting != null && (_b.deposit || _b.line_price != null) ? ' | المستحق عند التعاقد: ' + _b.due_at_contracting + ' جنيه = ' + (_b.line_price != null ? 'سعر خط ' + _b.line_price : 'اشتراك ' + _b.incl) + (_b.setup ? ' + تفعيل ' + _b.setup : '') + (_b.deposit ? ' + تأمين ' + _b.deposit : '') + ' (التأمين ليس اشتراكًا شهريًا)' : '') + (p.staff50_price_incl ? ' (على السعر قبل الخصم)' : '') + installmentTextKb(p) + sourceTextKb(p, sys) + (p.price_confirmed ? ' | سعر البيع مؤكد من ' + p.price_confirmed + ' — اعرضه كسعر نهائي ولا تحذر منه' : '') + (p.official ? ' | سعر الموقع الرسمي te.eg: ' + p.official.excl + ' جنيه قبل الضريبة (×1.14 ≈ ' + p.official.incl + ' حسابيًا للمراجعة فقط — مش سعر البيع، فحص ' + p.official.checked + ') — مرجع فقط ولا يعادل سعر البيع عندنا' + (p.price_confirmed ? ' — لا يلغي سعر البيع المؤكد' : '') : '') +
+      ' | أول فاتورة: ' + (_b.first_invoice == null ? 'غير قابلة للحساب لأن السعر الشامل غير مسجل' : _b.first_invoice + ' جنيه (اشتراك ' + _b.incl + (_b.setup ? ' + تفعيل ' + _b.setup : '') + ')') + (_b.due_at_contracting != null && (_b.deposit || _b.line_price != null) ? ' | المستحق عند التعاقد: ' + _b.due_at_contracting + ' جنيه = ' + (_b.line_price != null ? 'سعر خط ' + _b.line_price : 'اشتراك ' + _b.incl) + (_b.setup ? ' + تفعيل ' + _b.setup : '') + (_b.deposit ? ' + تأمين ' + _b.deposit : '') + ' (التأمين ليس اشتراكًا شهريًا)' : '') + (p.staff50_price_incl ? ' (على السعر قبل الخصم)' : '') + installmentTextKb(p) + sourceTextKb(p, sys) + (p.price_confirmed ? ' | سعر البيع مؤكد من ' + p.price_confirmed + ' — اعرضه كسعر نهائي ولا تحذر منه' : '') + (p.official ? ' | سعر الموقع الرسمي te.eg: ' + p.official.excl + ' جنيه قبل الضريبة (×' + vatMultTextKb() + ' ≈ ' + p.official.incl + ' حسابيًا للمراجعة فقط — مش سعر البيع، فحص ' + p.official.checked + ') — مرجع فقط ولا يعادل سعر البيع عندنا' + (p.price_confirmed ? ' — لا يلغي سعر البيع المؤكد' : '') : '') +
       (p.conflict_note ? (p.price_confirmed ? ' | تأكيد سعر (محسوم): ' : ' | تنبيه تعارض: ') + p.conflict_note : '') +
       (disclosureForKb(p, sys) ? ' | تنبيه تعارض: ' + disclosureForKb(p, sys) : ''));
   });
@@ -562,8 +580,11 @@ var NUM_PKG_FILLABLE = { price_incl: 1, price_egp: 1, price_excl: 1, price_excl_
 /* Phase 2: `billing` left the deny list — billing corrections are a
    first-class fact (M1), resolved by resolveFactTarget as enums. */
 var NUM_DENY_FIELDS = { id: 1, source_page: 1, source_pages: 1, source_ref: 1, billing_group: 1, period: 1, category: 1, family: 1, variant: 1 };
-var FACT_DENY_FIELDS = { id: 1, source_page: 1, source_pages: 1, source_ref: 1, source_notes: 1, tags: 1, packages: 1, devices: 1, codes: 1, procedures: 1, fees: 1, matrices: 1, installments: 1, official: 1, _edited: 1, _updated_at: 1, _hidden: 1, _adminAdded: 1 };
-var SYS_FACT_FIELDS = { name_ar: 1, name_en: 1, description: 1, system_features: 1, conditions: 1, availability: 1, availability_note: 1, division: 1, official_url: 1, successor: 1 };
+/* Editability audit (2026-12-10): tags/official and the system structural
+   arrays became editable facts; source_page stays denied (internal
+   provenance by Amr's rule). */
+var FACT_DENY_FIELDS = { id: 1, source_page: 1, source_pages: 1, source_ref: 1, packages: 1, devices: 1, _edited: 1, _updated_at: 1, _hidden: 1, _adminAdded: 1 };
+var SYS_FACT_FIELDS = { name_ar: 1, name_en: 1, description: 1, system_features: 1, conditions: 1, availability: 1, availability_note: 1, division: 1, official_url: 1, official_url_type: 1, successor: 1, kb_category: 1, billing_group: 1, billing_confirmed: 1, fees: 1, codes: 1, procedures: 1, faqs: 1, matrices: 1, installments: 1, cross_refs: 1, source_notes: 1 };
 
 /* Resolve a unified fact key to {obj, field, kind} on the KB copy.
    kind: 'number'|'code' (num grammar) | 'billing'|'billing-raw' |
@@ -752,7 +773,7 @@ function applyNumOverrides(map) {
     var ex = map[key].value;
     if (typeof ex !== 'number') return;
     _appliedNums[key + ':derived-incl'] = { obj: p, field: 'price_incl', base: p.price_incl };
-    p.price_incl = Math.round(ex * 1.14 * 100) / 100;
+    p.price_incl = Math.round(ex * (1 + vatRateKb()) * 100) / 100;
   });
   return n;
 }
@@ -770,6 +791,7 @@ async function refreshNumOverrides(force) {
    disk is never mutated. */
 var _appliedFacts = [];
 var _addedEntities = [];
+var _movedEntities = [];
 var _hiddenMarks = [];
 var _validityMarks = [];
 function cloneJsonKb(x) { return x == null ? x : JSON.parse(JSON.stringify(x)); }
@@ -789,6 +811,10 @@ function revertFactOverrides() {
     if (idx !== -1) e.arr.splice(idx, 1);
   });
   _addedEntities = [];
+  _movedEntities.forEach(function (e) {
+    e.arr.splice(Math.min(e.idx, e.arr.length), 0, e.obj);
+  });
+  _movedEntities = [];
   _hiddenMarks.forEach(function (o) { delete o._hidden; });
   _hiddenMarks = [];
   _validityMarks.forEach(function (o) { delete o._validity; });
@@ -817,35 +843,63 @@ function applyTextDataOverrides(textMap) {
       var s = _sysById[p[1]];
       if (p[2] === 'feat' && (s.system_features || [])[Number(p[3])] !== undefined) { setFactField(s.system_features, Number(p[3]), text); n++; }
       if (p[2] === 'cond' && (s.conditions || [])[Number(p[3])] !== undefined) { setFactField(s.conditions, Number(p[3]), text); n++; }
+      if (p[2] === 'snote' && (s.source_notes || [])[Number(p[3])] !== undefined) { setFactField(s.source_notes, Number(p[3]), text); n++; }
     } else if (p[0] === 'pkg' && p.length === 3 && _pkgById[p[1]]) {
       if (p[2] === 'name' || p[2] === 'notes') { setFactField(_pkgById[p[1]], p[2], text); n++; }
     } else if (p[0] === 'pkg' && p.length === 4 && p[2] === 'feat' && _pkgById[p[1]]) {
       var pk = _pkgById[p[1]];
       if ((pk.features || [])[Number(p[3])] !== undefined) { setFactField(pk.features, Number(p[3]), text); n++; }
+    } else if (p[0] === 'pkg' && p.length === 4 && p[2] === 'spec' && _pkgById[p[1]]) {
+      var pk2 = _pkgById[p[1]];
+      if (typeof pk2[p[3]] === 'string') { setFactField(pk2, p[3], text); n++; }
     } else if (p[0] === 'fee' && p.length === 4 && _sysById[p[1]]) {
       var f = (_sysById[p[1]].fees || [])[Number(p[2])];
-      if (f && p[3] === 'name') { setFactField(f, 'name', text); n++; }
+      if (f && (p[3] === 'name' || p[3] === 'notes')) { setFactField(f, p[3], text); n++; }
     } else if (p[0] === 'genfee' && p.length === 3) {
       var gf = ((K.general || {}).fees || [])[Number(p[1])];
-      if (gf && p[2] === 'name') { setFactField(gf, 'name', text); n++; }
+      if (gf && (p[2] === 'name' || p[2] === 'notes')) { setFactField(gf, p[2], text); n++; }
     } else if (p[0] === 'code' && p.length === 4 && _sysById[p[1]]) {
       var c = (_sysById[p[1]].codes || [])[Number(p[2])];
       if (c && p[3] === 'service') { setFactField(c, 'service', text); n++; }
     } else if (p[0] === 'gencode' && p.length === 3) {
       var gc = ((K.general || {}).codes || [])[Number(p[1])];
-      if (gc && p[2] === 'service') { setFactField(gc, 'service', text); n++; }
+      if (gc && (p[2] === 'service' || p[2] === 'category')) { setFactField(gc, p[2], text); n++; }
     } else if (p[0] === 'proc' && p.length === 4 && _sysById[p[1]]) {
       var pr = (_sysById[p[1]].procedures || [])[Number(p[2])];
-      if (pr && p[3] === 'title') { setFactField(pr, 'title', text); n++; }
+      if (pr && (p[3] === 'title' || p[3] === 'notes' || p[3] === 'category')) { setFactField(pr, p[3], text); n++; }
     } else if (p[0] === 'proc' && p.length === 5 && _sysById[p[1]]) {
       var pr2 = (_sysById[p[1]].procedures || [])[Number(p[2])];
       if (pr2 && p[3] === 'doc' && (pr2.documents || [])[Number(p[4])] !== undefined) { setFactField(pr2.documents, Number(p[4]), text); n++; }
+      if (pr2 && p[3] === 'step' && (pr2.steps || [])[Number(p[4])] !== undefined) { setFactField(pr2.steps, Number(p[4]), text); n++; }
     } else if (p[0] === 'genproc' && p.length === 3) {
       var gp = ((K.general || {}).procedures || [])[Number(p[1])];
-      if (gp && p[2] === 'title') { setFactField(gp, 'title', text); n++; }
+      if (gp && (p[2] === 'title' || p[2] === 'notes' || p[2] === 'category')) { setFactField(gp, p[2], text); n++; }
     } else if (p[0] === 'genproc' && p.length === 4) {
       var gp2 = ((K.general || {}).procedures || [])[Number(p[1])];
       if (gp2 && p[2] === 'doc' && (gp2.documents || [])[Number(p[3])] !== undefined) { setFactField(gp2.documents, Number(p[3]), text); n++; }
+      if (gp2 && p[2] === 'step' && (gp2.steps || [])[Number(p[3])] !== undefined) { setFactField(gp2.steps, Number(p[3]), text); n++; }
+    } else if (p[0] === 'faq' && p.length === 4 && _sysById[p[1]]) {
+      var fq = (_sysById[p[1]].faqs || [])[Number(p[2])];
+      if (fq && (p[3] === 'q' || p[3] === 'a')) { setFactField(fq, p[3], text); n++; }
+    } else if (p[0] === 'form' && p.length >= 3) {
+      var fm = ((K.general || {}).forms || []).find(function (x) { return x.id === p[1]; });
+      if (fm) {
+        if (p.length === 3 && (p[2] === 'title' || p[2] === 'purpose' || p[2] === 'notes')) { setFactField(fm, p[2], text); n++; }
+        else if (p.length === 4 && p[2] === 'doc' && (fm.documents || [])[Number(p[3])] !== undefined) { setFactField(fm.documents, Number(p[3]), text); n++; }
+        else if (p.length === 4 && p[2] === 'field' && (fm.fields || [])[Number(p[3])] !== undefined) { setFactField(fm.fields, Number(p[3]), text); n++; }
+      }
+    } else if (p[0] === 'div' && p.length === 3) {
+      var dv = (K.divisions || []).find(function (x) { return x.id === p[1]; });
+      if (dv) { setFactField(dv, p[2] === 'desc' ? 'description' : p[2], text); n++; }
+    } else if (p[0] === 'inst' && p.length === 4 && _sysById[p[1]]) {
+      var ix = (_sysById[p[1]].installments || [])[Number(p[2])];
+      if (ix && (p[3] === 'device' || p[3] === 'note')) { setFactField(ix, p[3], text); n++; }
+    } else if (p[0] === 'xref' && p.length === 4 && p[3] === 'note' && _sysById[p[1]]) {
+      var xr = (_sysById[p[1]].cross_refs || [])[Number(p[2])];
+      if (xr) { setFactField(xr, 'note', text); n++; }
+    } else if (p[0] === 'wiz' && p.length === 3 && p[2] === 'label') {
+      var wp = (K.usage_profiles || []).find(function (x) { return x.id === p[1]; });
+      if (wp) { setFactField(wp, 'label', text); n++; }
     }
   });
   return n;
@@ -904,13 +958,63 @@ function applyFactOverrides(bundle) {
   fields.forEach(function (f) {
     var t = resolveFactTarget(f.key); if (!t) return;
     setFactField(t.obj, t.field, cloneJsonKb(f.value));
+    /* manual billing: a package billing_group record is a per-package
+       exception that outranks the system classification; a raw-billing
+       correction marks the derived group as the exception too */
+    if (t.kind === 'billing') setFactField(t.obj, '_billing_exception', f.value);
     if (t.kind === 'billing-raw') {
       var g = billingGroupFromRawKb(f.value);
       var hasGroupRecord = fields.some(function (x) { return x.key === f.key.replace(/:billing$/, ':billing_group'); });
-      if (g && !hasGroupRecord) setFactField(t.obj, 'billing_group', g);
+      if (g && !hasGroupRecord) { setFactField(t.obj, 'billing_group', g); setFactField(t.obj, '_billing_exception', g); }
     }
     n++;
   });
+  /* 2b) editability extras: general content, divisions, profiles,
+     synonyms, VAT meta, package moves (all revertible) */
+  var ex = bundle.extras || {};
+  if (ex.gen) Object.keys(ex.gen).forEach(function (f) { setFactField(_kb.general, f, cloneJsonKb(ex.gen[f])); n++; });
+  if (ex.div) Object.keys(ex.div).forEach(function (did) {
+    var dv = (_kb.divisions || []).find(function (x) { return x.id === did; }); if (!dv) return;
+    Object.keys(ex.div[did]).forEach(function (f) { setFactField(dv, f, ex.div[did][f]); n++; });
+  });
+  if (ex.prof) Object.keys(ex.prof).forEach(function (pid) {
+    var pf = (_kb.usage_profiles || []).find(function (x) { return x.id === pid; }); if (!pf) return;
+    Object.keys(ex.prof[pid]).forEach(function (f) { setFactField(pf, f, ex.prof[pid][f]); n++; });
+  });
+  if (ex.syn && Object.keys(ex.syn).length) {
+    var synCopy = cloneJsonKb(_kb.synonyms || {});
+    Object.keys(ex.syn).forEach(function (term) {
+      if (Array.isArray(ex.syn[term]) && ex.syn[term].length) synCopy[term] = ex.syn[term].slice(); else delete synCopy[term];
+    });
+    setFactField(_kb, 'synonyms', synCopy); n++;
+  }
+  if (ex.kbmeta && Object.keys(ex.kbmeta).length) {
+    if (!_kb.meta) _kb.meta = {};
+    Object.keys(ex.kbmeta).forEach(function (f) {
+      if (f === 'vat_rate') { setFactField(_kb.meta, 'vat_rate', ex.kbmeta[f]); n++; }
+      if (f === 'source_note') { setFactField(_kb.meta, 'source_note', ex.kbmeta[f]); n++; }
+    });
+  }
+  if (ex.moves) Object.keys(ex.moves).forEach(function (pkgId) {
+    var target = _sysById[ex.moves[pkgId]]; if (!target) return;
+    var moved = null, fromArr = null, fromIdx = -1;
+    (_kb.systems || []).forEach(function (s) {
+      ['packages', 'devices'].forEach(function (arrName) {
+        var arr = s[arrName]; if (!arr || moved) return;
+        var ix = arr.findIndex(function (p) { return p.id === pkgId; });
+        if (ix !== -1 && s !== target) { moved = arr[ix]; fromArr = arr; fromIdx = ix; }
+      });
+    });
+    if (moved) {
+      fromArr.splice(fromIdx, 1);
+      target.packages = target.packages || [];
+      target.packages.push(moved);
+      _addedEntities.push({ arr: target.packages, obj: moved });
+      _movedEntities.push({ obj: moved, arr: fromArr, idx: fromIdx });
+      n++;
+    }
+  });
+  buildIndexes(_kb);
   /* 3) numeric layer (existing overlay, incl. derived incl prices) */
   n += applyNumOverrides(bundle.num || {});
   /* 4) text data-overrides reach server facts (H1c) */
@@ -991,4 +1095,4 @@ function listTeegDiffs(dismissals) {
   return out;
 }
 
-module.exports = { factsForRequest: factsForRequest, renderFacts: renderFacts, retrieveMeta: retrieveMeta, sanitizeMeta: sanitizeMeta, _priceOf: priceOf, _loadKb: loadKb, refreshNumOverrides: refreshNumOverrides, refreshFactOverrides: refreshFactOverrides, _applyNumOverrides: applyNumOverrides, _applyFactOverrides: applyFactOverrides, _resolveNumTarget: resolveNumTarget, _resolveFactTarget: resolveFactTarget, _baseValue: baseValue, _factBaseValue: factBaseValue, _effectiveValue: effectiveValue, _factEffectiveValue: factEffectiveValue, _sameNameFeeKeys: sameNameFeeKeys, _feeNameForKey: feeNameForKey, _disclosureFor: disclosureForKb, _groupOfPackage: groupOfPackageKb, _listTeegDiffs: listTeegDiffs, _validityNote: validityNoteKb, _isCurrent: isCurrentKb, _categoryOf: categoryOfKb, _breakdown: breakdownKb, _isRecommendable: isRecommendableKb };
+module.exports = { factsForRequest: factsForRequest, renderFacts: renderFacts, retrieveMeta: retrieveMeta, sanitizeMeta: sanitizeMeta, _priceOf: priceOf, _loadKb: loadKb, refreshNumOverrides: refreshNumOverrides, refreshFactOverrides: refreshFactOverrides, _applyNumOverrides: applyNumOverrides, _applyFactOverrides: applyFactOverrides, _resolveNumTarget: resolveNumTarget, _resolveFactTarget: resolveFactTarget, _baseValue: baseValue, _factBaseValue: factBaseValue, _effectiveValue: effectiveValue, _factEffectiveValue: factEffectiveValue, _sameNameFeeKeys: sameNameFeeKeys, _feeNameForKey: feeNameForKey, _disclosureFor: disclosureForKb, _groupOfPackage: groupOfPackageKb, _systemGroupKb: systemGroupKb, _vatRateKb: vatRateKb, _listTeegDiffs: listTeegDiffs, _validityNote: validityNoteKb, _isCurrent: isCurrentKb, _categoryOf: categoryOfKb, _breakdown: breakdownKb, _isRecommendable: isRecommendableKb };

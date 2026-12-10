@@ -355,7 +355,16 @@ function buildRuntimeIndex(version) {
   });
   const titleVocab = {};
   docs.forEach(function (d) { d.titleTokens.concat(d.sysTokens).forEach(function (t) { titleVocab[t] = 1; }); });
-  _index = { docs: docs, df: df, syn: syn, n: docs.length, uniqueTokens: Object.keys(df), titleVocab: titleVocab };
+  /* Phase 10 perf: inverted index token -> doc indexes. retrieve()
+     scores only candidate docs that share a positively-matched token
+     (every doc with lexical score > 0 is in that set by construction),
+     instead of scanning all ~2.5k docs per query. */
+  const postings = {};
+  docs.forEach(function (d, di) {
+    const seen = {};
+    d.allTokens.forEach(function (t) { if (!seen[t]) { seen[t] = 1; (postings[t] || (postings[t] = [])).push(di); } });
+  });
+  _index = { docs: docs, df: df, syn: syn, n: docs.length, uniqueTokens: Object.keys(df), titleVocab: titleVocab, postings: postings };
   _indexVersion = version;
   return _index;
 }
@@ -398,15 +407,60 @@ function tokenPairScore(qTok, d) {
 }
 /* per-query token-pair cache over the unique-token vocabulary: the
    Levenshtein work happens once per (query token × vocabulary token),
-   never once per document — this is what keeps p95 inside budget */
-function buildPairCache(expanded, uniqueTokens) {
+   never once per document — this is what keeps p95 inside budget.
+   Phase 10 perf: stripped forms + sorted signatures are precomputed
+   once per vocabulary token (identical scores, no per-pair regex or
+   stripAl allocations — the index grew to 2570 facts and the naive
+   pair loop pushed warm p95 over the 300ms budget). */
+function stripLamTok(t) { return t.length > 4 && t.indexOf('لل') === 0 ? t.slice(2) : (t.length > 3 && t.charAt(0) === 'ل' ? t.slice(1) : t); }
+function pairPre(t) {
+  return {
+    t: t, al: stripAl(t), lam: stripLamTok(t), allam: stripAl(stripLamTok(t)),
+    sorted: t.length >= 4 ? t.split('').sort().join('') : null,
+    numeric: /^\d+$/.test(t)
+  };
+}
+function tokenPairScorePre(q, d) {
+  if (q.numeric) {
+    if (d.t === q.t) return 3;
+    const m = d.t.match(/^(\d+)(gb|mb|tb)?$/);
+    if (m && m[1] === q.t) return 2.6;
+    return 0;
+  }
+  if (d.t === q.t) return 3;
+  if (d.al === q.al || d.lam === q.lam || d.allam === q.allam) return 2.8;
+  const minLen = Math.min(d.t.length, q.t.length);
+  if (minLen >= 3 && (d.t.indexOf(q.t) === 0 || q.t.indexOf(d.t) === 0)) return 2;
+  if (minLen >= 3 && (d.t.indexOf(q.t) !== -1 || q.t.indexOf(d.t) !== -1)) return 1.2;
+  if (q.t.length >= 4 && d.t.length === q.t.length && q.sorted === d.sorted) return 1.5;
+  if (q.t.length >= 4 && Math.abs(d.t.length - q.t.length) <= 1 && levenshtein(q.t, d.t) <= 1) return 1.5;
+  if (q.t.length >= 7 && Math.abs(d.t.length - q.t.length) <= 2 && levenshtein(q.t, d.t) <= 2) return 1.0;
+  return 0;
+}
+/* Phase 10 perf: per-token pair maps are memoized across queries for
+   the lifetime of one index build (the vocabulary is fixed per build;
+   common tokens like باقة/سعر/جولد repeat in real traffic). The memo
+   is keyed by the index object identity and capped — a rebuilt index
+   (new kb_version) starts cold. Scores are identical to the direct
+   computation; this only removes repeated Levenshtein work. */
+let _pairMemo = { idx: null, map: {} };
+function buildPairCache(expanded, uniqueTokens, idxRef) {
   const cache = {};
+  if (_pairMemo.idx !== idxRef) _pairMemo = { idx: idxRef, map: {} };
+  /* Phase 10 perf: precomputed vocab forms cached on the index (was
+     rebuilt on every memo miss); memo cap 512 -> 8192 tokens so warm
+     queries stop rescanning the whole vocabulary. Scores identical. */
+  if (!idxRef._pairPre) idxRef._pairPre = uniqueTokens.map(pairPre);
+  const pre = idxRef._pairPre;
   Object.keys(expanded).forEach(function (t) {
+    if (_pairMemo.map[t]) { cache[t] = _pairMemo.map[t]; return; }
+    const q = pairPre(t);
     const m = {};
-    for (let i = 0; i < uniqueTokens.length; i++) {
-      const s = tokenPairScore(t, uniqueTokens[i]);
-      if (s > 0) m[uniqueTokens[i]] = s;
+    for (let i = 0; i < pre.length; i++) {
+      const s = tokenPairScorePre(q, pre[i]);
+      if (s > 0) m[pre[i].t] = s;
     }
+    if (Object.keys(_pairMemo.map).length < 8192) _pairMemo.map[t] = m;
     cache[t] = m;
   });
   return cache;
@@ -429,6 +483,48 @@ function lexicalScore(expanded, doc, df, n, pairCache) {
     const ts = bestFromCache(pm, doc.titleTokens) * (1 + idf) * 1.5;
     const ss = bestFromCache(pm, doc.sysTokens) * (1 + idf * 0.5);
     const bs = bestFromCache(pm, doc.bodyTokens) * (0.6 + idf * 0.5);
+    const best = Math.max(ts, ss, bs);
+    if (best > 0) { s += best * w; matched.push(t); }
+  });
+  return { score: Math.round(s * 100) / 100, matched: matched };
+}
+/* Phase 10 perf: reverse pair map (vocab token -> [[queryToken, score]])
+   built once per query; per-doc scoring then iterates the doc's own
+   tokens once instead of expandedTokens × docTokens. Arithmetic is
+   identical to lexicalScore (same maxima, same weights, same order of
+   summation over Object.keys(expanded)). */
+function buildRevPair(expanded, pairCache) {
+  const rev = {};
+  Object.keys(expanded).forEach(function (t) {
+    const pm = pairCache[t] || {};
+    Object.keys(pm).forEach(function (vt) {
+      if (pm[vt] > 0) (rev[vt] || (rev[vt] = [])).push([t, pm[vt]]);
+    });
+  });
+  return rev;
+}
+function lexicalScoreFast(expanded, doc, df, n, rev) {
+  const bestT = {}, bestS = {}, bestB = {};
+  function scan(tokens, best) {
+    for (let i = 0; i < tokens.length; i++) {
+      const hits = rev[tokens[i]];
+      if (!hits) continue;
+      for (let j = 0; j < hits.length; j++) {
+        const t = hits[j][0], sc = hits[j][1];
+        if (best[t] == null || sc > best[t]) best[t] = sc;
+      }
+    }
+  }
+  scan(doc.titleTokens, bestT);
+  scan(doc.sysTokens, bestS);
+  scan(doc.bodyTokens, bestB);
+  let s = 0; const matched = [];
+  Object.keys(expanded).forEach(function (t) {
+    const idf = Math.log(1 + n / ((df[t] || 0) + 1)) / Math.log(1 + n);
+    const w = expanded[t] / 3;
+    const ts = (bestT[t] || 0) * (1 + idf) * 1.5;
+    const ss = (bestS[t] || 0) * (1 + idf * 0.5);
+    const bs = (bestB[t] || 0) * (0.6 + idf * 0.5);
     const best = Math.max(ts, ss, bs);
     if (best > 0) { s += best * w; matched.push(t); }
   });
@@ -505,6 +601,14 @@ function retrieve(qRaw, filters, version) {
     if (selling && d.kind === 'package' && !d.recommendable) return false;
     return true;
   }
+  /* Phase 10 perf: query-level flags computed ONCE, not per document */
+  const qDocAsk = /(اوراق|مستندات|خطوات|اجراءات|ازاي اعمل)/.test(nq);
+  const qFormAsk = /(نموذج|استماره|استمارة)/.test(nq);
+  const qFeeAsk = /(رسوم|رسم|تكلفه|مصاريف)/.test(nq);
+  const qHasCancel = intent.concepts.indexOf('cancel') !== -1;
+  const qHasSubscribe = intent.concepts.indexOf('subscribe') !== -1;
+  const qOpen = /(فتح|انشاء|افتح|اعمل)/.test(nq) && !/(اغلاق|اقفل|الغاء|الغي)/.test(nq);
+  const qClose = /(اغلاق|اقفل|الغاء|الغي|انهاء)/.test(nq) && !qOpen;
   function structuredScore(d) {
     let s = 0;
     if (F.system_id && d.system_id === F.system_id) s += 12;
@@ -514,10 +618,15 @@ function retrieve(qRaw, filters, version) {
     if (F.division && d.division === F.division) s += 2;
     if (intent.type === 'code' && d.kind === 'code') s += 5;
     if (intent.type === 'procedure' && (d.kind === 'procedure' || d.kind === 'form')) s += 5;
+    /* Phase 10: documents/steps asks want the procedure (it carries the
+       documents list); form asks want the form itself. Without this the
+       ranking flips on IDF drift when the index regenerates. */
+    if (intent.type === 'procedure' && d.kind === 'procedure' && qDocAsk) s += 3;
+    if (intent.type === 'procedure' && d.kind === 'form' && qFormAsk) s += 3;
     if (intent.type === 'subscribe' && (d.kind === 'code' || d.kind === 'procedure')) s += 4;
     if (intent.type === 'price' && d.kind === 'package') s += 6;
     if (intent.type === 'price' && (d.kind === 'system' || d.kind === 'code')) s -= 2;
-    if (intent.type === 'price' && d.kind === 'fee' && !/(رسوم|رسم|تكلفه|مصاريف)/.test(nq)) s -= 2;
+    if (intent.type === 'price' && d.kind === 'fee' && !qFeeAsk) s -= 2;
     if (intent.type === 'compare' && d.kind === 'package') s += 3;
     if (d.kind === 'package' && d.validity !== 'current') s -= 4;
     if (d.grandfather && d.system_id !== sysNamed) s -= 4;
@@ -534,18 +643,16 @@ function retrieve(qRaw, filters, version) {
     /* action antonyms: a cancel ask ranks cancel codes above subscribe
        codes; an opening ask never surfaces a closing procedure */
     const titleN = d.normTitle;
-    if (intent.concepts.indexOf('cancel') !== -1) {
+    if (qHasCancel) {
       if (/(الغاء|ايقاف|انهاء)/.test(titleN)) s += 4;
       else if (/(اشتراك|ماستر|تجديد)/.test(titleN)) s -= 3;
     }
-    if (intent.concepts.indexOf('subscribe') !== -1 && /(اشتراك|تعاقد)/.test(titleN)) s += 3;
-    const openQ = /(فتح|انشاء|افتح|اعمل)/.test(nq) && !/(اغلاق|اقفل|الغاء|الغي)/.test(nq);
-    const closeQ = /(اغلاق|اقفل|الغاء|الغي|انهاء)/.test(nq) && !openQ;
-    if (openQ && /(اغلاق|انهاء)/.test(titleN)) s -= 6;
-    if (closeQ && /(فتح|انشاء)/.test(titleN)) s -= 6;
+    if (qHasSubscribe && /(اشتراك|تعاقد)/.test(titleN)) s += 3;
+    if (qOpen && /(اغلاق|انهاء)/.test(titleN)) s -= 6;
+    if (qClose && /(فتح|انشاء)/.test(titleN)) s -= 6;
     return s;
   }
-  const pairCache = buildPairCache(expanded, idx.uniqueTokens);
+  const pairCache = buildPairCache(expanded, idx.uniqueTokens, idx);
   /* unknown-brand honesty: a distinctive query token that matches no
      vocabulary token (exact/prefix/1-edit) means the named thing is not
      in the KB — retrieval returns nearest-only, never a confident hit
@@ -570,11 +677,35 @@ function retrieve(qRaw, filters, version) {
     return true;
   });
   const lowConfidence = unknownToks.length > 0 && !sysNamed;
+  /* candidate docs: any doc sharing a positively pair-matched token,
+     plus named-system docs (zero-lexical inclusion path), plus docs
+     whose full title appears in the query (substring bonus path).
+     Iterated in original doc order so tie-breaking is unchanged. */
+  if (!idx.postings) { /* prebuilt index path: derive postings once */
+    idx.postings = {};
+    idx.docs.forEach(function (d, di) {
+      const seen = {};
+      d.allTokens.forEach(function (t) { if (!seen[t]) { seen[t] = 1; (idx.postings[t] || (idx.postings[t] = [])).push(di); } });
+    });
+  }
+  const candSet = {};
+  Object.keys(expanded).forEach(function (t) {
+    const pm = pairCache[t] || {};
+    Object.keys(pm).forEach(function (vt) {
+      if (pm[vt] > 0) (idx.postings[vt] || []).forEach(function (di) { candSet[di] = 1; });
+    });
+  });
+  idx.docs.forEach(function (d, di) {
+    if (sysNamed && d.system_id === sysNamed) candSet[di] = 1;
+    else if (d.normTitle.length >= 4 && nq.indexOf(d.normTitle) !== -1) candSet[di] = 1;
+  });
+  const candDocs = Object.keys(candSet).map(Number).sort(function (a, b) { return a - b; }).map(function (di) { return idx.docs[di]; });
+  const revPair = buildRevPair(expanded, pairCache);
   const scored = [];
-  idx.docs.forEach(function (d) {
+  candDocs.forEach(function (d) {
     if (!passes(d)) return;
     if (intent.sort !== 'relevance' && !F.kind && d.kind !== 'package') return;
-    const lx = lexicalScore(expanded, d, idx.df, idx.n, pairCache);
+    const lx = lexicalScoreFast(expanded, d, idx.df, idx.n, revPair);
     let lex = lx.score;
     if (nq.length > 3 && d.normTitle.indexOf(nq) !== -1) lex += 6;
     /* exact-name asks («سعر WE Business Prepaid 29»): the full recorded
@@ -604,7 +735,7 @@ function retrieve(qRaw, filters, version) {
      ignoring structured filters except validity of the claim itself */
   let nearest = [], suggestions = [];
   if (!results.length) {
-    const near = idx.docs.map(function (d) { const lx = lexicalScore(expanded, d, idx.df, idx.n, pairCache); return { d: d, lexical: lx.score, structured: 0, semantic: semanticScore(d), total: lx.score + semanticScore(d), matched: lx.matched }; })
+    const near = candDocs.map(function (d) { const lx = lexicalScoreFast(expanded, d, idx.df, idx.n, revPair); return { d: d, lexical: lx.score, structured: 0, semantic: semanticScore(d), total: lx.score + semanticScore(d), matched: lx.matched }; })
       .filter(function (x) { return x.lexical > 0.4; }).sort(function (a, b) { return b.total - a.total; }).slice(0, 3);
     nearest = near.map(shape);
     suggestions = near.map(function (x) { return x.d.title; });

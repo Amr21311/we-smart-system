@@ -150,6 +150,15 @@ function kindOf(key) {
   if (p[0] === 'custom') return 'custom-fields';
   if (p[0] === 'vis') return 'visibility';
   if (p[0] === 'meta') return 'meta';
+  /* editability audit (2026-12-10): general content, divisions, usage
+     profiles, synonyms, coach texts, KB meta (VAT), package moves */
+  if (p[0] === 'gen') return 'gen-field';
+  if (p[0] === 'div') return 'div-field';
+  if (p[0] === 'prof') return 'prof-field';
+  if (p[0] === 'syn') return 'synonym';
+  if (p[0] === 'coach') return 'coach-field';
+  if (p[0] === 'kbmeta') return 'kbmeta';
+  if (p[0] === 'pkg-move') return 'pkg-move';
   if (p[0] === 'sys') return 'sys-field';
   if (p[0] === 'pkg') return 'pkg-field';
   return 'num'; /* fee/genfee/inst/code/gencode/matrix */
@@ -394,7 +403,7 @@ function recordKeyForFact(f) {
   if (!f || !f.fact_key) return null;
   if (f.kind === 'price') return 'pkg:' + f.entity_id + ':' + (f.field || 'price_incl');
   if (f.kind === 'quota') return 'pkg:' + f.entity_id + ':' + ((f.field === 'quota_mb' || f.field === 'mobile_internet_mb') ? 'quota_mb' : 'quota_gb');
-  if (f.kind === 'billing' || f.kind === 'fee' || f.kind === 'code' || f.kind === 'category' || f.kind === 'staff' || f.kind === 'setup' || f.kind === 'deposit' || f.kind === 'line_price' || f.kind === 'installment') return f.fact_key;
+  if (f.kind === 'billing' || f.kind === 'billing-system' || f.kind === 'fee' || f.kind === 'code' || f.kind === 'category' || f.kind === 'staff' || f.kind === 'setup' || f.kind === 'deposit' || f.kind === 'line_price' || f.kind === 'installment') return f.fact_key;
   return null; /* procedure/term facts are governed by meta + text/sys facts */
 }
 let _metaFactsCache = null;
@@ -446,7 +455,7 @@ async function textProjection() {
    classic kinds only — numeric pkg fields travel via numProjection and
    are mirrored client-side by textedit.js, exactly as before. */
 function layerFromRecords(records) {
-  const layer = { pkgOverrides: {}, pkgCustomFields: {}, sysCustomFields: {}, sysOverrides: {}, addedPackages: {}, addedSystems: [], addedCodes: {}, addedFees: {}, addedProcedures: {}, hiddenPackages: {}, hiddenSystems: {} };
+  const layer = { pkgOverrides: {}, pkgCustomFields: {}, sysCustomFields: {}, sysOverrides: {}, addedPackages: {}, addedSystems: [], addedCodes: {}, addedFees: {}, addedProcedures: {}, hiddenPackages: {}, hiddenSystems: {}, generalOverrides: {}, divisionOverrides: {}, profileOverrides: {}, synonymOverrides: {}, coachOverrides: {}, kbmetaOverrides: {}, pkgMoves: {} };
   const pub = servedRecords(records);
   Object.keys(pub).sort().forEach(function (key) {
     const r = pub[key];
@@ -476,6 +485,22 @@ function layerFromRecords(records) {
       else layer.sysCustomFields[p[2]] = clone(r.value);
     } else if (p[0] === 'vis' && p.length === 3) {
       if (r.value) { if (p[1] === 'pkg') layer.hiddenPackages[p[2]] = true; else layer.hiddenSystems[p[2]] = true; }
+    } else if (p[0] === 'gen' && p.length === 2) {
+      layer.generalOverrides[p[1]] = clone(r.value);
+    } else if (p[0] === 'div' && p.length === 3) {
+      const de = layer.divisionOverrides[p[1]] || (layer.divisionOverrides[p[1]] = {});
+      de[p[2]] = r.value;
+    } else if (p[0] === 'prof' && p.length === 3) {
+      const pe = layer.profileOverrides[p[1]] || (layer.profileOverrides[p[1]] = {});
+      pe[p[2]] = r.value;
+    } else if (p[0] === 'syn' && p.length === 2) {
+      layer.synonymOverrides[p[1]] = clone(r.value);
+    } else if (p[0] === 'coach' && p.length >= 2) {
+      layer.coachOverrides[p.slice(1).join(':')] = clone(r.value);
+    } else if (p[0] === 'kbmeta' && p.length === 2) {
+      layer.kbmetaOverrides[p[1]] = r.value;
+    } else if (p[0] === 'pkg-move' && p.length === 2) {
+      layer.pkgMoves[p[1]] = r.value;
     }
   });
   return layer;
@@ -496,6 +521,7 @@ async function getBundle() {
   const addedProcedures = {};
   const hiddenPackages = [];
   const hiddenSystems = [];
+  const extras = { gen: {}, div: {}, prof: {}, syn: {}, kbmeta: {}, moves: {} };
   Object.keys(pub).sort().forEach(function (key) {
     const r = pub[key];
     const p = key.split(':');
@@ -506,11 +532,18 @@ async function getBundle() {
     else if (p[0] === 'proc-add') (addedProcedures[p[1]] = addedProcedures[p[1]] || []).push(clone(r.value));
     else if (p[0] === 'vis') { if (r.value) (p[1] === 'pkg' ? hiddenPackages : hiddenSystems).push(p[2]); }
     else if ((p[0] === 'pkg' || p[0] === 'sys') && p.length === 3 && !isNumKey(key)) fields.push({ key: key, value: r.value });
+    else if (p[0] === 'gen' && p.length === 2) extras.gen[p[1]] = clone(r.value);
+    else if (p[0] === 'div' && p.length === 3) (extras.div[p[1]] = extras.div[p[1]] || {})[p[2]] = r.value;
+    else if (p[0] === 'prof' && p.length === 3) (extras.prof[p[1]] = extras.prof[p[1]] || {})[p[2]] = r.value;
+    else if (p[0] === 'syn' && p.length === 2) extras.syn[p[1]] = clone(r.value);
+    else if (p[0] === 'kbmeta' && p.length === 2) extras.kbmeta[p[1]] = r.value;
+    else if (p[0] === 'pkg-move' && p.length === 2) extras.moves[p[1]] = r.value;
   });
   return {
     num: await numProjection(),
     text: await textProjection(),
     fields: fields,
+    extras: extras,
     addedSystems: addedSystems,
     addedPackages: addedPackages,
     addedCodes: addedCodes,
@@ -670,12 +703,40 @@ function _reset() {
   mem.records = {};
 }
 
+/* Phase 10: wholesale store replacement for backup restore ONLY.
+   Replaces every record + the kb_version counter with the bundle's
+   verified state. Callers must verify the bundle manifest first and
+   audit-log the restore (api/_backup.js does both). */
+async function replaceStore(records, version) {
+  storage.assertWritable();
+  const b = backend();
+  const clean = clone(records || {});
+  if (b === 'kv') {
+    const old = await kvHashAll(KV_HASH);
+    for (const k of Object.keys(old)) {
+      if (!clean[k]) await kv.cmd(['HDEL', KV_HASH, k]);
+    }
+    for (const k of Object.keys(clean)) {
+      const r = await kv.cmd(['HSET', KV_HASH, k, JSON.stringify(clean[k])]);
+      if (r === null) throw new Error('kv_unavailable');
+    }
+    await kv.cmd(['SET', KV_VERSION, String(parseInt(version, 10) || 0)]);
+    return;
+  }
+  if (b === 'blob') {
+    await blobWritePath(BLOB_PATH, { version: parseInt(version, 10) || 0, records: clean });
+    return;
+  }
+  mem.records = clean;
+  mem.version = parseInt(version, 10) || 0;
+}
+
 module.exports = {
   backend: backend, getAllRecords: getAllRecords, getVersion: getVersion, kbVersion: kbVersion,
   kbVersionString: kbVersionString, kbVersionBase: kbVersionBase,
   numProjection: numProjection, textProjection: textProjection,
   adminLayer: adminLayer, layerFromRecords: layerFromRecords, getBundle: getBundle,
-  setFact: setFact, transitionFact: transitionFact, archiveFact: archiveFact, restoreFact: restoreFact,
+  setFact: setFact, transitionFact: transitionFact, archiveFact: archiveFact, restoreFact: restoreFact, replaceStore: replaceStore,
   kindOf: kindOf, isNumKey: isNumKey, deepEqual: deepEqual, publishedRecords: publishedRecords,
   cleanProvenance: cleanProvenance, cleanSourceType: cleanSourceType,
   STATUSES: STATUSES, TRANSITIONS: TRANSITIONS, SOURCE_TAG: SOURCE_TAG, KV_HASH: KV_HASH,

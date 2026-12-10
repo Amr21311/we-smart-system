@@ -24,8 +24,13 @@ function verifyReply(text, groundText, opts) {
   var entityOnly = !!(opts && opts.entityOnly);
   var ground = {};
   numsIn(groundText).forEach(function (g) { ground[g.canon] = 1; });
+  /* Cross-tier binding (feat f2f17a5, mirrored from chat.js verifyReply):
+     numeric tier tokens in a package name (140 vs 250) stay distinct, and a
+     «باقات <نظام>: أ = …؛ ب = …» list line binds each segment's numbers to
+     that segment's package only — a sibling tier's price can never pass as
+     this tier's. */
   var GENERIC = { 'باقة': 1, 'باقه': 1, 'نظام': 1, 'السعر': 1, 'شامل': 1, 'الضريبة': 1, 'الضريبه': 1, 'جنيه': 1, 'السعة': 1, 'السعه': 1, 'السرعة': 1, 'السرعه': 1, 'أول': 1, 'اول': 1, 'فاتورة': 1, 'فاتوره': 1, 'جيجا': 1, 'ميجا': 1, 'دقيقة': 1, 'دقيقه': 1, 'سعرها': 1, 'مصادر': 1, 'البيانات': 1, 'معلومة': 1, 'استخدام': 1, 'المصدر': 1, 'we': 1, 'gb': 1, 'mb': 1 };
-  var entities = [];
+  var entities = []; /* {tokens:[...], numTokens:[...], nums:{canon:1}} */
   function pushEntity(name, segText) {
     var ln = numsIn(segText); if (!ln.length) return;
     var cleanName = String(name || '').trim();
@@ -80,10 +85,10 @@ function verifyReply(text, groundText, opts) {
         if (maxAt === -1) maxAt = mentions[0].at;
         var boundEis = {};
         mentions.forEach(function (mm) { if (mm.at === maxAt) boundEis[mm.ei] = 1; });
+        /* Cross-tier narrowing (feat f2f17a5): when several entities share the
+           bound mention position (e.g. «WE Space SUPER 140» vs «…250» share
+           tokens), a numeric tier token near the claim selects its own tier. */
         var boundKeys = Object.keys(boundEis);
-        /* Cross-tier disambiguation: if a tier number (e.g. 140 vs 250, 600 vs 890)
-           appears near the named entity before this number, restrict binding to the
-           matching tier(s) so SUPER 250's price cannot pass for SUPER 140. */
         var nearNums = {};
         sentNums.forEach(function (sn) { if (sn.index >= maxAt && sn.index < n.index) nearNums[sn.canon] = 1; });
         var tierKeys = boundKeys.filter(function (ei) { return entities[ei].numTokens.some(function (nt) { return nearNums[nt]; }); });

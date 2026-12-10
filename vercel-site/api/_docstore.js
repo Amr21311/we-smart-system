@@ -254,12 +254,16 @@ async function candidateCounts() {
   });
   return counts;
 }
+/* Phase 10: raw candidate write for backup restore — preserves the
+   reviewed status/history exactly (putCandidates sanitizes new
+   extractions back to Pending Review, which restore must not do). */
+async function putCandidateRaw(c) { await writeField('cand:' + c.id, c); return c; }
 function _reset() { mem.docs = {}; mem.candidates = {}; }
 
 module.exports = {
   backend: backend, KV_HASH: KV_HASH,
   putDoc: putDoc, getDoc: getDoc, listDocs: listDocs, updateDoc: updateDoc,
-  putCandidates: putCandidates, getCandidate: getCandidate, updateCandidate: updateCandidate,
+  putCandidates: putCandidates, putCandidateRaw: putCandidateRaw, getCandidate: getCandidate, updateCandidate: updateCandidate,
   listCandidates: listCandidates, candidateCounts: candidateCounts,
   sanitizeCandidate: sanitizeCandidate, sanitizeCoverage: sanitizeCoverage, sanitizeProvenance: sanitizeProvenance,
   _reset: _reset
