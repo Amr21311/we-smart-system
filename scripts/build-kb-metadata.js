@@ -182,7 +182,7 @@ function buildKbMetadata(K) {
     registry.push({
       id: 'gold-staff-' + tier,
       topic: 'سعر موظفين WE Gold ' + tier + ' (خصم 50%)',
-      detail: 'سعر الموظفين بعد خصم 50% مختلف بين حقل الباقة (' + home.staff50_price_incl + ' ج) وخلية مصفوفة WE Gold Home (' + matrixCell + ' ج). السعر المعروض حاليًا هو حقل الباقة؛ الرقم الصحيح يحتاج تأكيد BSS من عمرو.',
+      detail: 'سعر الموظفين بعد خصم 50% مختلف بين حقل الباقة (' + home.staff50_price_incl + ' ج) وخلية مصفوفة WE Gold Home (' + matrixCell + ' ج). السعر المعروض حاليًا هو حقل الباقة؛ الرقم الصحيح يحتاج تأكيد BSS من عمرو. ملخص All In One 23-6-2026 (معتمد 2026-12-10) يعيد نفس الزوجين دون حسم.',
       status: 'open',
       adopted: null,
       resolution: null,
@@ -316,6 +316,12 @@ function buildKbMetadata(K) {
     (sys.conditions || []).forEach(function (cond, i) {
       facts.push({ fact_key: 'sys:' + sys.id + ':term:' + i, entity_type: 'term', entity_id: sys.id + '#' + i, system: sys.id, field: 'conditions', kind: 'term', fact_type: factTypeOf({}, sys), source_type: 'pdf', source_ref: sys.source_pages && sys.source_pages.length ? 'source_page:' + sys.source_pages[0] : 'merged-v4', last_reviewed: '2026-12-05', confidence: 0.7, approval_status: 'Published', confirmation_status: 'audited', conflict_ids: [], valid_from: null, valid_to: null });
     });
+    /* Manual billing classification (Amr, 2026-12-10): one fact per system
+       so the Knowledge Manager can set/confirm the system type too. */
+    const sysGroups = {};
+    (sys.packages || []).concat(sys.devices || []).forEach(function (p) { const g = billingByPkg[p.id]; if (g) sysGroups[g] = (sysGroups[g] || 0) + 1; });
+    const sysUncertain = uncertainPkgs.some(function (u) { return u.sys && u.sys.id === sys.id; });
+    facts.push({ fact_key: 'sys:' + sys.id + ':billing_group', entity_type: 'system', entity_id: sys.id, system: sys.id, field: 'billing_group', kind: 'billing-system', fact_type: factTypeOf({}, sys), source_type: 'pdf', source_ref: 'merged-v4', last_reviewed: '2026-12-05', confidence: sysUncertain ? 0.5 : 0.8, approval_status: 'Published', confirmation_status: sysUncertain ? 'needs_confirmation' : 'audited', conflict_ids: [], valid_from: null, valid_to: null, derived_group: ['card', 'bill', 'corp'].filter(function (g) { return sysGroups[g]; })[0] || null });
   });
   ((K.general || {}).fees || []).forEach(function (f, i) {
     facts.push({ fact_key: 'genfee:' + i + ':amount', entity_type: 'fee', entity_id: 'gen#' + i, system: null, field: 'amount', kind: 'fee', fact_type: 'current', source_type: 'pdf', source_ref: 'merged-v4', last_reviewed: '2026-12-05', confidence: 0.7, approval_status: 'Published', confirmation_status: 'audited', conflict_ids: [], valid_from: null, valid_to: null });
@@ -346,11 +352,21 @@ function buildKbMetadata(K) {
     facts: facts
   };
 
-  /* employee projection of the registry: no pages, no internal values */
+  /* employee projection of the registry: no pages, no internal values,
+     and no source-document provenance (Amr's rule) — internal registry
+     texts may name the source PDF; the employee copy never does */
+  function scrubProvenanceText(t) {
+    if (typeof t !== 'string') return t;
+    return t
+      .replace(/ملخص All In One[^،؛.]*/g, 'ملخص بيانات الشركة المعتمد')
+      .replace(/All In One[^،؛.]*/g, 'بيانات الشركة المعتمدة')
+      .replace(/ملف PDF[^،؛.]*/g, 'بيانات الشركة المعتمدة')
+      .replace(/الملف PDF[^،؛.]*/g, 'بيانات الشركة المعتمدة');
+  }
   const employeeConflicts = canonical.map(function (c) {
-    const out = { id: c.id, topic: c.topic, detail: c.detail, status: c.status };
+    const out = { id: c.id, topic: scrubProvenanceText(c.topic), detail: scrubProvenanceText(c.detail), status: c.status };
     if (c.adopted) out.adopted = c.adopted;
-    if (c.resolution) out.resolution = c.resolution;
+    if (c.resolution) out.resolution = scrubProvenanceText(c.resolution);
     return out;
   });
 
@@ -360,6 +376,7 @@ function buildKbMetadata(K) {
     canonical: canonical,
     employeeConflicts: employeeConflicts,
     billingByPkg: billingByPkg,
+    uncertainByPkg: uncertainPkgs.reduce(function (a, u) { a[u.p.id] = true; return a; }, {}),
     categoryByPkg: Object.keys(pkgMeta).reduce(function (a, id) { a[id] = { kb_category: pkgMeta[id].kb_category, kb_tags: pkgMeta[id].kb_tags, reviewed_at: (pkgMeta[id].price && pkgMeta[id].price.last_reviewed) || '2026-12-05' }; return a; }, {}),
     systemCategories: sysMeta,
     uncertainPkgs: uncertainPkgs

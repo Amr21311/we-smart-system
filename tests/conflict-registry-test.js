@@ -22,13 +22,13 @@ function t(name, cond, extra) { if (cond) pass++; else { fail++; console.log('FA
   const byId = {};
   conflicts.forEach(c => { byId[c.id] = c; });
 
-  /* counts: 67 canonical (23 base −1 duplicate +3 gold-staff +42 billing:
+  /* counts: 69 canonical (25 base −1 duplicate +3 gold-staff +42 billing: 2026-12-10 OneHome adoption added 2 resolved te.eg entries and resolved conflict-06 (Tazbeet 66.34) — was 67/60/7. (23 base −1 duplicate +3 gold-staff +42 billing:
      31 uncertain packages + 11 uncertain WE Air devices) */
-  t('registry counts total 67 / open 60 / resolved 7', registry.counts.total === 67 && registry.counts.open === 60 && registry.counts.resolved === 7, JSON.stringify(registry.counts));
-  t('registry entries incl. duplicates 68', registry.counts.entries_including_duplicates === 68);
+  t('registry counts total 69 / open 59 / resolved 10', registry.counts.total === 69 && registry.counts.open === 59 && registry.counts.resolved === 10, JSON.stringify(registry.counts));
+  t('registry entries incl. duplicates 70', registry.counts.entries_including_duplicates === 70);
   const canonical = conflicts.filter(c => !c.duplicate_of);
-  t('canonical entries == 67', canonical.length === 67, String(canonical.length));
-  t('open canonical == 60', canonical.filter(c => c.status === 'open').length === 60);
+  t('canonical entries == 69', canonical.length === 69, String(canonical.length));
+  t('open canonical == 59', canonical.filter(c => c.status === 'open').length === 59);
 
   /* H2: Gold staff matrix-vs-package conflicts, exact values */
   [['gold-staff-600', 452.41, 451.86], ['gold-staff-890', 664.72, 663.90], ['gold-staff-1200', 891.67, 890.58]].forEach(function (row) {
@@ -65,7 +65,7 @@ function t(name, cond, extra) { if (cond) pass++; else { fail++; console.log('FA
   t('employee payload conflicts == registry projection', clientKb.conflicts.length === canonical.length, String(clientKb.conflicts.length));
   t('employee projection carries no internal values/pages', !JSON.stringify(clientKb.conflicts).includes('"pages"') && !JSON.stringify(clientKb.conflicts).includes('source_ref'));
   const registryFile = JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'conflict-registry.json'), 'utf8'));
-  t('data/conflict-registry.json matches server registry counts', registryFile.counts && registryFile.counts.total === 67);
+  t('data/conflict-registry.json matches server registry counts', registryFile.counts && registryFile.counts.total === 69);
 
   /* displayed prices UNCHANGED (conflicts registered, never auto-fixed) */
   const merged = JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'merged-v4.json'), 'utf8'));

@@ -58,6 +58,11 @@ function t(name, cond, extra) { if (cond) pass++; else { fail++; console.log('FA
   t('rewrite /api/health -> fact-overrides?action=health (Phase 7)', rw['/api/health'] === '/api/fact-overrides?action=health');
   t('rewrite /api/feedback -> fact-overrides?action=feedback (Phase 7)', rw['/api/feedback'] === '/api/fact-overrides?action=feedback');
   t('health.js/feedback.js merged away (no new function)', !fs.existsSync(path.join(API, 'health.js')) && !fs.existsSync(path.join(API, 'feedback.js')));
+  t('rewrite /api/backup -> fact-overrides?action=backup (Phase 10)', rw['/api/backup'] === '/api/fact-overrides?action=backup');
+  t('rewrite /api/backup-cron -> fact-overrides?action=backup-cron (Phase 10)', rw['/api/backup-cron'] === '/api/fact-overrides?action=backup-cron');
+  t('backup.js merged away (no new function)', !fs.existsSync(path.join(API, 'backup.js')));
+  const crons = vj.crons || [];
+  t('one daily backup cron configured', crons.length === 1 && crons[0].path === '/api/backup-cron' && crons[0].schedule === '0 3 * * *');
   t('security headers intact after vercel.json edit', JSON.stringify(vj).includes('Content-Security-Policy') && JSON.stringify(vj).includes('Strict-Transport-Security'));
 
   const login = require(path.join(API, 'login.js'));
@@ -121,7 +126,7 @@ function t(name, cond, extra) { if (cond) pass++; else { fail++; console.log('FA
   r = mockRes(); await factApi(req('POST', { op: 'set-fact', fact_key: 'pkg:nitro-29:price', value: 1, why: 'x' }, bearer(VT), { action: 'kb-admin' }), r);
   t('kb-admin viewer POST -> 403', r.statusCode === 403);
   r = mockRes(); await factApi(req('GET', null, bearer(AT), { action: 'kb-admin', view: 'counts' }), r);
-  t('kb-admin admin counts -> 200', r.statusCode === 200 && r.body.ok === true && r.body.counts.facts_total === 2507);
+  t('kb-admin admin counts -> 200', r.statusCode === 200 && r.body.ok === true && r.body.counts.facts_total === JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'data', 'kb-metadata.json'), 'utf8')).counts.facts); /* dynamic: facts_total grows with KB adoptions (2507 at Phase 7; 2570 after 2026-12-10 metadata regeneration) */
 
   /* ---- Phase 7 merged health + feedback routes ---- */
   r = mockRes(); await factApi(req('GET', null, {}, { action: 'health', view: 'summary' }), r);

@@ -56,7 +56,7 @@ async function buildApp() {
    projection. merged-v4.json itself is never modified — its SHA is
    verified here and the build fails if it drifted. The leak check
    fails the build if any provenance marker survives the scrub. */
-const MERGED_V4_SHA = '284e53c74633e35fa3787acad2073eb8a13e3a4d86934b4d86ede5da9abc8a30';
+const MERGED_V4_SHA = '48efd8318ffe2d30824f9b320cb1f00f0250b4ddd67d0db0edce3e712df125d8';
 function buildData() {
   const raw = fs.readFileSync(path.join(ROOT, 'data/merged-v4.json'), 'utf8');
   const rawSha = sha256(Buffer.from(raw, 'utf8'));
@@ -67,7 +67,7 @@ function buildData() {
   const { buildKbMetadata, writeKbFiles } = require('./build-kb-metadata');
   const { scrubKb, leakCheck } = require('./kb-scrub');
   const built = buildKbMetadata(K);
-  const employee = scrubKb(K, { billingByPkg: built.billingByPkg, categoryByPkg: built.categoryByPkg, systemCategories: built.systemCategories, conflicts: built.employeeConflicts });
+  const employee = scrubKb(K, { billingByPkg: built.billingByPkg, uncertainByPkg: built.uncertainByPkg, categoryByPkg: built.categoryByPkg, systemCategories: built.systemCategories, conflicts: built.employeeConflicts });
   const text = JSON.stringify(employee);
   leakCheck(text, 'employee KB payload (_client-kb.json)');
   const kbVersionBase = 'kb-' + sha256(Buffer.from(text, 'utf8')).slice(0, 12);
@@ -183,12 +183,15 @@ function buildKbData() {
   const built = buildKbMetadata(K);
   /* server KB copy: same scrub + billing bake as the employee payload
      (facts rendered from it must never carry provenance either) */
-  const scrubbed = scrubKb(K, { billingByPkg: built.billingByPkg, categoryByPkg: built.categoryByPkg, systemCategories: built.systemCategories, conflicts: built.employeeConflicts });
+  const scrubbed = scrubKb(K, { billingByPkg: built.billingByPkg, uncertainByPkg: built.uncertainByPkg, categoryByPkg: built.categoryByPkg, systemCategories: built.systemCategories, conflicts: built.employeeConflicts });
   const out = {
     systems: scrubbed.systems,
-    general: { codes: (scrubbed.general || {}).codes || [], procedures: (scrubbed.general || {}).procedures || [], fees: (scrubbed.general || {}).fees || [] },
-    divisions: (scrubbed.divisions || []).map((d) => ({ id: d.id, name_ar: d.name_ar })),
+    general: { codes: (scrubbed.general || {}).codes || [], procedures: (scrubbed.general || {}).procedures || [], fees: (scrubbed.general || {}).fees || [], forms: (scrubbed.general || {}).forms || [] },
+    divisions: (scrubbed.divisions || []).map((d) => ({ id: d.id, name_ar: d.name_ar, name_en: d.name_en || '', description: d.description || '', icon: d.icon || '' })),
     synonyms: scrubbed.synonyms || {},
+    /* editability audit: server overlays need meta (VAT) + usage profiles */
+    meta: scrubbed.meta || {},
+    usage_profiles: scrubbed.usage_profiles || [],
     conflicts: scrubbed.conflicts || [],
     coach: (coach.scenarios || []).map((s) => ({ id: s.id, title: s.title, goal: s.goal, steps: s.steps, say: s.say, avoid: s.avoid, source: s.source }))
   };
