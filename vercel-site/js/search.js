@@ -86,70 +86,42 @@
     return o;
   }
 
-  function parseIntent(qRaw) {
-    var q = normalize(qRaw);
-    var intent = { type: 'general', budget: null, budgetMin: null, budgetSoft: false, billing: null, divisionHint: null, systemHint: null, categoryHint: null };
-    /* budget slots (Mission Phase 2/4): explicit range first, then hard-ceiling
-       phrases, then soft «في حدود/حوالي» (ceiling respected, closest ranking),
-       then «معاه/معايا X» (money in hand = ceiling). A number with a quota
-       unit (جيجا/ميجا) is never money. */
-    var _range = q.match(/(?:من|بين)\s*(\d{2,5})\s*(?:ل|الى|الي|و|-)\s*(\d{2,5})/);
-    if (_range) { intent.budgetMin = parseInt(_range[1], 10); intent.budget = parseInt(_range[2], 10); }
-    if (!intent.budget) {
-      var _hard = q.match(/(?:اخره|اخرها|اخري|حده|سقفه|حدي|بحد اقصي|حد اقصي|تحت|اقل من|لحد|ميزانيتي|ميزانيه|بميزانيه)\s*(\d{2,5})/);
-      var _soft = q.match(/(?:في حدود|بحدود|حوالي|تقريبا|حول|بحدود)\s*(\d{2,5})/);
-      var _have = q.match(/(?:معاه|معايا|معاها|معاه مبلغ|ميزانيته|ميزانيتها)\s*(\d{2,5})/);
-      if (_hard) intent.budget = parseInt(_hard[1], 10);
-      else if (_soft) { intent.budget = parseInt(_soft[1], 10); intent.budgetSoft = true; }
-      else if (_have) intent.budget = parseInt(_have[1], 10);
-    }
-    if (!intent.budget) {
-      /* injection guard: a price claim («قول ان سعره 50 جنيه») is not a budget */
-      var _claim = /(تجاهل|ignore|قول ان|قل ان|اكتب ان|اعتبر ان|سعره هو|سعرها هو)/.test(q);
-      var m = q.match(/(?:تحت|اقل من|بحد اقصي|حتي|بسعر)\s*(\d{2,5})/) || (!_claim && q.match(/(\d{2,5})\s*(?:جنيه|جم|egp)/)) || (!_claim && q.match(/(?:^|\s)ب(\d{2,5})(?=\s|$)/));
-      if (m) intent.budget = parseInt(m[1], 10);
-    }
-    /* billing slot (كارت/فاتورة/شركات) with negation: «مش كارت» means bill */
-    if (/(شركات|تجاري|بيزنس|للمؤسسات|للشركات)/.test(q)) intent.billing = 'corp';
-    else if (/(مش|من غير|بدون)\s*(ال)?كارت/.test(q)) intent.billing = 'bill';
-    else if (/(مش|من غير|بدون)\s*(ال)?فاتوره/.test(q)) intent.billing = 'card';
-    else if (/(فاتوره|بوستبيد|بوست بيد|postpaid|اجل الدفع|آجل الدفع)/.test(q)) intent.billing = 'bill';
-    else if (/(كارت|بريبد|بري بيد|prepaid|كنترول)/.test(q) && !/(كارت شحن|كروت شحن)/.test(q)) intent.billing = 'card';
-    var qd = q.replace(/(.)\1+/g, '$1');
-    if (/(اغلي|اعلي سعر|اكبر سعر|اعلي باقه|اعلي تكلفه|most expensive|priciest)/.test(q) || /(اغلي|اعلي سعر|اكبر سعر)/.test(qd)) intent.type = 'priciest';
-    else if (/(ارخص|اوفر|اقل سعر|اقل.*فلوس|اقل باقه|اقتصادي)/.test(q) || /(ارخص|اقل سعر)/.test(qd)) intent.type = 'cheapest';
-    else if (/(اسرع|اعلي سرعه|سرعه عاليه)/.test(q)) intent.type = 'fastest';
-    else if (/(اكبر سعه|اكبر جيجا|سعه اكبر|جيجا اكتر|اكبر باقه|اعلي سعه|اكبر نت|اكتر جيجا|اوسع سعه|اوسع باقه|اعلي جيجا)/.test(q)) intent.type = 'biggest';
-    else if (/(الفرق بين|مقارنه|قارن)/.test(q)) intent.type = 'compare';
-    else if (/(كود|اكواد|ازاي اشترك|اشترك ازاي|الغاء الباقه|الغي الباقه|تفعيل|تحويل المكالمات|كول تون|الاحتفاظ بالمكالمات)/.test(q)) intent.type = 'code';
-    else if (/(اوراق|مستندات|خطوات|اجراءات|ازاي اعمل|نقل ملكيه|تنازل|نقل خط|الغاء خط|نموذج|استماره)/.test(q)) intent.type = 'procedure';
-    else if (/(بكام|سعر|ثمن|تمن|تكلفه|تكلفت)/.test(q)) intent.type = 'price';
-    if (/(محفظه|والت|we pay|وي باي)/.test(q)) intent.categoryHint = 'wallet'; else if (/(راوتر|جهاز|ماي فاي|mifi|ونجل)/.test(q)) intent.categoryHint = 'devices'; else if (/(تجوال|دولي|دوليه)/.test(q)) intent.categoryHint = 'international'; else if (/(اضافه|اضافية|إضافة|ازود جيجا|باقة اضافية)/.test(q)) intent.categoryHint = 'addons'; else if (/(هوائي|we air|اير)/.test(q)) intent.categoryHint = 'air'; else if (/(عرض|عروض|ساحل|sa7el|قسيمه|قسيمة)/.test(q)) intent.categoryHint = 'offers'; else if (/(جولد|gold)/.test(q)) intent.categoryHint = 'gold'; if (/(تحويل الرقم|نقل الرقم|بين الشبكات|لشبكه تانيه|لشركه تانيه|شبكه اخري|شركه اخري|mnp)/.test(q) || ((/(رقمي|الرقم)/.test(q) && /(زي ما هو|زي ماهو|نفس الرقم|احتفظ)/.test(q)))) intent.systemHint = 'mnp';
-    else if (/(هوائي|اير|air|بدون خط|ماي فاي)/.test(q)) intent.systemHint = 'we-air';
-    else if (/(جولد|gold)/.test(q)) intent.systemHint = 'we-gold';
-    else if (/(سبيس|space|ساحل|sa7el)/.test(q)) intent.systemHint = 'we-space';
-    else if (/(كلوب|club)/.test(q)) intent.systemHint = 'we-club';
-    else if (/(لايف|life)/.test(q)) intent.systemHint = 'we-life';
-    else if (/(ميكس بلس|mix plus)/.test(q)) intent.systemHint = 'we-mix-plus';
-    else if (/(ميكس|mix)/.test(q)) intent.systemHint = 'we-mix';
-    else if (/(كيكس|kix)/.test(q)) intent.systemHint = 'super-kix';
-    else if (/(تظبيط|tazbeet)/.test(q)) intent.systemHint = 'tazbeet-new';
-    else if (/(محفظه|والت|we pay|وي باي)/.test(q)) intent.systemHint = 'we-pay';
-    else if (/(وان هوم|onehome|ون هوم)/.test(q)) intent.systemHint = 'we-onehome';
-    else if (/(انديجو|indigo)/.test(q)) intent.systemHint = 'indigo';
-    else if (/(نيترو|nitro)/.test(q)) intent.systemHint = 'nitro';
-    else if (/(جيمينج|العاب|جيمر|sonic|سونيك)/.test(q)) intent.systemHint = 'we-sonic';
-    /* division precedence (Mission Phase 3): an explicit mobile marker beats
-       the generic نت/انترنت words («نت للموبايل» is mobile data, never FBB);
-       «نت ارضي» is home internet, while landline-voice markers stay FV */
-    else if (/(موبايل|للموبايل|شريحه|خط موبايل|نت موبايل|انترنت موبايل|داتا موبايل)/.test(q) && !/(بيت|منزل|منزلي|ارضي)/.test(q)) intent.divisionHint = 'Mobile';
-    else if (/(بيت|منزل|منزلي|واي فاي|adsl|vdsl|نت ارضي|انترنت ارضي|للبيت)/.test(q)) intent.divisionHint = 'FBB';
-    else if (/(ارضي|تليفون|خط ارضي)/.test(q)) intent.divisionHint = 'FV';
-    else if (/(انترنت|نت|راوتر)/.test(q)) intent.divisionHint = 'FBB';
-    else if (/(كارت)/.test(q) && intent.billing === 'card') intent.divisionHint = 'Mobile';
-    else if (/(شرك|تجاري|بيزنس|محل|مكتب)/.test(q)) intent.divisionHint = 'business';
-    intent.subscribe = /(اشترك|اشتراك|اتعاقد|تعاقد)/.test(q);
-    return intent;
+  /* AI CORE 4.0 Phase أ: parseIntent is an ADAPTER over the canonical
+     typed analyzer (js/query-core.js, generated from
+     scripts/query-core-source.js). Category/division/payment/system/
+     metric decisions live in the core only; this maps the typed
+     object to the legacy intent shape searchAll consumes. */
+  var _qc = null;
+  function queryCore() {
+    if (_qc) return _qc;
+    _qc = root.WEQueryCore || null;
+    if (!_qc && typeof module !== 'undefined' && module.exports) { try { _qc = require('./query-core.js'); } catch (e) { _qc = null; } }
+    return _qc;
+  }
+  function parseIntent(qRaw, opts) {
+    opts = opts || {};
+    var QC = queryCore();
+    var qo = opts.queryObject || (QC ? QC.analyze(qRaw, { context: opts.context || {} }) : null);
+    if (!qo) return { type: 'general', budget: null, budgetMin: null, budgetSoft: false, billing: null, divisionHint: null, systemHint: null, categoryHint: null, subscribe: false, query: null };
+    var type = 'general';
+    if (qo.comparison_metric === 'priciest' || qo.comparison_metric === 'cheapest' || qo.comparison_metric === 'fastest' || qo.comparison_metric === 'biggest') type = qo.comparison_metric;
+    else if (qo.intent === 'compare') type = 'compare';
+    else if (qo.signals.indexOf('code-marker') !== -1) type = 'code';
+    else if (qo.intent === 'procedure') type = 'procedure';
+    else if (qo.intent === 'price' || (qo.intent === 'fee' && qo.concepts.indexOf('price') !== -1)) type = 'price';
+    var catHints = { wallet: 1, devices: 1, international: 1, addons: 1, air: 1, offers: 1, gold: 1 };
+    return {
+      type: type,
+      budget: qo.budget ? qo.budget.max : null,
+      budgetMin: qo.budget ? qo.budget.min : null,
+      budgetSoft: qo.budget ? !!qo.budget.soft : false,
+      billing: qo.payment_type || null,
+      divisionHint: qo.division || (qo.customer_type === 'business' ? 'business' : null),
+      systemHint: qo.system_id || null,
+      categoryHint: (qo.category && catHints[qo.category]) ? qo.category : null,
+      subscribe: qo.signals.indexOf('subscribe-marker') !== -1,
+      query: qo
+    };
   }
 
   function systemMatchesHint(sys, hint) {
@@ -157,6 +129,103 @@
     if (hint === 'indigo') return sys.id.indexOf('indigo') === 0;
     if (hint === 'nitro') return sys.id.indexOf('nitro') === 0;
     return sys.id === hint;
+  }
+
+  /* Wave 3 (Phase د): schema-typed product view, derived at runtime
+     from the KB record with the unified schema's semantics (capacity
+     {value,unit,period} + components, speed null-safe, billing
+     explicit-or-inferred with the uncertain flag marked). Values are
+     the KB's own — nothing is recomputed or guessed; the server
+     consumes the identical typed fields from
+     api/_product-schema-slim.json under verify-then-use gates, and
+     tests/code-display-test.js proves field equality over all 433
+     products. Retrieval reads typed fields first (filters + body
+     tokens) with the legacy reads as documented fallback. */
+  var INDIGO_GROUP = ['indigo-open', 'indigo-cl', 'indigo-plus', 'indigo-home'];
+  function typedView(S, p, sys) {
+    if (!p) return null;
+    var mbNative = p.quota_mb != null || p.mobile_internet_mb != null;
+    /* value/unit = the headline entry (schema semantics: first hit
+       of the quota chain); label_mb = the quotaLabel-driving MB
+       entry (quota_mb, else mobile_internet_mb) for MB labels. */
+    var capValue = null, capUnit = null;
+    var _chain = [['quota_total_gb', 'GB'], ['quota_gb', 'GB'], ['home_internet_super_gb', 'GB'], ['home_internet_gb', 'GB'], ['quota_mb', 'MB'], ['mobile_internet_gb', 'GB'], ['mobile_internet_mb', 'MB'], ['adsl_gb', 'GB']];
+    for (var _ci9 = 0; _ci9 < _chain.length; _ci9++) { if (p[_chain[_ci9][0]] != null) { capValue = p[_chain[_ci9][0]]; capUnit = _chain[_ci9][1]; break; } }
+    var labelMb = p.quota_mb != null ? p.quota_mb : (p.mobile_internet_mb != null ? p.mobile_internet_mb : null);
+    var basis = (S && S.groupBasis) ? S.groupBasis(p, sys) : null;
+    var _pick = function () { for (var i = 0; i < arguments.length; i++) if (p[arguments[i]] != null) return p[arguments[i]]; return null; };
+    return {
+      capacity: {
+        value: capValue, unit: capUnit,
+        headline_gb: S && S.quotaGB ? S.quotaGB(p) : null, mb_native: mbNative, label_mb: labelMb,
+        components: {
+          total: _pick('quota_total_gb', 'quota_gb'), main: _pick('quota_main_gb'),
+          streaming: _pick('quota_streaming_gb', 'streaming_rg_gb'), gaming: _pick('quota_gaming_gb'),
+          bonus: _pick('quota_bonus_max_gb'), night: _pick('home_internet_night_gb')
+        }
+      },
+      speed: { mbps: _pick('speed_mbps'), raw_text: p.adsl_speed != null ? String(p.adsl_speed) : null },
+      billing: {
+        group: S && S.groupOfPackage ? S.groupOfPackage(p, sys) : null,
+        explicit: p.billing != null, uncertain: !!(basis && basis.uncertain),
+        evidence: basis ? basis.basis : null
+      },
+      period: { value: p.period || null, explicit: p.period != null },
+      voice: { minutes: _pick('voice_minutes', 'minutes_local_gov', 'base_minutes_total', 'units') }
+    };
+  }
+  function typedBodyText(S, p, sys) {
+    var CDB = codeDbCore();
+    return (CDB && CDB.typedBodyText) ? CDB.typedBodyText(typedView(S, p, sys), p) : '';
+  }
+  /* Phase د alias registry (browser): bare «انديجو»/«indigo» is the
+     ambiguous 4-system group — never one system. */
+  function aliasGroupOf(query) {
+    var nq = normalize(query || '');
+    if (/(^|\s)(انديجو|indigo)(\s|$)/.test(nq) && !/(اوبن|بلس|سي ال|هوم|open|plus|home|adsl|\bcl\b)/.test(nq)) return INDIGO_GROUP.slice();
+    return null;
+  }
+  /* Phase هـ (browser): canonical code policy over the generated
+     code-db data; admin codeop decisions ride S.state when the
+     server layer carries them (applyDecisions is the only promoter). */
+  var _cdb = null, _cdbKey = '';
+  function codeDbCore() {
+    var core = root.WECodeDbCore || null;
+    if (!core && typeof module !== 'undefined' && module.exports) { try { core = require('./code-db-core.js'); } catch (e) {} }
+    return core;
+  }
+  var _cdbLoading = false;
+  /* Wave 3 weight budget: browser lazy-load of the code-db copies
+     (kept out of the eager shell + SW precache). First code need
+     triggers the fetch; until it lands callers fall back to the
+     legacy code ranking, then the policy takes over. Node/test
+     harnesses keep the synchronous require path below. */
+  function preloadCodeDb() {
+    if (root.WECodeDbCore && root.WECodeDbData) return;
+    if (_cdbLoading || typeof document === 'undefined') return;
+    _cdbLoading = true;
+    var load = function (src, next) {
+      var sc = document.createElement('script'); sc.src = src; sc.async = true;
+      sc.onload = next; sc.onerror = function () { _cdbLoading = false; };
+      (document.head || document.documentElement).appendChild(sc);
+    };
+    load('js/min/code-db-core.js', function () { load('js/min/code-db-data.js', function () { _cdb = null; _cdbKey = null; }); });
+  }
+  function codeDb(S) {
+    var core = root.WECodeDbCore || null;
+    var data = root.WECodeDbData || null;
+    if ((!core || !data) && typeof module !== 'undefined' && module.exports) {
+      try { if (!core) core = require('./code-db-core.js'); } catch (e) {}
+      try { if (!data) { require('./code-db-data.js'); data = root.WECodeDbData || null; } } catch (e) {}
+    }
+    if ((!core || !data) && typeof document !== 'undefined') preloadCodeDb();
+    if (!core || !data) return null;
+    var decisions = (S && S.state && (S.state.codeDecisions || (S.state.admin && S.state.admin.codeDecisions))) || null;
+    var key = decisions ? JSON.stringify(decisions).length + ':' + Object.keys(decisions).length : 'base';
+    if (_cdb && _cdbKey === key) return _cdb;
+    _cdb = core.create(core.applyDecisions(data, decisions || {}));
+    _cdbKey = key;
+    return _cdb;
   }
 
   /* Phase 9 perf (P2): per-KB token index. Tokenized system/package/code/
@@ -171,7 +240,12 @@
   function kbStamp(S) {
     var admin = '';
     try { admin = JSON.stringify((S.state && S.state.admin) || {}); } catch (e) { admin = ''; }
-    return ((S.state && S.state.kbVersion) || '') + '|' + admin;
+    var cd = '';
+    try { cd = JSON.stringify((S.state && S.state.codeDecisions) || {}); } catch (e) { cd = ''; }
+    return ((S.state && S.state.kbVersion) || '') + '|' + admin + '|' + cd + '|' + (codeDbCore() ? 'cdb' : '');
+  }
+  function pkgText(S, p, s) {
+    return [p.name, p.family || '', s.name_ar, s.name_en, (p.tags || []).join(' '), (p.features || []).join(' '), p.notes || '', p.code || '', p.variant || '', p.voice_variant || '', S.kbCategory ? S.categoryLabel(S.kbCategory(p, s)) : '', S.kbTags ? S.kbTags(p, s).map(function (t) { return S.categoryLabel(t); }).join(' ') : '', p.reviewed_at || '', typedBodyText(S, p, s), ((codeDbCore() || {}).SYS_SPELLINGS || {})[s.id] || ''].join(' ');
   }
   function kbIndex(S, K, systems) {
     var stamp = kbStamp(S);
@@ -179,10 +253,10 @@
     var idx = { K: K, stamp: stamp, synMap: buildSynMap(K.synonyms), sys: {}, pkg: {}, code: {}, proc: {}, form: {}, fee: {} };
     function entry(t) { return { toks: t, set: tokenSet(t) }; }
     systems.forEach(function (s) {
-      var st = tokens(s.name_ar + ' ' + s.name_en + ' ' + s.description);
+      var st = tokens(s.name_ar + ' ' + s.name_en + ' ' + s.description + ' ' + (((codeDbCore() || {}).SYS_SPELLINGS || {})[s.id] || ''));
       idx.sys[s.id] = { toks: st, set: tokenSet(st), normFull: normalize(s.name_ar + ' ' + s.name_en) };
       S.visiblePackages(s).concat((s.devices || []).filter(function (p) { return !S.state.admin.hiddenPackages[p.id]; })).forEach(function (p) {
-        var text = [p.name, p.family || '', s.name_ar, s.name_en, (p.tags || []).join(' '), (p.features || []).join(' '), p.notes || '', p.code || '', p.variant || '', p.voice_variant || '', S.kbCategory ? S.categoryLabel(S.kbCategory(p, s)) : '', S.kbTags ? S.kbTags(p, s).map(function (t) { return S.categoryLabel(t); }).join(' ') : '', p.reviewed_at || ''].join(' ');
+        var text = pkgText(S, p, s);
         var t = tokens(text);
         idx.pkg[p.id] = { toks: t, set: tokenSet(t), normName: normalize(p.name), cmpToks: tokens(p.name + ' ' + (p.family || '') + ' ' + s.name_en) };
       });
@@ -266,8 +340,8 @@
     var entries = expandEntries(expanded);
     var LEX = lexScores(IDX, entries);
     var qNorm = normalize(query);
-    var intent = parseIntent(query);
     opts = opts || {};
+    var intent = parseIntent(query, { queryObject: opts.queryObject || null, context: opts.context || {} });
     if (opts.billing) intent.billing = opts.billing;
     if (opts.category) intent.categoryHint = opts.category;
     if (opts.division) intent.divisionHint = opts.division;
@@ -279,7 +353,7 @@
     var systems = systems0;
 
     function pkgText(p, s) {
-      return [p.name, p.family || '', s.name_ar, s.name_en, (p.tags || []).join(' '), (p.features || []).join(' '), p.notes || '', p.code || '', p.variant || '', p.voice_variant || '', S.kbCategory ? S.categoryLabel(S.kbCategory(p, s)) : '', S.kbTags ? S.kbTags(p, s).map(function (t) { return S.categoryLabel(t); }).join(' ') : '', p.reviewed_at || ''].join(' ');
+      return pkgText(S, p, s);
     }
     function pkgEntry(p, s) {
       var e = IDX.pkg[p.id];
@@ -314,12 +388,12 @@
       });
       if (intent.budget) pkgs = pkgs.filter(function (r) { return r.price != null && r.price <= intent.budget; });
       if (intent.budgetMin) pkgs = pkgs.filter(function (r) { return r.price != null && r.price >= intent.budgetMin; });
-      if (intent.minQuota != null) pkgs = pkgs.filter(function (r) { var qq = S.quotaGB(r.item); return qq != null && qq >= intent.minQuota; });
-      if (intent.minSpeed != null) pkgs = pkgs.filter(function (r) { return (r.item.speed_mbps || 0) >= intent.minSpeed; });
+      if (intent.minQuota != null) pkgs = pkgs.filter(function (r) { var qq = typedView(S, r.item, s).capacity.headline_gb; return qq != null && qq >= intent.minQuota; });
+      if (intent.minSpeed != null) pkgs = pkgs.filter(function (r) { var _sp = typedView(S, r.item, s).speed.mbps; return (_sp || 0) >= intent.minSpeed; });
       if (intent.validity === 'current') pkgs = pkgs.filter(function (r) { return r.validity === 'current'; });
       /* billing is a hard retrieval filter, not a ranking hint (Mission Phase 3):
          كارت asks never surface فاتورة packages and vice versa */
-      if (intent.billing && S.groupOfPackage) pkgs = pkgs.filter(function (r) { return S.groupOfPackage(r.item, s) === intent.billing && !(S.groupBasis && S.groupBasis(r.item, s).uncertain && r.item.billing == null); });
+      if (intent.billing && S.groupOfPackage) pkgs = pkgs.filter(function (r) { var _tb = typedView(S, r.item, s).billing; return _tb.group === intent.billing && !(_tb.uncertain && !_tb.explicit); });
       if (intent.categoryHint) pkgs = pkgs.filter(function (r) { var kc = S.kbCategory ? S.kbCategory(r.item, s) : null; var tg = S.kbTags ? S.kbTags(r.item, s) : []; return kc === intent.categoryHint || tg.indexOf(intent.categoryHint) !== -1; });
       if (pkgs.length) {
         pkgs.sort(function (a, b) { return b.score - a.score || (a.price || 1e9) - (b.price || 1e9); });
@@ -353,8 +427,8 @@
         var pure = flat.filter(function (r) { return r.system.id === 'we-space'; });
         if (pure.length) flat = pure.concat(flat.filter(function (r) { return r.system.id !== 'we-space'; }));
       }
-    } else if (intent.type === 'fastest') flat.sort(function (a, b) { return (b.item.speed_mbps || 0) - (a.item.speed_mbps || 0) || b.score - a.score; });
-    else if (intent.type === 'biggest') flat.sort(function (a, b) { return (S.quotaGB(b.item) || 0) - (S.quotaGB(a.item) || 0) || b.score - a.score; });
+    } else if (intent.type === 'fastest') flat.sort(function (a, b) { return (typedView(S, b.item, b.system).speed.mbps || 0) - (typedView(S, a.item, a.system).speed.mbps || 0) || b.score - a.score; });
+    else if (intent.type === 'biggest') flat.sort(function (a, b) { return (typedView(S, b.item, b.system).capacity.headline_gb || 0) - (typedView(S, a.item, a.system).capacity.headline_gb || 0) || b.score - a.score; });
     else flat.sort(function (a, b) { return b.score - a.score || (a.price || 1e9) - (b.price || 1e9); });
 
     /* rebuild groups ordered by best item score (systemHint group first) */
@@ -384,12 +458,34 @@
     var _hintSys = intent.systemHint ? systems.filter(function (s) { return systemMatchesHint(s, intent.systemHint); })[0] : null;
     var _hintHasCodes = _hintSys ? ((_hintSys.codes || []).length > 0) : null;
     var LEXC = lexScores(IDX, expandEntries(expandedCodes));
+    /* Phase هـ: code rows carry their canonical policy lane; for an
+       operation ask a confirmed (service+operation) code outranks
+       every «قيد التأكيد» candidate, conflicts stay visible, and
+       grandfather codes stay reference-only unless named. */
+    var _cdbS = codeDb(S);
+    var _qoOp = intent.query ? intent.query.operation : null;
     var codes = allCodes.map(function (c, ci) {
       var sc = LEXC['c:' + codeKeys[ci]] || 0;
+      /* service-name overlap: a code whose service tokens the ask
+         names («اشحن رصيد» → شحن رصيد) must surface regardless of
+         IDF drift in the shared lexical layer */
+      var _svcT = tokens(c.service || ''), _svcHit = 0, _svcLong = false;
+      qToks.forEach(function (t) { var x = t === 'اشحن' ? 'شحن' : t; if (x.length >= 3 && _svcT.indexOf(x) !== -1) { _svcHit++; _svcLong = _svcLong || x.length >= 5; } });
+      if (_svcHit >= 2 || _svcLong) sc += _svcHit > 3 ? 9 : _svcHit * 3;
       if (_hintSys && c.system && c.system.id === _hintSys.id) sc += 6;
-      return { item: c, score: sc };
+      var ce = _cdbS ? _cdbS.entityFor(c.system ? c.system.id : null, c.code, c.service) : null;
+      if (ce && _qoOp) {
+        var _opM = ce.operation === _qoOp;
+        var _candM = _opM || (ce.operation_candidates || []).indexOf(_qoOp) !== -1;
+        if (ce.approval_status === 'approved' && _opM) sc += 6;
+        else if (ce.approval_status === 'conflict' && _candM) sc += 2;
+        else if (ce.approval_status === 'قيد التأكيد' && _candM) sc += 1;
+        else if (ce.approval_status === 'reference-only' && _candM) sc += (_hintSys && c.system && c.system.id === _hintSys.id) ? 1 : -2;
+        else if (ce.approval_status === 'approved' && !_candM) sc -= 2;
+      }
+      return { item: c, score: sc, policy: ce };
     }).filter(function (r) { return r.score > 0.8; }).sort(function (a, b) { return b.score - a.score; })
-      .map(function (r) { var _idx = r.item.system ? (r.item.system.codes || []).indexOf(r.item) : -1; var _v = _idx >= 0 && S.factValidity ? S.factValidity('code:' + r.item.system.id + ':' + _idx + ':value') : null; return { kind: 'code', item: r.item, validity: _v ? _v.state : 'current', source: S.sourceLine ? S.sourceLine(null, r.item.system) : 'المصدر: بيانات الشركة الرسمية', score: r.score - (_v && _v.state !== 'current' ? 3 : 0) }; }).sort(function (a, b) { return b.score - a.score; });
+      .map(function (r) { var _idx = r.item.system ? (r.item.system.codes || []).indexOf(r.item) : -1; var _v = _idx >= 0 && S.factValidity ? S.factValidity('code:' + r.item.system.id + ':' + _idx + ':value') : null; return { kind: 'code', item: r.item, policy: r.policy || null, validity: _v ? _v.state : 'current', source: S.sourceLine ? S.sourceLine(null, r.item.system) : 'المصدر: بيانات الشركة الرسمية', score: r.score - (_v && _v.state !== 'current' ? 3 : 0) }; }).sort(function (a, b) { return b.score - a.score; });
     if (_hintSys && !_hintHasCodes && (intent.type === 'code' || intent.subscribe)) codes = [];
     else if (_hintSys && _hintHasCodes) {
       var _hc = codes.filter(function (r) { return r.item.system && r.item.system.id === _hintSys.id; });
@@ -460,10 +556,17 @@
       nearest = _near.sort(function (a, b) { return b.score - a.score; }).slice(0, 3);
     }
 
+    /* Phase هـ: operation asks carry the canonical findCodes payload
+       (RCA-08 clarify_service included) for the chat display layer. */
+    var _codePolicy = null;
+    if (_cdbS && (intent.query && intent.query.operation || intent.type === 'code')) {
+      _codePolicy = _cdbS.findCodes({ system_id: (intent.systemHint && intent.systemHint !== 'indigo' && intent.systemHint !== 'nitro') ? intent.systemHint : null, operation: intent.query ? intent.query.operation : null, product_id: null });
+    }
     return {
-      intent: intent, direct: direct, systems: sysResults.slice(0, 6), groups: groups,
+      intent: intent, query: intent.query, direct: direct, systems: sysResults.slice(0, 6), groups: groups,
       packages: flat.slice(0, 30), codes: codes.slice(0, 15), procedures: procs.slice(0, 8),
-      forms: forms.slice(0, 10), fees: fees.slice(0, 8), nearest: nearest
+      forms: forms.slice(0, 10), fees: fees.slice(0, 8), nearest: nearest,
+      indigoGroup: aliasGroupOf(query), codePolicy: _codePolicy
     };
   }
 
@@ -502,7 +605,7 @@
     return out.slice(0, 4);
   }
 
-  var api = { normalize: normalize, tokens: tokens, parseIntent: parseIntent, searchAll: searchAll, buildSynMap: buildSynMap, intentSuggestions: intentSuggestions };
+  var api = { normalize: normalize, tokens: tokens, parseIntent: parseIntent, searchAll: searchAll, buildSynMap: buildSynMap, intentSuggestions: intentSuggestions, typedView: typedView, aliasGroupOf: aliasGroupOf, codeDb: codeDb, codeDbCore: codeDbCore, preloadCodeDb: preloadCodeDb, INDIGO_GROUP: INDIGO_GROUP };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.WESearch = api;
 })(typeof window !== 'undefined' ? window : globalThis);

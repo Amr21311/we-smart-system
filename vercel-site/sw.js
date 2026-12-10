@@ -18,10 +18,10 @@
      the CACHE name bump on every build), HTML stays network-first.
    - Shell assets are cached ONLY on r.ok responses — an error page can
      never poison the offline shell. */
-var CACHE = 'wesmart-20261210154415';
+var CACHE = 'wesmart-20261211011516';
 var DATA_CACHE = CACHE + '-data';
 var CORE = ['./', 'index.html', 'css/style.css', 'manifest.json', 'api/icon?s=192', 'api/icon?s=512',
-  'js/min/theme-init.js', 'js/min/xlsx-loader.js', 'js/min/auth.js', 'js/min/store.js', 'js/min/parser.js', 'js/min/search.js', 'js/min/advisor.js', 'js/min/chat.js', 'js/min/forms.js', 'js/min/text-registry.js', 'js/min/textedit.js', 'js/min/app-loader.js', 'js/min/sw-register.js',
+  /*CORE_MIN*/'js/min/theme-init.js', 'js/min/xlsx-loader.js', 'js/min/auth.js', 'js/min/metric-core.js', 'js/min/store.js', 'js/min/parser.js', 'js/min/query-core.js', 'js/min/search.js', 'js/min/advisor.js', 'js/min/chat.js', 'js/min/forms.js', 'js/min/text-registry.js', 'js/min/textedit.js', 'js/min/app-loader.js', 'js/min/sw-register.js'/*/CORE_MIN*/,
   'js/app.manifest.json', /*APP_PARTS*/'js/app.js.0', 'js/app.js.1', 'js/app.js.2', 'js/app.js.3', 'js/app.js.4', 'js/app.js.5', 'js/app.js.6', 'js/app.js.7'/*/APP_PARTS*/];
 self.addEventListener('install', function (e) {
   /* cache CORE items one by one: a single 404 (e.g. a missing icon) must not abort the whole SW install.

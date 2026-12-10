@@ -500,6 +500,10 @@
     return _loadP.then(function (loaded) {
       var txt = loaded.text;
       state.K = JSON.parse(txt);
+      /* Phase هـ/ط: codeop decisions projection from the served
+         payload feeds the browser code-display policy (search.js
+         codeDb reads state.codeDecisions) */
+      state.codeDecisions = (state.K && state.K.code_decisions && typeof state.K.code_decisions === 'object') ? state.K.code_decisions : {};
       _baseCoach = null; _textMap = {}; _textApplied = [];
       captureBaseSnapshots();
       /* Phase 2 (H1): the payload carries the server admin layer + numeric
@@ -638,12 +642,26 @@
     return (state.K.divisions || []).find(function (d) { return d.id === sys.division; }) || { id: sys.division, name_ar: sys.division, icon: '📦' };
   }
 
-  /* ---------- prices & quota ---------- */
+  /* ---------- prices & quota ----------
+     AI CORE 4.0 Phase ج: all metric arithmetic lives in the ONE
+     metric contract (scripts/metric-core-source.js → WEMetric).
+     The store owns data (effective packages, taxonomy, validity)
+     and delegates computation. priceOf stays a DISPLAY-ONLY raw
+     value — never a ranking key across periods. */
+  var _metric = null;
+  function metric() {
+    if (_metric) return _metric;
+    _metric = root.WEMetric || null;
+    if (!_metric && typeof module !== 'undefined' && module.exports) { try { _metric = require('./metric-core.js'); } catch (e) { _metric = null; } }
+    return _metric;
+  }
   function priceOf(p) { var e = effectivePackage(p); return e.price_incl != null ? e.price_incl : (e.price_egp != null ? e.price_egp : null); }
   function priceExclOf(p) { var e = effectivePackage(p); return e.price_excl != null ? e.price_excl : (e.price_excl_monthly != null ? e.price_excl_monthly : null); }
   function setupOf(p) { var e = effectivePackage(p); return e.setup_incl || 0; }
   function quotaGB(p, ctx) {
     var e = effectivePackage(p);
+    var M = metric();
+    if (M) return M.quotaTotalGB(e, ctx === 'mobile' ? 'mobile' : undefined);
     if (ctx === 'mobile' && e.mobile_internet_gb != null) return e.mobile_internet_gb;
     if (ctx === 'mobile' && e.mobile_internet_mb != null) return e.mobile_internet_mb / 1024;
     if (e.quota_total_gb != null) return e.quota_total_gb;
@@ -724,6 +742,15 @@
   function linePriceOf(p) { var e = effectivePackage(p); return e.line_price_incl != null ? e.line_price_incl : null; }
   function priceBreakdown(p) {
     var e = effectivePackage(p); var sys = systemOfPackage(p.id); var rate = vatRate();
+    var M = metric();
+    if (M) {
+      /* Phase ج: the contract computes; the store adds taxonomy.
+         Output shape is the historical one plus contract fields
+         (period_normalized, staff_monthly_equivalent, quota monthly). */
+      var b = M.breakdown(e, sys, rate);
+      b.category = kbCategory(p, sys); b.tags = kbTags(p, sys);
+      return b;
+    }
     var incl = priceOf(p); var excl = priceExclOf(p); var derivedIncl = false;
     if (incl == null && excl != null && sys && sys.division !== 'Mobile') { incl = round2(excl * (1 + rate)); derivedIncl = true; }
     if (excl == null && incl != null && sys && sys.division !== 'Mobile') excl = round2(incl / (1 + rate));
@@ -855,7 +882,7 @@
     return Number(v).toLocaleString('en-US', { maximumFractionDigits: 2 });
   }
   function fmtDate(iso) { if (!iso) return '—'; var p = String(iso).split('-'); return p.length === 3 ? p[2] + '/' + p[1] + '/' + p[0] : iso; }
-  function periodLabel(p) { return { monthly: '/شهر', annual: '/سنة', quarterly: '/ربع سنة', once: 'مرة واحدة' }[p.period] || ''; }
+  function periodLabel(p) { return { monthly: '/شهر', annual: '/سنة', yearly: '/سنة', quarterly: '/ربع سنة', once: 'مرة واحدة' }[p.period] || ''; }
   function billingLabel(p) { return p.billing === 'prepaid' ? 'كارت' : p.billing === 'postpaid' ? 'فاتورة' : p.billing === 'cash' ? 'كاش' : (p.billing || ''); }
 
   /* ---------- package field labels (Arabic) ---------- */

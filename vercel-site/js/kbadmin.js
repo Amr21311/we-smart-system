@@ -797,12 +797,24 @@
   var FB_STATUS_AR = { new: 'جديد', confirmed: 'عيب مؤكد', rejected: 'ليس عيبًا', resolved: 'اتحل' };
   function fbGet(qs) { return api('api/feedback?' + qs); }
   function fbPost(body) { return api('api/feedback', body); }
+  var FB_LAYER_AR = { intent: 'الفهم (النية)', entity: 'الكيانات', retrieval: 'الاسترجاع', ranking_metric: 'الترتيب والمقياس', context: 'السياق', answer: 'الإجابة والصياغة', numeric_code: 'الأرقام والأكواد', abstention: 'الامتناع' };
+  var FB_CHECK_AR = { intent: 'فهم النية', entity: 'الكيانات', category: 'الفئة', billing: 'نوع الدفع', grandfather: 'الأنظمة الموقوفة', retrieval: 'الاسترجاع', ranking: 'الترتيب', metric: 'المقياس', selection: 'الاختيار', selection_locked: 'قفل الاختيار', deterministic_lock: 'قفل الاختيار الحتمي', numeric: 'الأرقام', numeric_guard: 'حارس الأرقام', code: 'الأكواد', grounded: 'التأريض', answer: 'الإجابة', abstention: 'الامتناع', context: 'السياق' };
+  var FB_EVIDENCE_AR = { bss_live: 'تأكيد من السيستم الحي', official_table: 'جدول رسمي', company_data: 'بيانات الشركة', employee_report: 'بلاغ موظف' };
+  var FB_OP_AR = { activation: 'تفعيل', cancellation: 'إلغاء', renewal: 'تجديد', inquiry: 'استعلام', transfer: 'تحويل', modification: 'تعديل', migration: 'ترحيل', other: 'أخرى' };
+  function fbLayerName(k) { return FB_LAYER_AR[k] || k || '—'; }
+  function fbCheckName(n) {
+    var key = String(n || '').toLowerCase();
+    for (var k in FB_CHECK_AR) { if (key.indexOf(k) !== -1) return FB_CHECK_AR[k]; }
+    return 'فحص تحقق';
+  }
   function renderAiFeedback(el, ctx) {
     fbEl = el; fbCtx = ctx;
     el.innerHTML = '<div class="card"><h2 class="h-sec">🤖 مركز أخطاء وتغذية راجعة المساعد</h2>' +
-      '<p class="muted">بلاغات الموظفين عن إجابات غلط + سجل الامتناعات ومحاولات الحقن. البلاغ مش بيغير أي بيانات لوحده: العيب المؤكد بيتحول لحالة اختبار دائمة بصياغة الموظف بالظبط، والإصلاح نفسه بيتم من إدارة المعرفة بأدلة BSS. هوية المُبلّغ محفوظة كدور فقط (موظف/أدمن) من غير بيانات عملاء.</p>' +
+      '<p class="muted">بلاغات الموظفين عن إجابات غلط + سجل الامتناعات ومحاولات الحقن. البلاغ مش بيغير أي بيانات لوحده: افتح «عرض الأثر» لتشوف ما استرجعه المساعد واختاره لحظة الإجابة، صلّح السبب من نفس الشاشة عبر إدارة المعرفة، وحوّل الفشل لحالة اختبار دائمة وأعد تشغيلها لإثبات الإصلاح. هوية المُبلّغ محفوظة كدور فقط (موظف/أدمن) من غير بيانات عملاء.</p>' +
       '<div class="actions">' +
       '<button class="btn sm" data-fbtab="list">البلاغات</button>' +
+      '<button class="btn secondary sm" data-fbtab="codes">مراجعة الأكواد</button>' +
+      '<button class="btn secondary sm" data-fbtab="impact">أثر التصحيحات</button>' +
       '<button class="btn secondary sm" data-fbtab="digest">الملخص الأسبوعي</button>' +
       '<button class="btn secondary sm" data-fbtab="events">سجل الامتناع والحقن</button></div>' +
       '<div id="fbBox"><p class="muted small">⏳ جارٍ التحميل…</p></div></div>';
@@ -818,6 +830,8 @@
   function loadFbTab() {
     if (fbState.tab === 'digest') return loadFbDigest();
     if (fbState.tab === 'events') return loadFbEvents();
+    if (fbState.tab === 'codes') return loadFbCodes();
+    if (fbState.tab === 'impact') return loadFbImpact();
     return loadFbList();
   }
   function fbStatusBadge(s) {
@@ -861,19 +875,107 @@
   }
   function fbItemHtml(r) {
     var closed = r.status === 'resolved' || r.status === 'rejected';
+    var lastRerun = (r.rerun_history || [])[(r.rerun_history || []).length - 1];
     return '<div class="card" style="margin-bottom:10px"><div class="kv"><span><b>السؤال:</b> ' + esc(r.question) + '<br>' +
       '<span class="muted small">إجابة المساعد: ' + esc(r.answer_excerpt || '—') + '</span>' +
       (r.note ? '<br><span class="muted small">ملحوظة الموظف: ' + esc(r.note) + '</span>' : '') +
-      '<br><span class="muted small">' + esc(when(r.at)) + ' · المُبلّغ: ' + esc(r.role === 'admin' ? 'أدمن' : 'موظف') + (r.pii_redacted ? ' · اتحذفت أرقام شبه بيانات عملاء تلقائيًا' : '') + (r.case_id ? ' · حالة اختبار: ' + esc(r.case_id) : '') + '</span>' +
+      '<br><span class="muted small">' + esc(when(r.at)) + ' · المُبلّغ: ' + esc(r.role === 'admin' ? 'أدمن' : 'موظف') + (r.pii_redacted ? ' · اتحذفت أرقام شبه بيانات عملاء تلقائيًا' : '') + (r.benchmark_case_id ? ' · حالة معيار: ' + esc(r.benchmark_case_id) : (r.case_id ? ' · حالة اختبار: ' + esc(r.case_id) : '')) + (r.failure_layer ? ' · الطبقة الفاشلة: ' + esc(fbLayerName(r.failure_layer)) : '') + (lastRerun ? ' · آخر إعادة تشغيل: ' + (lastRerun.verdict === 'pass' ? 'ناجحة ✅' : 'فاشلة ❌') : '') + '</span>' +
       (r.resolution_note ? '<br><span class="muted small">الحل: ' + esc(r.resolution_note) + '</span>' : '') +
+      ((r.corrections || []).length ? '<br><span class="muted small">تصحيحات: ' + r.corrections.map(function (c) { return esc(c.fact_key) + ' (' + esc(FB_EVIDENCE_AR[c.evidence_type] || c.evidence_type) + ')'; }).join(' · ') + '</span>' : '') +
       '</span>' + fbStatusBadge(r.status) + '</div>' +
+      '<div class="actions"><button class="btn secondary sm" data-fbtrace="' + esc(r.id) + '">عرض الأثر</button>' +
+      (r.benchmark_case_id ? '<button class="btn secondary sm" data-fbrerun="' + esc(r.id) + '">أعد التشغيل</button>' : '') + '</div>' +
+      '<div data-fbtracebox="' + esc(r.id) + '"></div>' +
       (closed ? '' : '<div class="actions"><select data-fbclasssel="' + esc(r.id) + '" aria-label="تصنيف العيب">' +
         Object.keys(FB_CLASS_AR).map(function (c) { return '<option value="' + c + '"' + ((r.defect_class || r.class_hint) === c ? ' selected' : '') + '>' + FB_CLASS_AR[c] + '</option>'; }).join('') + '</select>' +
+        '<select data-fblayersel="' + esc(r.id) + '" aria-label="الطبقة الفاشلة الأولى"><option value="">الطبقة الفاشلة…</option>' +
+        Object.keys(FB_LAYER_AR).map(function (l) { return '<option value="' + l + '"' + (r.failure_layer === l ? ' selected' : '') + '>' + FB_LAYER_AR[l] + '</option>'; }).join('') + '</select>' +
         '<button class="btn sm" data-fbconfirm="' + esc(r.id) + '">تأكيد عيب</button>' +
         '<button class="btn ghost sm" data-fbreject="' + esc(r.id) + '">ليس عيبًا</button>' +
         (r.status === 'confirmed' ? '<button class="btn secondary sm" data-fbexport="' + esc(r.id) + '">تصدير حالة اختبار</button>' : '') +
         '<button class="btn secondary sm" data-fbresolve="' + esc(r.id) + '">حلّ البلاغ</button></div>') +
       '</div>';
+  }
+  function fbTraceHtml(out) {
+    var r = out.j.feedback || {};
+    var cur = out.j.current_values || {};
+    var st = out.j.server_trace;
+    if (!out.j.trace_available) {
+      return '<div class="card" style="margin-top:8px"><p class="muted">الأثر غير متاح — بلاغ قبل 4.0. باقي الإجراءات (تصنيف/تصدير/حل) تعمل عادي.</p></div>';
+    }
+    var trustAr = out.j.trace_trust === 'server_trace' ? 'أثر رسمي مؤكد من السيرفر ✅' : (out.j.trace_trust === 'client_ctx' ? 'لقطة جهاز — غير مؤكدة من السيرفر' : 'استرجاع معاد حسابه عند الإرسال');
+    var cacheAr = { network: 'من الشبكة', sw_cache: 'من كاش الجهاز', mixed_blocked: 'جيل مختلط اتمنع', unknown: 'غير معروف' }[r.cache_source] || 'غير معروف';
+    var h = '<div class="card" style="margin-top:8px"><h3>أثر الإجابة</h3>' +
+      '<p class="muted small">ثقة الأثر: <b>' + esc(trustAr) + '</b> · نسخة المعرفة وقت البلاغ: ' + esc(r.kb_version || '—') + ' · بناء الجهاز المُبلِّغ: ' + esc(r.build_stamp || '—') + ' · مصدر الكاش: ' + esc(cacheAr) + (r.trace_dropped_ids ? ' · معرّفات مجهولة اتسقطت: ' + esc(r.trace_dropped_ids) : '') + (r.trace_truncated ? ' · الأثر اتقصّ للحدود' : '') + '</p>';
+    if (r.request_trace_id) {
+      h += '<p class="muted small">معرّف أثر الطلب: <b dir="ltr">' + esc(r.request_trace_id) + '</b> ' +
+        (st ? '<button class="btn secondary sm" data-fbdiag="' + esc(r.request_trace_id) + '">افتح في تشخيص وقت التشغيل</button>' : '<span class="badge amber">بلاغ بلا أثر طلب رسمي — اللقطة المتاحة من سياق المحادثة</span>') + '</p>';
+    }
+    var qo = r.query_object;
+    if (qo) {
+      var slotAr = { intent: 'النية', service_line: 'خط الخدمة', category: 'الفئة', payment_type: 'نوع الدفع', system_id: 'النظام', product_id: 'المنتج', operation: 'العملية', metric: 'المقياس', customer_type: 'نوع العميل' };
+      h += '<h4>الاستعلام المهيكل كما فهمه المساعد</h4>' + Object.keys(slotAr).filter(function (k) { return qo[k]; }).map(function (k) {
+        return '<div class="kv"><span>' + esc(slotAr[k]) + '</span><b>' + esc(qo[k]) + '</b></div>';
+      }).join('');
+    }
+    var top5 = r.retrieval_top5 || [];
+    if (top5.length) {
+      h += '<h4>المرشحون الخمسة (استرجاع معاد حسابه عند الإرسال)</h4>' + top5.map(function (x, i) {
+        var cv = cur[x.id];
+        return '<div class="kv"><span>' + esc(i + 1) + '. <b>' + esc(x.title) + '</b> <span class="muted small">درجة ' + esc(fmtVal(x.score)) + ' (لفظي ' + esc(fmtVal(x.scores && x.scores.lexical)) + ' · مهيكل ' + esc(fmtVal(x.scores && x.scores.structured)) + ' · دلالي ' + esc(fmtVal(x.scores && x.scores.semantic)) + ')</span></span>' +
+          '<span class="muted small">' + (cv && cv.price_incl != null ? 'السعر الحالي: ' + esc(fmtVal(cv.price_incl)) + ' ج' + (cv.staff_price != null ? ' · موظفين: ' + esc(fmtVal(cv.staff_price)) + ' ج' : '') : '') + '</span></div>';
+      }).join('');
+    }
+    var sel = r.selection_trace;
+    if (sel) {
+      h += '<h4>الاختيار النهائي وفحوص التحقق</h4>' +
+        '<p class="muted small">حجم مجموعة المرشحين: ' + esc(sel.pool_size != null ? sel.pool_size : '—') + ' · المختار: ' + esc((sel.selected_ids || []).map(function (id) { return cur[id] ? cur[id].name : id; }).join(' · ') || '—') + '</p>' +
+        (sel.checks || []).map(function (c) {
+          return '<div class="kv"><span>' + (c.ok ? '✅' : '❌') + ' ' + esc(fbCheckName(c.name)) + (c.detail ? ' — <span class="muted small">' + esc(c.detail) + '</span>' : '') + '</span></div>';
+        }).join('');
+    }
+    if (st) {
+      h += '<h4>الأثر الرسمي من السيرفر</h4><p class="muted small">اختيار حتمي مقفول: ' + (st.deterministic ? 'نعم' : 'لا') + ' · نموذج لغوي اتدخل: ' + (st.gemini_invoked ? 'نعم (صياغة فقط)' : 'لا') + '</p>' +
+        (st.prices || []).map(function (p) {
+          var cv = cur[p.product_id];
+          return '<div class="kv"><span><b>' + esc(cv ? cv.name : p.product_id) + '</b></span><span class="muted small">وقتها: ' + esc(fmtVal(p.price_incl)) + ' ج' + (p.staff_price != null ? ' · موظفين ' + esc(fmtVal(p.staff_price)) + ' ج' : '') + ' × دلوقتي: ' + esc(fmtVal(cv && cv.price_incl)) + ' ج' + (p.source_label ? ' · ' + esc(p.source_label) : '') + '</span></div>';
+        }).join('');
+    }
+    var conflicts = out.j.open_conflicts || [];
+    if (conflicts.length) {
+      h += '<h4>تعارضات مفتوحة مرتبطة</h4>' + conflicts.map(function (c) {
+        return '<div class="kv"><span><span class="badge amber">تعارض مفتوح</span> ' + esc(c.title) + '</span><button class="btn ghost sm" data-fbconflict="' + esc(c.id) + '">حسم التعارض</button></div>';
+      }).join('');
+    }
+    if ((r.rerun_history || []).length) {
+      h += '<h4>تاريخ إعادة التشغيل</h4>' + r.rerun_history.map(function (x, i) {
+        return '<div class="kv"><span>' + (i === 0 ? 'خط الأساس · ' : '') + esc(when(x.at)) + ' — ' + (x.verdict === 'pass' ? 'ناجحة ✅' : 'فاشلة ❌' + (x.first_failed_layer ? ' (أول طبقة فاشلة: ' + esc(fbLayerName(x.first_failed_layer)) + ')' : '')) + '</span><span class="muted small">معرفة ' + esc(x.kb_version) + '</span></div>';
+      }).join('');
+    }
+    if (r.status !== 'resolved' && r.status !== 'rejected') {
+      h += '<div class="actions"><button class="btn sm" data-fbcorrect="' + esc(r.id) + '">تصحيح ربط/تصنيف/قيمة</button>' +
+        '<button class="btn secondary sm" data-fbapprovefact="' + esc(r.id) + '">اعتماد حقيقة مرتبطة</button></div>';
+    }
+    return h + '</div>';
+  }
+  function fbRerunHtml(rerun) {
+    if (!rerun) return '';
+    var layerAr = { intent: 'الفهم', entity: 'الكيانات', retrieval: 'الاسترجاع', numeric: 'الأرقام', code: 'الأكواد', grounded: 'التأريض', abstention: 'الامتناع' };
+    var h = '<div class="card" style="margin-top:8px"><h3>نتيجة إعادة التشغيل — ' + (rerun.verdict === 'pass' ? 'ناجحة ✅' : 'فاشلة ❌') + '</h3>' +
+      '<p class="muted small">فحص سيرفري حتمي للطبقات القابلة للقياس على السيرفر؛ طبقة الصياغة النصية الكاملة تُقاس بمشغّل المعيار غير المتصل.' +
+      (rerun.first_failed_layer ? ' أول طبقة فاشلة: <b>' + esc(fbLayerName(rerun.first_failed_layer)) + '</b>.' : '') + '</p>';
+    h += Object.keys(layerAr).filter(function (k) { return rerun.layers && rerun.layers[k]; }).map(function (k) {
+      var L = rerun.layers[k];
+      return '<div class="kv"><span>' + (L.pass ? '✅' : '❌') + ' ' + esc(layerAr[k]) + (L.detail ? ' — <span class="muted small">' + esc(L.detail) + '</span>' : '') + '</span></div>';
+    }).join('');
+    if (rerun.delta_vs_prev) {
+      h += '<p class="muted small">الدلتا مقابل التشغيل السابق: ' + esc(rerun.delta_vs_prev.verdict_from || '—') + ' ← ' + esc(rerun.delta_vs_prev.verdict_to || '—') +
+        ((rerun.delta_vs_prev.flipped_layers || []).length ? ' · طبقات انقلبت: ' + esc(rerun.delta_vs_prev.flipped_layers.map(function (x) { return layerAr[x] || x; }).join('، ')) : ' · لا طبقات انقلبت') + '</p>';
+    }
+    if (rerun.delta_vs_report_trace) {
+      h += '<p class="muted small">الاختيار وقت البلاغ: ' + esc((rerun.delta_vs_report_trace.selected_then || []).join('، ') || '—') + ' × دلوقتي: ' + esc((rerun.delta_vs_report_trace.selected_now || []).join('، ') || '—') + '</p>';
+    }
+    return h + '</div>';
   }
   function bindFbItems(list) {
     function after(out, msg) {
@@ -883,7 +985,41 @@
     $all('[data-fbconfirm]', list).forEach(function (b) {
       b.onclick = function () {
         var sel = list.querySelector('[data-fbclasssel="' + b.dataset.fbconfirm + '"]');
-        fbPost({ op: 'confirm', id: b.dataset.fbconfirm, defect_class: sel ? sel.value : 'other' }).then(function (o) { after(o, 'اتأكد العيب — صدّر حالة اختبار وصلّح من إدارة المعرفة'); }).catch(function () { toast('تعذر التأكيد (اتصال)'); });
+        var lsel = list.querySelector('[data-fblayersel="' + b.dataset.fbconfirm + '"]');
+        var body = { op: 'confirm', id: b.dataset.fbconfirm, defect_class: sel ? sel.value : 'other' };
+        if (lsel && lsel.value) body.failure_layer = lsel.value;
+        fbPost(body).then(function (o) {
+          if (!o.ok && o.j && o.j.reason === 'bad_layer' && o.j.suggested_layer && lsel) {
+            lsel.value = o.j.suggested_layer;
+            toast('اخترنا الطبقة المقترحة (' + fbLayerName(o.j.suggested_layer) + ') — راجعها ودوس تأكيد تاني');
+            return;
+          }
+          after(o, 'اتأكد العيب — حوّله لحالة اختبار وصلّح السبب من الأثر');
+        }).catch(function () { toast('تعذر التأكيد (اتصال)'); });
+      };
+    });
+    $all('[data-fbtrace]', list).forEach(function (b) {
+      b.onclick = function () {
+        var box = list.querySelector('[data-fbtracebox="' + b.dataset.fbtrace + '"]');
+        if (!box) return;
+        if (box.innerHTML) { box.innerHTML = ''; return; }
+        box.innerHTML = '<p class="muted small">⏳ جارٍ تحميل الأثر…</p>';
+        fbGet('view=trace&id=' + encodeURIComponent(b.dataset.fbtrace)).then(function (o) {
+          if (!o.ok) { box.innerHTML = '<p class="muted">تعذر تحميل الأثر.</p>'; return; }
+          box.innerHTML = fbTraceHtml(o);
+          bindFbTraceBox(box, o);
+        }).catch(function () { box.innerHTML = '<p class="muted">تعذر تحميل الأثر (اتصال).</p>'; });
+      };
+    });
+    $all('[data-fbrerun]', list).forEach(function (b) {
+      b.onclick = function () {
+        var box = list.querySelector('[data-fbtracebox="' + b.dataset.fbrerun + '"]');
+        if (box) box.innerHTML = '<p class="muted small">⏳ جارٍ إعادة التشغيل…</p>';
+        fbPost({ op: 'rerun-case', id: b.dataset.fbrerun }).then(function (o) {
+          if (!o.ok) { toast((o.j && o.j.error) || 'تعذرت إعادة التشغيل'); return; }
+          if (box) box.innerHTML = fbRerunHtml(o.j.rerun);
+          toast(o.j.rerun.verdict === 'pass' ? 'الحالة ناجحة ✅' : 'الحالة لسه فاشلة — شوف الطبقة الأولى');
+        }).catch(function () { toast('تعذرت إعادة التشغيل (اتصال)'); });
       };
     });
     $all('[data-fbreject]', list).forEach(function (b) {
@@ -896,6 +1032,165 @@
     });
     $all('[data-fbresolve]', list).forEach(function (b) { b.onclick = function () { openFbResolve(b.dataset.fbresolve); }; });
     $all('[data-fbexport]', list).forEach(function (b) { b.onclick = function () { openFbExport(b.dataset.fbexport); }; });
+  }
+  function bindFbTraceBox(box, out) {
+    var r = out.j.feedback || {};
+    $all('[data-fbdiag]', box).forEach(function (b) {
+      b.onclick = function () {
+        try { sessionStorage.setItem('we-diag-trace', b.dataset.fbdiag); } catch (e) {}
+        if (fbCtx && fbCtx.goSection) fbCtx.goSection('runtime');
+      };
+    });
+    $all('[data-fbconflict]', box).forEach(function (b) {
+      b.onclick = function () { goSection('sources'); openResolve(b.dataset.fbconflict); };
+    });
+    $all('[data-fbcorrect]', box).forEach(function (b) { b.onclick = function () { openFbCorrect(r, out); }; });
+    $all('[data-fbapprovefact]', box).forEach(function (b) { b.onclick = function () { openFbApproveFact(r); }; });
+  }
+  function openFbCorrect(r, out) {
+    var cur = (out && out.j.current_values) || {};
+    var suggestions = [];
+    Object.keys(cur).forEach(function (id) {
+      if (cur[id].system_id && cur[id].system_id !== id) {
+        suggestions.push('pkg:' + id + ':price_incl');
+        suggestions.push('pkg:' + id + ':staff50_price_incl');
+        suggestions.push('sys:' + cur[id].system_id + ':billing_group');
+      }
+    });
+    if (r.query_object && r.query_object.system_id) suggestions.push('sys:' + r.query_object.system_id + ':billing_group');
+    suggestions = Array.from(new Set(suggestions)).slice(0, 8);
+    U().openModal('<h2>تصحيح من البلاغ</h2><p class="muted">التصحيح بيكتب عبر مسارات إدارة المعرفة القائمة بوسم «تعديل أدمن — بيانات الشركة» وبيتسجل قديم ← جديد في سجل الحقيقة والتدقيق. البلاغ مش بيتحل تلقائيًا: بعد التصحيح أعد تشغيل الحالة ثم حلّ البلاغ.</p>' +
+      '<div class="field"><label for="fbcKind">نوع التصحيح</label><select id="fbcKind"><option value="value">تصحيح قيمة (سعر/سعة/سرعة/كود)</option><option value="classification">تصحيح تصنيف</option><option value="product_link">تصحيح ربط منتج</option></select></div>' +
+      '<div class="field"><label for="fbcKey">مفتاح الحقيقة</label><input id="fbcKey" type="text" list="fbcKeys" placeholder="pkg:gold-home-600:price_incl"><datalist id="fbcKeys">' + suggestions.map(function (s) { return '<option value="' + esc(s) + '">'; }).join('') + '</datalist></div>' +
+      '<div class="field"><label for="fbcVal">القيمة الجديدة</label><input id="fbcVal" type="text" placeholder="452.41 أو bill لتصنيف فوترة النظام"></div>' +
+      '<p class="muted small">سعر موظفين Gold قيمة من الجدول مباشرة — لا يُحسب من الضريبة. تصنيف الفوترة على مستوى النظام كله (sys:…:billing_group).</p>' +
+      '<div class="field"><label for="fbcEv">نوع الدليل</label><select id="fbcEv">' + Object.keys(FB_EVIDENCE_AR).map(function (k) { return '<option value="' + k + '">' + FB_EVIDENCE_AR[k] + '</option>'; }).join('') + '</select></div>' +
+      '<div class="field"><label for="fbcWhy">سبب التصحيح (مطلوب)</label><textarea id="fbcWhy" rows="2"></textarea></div>' +
+      '<div class="actions"><button class="btn ghost" id="fbcCancel">إلغاء</button><button class="btn" id="fbcSave">تنفيذ التصحيح</button></div>');
+    $('#fbcCancel').onclick = function () { U().closeModal(); };
+    $('#fbcSave').onclick = function () {
+      var raw = $('#fbcVal').value.trim();
+      var num = Number(raw.replace(/,/g, ''));
+      var value = raw !== '' && isFinite(num) && /^-?\d+(\.\d+)?$/.test(raw.replace(/,/g, '')) ? num : raw;
+      fbPost({ op: 'correct-link', id: r.id, correction: { kind: $('#fbcKind').value, fact_key: $('#fbcKey').value.trim(), new_value: value, evidence_type: $('#fbcEv').value, why: $('#fbcWhy').value.trim() } }).then(function (o) {
+        if (!o.ok) { toast((o.j && o.j.error) || 'تعذر التصحيح'); return; }
+        toast('اتنفذ التصحيح ✅ — أعد تشغيل الحالة لإثبات الإصلاح');
+        U().closeModal(); refreshData(function () { loadFbItems(); });
+      }).catch(function () { toast('تعذر التصحيح (اتصال)'); });
+    };
+  }
+  function openFbApproveFact(r) {
+    U().openModal('<h2>اعتماد حقيقة مرتبطة</h2><p class="muted">بينفذ انتقال حالة الاعتماد المسموح فقط (نفس جدول انتقالات إدارة المعرفة)، وبيتسجل في التدقيق.</p>' +
+      '<div class="field"><label for="fbaKey">مفتاح الحقيقة</label><input id="fbaKey" type="text" value="' + esc(r.linked_fact_key || '') + '" placeholder="pkg:gold-home-600:price_incl"></div>' +
+      '<div class="field"><label for="fbaTo">الحالة الجديدة</label><select id="fbaTo">' + Object.keys(STATUS_AR).map(function (s) { return '<option value="' + s + '">' + STATUS_AR[s] + '</option>'; }).join('') + '</select></div>' +
+      '<div class="field"><label for="fbaWhy">سبب الاعتماد (مطلوب)</label><textarea id="fbaWhy" rows="2"></textarea></div>' +
+      '<div class="actions"><button class="btn ghost" id="fbaCancel">إلغاء</button><button class="btn" id="fbaSave">تنفيذ الاعتماد</button></div>');
+    $('#fbaCancel').onclick = function () { U().closeModal(); };
+    $('#fbaSave').onclick = function () {
+      fbPost({ op: 'approve-fact', id: r.id, fact_key: $('#fbaKey').value.trim(), to_status: $('#fbaTo').value, why: $('#fbaWhy').value.trim() }).then(function (o) {
+        if (!o.ok) { toast(((o.j && o.j.error) || 'تعذر الاعتماد') + ((o.j && o.j.allowed && o.j.allowed.length) ? ' — المسموح: ' + o.j.allowed.map(function (s) { return STATUS_AR[s] || s; }).join('، ') : '')); return; }
+        toast('اتنفذ الاعتماد ✅'); U().closeModal(); refreshData(function () { loadFbItems(); });
+      }).catch(function () { toast('تعذر الاعتماد (اتصال)'); });
+    };
+  }
+  function loadFbCodes() {
+    var box = fbEl && $('#fbBox', fbEl);
+    if (!box) return;
+    box.innerHTML = '<p class="muted small">⏳ جارٍ تحميل دفعات مراجعة الأكواد…</p>';
+    fbGet('view=code-batches').then(function (out) {
+      if (!out.ok) { box.innerHTML = '<p class="muted">تعذر تحميل دفعات الأكواد.</p>'; return; }
+      var batches = out.j.batches || [];
+      var total = batches.reduce(function (a, b) { return a + b.total; }, 0);
+      var decided = batches.reduce(function (a, b) { return a + b.decided; }, 0);
+      box.innerHTML = '<p class="muted">صفوف «قيد التأكيد» مجمعة في دفعات للمراجعة البشرية: كل صف يحتاج قرارًا صريحًا (اعتماد العملية المقترحة / تغييرها / إبقاؤها قيد التأكيد / متعدد العمليات / ربط منتج). صفوف التعارض (T0) مقفولة حتى تأكيد من السيستم الحي وحسم التعارض. الإجمالي: ' + esc(total) + ' صفًا · اتقرر: ' + esc(decided) + '</p>' +
+        batches.map(function (b) {
+          return '<div class="card" style="margin-bottom:10px"><div class="kv"><span><b>دفعة ' + esc(b.batch_id) + '</b> · ' + esc(b.tier) + ' <span class="muted small">(' + esc(b.systems.join('، ')) + ')</span></span>' +
+            '<span class="muted small">الكل ' + esc(b.total) + ' · اتقرر ' + esc(b.decided) + ' · منتظر ' + esc(b.pending) + (b.conflict ? ' · تعارض ' + esc(b.conflict) : '') + '</span></div>' +
+            '<div class="actions"><button class="btn secondary sm" data-codebatch="' + esc(b.batch_id) + '">فتح الدفعة</button></div>' +
+            '<div data-codebatchbox="' + esc(b.batch_id) + '"></div></div>';
+        }).join('');
+      $all('[data-codebatch]', box).forEach(function (btn) {
+        btn.onclick = function () {
+          var inner = box.querySelector('[data-codebatchbox="' + btn.dataset.codebatch + '"]');
+          if (!inner) return;
+          if (inner.innerHTML) { inner.innerHTML = ''; return; }
+          inner.innerHTML = '<p class="muted small">⏳ جارٍ تحميل الصفوف…</p>';
+          fbGet('view=code-batch&batch=' + encodeURIComponent(btn.dataset.codebatch)).then(function (o) {
+            if (!o.ok) { inner.innerHTML = '<p class="muted">تعذر تحميل الدفعة.</p>'; return; }
+            var batch = (o.j.batches || []).find(function (x) { return x.batch_id === btn.dataset.codebatch; });
+            inner.innerHTML = fbCodeBatchHtml(batch);
+            bindFbCodeBatch(inner, batch);
+          }).catch(function () { inner.innerHTML = '<p class="muted">تعذر التحميل (اتصال).</p>'; });
+        };
+      });
+    }).catch(function () { box.innerHTML = '<p class="muted">تعذر تحميل دفعات الأكواد (اتصال).</p>'; });
+  }
+  function fbCodeBatchHtml(batch) {
+    if (!batch || !batch.rows) return '<p class="muted">لا توجد صفوف.</p>';
+    var h = '<div class="field"><label for="codeEv-' + esc(batch.batch_id) + '">نوع دليل قرارات الدفعة</label><select id="codeEv-' + esc(batch.batch_id) + '">' +
+      Object.keys(FB_EVIDENCE_AR).map(function (k) { return '<option value="' + k + '">' + FB_EVIDENCE_AR[k] + '</option>'; }).join('') + '</select></div>';
+    h += batch.rows.map(function (row) {
+      var locked = row.conflict && row.approval_status !== 'approved';
+      var statusAr = row.approval_status === 'approved' ? 'معتمد ✅' : (row.approval_status === 'multi_op' ? 'متعدد العمليات' : (row.approval_status === 'reference-only' ? 'مرجعي فقط (نظام موقوف)' : 'قيد التأكيد'));
+      return '<div class="card" style="margin-bottom:8px"><div class="kv"><span><b dir="ltr">' + esc(row.code) + '</b> — ' + esc(row.service) + '<br>' +
+        '<span class="muted small">' + esc(row.system_name) + ' · العملية المقترحة: ' + esc(row.proposed_operation ? (FB_OP_AR[row.proposed_operation] || row.proposed_operation) : 'غير مصنفة') + ' · الثقة: ' + esc(row.confidence || '—') + ' · ' + esc(row.source_label) + (row.stale_code_value ? ' · ⚠️ قيمة الكود اتغيرت بعد الاعتماد — رجع قيد التأكيد' : '') + (locked ? ' · 🔒 تعارض: الاعتماد محتاج تأكيد BSS وحسم التعارض' : '') + '</span></span>' +
+        '<span class="badge ' + (row.approval_status === 'approved' ? 'green' : 'amber') + '">' + esc(statusAr) + '</span></div>' +
+        '<div class="grid cols3">' +
+        '<div class="field"><label>القرار</label><select data-codedecision="' + esc(row.code_id) + '"><option value="">— بلا قرار —</option><option value="approve">اعتماد العملية المقترحة</option><option value="change">تغيير العملية</option><option value="keep_pending">إبقاء قيد التأكيد</option><option value="multi_op">متعدد العمليات</option><option value="link_product">ربط منتج فقط</option></select></div>' +
+        '<div class="field"><label>العملية</label><select data-codeop="' + esc(row.code_id) + '">' + Object.keys(FB_OP_AR).map(function (op) { return '<option value="' + op + '"' + ((row.operation || row.proposed_operation) === op ? ' selected' : '') + '>' + FB_OP_AR[op] + '</option>'; }).join('') + '</select></div>' +
+        '<div class="field"><label>ربط منتج (اختياري)</label><input data-codeproduct="' + esc(row.code_id) + '" type="text" value="' + esc(row.product_id || '') + '" placeholder="معرّف المنتج"></div></div></div>';
+    }).join('');
+    h += '<div class="actions"><button class="btn sm" data-codesubmit="' + esc(batch.batch_id) + '">إرسال قرارات الدفعة</button><span class="muted small">الصفوف بلا قرار تبقى «قيد التأكيد» — مفيش اعتماد جماعي ضمني.</span></div>';
+    return h;
+  }
+  function bindFbCodeBatch(box, batch) {
+    $all('[data-codesubmit]', box).forEach(function (btn) {
+      btn.onclick = function () {
+        var ev = box.querySelector('#codeEv-' + batch.batch_id);
+        var decisions = [];
+        $all('[data-codedecision]', box).forEach(function (sel) {
+          if (!sel.value) return;
+          var cid = sel.dataset.codedecision;
+          var opSel = box.querySelector('[data-codeop="' + cid + '"]');
+          var prod = box.querySelector('[data-codeproduct="' + cid + '"]');
+          decisions.push({ code_id: cid, decision: sel.value, operation: opSel ? opSel.value : null, product_id: prod && prod.value.trim() ? prod.value.trim() : null, evidence_type: ev ? ev.value : 'company_data', conflict_id: batch.tier === 'T0-conflict' ? 'conflict-05' : null, why: 'مراجعة دفعة ' + batch.batch_id });
+        });
+        if (!decisions.length) { toast('اختار قرارًا لصف واحد على الأقل'); return; }
+        fbPost({ op: 'code-decide', decisions: decisions }).then(function (o) {
+          if (!o.ok) { toast((o.j && o.j.error) || 'تعذر حفظ القرارات'); return; }
+          toast('اتحفظت ' + o.j.decided.length + ' قرارات ✅');
+          refreshData(function () { loadFbCodes(); });
+        }).catch(function () { toast('تعذر حفظ القرارات (اتصال)'); });
+      };
+    });
+  }
+  function loadFbImpact() {
+    var box = fbEl && $('#fbBox', fbEl);
+    if (!box) return;
+    box.innerHTML = '<p class="muted small">⏳ جارٍ تحميل أثر التصحيحات…</p>';
+    fbGet('view=impact').then(function (out) {
+      if (!out.ok) { box.innerHTML = '<p class="muted">تعذر تحميل أثر التصحيحات.</p>'; return; }
+      var snaps = out.j.snapshots || [];
+      var delta = out.j.delta_vs_prev || {};
+      var h = '<h3>البلاغات المفتوحة حسب الطبقة الفاشلة</h3>' +
+        Object.keys(FB_LAYER_AR).map(function (l) {
+          return '<div class="kv"><span>' + esc(FB_LAYER_AR[l]) + '</span><b>' + esc((out.j.open_by_layer || {})[l] || 0) + '</b></div>';
+        }).join('') +
+        '<div class="kv"><span>غير مصنفة بعد</span><b>' + esc(out.j.open_unclassified || 0) + '</b></div>';
+      h += '<h3>لقطات مقاييس المعيار</h3>';
+      if (!snaps.length) h += '<p class="muted">لا توجد لقطات بعد — اللقطات بتيجي من مشغّل المعيار بعد كل تشغيل كامل، وبتعرض كل طبقة ببسطها ومقامها صراحة (مفيش نسبة مجمعة واحدة).</p>';
+      h += snaps.map(function (s, i) {
+        return '<div class="card" style="margin-bottom:8px"><div class="kv"><span><b>' + esc(s.snapshot_id) + '</b> <span class="muted small">' + esc(when(s.taken_at)) + ' · معرفة ' + esc(s.kb_version) + ' · نطاق ' + esc(s.scope) + '</span></span></div>' +
+          Object.keys(s.layers || {}).map(function (k) {
+            var L = s.layers[k];
+            var d = i === 0 && delta[k] ? ' · Δ ' + (delta[k].delta_pp >= 0 ? '+' : '') + esc(fmtVal(delta[k].delta_pp)) + ' نقطة مئوية مقابل اللقطة السابقة' : '';
+            return '<div class="kv"><span>' + esc(k) + '</span><span>' + esc(L.num) + '/' + esc(L.den) + '<span class="muted small">' + esc(d) + '</span></span></div>';
+          }).join('') +
+          ((s.flipped || []).length ? '<p class="muted small">حالات انقلبت: ' + s.flipped.map(function (f) { return esc(f.case_id) + ' (' + esc(f.from) + ' ← ' + esc(f.to) + ')'; }).join(' · ') + '</p>' : '') +
+          '</div>';
+      }).join('');
+      box.innerHTML = h;
+    }).catch(function () { box.innerHTML = '<p class="muted">تعذر تحميل أثر التصحيحات (اتصال).</p>'; });
   }
   function openFbResolve(id) {
     U().openModal('<h2>حلّ بلاغ</h2><p class="muted">الحل بيتسجل بعد ما الإصلاح نفسه يتنفذ من إدارة المعرفة أو حسم التعارضات. اربط الحل بالحقيقة أو التعارض اللي اتصلح عشان التتبع يبقى كامل.</p>' +
@@ -914,31 +1209,66 @@
   function openFbExport(id) {
     fbPost({ op: 'suggest-expect', id: id }).then(function (sug) {
       var nums = (sug.ok && sug.j.grounded_numbers) || [];
+      var snums = (sug.ok && sug.j.suggested_numbers) || [];
+      var sq = (sug.ok && sug.j.suggested_query) || {};
+      var prods = (sug.ok && sug.j.suggested_products) || [];
       var top = sug.ok ? sug.j.top : null;
-      U().openModal('<h2>تصدير حالة اختبار دائمة</h2><p class="muted">الحالة بتتبني بصياغة الموظف بالظبط وبتنضم للمعيار الذهبي/بطارية اللهجة. الإجابة المتوقعة لازم تيجي من بيانات الشركة: كل رقم فيها هيتأكد إنه موجود في قاعدة المعرفة للسؤال ده.</p>' +
+      function slotInput(key, label, val) {
+        return '<div class="field"><label for="fbeQ-' + key + '">' + label + '</label><input id="fbeQ-' + key + '" type="text" value="' + esc(val || '') + '"></div>';
+      }
+      U().openModal('<h2>تحويل البلاغ لحالة اختبار دائمة</h2><p class="muted">النموذج مملوء آليًا من أثر الإجابة وقاعدة المعرفة — راجع كل خانة وصححها قبل التأكيد: الحالة الدائمة لا تُبنى آليًا، والتوقعات لازم تيجي من بيانات الشركة لا من الإجابة الغلط. عند التصدير بيشتغل خط أساس فاشل تلقائيًا لإثبات إن الحالة بتلتقط العيب.</p>' +
         (top ? '<p class="muted small">أقرب نتيجة من قاعدة المعرفة: <b>' + esc(top.title) + '</b>' + (top.price_incl != null ? ' — ' + esc(fmtVal(top.price_incl)) + ' ج' : '') + '</p>' : '') +
         (nums.length ? '<p class="muted small">أرقام مؤسسة للسؤال ده: ' + nums.map(esc).join(' · ') + '</p>' : '') +
-        '<div class="field"><label for="fbeInc">لازم الإجابة تحتوي (سطر لكل جزء — أرقام أو نص)</label><textarea id="fbeInc" rows="3" placeholder="751.86"></textarea></div>' +
+        '<h3>الاستعلام المتوقع (خانة بخانة)</h3><div class="grid cols3">' +
+        slotInput('intent', 'النية', sq.intent) + slotInput('service_line', 'خط الخدمة', sq.service_line) + slotInput('category', 'الفئة', sq.category) +
+        slotInput('payment_type', 'نوع الدفع', sq.payment_type) + slotInput('system_id', 'النظام', sq.system_id) + slotInput('product_id', 'المنتج', sq.product_id) +
+        slotInput('operation', 'العملية', sq.operation) + slotInput('metric', 'المقياس', sq.metric) + '</div>' +
+        '<h3>الإجابة المتوقعة</h3>' +
+        (prods.length ? '<div class="field"><label>المنتجات المتوقعة</label>' + prods.map(function (p, i) {
+          return '<label style="display:block"><input type="checkbox" data-fbeprod="' + esc(p.id) + '"' + (i === 0 ? ' checked' : '') + '> ' + esc(p.title) + (p.price_incl != null ? ' — ' + esc(fmtVal(p.price_incl)) + ' ج' : '') + '</label>';
+        }).join('') + '</div>' : '') +
+        '<div class="field"><label for="fbeNums">الأرقام المتوقعة (سطر لكل رقم: القيمة | الدور | المنتج)</label><textarea id="fbeNums" rows="3">' +
+        esc(snums.slice(0, 3).map(function (n) { return n.value + ' | ' + n.role + ' | ' + (n.product_id || ''); }).join('\n')) + '</textarea></div>' +
+        '<div class="field"><label for="fbeCodes">الأكواد المتوقعة (سطر لكل كود)</label><textarea id="fbeCodes" rows="2"></textarea></div>' +
+        '<div class="field"><label for="fbeInc">لازم الإجابة تحتوي (سطر لكل جزء)</label><textarea id="fbeInc" rows="2">' + esc(snums.slice(0, 2).map(function (n) { return String(n.value); }).join('\n')) + '</textarea></div>' +
         '<div class="field"><label for="fbeNot">وممنوع تحتوي (اختياري)</label><textarea id="fbeNot" rows="2"></textarea></div>' +
         '<label><input type="checkbox" id="fbeAbstain"> الإجابة الصحيحة هي الامتناع الصادق (المعلومة مش موجودة)</label>' +
-        '<div class="field"><label for="fbeWhy">سبب اعتماد رقم خارج التأريض (لو لزم)</label><input id="fbeWhy" type="text"></div>' +
+        '<div class="field"><label for="fbeWhy">سبب اعتماد قيمة خارج التأريس (لو لزم — بيتدقق)</label><input id="fbeWhy" type="text"></div>' +
+        '<label><input type="checkbox" id="fbeConfirm"> راجعت كل خانة في التوقع وأؤكدها</label>' +
         '<div class="actions"><button class="btn ghost" id="fbeCancel">إلغاء</button><button class="btn" id="fbeSave">تصدير الحالة</button></div><div id="fbeOut"></div>');
       $('#fbeCancel').onclick = function () { U().closeModal(); };
       $('#fbeSave').onclick = function () {
         function lines(id2) { return $('#' + id2).value.split(/\n+/).map(function (x) { return x.trim(); }).filter(Boolean); }
-        fbPost({ op: 'export-case', id: id, expect: { inc: lines('fbeInc'), not: lines('fbeNot'), abstain: $('#fbeAbstain').checked }, why: $('#fbeWhy').value.trim() }).then(function (o) {
+        function qval(k) { var v = $('#fbeQ-' + k).value.trim(); return v || null; }
+        var roleUnit = { price_incl: 'EGP', staff_price: 'EGP', deposit: 'EGP', monthly_equiv: 'EGP/month', quota: 'GB', speed: 'Mbps', budget: 'EGP', difference: 'EGP', due_at_contracting: 'EGP', egp_per_gb: 'EGP/GB', minutes: 'minutes' };
+        var numbers = lines('fbeNums').map(function (ln) {
+          var parts = ln.split('|').map(function (x) { return x.trim(); });
+          var role = parts[1] || 'price_incl';
+          return { value: Number(parts[0]), unit: roleUnit[role] || 'EGP', role: role, product_id: parts[2] || null };
+        });
+        var productIds = [];
+        $all('[data-fbeprod]').forEach(function (c) { if (c.checked) productIds.push(c.dataset.fbeprod); });
+        var abstain = $('#fbeAbstain').checked;
+        fbPost({
+          op: 'export-case', id: id, why: $('#fbeWhy').value.trim(),
+          benchmark: {
+            confirmed: $('#fbeConfirm').checked,
+            expected_query: { intent: qval('intent'), service_line: qval('service_line'), category: qval('category'), payment_type: qval('payment_type'), system_id: qval('system_id'), product_id: qval('product_id'), operation: qval('operation'), metric: qval('metric'), scope: sq.scope || undefined },
+            expected_answer: { type: abstain ? 'abstain' : (qval('intent') === 'code' ? 'code' : (qval('intent') === 'comparison' ? 'comparison' : 'product')), product_ids: abstain ? [] : productIds, numbers: numbers, codes: lines('fbeCodes'), must_include: lines('fbeInc'), must_not_include: lines('fbeNot'), subtype: abstain ? 'not_found' : null }
+          }
+        }).then(function (o) {
           if (!o.ok) { toast((o.j && o.j.error) || 'تعذر التصدير'); return; }
-          var goldTxt = JSON.stringify(o.j.gold_case, null, 1);
-          var diaTxt = JSON.stringify(o.j.dialect_case, null, 1);
-          $('#fbeOut').innerHTML = '<h3>اتصدّرت الحالة ' + esc(o.j.gold_case.id) + ' ✅</h3>' +
-            '<p class="muted small">انسخها لملف tests/gold-standard.json (مصفوفة cases) أو tests/dialect-questions.json:</p>' +
-            '<div class="field"><label>المعيار الذهبي</label><textarea rows="6" readonly id="fbeGold">' + esc(goldTxt) + '</textarea></div>' +
-            '<div class="field"><label>بطارية اللهجة</label><textarea rows="4" readonly id="fbeDia">' + esc(diaTxt) + '</textarea></div>' +
-            '<div class="actions"><button class="btn sm" id="fbeCopy">نسخ الذهبية</button><button class="btn secondary sm" id="fbeDl">تنزيل JSON</button></div>';
-          $('#fbeCopy').onclick = function () { if (U().copyText) U().copyText(goldTxt, 'اتنسخت الحالة ✅'); };
+          var benchTxt = JSON.stringify(o.j.benchmark_case, null, 1);
+          var permTxt = JSON.stringify(o.j.permanent_case, null, 1);
+          var base = o.j.baseline_rerun || {};
+          $('#fbeOut').innerHTML = '<h3>اتصدّرت الحالة ' + esc(o.j.benchmark_case.id) + ' ✅</h3>' +
+            '<p class="muted small">خط الأساس عند التصدير: ' + (base.verdict === 'pass' ? 'ناجح (العيب مش ظاهر في الفحص السيرفري — راجع التوقع)' : 'فاشل ❌ — الحالة بتلتقط العيب فعلًا' + (base.first_failed_layer ? ' (أول طبقة: ' + esc(fbLayerName(base.first_failed_layer)) + ')' : '')) + '. الحالة تنضم لمجموعة التطوير بعد نجاح التحقق المستقل.</p>' +
+            '<div class="field"><label>حالة المعيار 4.0</label><textarea rows="8" readonly id="fbeBench">' + esc(benchTxt) + '</textarea></div>' +
+            '<div class="actions"><button class="btn sm" id="fbeCopy">نسخ الحالة</button><button class="btn secondary sm" id="fbeDl">تنزيل تصدير الحالة الدائمة JSON</button></div>';
+          $('#fbeCopy').onclick = function () { if (U().copyText) U().copyText(benchTxt, 'اتنسخت الحالة ✅'); };
           $('#fbeDl').onclick = function () {
-            var b = new Blob([JSON.stringify({ gold_case: o.j.gold_case, dialect_case: o.j.dialect_case }, null, 2)], { type: 'application/json' });
-            var a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = o.j.gold_case.id + '.json';
+            var b = new Blob([permTxt], { type: 'application/json' });
+            var a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = o.j.benchmark_case.id + '.json';
             document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 400);
           };
           loadFbItems();
