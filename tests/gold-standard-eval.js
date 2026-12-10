@@ -58,6 +58,9 @@ function classifyIntent(txt, r) {
   const priceSet = new Set();
   S.allPackages(true).forEach(p => {
     const v = S.priceOf(p); if (v != null) { priceSet.add(String(v)); priceSet.add(S.fmtMoney(v)); }
+    /* monthly equivalents of annual/quarterly prices are KB-derived
+       computed values (comparison verdicts normalize periods) */
+    const _me = effPrice(p); if (_me != null && (p.period === 'annual' || p.period === 'quarterly')) { const eq = Math.round(_me / (p.period === 'annual' ? 12 : 3) * 100) / 100; priceSet.add(String(eq)); priceSet.add(S.fmtMoney(eq)); }
     const e = effPrice(p); if (e != null) { priceSet.add(String(e)); priceSet.add(S.fmtMoney(e)); }
     const st = p.staff50_price_incl; if (st != null) { priceSet.add(String(st)); priceSet.add(S.fmtMoney(st)); }
     const mx = (p.extra && p.extra.home_super_prices) || {}; ['regular', 'staff50'].forEach(k => Object.values(mx[k] || {}).forEach(c => { if (c != null) { priceSet.add(String(c)); priceSet.add(S.fmtMoney(c)); } }));

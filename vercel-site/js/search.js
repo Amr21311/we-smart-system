@@ -115,7 +115,9 @@
     else if (/(مش|من غير|بدون)\s*(ال)?فاتوره/.test(q)) intent.billing = 'card';
     else if (/(فاتوره|بوستبيد|بوست بيد|postpaid|اجل الدفع|آجل الدفع)/.test(q)) intent.billing = 'bill';
     else if (/(كارت|بريبد|بري بيد|prepaid|كنترول)/.test(q) && !/(كارت شحن|كروت شحن)/.test(q)) intent.billing = 'card';
-    if (/(ارخص|اوفر|اقل سعر|اقل.*فلوس|اقل باقه|اقتصادي)/.test(q)) intent.type = 'cheapest';
+    var qd = q.replace(/(.)\1+/g, '$1');
+    if (/(اغلي|اعلي سعر|اكبر سعر|اعلي باقه|اعلي تكلفه|most expensive|priciest)/.test(q) || /(اغلي|اعلي سعر|اكبر سعر)/.test(qd)) intent.type = 'priciest';
+    else if (/(ارخص|اوفر|اقل سعر|اقل.*فلوس|اقل باقه|اقتصادي)/.test(q) || /(ارخص|اقل سعر)/.test(qd)) intent.type = 'cheapest';
     else if (/(اسرع|اعلي سرعه|سرعه عاليه)/.test(q)) intent.type = 'fastest';
     else if (/(اكبر سعه|اكبر جيجا|سعه اكبر|جيجا اكتر|اكبر باقه|اعلي سعه|اكبر نت|اكتر جيجا|اوسع سعه|اوسع باقه|اعلي جيجا)/.test(q)) intent.type = 'biggest';
     else if (/(الفرق بين|مقارنه|قارن)/.test(q)) intent.type = 'compare';
@@ -339,11 +341,13 @@
 
     var flat = [];
     groups.forEach(function (g) { g.items.forEach(function (r) { flat.push(r); }); });
-    if (intent.type === 'cheapest' || intent.type === 'biggest' || intent.type === 'fastest') {
+    if (intent.type === 'cheapest' || intent.type === 'biggest' || intent.type === 'fastest' || intent.type === 'priciest') {
       var _avail = flat.filter(function (r) { return S.isRecommendable ? S.isRecommendable(r.item, { billing: !!intent.billing }) : !S.isGrandfather(r.item); });
       flat = _avail; /* selling intents consider recommendable current packages only */
     }
-    if (intent.type === 'cheapest') {
+    if (intent.type === 'priciest') {
+      flat.sort(function (a, b) { return (b.price || 0) - (a.price || 0) || b.score - a.score; });
+    } else if (intent.type === 'cheapest') {
       flat.sort(function (a, b) { return (a.price || 1e9) - (b.price || 1e9); });
       if (intent.divisionHint === 'FBB') {
         var pure = flat.filter(function (r) { return r.system.id === 'we-space'; });
@@ -420,7 +424,7 @@
     var direct = null;
     if (_hintSys && !_hintHasCodes && intent.subscribe && procs.length) direct = { type: 'procedure', procs: procs.slice(0, 2), forms: forms.slice(0, 3), fees: fees.filter(function (r) { return r.item.system && r.item.system.id === _hintSys.id; }).slice(0, 3) };
     else if (intent.type === 'code' && codes.length) direct = { type: 'codes', items: codes.slice(0, 3) };
-    else if ((intent.type === 'cheapest' || intent.type === 'fastest' || intent.type === 'biggest') && flat.length) direct = { type: 'packages', items: flat.slice(0, 3) };
+    else if ((intent.type === 'cheapest' || intent.type === 'fastest' || intent.type === 'biggest' || intent.type === 'priciest') && flat.length) direct = { type: 'packages', items: flat.slice(0, 3) };
     else if (intent.type === 'procedure' && (procs.length || forms.length || fees.length)) direct = { type: 'procedure', procs: procs.slice(0, 2), forms: forms.slice(0, 3), fees: fees.slice(0, 3) };
     else if (intent.type === 'compare') {
       var stop = { 'الفرق': 1, 'بين': 1, 'مقارنه': 1, 'قارن': 1, 'و': 1, 'او': 1 };

@@ -1,6 +1,6 @@
 {
  "generated": "2026-12-09 phase6",
- "count": 386,
+ "count": 403,
  "cases": [
   {
    "expect": {
@@ -4765,6 +4765,179 @@
      "751.86"
     ],
     "intent": "price"
+   }
+  },
+  {
+   "id": "SUP-01",
+   "cat": "SUP",
+   "q": "اغلى نظام فاتوره",
+   "expect": {
+    "inc": [
+     "WE Gold Standalone 2300",
+     "2,847",
+     "1,697"
+    ],
+    "not": [
+     "Indigo",
+     "انديجو",
+     "Grandfather",
+     "موقوفة"
+    ],
+    "headlineId": "gold-standalone-2300",
+    "division": "Mobile"
+   }
+  },
+  {
+   "id": "SUP-02",
+   "cat": "SUP",
+   "q": "أغلى نظام فاتورة",
+   "expect": {
+    "inc": [
+     "WE Gold Standalone 2300",
+     "2,847"
+    ],
+    "not": [
+     "Indigo",
+     "انديجو"
+    ],
+    "headlineId": "gold-standalone-2300"
+   }
+  },
+  {
+   "id": "SUP-03",
+   "cat": "SUP",
+   "q": "اغلى انترنت منزلى",
+   "expect": {
+    "inc": [
+     "ELITE 3TB",
+     "3,990"
+    ],
+    "headlineId": "space-elite-3000",
+    "division": "FBB"
+   }
+  },
+  {
+   "id": "SUP-04",
+   "cat": "SUP",
+   "q": "ارخص نظام كارت",
+   "expect": {
+    "inc": [
+     "Nitro 15",
+     "21.43"
+    ],
+    "not": [
+     "Indigo",
+     "انديجو"
+    ],
+    "headlineId": "nitro-15"
+   }
+  },
+  {
+   "id": "SUP-05",
+   "cat": "SUP",
+   "q": "اغلى باقة قديمة",
+   "expect": {
+    "inc": [
+     "موقوفة",
+     "البديل الحالي"
+    ],
+    "headlineId": "indigo-plus-970-a"
+   }
+  },
+  {
+   "id": "SUP-06",
+   "cat": "SUP",
+   "q": "عاوز ابيع باقة تيليفونت لعميل",
+   "expect": {
+    "inc": [
+     "موقوفة",
+     "البديل الحالي",
+     "OneHome"
+    ]
+   }
+  },
+  {
+   "id": "SUP-07",
+   "cat": "SUP",
+   "q": "قارن بين Space SUPER 250 و OneHome SUPER 2400",
+   "expect": {
+    "inc": [
+     "المكافئ الشهري",
+     "421.83",
+     "أوفر شهريًا"
+    ],
+    "not": [
+     "4,611.70"
+    ]
+   }
+  },
+  {
+   "id": "SUP-08",
+   "cat": "SUP",
+   "q": "سعر باقة WE Ultra Mega 9999 كام",
+   "expect": {
+    "inc": [
+     "مفيش باقة بالاسم",
+     "ULTRA 250GB"
+    ],
+    "not": [
+     "أقرب باقة لطلبك",
+     "MEGA 250GB"
+    ]
+   }
+  },
+  {
+   "id": "SUP-09",
+   "cat": "SUP",
+   "q": "عاوز اشترى باقة انترنت منزلى بدون خط ارضى",
+   "expect": {
+    "inc": [
+     "WE Air 290",
+     "WE Air 460",
+     "باقات WE Air المتاحة"
+    ]
+   }
+  },
+  {
+   "id": "SUP-10",
+   "cat": "SUP",
+   "q": "أغلى باقة موبايل",
+   "expect": {
+    "inc": [
+     "WE Gold Standalone 2300"
+    ],
+    "not": [
+     "Indigo",
+     "انديجو"
+    ],
+    "headlineId": "gold-standalone-2300"
+   }
+  },
+  {
+   "id": "SUP-11",
+   "cat": "SUP",
+   "q": "أغلى باقة شركات",
+   "expect": {
+    "not": [
+     "Indigo",
+     "انديجو"
+    ],
+    "group": "corp"
+   }
+  },
+  {
+   "id": "SUP-12",
+   "cat": "SUP",
+   "q": "أعلى سعر باقة فاتورة",
+   "expect": {
+    "inc": [
+     "WE Gold Standalone 2300"
+    ],
+    "not": [
+     "Indigo",
+     "انديجو"
+    ],
+    "headlineId": "gold-standalone-2300"
    }
   }
  ]
