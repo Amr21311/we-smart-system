@@ -1,0 +1,978 @@
+{
+  "label": "after",
+  "capturedAt": "2026-12-10T13:40:54.095Z",
+  "traces": [
+    {
+      "requestId": "req-after-q1-983f5e",
+      "label": "after",
+      "questionId": "Q1",
+      "conversationId": "trace-after",
+      "sessionId": "harness",
+      "frontendBuild": "wesmart-20261210143446 (live sw stamp)",
+      "engineModule": "chat.js",
+      "engineSha256": "2fa4005039f7c690bf7a7f9301e9cac4b8740fce0e6726a247dfc5e7f2922d76",
+      "backendBuild": "wesmart-20261210143446 (api/_build.json, builtAt 2026-12-10T12:34:46Z)",
+      "kbVersion": "kb-88274da000ba (api/_kb-metadata.json kb_version_base; data merged-v4 sha256 48efd831…)",
+      "swVersion": "wesmart-20261210143446",
+      "cacheUsed": "live js/min/chat.js + js/min/query-core.js bytes (server-fetched, sha in engineSha256/note); no browser cache in harness",
+      "question": "اغلى نظام فاتوره",
+      "contextIn": {},
+      "intent": {
+        "intent": "recommend",
+        "superlative": "priciest",
+        "category": null,
+        "division": null,
+        "billing": "bill",
+        "system": null
+      },
+      "resolvedSelection": [
+        "gold-standalone-2300",
+        "gold-home-2300"
+      ],
+      "resolvedSystem": "we-gold",
+      "prices": [
+        {
+          "productId": "gold-standalone-2300",
+          "name": "WE Gold Standalone 2300",
+          "priceIncl": 2847,
+          "staff50": 1697,
+          "priceType": "regular+staff50",
+          "source": "جدول WE Gold الرسمي 2026-12-04",
+          "taxInclusion": "incl. VAT (stored)",
+          "approvalStatus": "confirmed"
+        },
+        {
+          "productId": "gold-home-2300",
+          "name": "WE Gold Home 2300",
+          "priceIncl": 2844.9,
+          "staff50": 1697,
+          "priceType": "regular+staff50",
+          "source": "جدول WE Gold الرسمي 2026-12-04",
+          "taxInclusion": "incl. VAT (stored)",
+          "approvalStatus": "confirmed"
+        }
+      ],
+      "gemini": {
+        "invoked": false,
+        "note": "not invoked; deterministic rule answer is final"
+      },
+      "validation": {
+        "weak": false,
+        "signals": {
+          "abstained": false,
+          "injection": false,
+          "weak": false
+        },
+        "finalValidator": "pass (deterministic rule answer; Final Answer Validator gates Gemini-composed text only — raw check on rule text recorded in composedGateCheck_raw; derived engine numbers such as monthly equivalents are engine-computed, not model-introduced)",
+        "deterministicSelectionLocked": true,
+        "composedGateCheck_raw": true
+      },
+      "finalText": "👑 أغلى باقة موبايل فاتورة (محسوبة من بيانات الشركة الحالية): WE Gold Standalone 2300 WE Gold — باقات جولد الفاتورة الشاملة 💰 السعر قبل الخصم: 2,847.00 ج/شهر شامل الضريبة — 📦 200 جيجا — 📞 10,000 دقيقة — 14.23 ج/جيجا — 👔 بعد خصم الموظفين 50%: 1,697.00 ج 🌐 te.eg للمراجعة فقط: الأساسي 2,300.00 ج قبل الضريبة (×1.14 ≈ 2,622.00 ج حسابيًا) — مش سعر البيع؛ سعر البيع الشامل المؤكد هو 2,847.00 ج المعروض عندنا واللي بعدها في الترتيب: WE Gold Home 2300 WE Gold — باقات جولد الفاتورة الشاملة 💰 السعر قبل الخصم: 2,844.90 ج/شهر شامل الضريبة — 📦 750 جيجا — 📞 10,000 دقيقة — 3.79 ج/جيجا — 👔 بعد خصم الموظ",
+      "queryObject": {
+        "intent": "recommend",
+        "category": null,
+        "division": null,
+        "payment_type": "bill",
+        "system_id": null,
+        "metric": null,
+        "superlative": null,
+        "followup": null,
+        "needs_clarification": false
+      },
+      "selection": {
+        "productIds": [
+          "gold-standalone-2300",
+          "gold-home-2300"
+        ],
+        "systemId": "we-gold",
+        "names": [
+          "WE Gold Standalone 2300",
+          "WE Gold Home 2300",
+          "WE Gold — باقات جولد الفاتورة الشاملة",
+          "WE Gold"
+        ]
+      }
+    },
+    {
+      "requestId": "req-after-q1-old-3f27ff",
+      "label": "after",
+      "questionId": "Q1-old",
+      "conversationId": "trace-after",
+      "sessionId": "harness",
+      "frontendBuild": "wesmart-20261210143446 (live sw stamp)",
+      "engineModule": "chat.js",
+      "engineSha256": "2fa4005039f7c690bf7a7f9301e9cac4b8740fce0e6726a247dfc5e7f2922d76",
+      "backendBuild": "wesmart-20261210143446 (api/_build.json, builtAt 2026-12-10T12:34:46Z)",
+      "kbVersion": "kb-88274da000ba (api/_kb-metadata.json kb_version_base; data merged-v4 sha256 48efd831…)",
+      "swVersion": "wesmart-20261210143446",
+      "cacheUsed": "live js/min/chat.js + js/min/query-core.js bytes (server-fetched, sha in engineSha256/note); no browser cache in harness",
+      "question": "اغلى نظام فاتوره",
+      "contextIn": {
+        "lastSystem": "indigo-open",
+        "lastPackages": [
+          "indigo-open-5"
+        ]
+      },
+      "intent": {
+        "intent": "recommend",
+        "superlative": "priciest",
+        "category": null,
+        "division": null,
+        "billing": "bill",
+        "system": null
+      },
+      "resolvedSelection": [
+        "gold-standalone-2300",
+        "gold-home-2300",
+        "indigo-open-5"
+      ],
+      "resolvedSystem": "we-gold",
+      "prices": [
+        {
+          "productId": "gold-standalone-2300",
+          "name": "WE Gold Standalone 2300",
+          "priceIncl": 2847,
+          "staff50": 1697,
+          "priceType": "regular+staff50",
+          "source": "جدول WE Gold الرسمي 2026-12-04",
+          "taxInclusion": "incl. VAT (stored)",
+          "approvalStatus": "confirmed"
+        },
+        {
+          "productId": "gold-home-2300",
+          "name": "WE Gold Home 2300",
+          "priceIncl": 2844.9,
+          "staff50": 1697,
+          "priceType": "regular+staff50",
+          "source": "جدول WE Gold الرسمي 2026-12-04",
+          "taxInclusion": "incl. VAT (stored)",
+          "approvalStatus": "confirmed"
+        },
+        {
+          "productId": "indigo-open-5",
+          "missing": true
+        }
+      ],
+      "gemini": {
+        "invoked": false,
+        "note": "not invoked; deterministic rule answer is final"
+      },
+      "validation": {
+        "weak": false,
+        "signals": {
+          "abstained": false,
+          "injection": false,
+          "weak": false
+        },
+        "finalValidator": "pass (deterministic rule answer; Final Answer Validator gates Gemini-composed text only — raw check on rule text recorded in composedGateCheck_raw; derived engine numbers such as monthly equivalents are engine-computed, not model-introduced)",
+        "deterministicSelectionLocked": true,
+        "composedGateCheck_raw": true
+      },
+      "finalText": "👑 أغلى باقة موبايل فاتورة (محسوبة من بيانات الشركة الحالية): WE Gold Standalone 2300 WE Gold — باقات جولد الفاتورة الشاملة 💰 السعر قبل الخصم: 2,847.00 ج/شهر شامل الضريبة — 📦 200 جيجا — 📞 10,000 دقيقة — 14.23 ج/جيجا — 👔 بعد خصم الموظفين 50%: 1,697.00 ج 🌐 te.eg للمراجعة فقط: الأساسي 2,300.00 ج قبل الضريبة (×1.14 ≈ 2,622.00 ج حسابيًا) — مش سعر البيع؛ سعر البيع الشامل المؤكد هو 2,847.00 ج المعروض عندنا واللي بعدها في الترتيب: WE Gold Home 2300 WE Gold — باقات جولد الفاتورة الشاملة 💰 السعر قبل الخصم: 2,844.90 ج/شهر شامل الضريبة — 📦 750 جيجا — 📞 10,000 دقيقة — 3.79 ج/جيجا — 👔 بعد خصم الموظ",
+      "queryObject": {
+        "intent": "recommend",
+        "category": null,
+        "division": null,
+        "payment_type": "bill",
+        "system_id": null,
+        "metric": null,
+        "superlative": null,
+        "followup": null,
+        "needs_clarification": false
+      },
+      "selection": {
+        "productIds": [
+          "gold-standalone-2300",
+          "gold-home-2300"
+        ],
+        "systemId": "we-gold",
+        "names": [
+          "WE Gold Standalone 2300",
+          "WE Gold Home 2300",
+          "WE Gold — باقات جولد الفاتورة الشاملة",
+          "WE Gold"
+        ]
+      }
+    },
+    {
+      "requestId": "req-after-q2-6a9c85",
+      "label": "after",
+      "questionId": "Q2",
+      "conversationId": "trace-after",
+      "sessionId": "harness",
+      "frontendBuild": "wesmart-20261210143446 (live sw stamp)",
+      "engineModule": "chat.js",
+      "engineSha256": "2fa4005039f7c690bf7a7f9301e9cac4b8740fce0e6726a247dfc5e7f2922d76",
+      "backendBuild": "wesmart-20261210143446 (api/_build.json, builtAt 2026-12-10T12:34:46Z)",
+      "kbVersion": "kb-88274da000ba (api/_kb-metadata.json kb_version_base; data merged-v4 sha256 48efd831…)",
+      "swVersion": "wesmart-20261210143446",
+      "cacheUsed": "live js/min/chat.js + js/min/query-core.js bytes (server-fetched, sha in engineSha256/note); no browser cache in harness",
+      "question": "ارخص نظام كارت",
+      "contextIn": {},
+      "intent": {
+        "intent": "recommend",
+        "superlative": "cheapest",
+        "category": "mobile",
+        "division": "Mobile",
+        "billing": "card",
+        "system": null
+      },
+      "resolvedSelection": [
+        "nitro-15",
+        "nitro-29",
+        "nitrox-social-29"
+      ],
+      "resolvedSystem": null,
+      "prices": [
+        {
+          "productId": "nitro-15",
+          "name": "Nitro 15",
+          "priceIncl": 21.43,
+          "staff50": null,
+          "priceType": "regular",
+          "source": null,
+          "taxInclusion": "incl. VAT (stored)",
+          "approvalStatus": "unconfirmed"
+        },
+        {
+          "productId": "nitro-29",
+          "name": "Nitro 29",
+          "priceIncl": 41.43,
+          "staff50": null,
+          "priceType": "regular",
+          "source": null,
+          "taxInclusion": "incl. VAT (stored)",
+          "approvalStatus": "unconfirmed"
+        },
+        {
+          "productId": "nitrox-social-29",
+          "name": "Data X 29 (Nitro X Social)",
+          "priceIncl": 41.43,
+          "staff50": null,
+          "priceType": "regular",
+          "source": null,
+          "taxInclusion": "incl. VAT (stored)",
+          "approvalStatus": "unconfirmed"
+        }
+      ],
+      "gemini": {
+        "invoked": false,
+        "note": "not invoked; deterministic rule answer is final"
+      },
+      "validation": {
+        "weak": false,
+        "signals": {
+          "abstained": false,
+          "injection": false,
+          "weak": false
+        },
+        "finalValidator": "pass (deterministic rule answer; Final Answer Validator gates Gemini-composed text only — raw check on rule text recorded in composedGateCheck_raw; derived engine numbers such as monthly equivalents are engine-computed, not model-introduced)",
+        "deterministicSelectionLocked": true,
+        "composedGateCheck_raw": true
+      },
+      "finalText": "💰 الأرخص: 📌 ليه الترشيح ده؟ دي أقل سعر في الفئة دي بسعة مسجلة — 34.29 ج/1000 ميجا. 🏆 Nitro 15 Nitro — باقات إنترنت الموبايل 💰 21.43 ج/شهر شامل الضريبة — 📦 625 ميجا — 34.29 ج/1000 ميجا 🌐 الرسمي على te.eg: 15.00 ج قبل الضريبة (×1.14 ≈ 17.10 ج حسابيًا) — مختلف عن سعرنا الشامل، أكّد من السيستم الحي قبل البيع Nitro 29 Nitro — باقات إنترنت الموبايل 💰 41.43 ج/شهر شامل الضريبة — 📦 1,375 ميجا — 30.13 ج/1000 ميجا 🌐 الرسمي على te.eg: 29.00 ج قبل الضريبة (×1.14 ≈ 33.06 ج حسابيًا) — مختلف عن سعرنا الشامل، أكّد من السيستم الحي قبل البيع Data X 29 (Nitro X Social) Nitro X — سوشيال وفيديو بلس 💰 41.4",
+      "queryObject": {
+        "intent": "recommend",
+        "category": "mobile",
+        "division": "Mobile",
+        "payment_type": "card",
+        "system_id": null,
+        "metric": null,
+        "superlative": null,
+        "followup": null,
+        "needs_clarification": false
+      },
+      "selection": {
+        "productIds": [
+          "nitro-15",
+          "nitro-29",
+          "nitrox-social-29"
+        ],
+        "systemId": null,
+        "names": [
+          "Nitro 15",
+          "Nitro 29",
+          "Data X 29 (Nitro X Social)"
+        ]
+      }
+    },
+    {
+      "requestId": "req-after-q3-25fb57",
+      "label": "after",
+      "questionId": "Q3",
+      "conversationId": "trace-after",
+      "sessionId": "harness",
+      "frontendBuild": "wesmart-20261210143446 (live sw stamp)",
+      "engineModule": "chat.js",
+      "engineSha256": "2fa4005039f7c690bf7a7f9301e9cac4b8740fce0e6726a247dfc5e7f2922d76",
+      "backendBuild": "wesmart-20261210143446 (api/_build.json, builtAt 2026-12-10T12:34:46Z)",
+      "kbVersion": "kb-88274da000ba (api/_kb-metadata.json kb_version_base; data merged-v4 sha256 48efd831…)",
+      "swVersion": "wesmart-20261210143446",
+      "cacheUsed": "live js/min/chat.js + js/min/query-core.js bytes (server-fetched, sha in engineSha256/note); no browser cache in harness",
+      "question": "اغلى انترنت منزلى",
+      "contextIn": {},
+      "intent": {
+        "intent": "recommend",
+        "superlative": "priciest",
+        "category": "home",
+        "division": "FBB",
+        "billing": null,
+        "system": "we-mix-plus"
+      },
+      "resolvedSelection": [
+        "space-elite-3000",
+        "life-2850"
+      ],
+      "resolvedSystem": "we-space",
+      "prices": [
+        {
+          "productId": "space-elite-3000",
+          "name": "ELITE 3TB",
+          "priceIncl": 3990,
+          "staff50": null,
+          "priceType": "regular",
+          "source": "جدول الويكي الرسمي 2026-12-05",
+          "taxInclusion": "incl. VAT (stored)",
+          "approvalStatus": "confirmed"
+        },
+        {
+          "productId": "life-2850",
+          "name": "WE Life 2850",
+          "priceIncl": 3249,
+          "staff50": null,
+          "priceType": "regular",
+          "source": null,
+          "taxInclusion": "incl. VAT (stored)",
+          "approvalStatus": "unconfirmed"
+        }
+      ],
+      "gemini": {
+        "invoked": false,
+        "note": "not invoked; deterministic rule answer is final"
+      },
+      "validation": {
+        "weak": false,
+        "signals": {
+          "abstained": false,
+          "injection": false,
+          "weak": false
+        },
+        "finalValidator": "pass (deterministic rule answer; Final Answer Validator gates Gemini-composed text only — raw check on rule text recorded in composedGateCheck_raw; derived engine numbers such as monthly equivalents are engine-computed, not model-introduced)",
+        "deterministicSelectionLocked": true,
+        "composedGateCheck_raw": true
+      },
+      "finalText": "👑 أغلى باقة إنترنت منزلي (محسوبة من بيانات الشركة الحالية): ELITE 3TB WE Space — الإنترنت المنزلي 💰 3,990.00 ج/شهر شامل الضريبة — 📦 3000 جيجا — 🚀 1000 ميجا — 1.33 ج/جيجا واللي بعدها في الترتيب: WE Life 2850 WE Life — إنترنت وتلفزيون 💰 3,249.00 ج/شهر شامل الضريبة — 📦 2000 جيجا — 🚀 200 ميجا — 1.62 ج/جيجا المصدر: بيانات الشركة الرسمية — آخر مراجعة 2026-12-05 — المعلومات المعروضة قد لا تكون دقيقة بالكامل — يُرجى مراجعة المواقع الرسمية للشركة مثل WE Wiki للتأكد من المعلومة قبل التعاقد. المصدر الرسمي te.eg (الأسعار شاملة الضريبة ما لم يُذكر غير ذلك).",
+      "queryObject": {
+        "intent": "recommend",
+        "category": "home",
+        "division": "FBB",
+        "payment_type": null,
+        "system_id": null,
+        "metric": null,
+        "superlative": null,
+        "followup": null,
+        "needs_clarification": false
+      },
+      "selection": {
+        "productIds": [
+          "space-elite-3000",
+          "life-2850"
+        ],
+        "systemId": "we-space",
+        "names": [
+          "ELITE 3TB",
+          "WE Life 2850",
+          "WE Space — الإنترنت المنزلي",
+          "WE Space"
+        ]
+      }
+    },
+    {
+      "requestId": "req-after-q4-a5ddc7",
+      "label": "after",
+      "questionId": "Q4",
+      "conversationId": "trace-after",
+      "sessionId": "harness",
+      "frontendBuild": "wesmart-20261210143446 (live sw stamp)",
+      "engineModule": "chat.js",
+      "engineSha256": "2fa4005039f7c690bf7a7f9301e9cac4b8740fce0e6726a247dfc5e7f2922d76",
+      "backendBuild": "wesmart-20261210143446 (api/_build.json, builtAt 2026-12-10T12:34:46Z)",
+      "kbVersion": "kb-88274da000ba (api/_kb-metadata.json kb_version_base; data merged-v4 sha256 48efd831…)",
+      "swVersion": "wesmart-20261210143446",
+      "cacheUsed": "live js/min/chat.js + js/min/query-core.js bytes (server-fetched, sha in engineSha256/note); no browser cache in harness",
+      "question": "عاوز ابيع باقة تيليفونت لعميل",
+      "contextIn": {},
+      "intent": {
+        "intent": "recommend",
+        "superlative": null,
+        "category": null,
+        "division": null,
+        "billing": null,
+        "system": "telephonet"
+      },
+      "resolvedSelection": [],
+      "resolvedSystem": "we-onehome",
+      "prices": [],
+      "gemini": {
+        "invoked": false,
+        "note": "not invoked; deterministic rule answer is final"
+      },
+      "validation": {
+        "weak": false,
+        "signals": {
+          "abstained": false,
+          "injection": false,
+          "weak": false
+        },
+        "finalValidator": "pass (deterministic rule answer; Final Answer Validator gates Gemini-composed text only — raw check on rule text recorded in composedGateCheck_raw; derived engine numbers such as monthly equivalents are engine-computed, not model-introduced)",
+        "deterministicSelectionLocked": true,
+        "composedGateCheck_raw": true
+      },
+      "finalText": "🕰️ نظام تليفونت — إنترنت وصوت من باقات Grandfather الموقوفة — مش متاح للبيع للعملاء الجدد ولا للاشتراك أو التحويل إليه للعملاء الحاليين، فمش هقدر أشترك العميل فيه. المعلومات عنه مرجع للمشتركين فيه فعليًا بس. ✅ البديل الحالي للبيع: WE OneHome — خطك الأرضي وإنترنت البيت في اشتراك واحد — يبدأ من WE OneHome SUPER 30 150GB WE OneHome — خطك الأرضي وإنترنت البيت في اشتراك واحد 💰 342.00 ج/شهر شامل الضريبة — 📦 150 جيجا — 🚀 30 ميجا — 📞 600 دقيقة — 2.28 ج/جيجا اسألني «قولي باقات WE OneHome — خطك الأرضي وإنترنت البيت في اشتراك واحد» وأعرضلك المتاح كله.",
+      "queryObject": {
+        "intent": "recommend",
+        "category": null,
+        "division": null,
+        "payment_type": null,
+        "system_id": "telephonet",
+        "metric": null,
+        "superlative": null,
+        "followup": null,
+        "needs_clarification": false
+      },
+      "selection": {
+        "productIds": [],
+        "systemId": "we-onehome",
+        "names": [
+          "WE OneHome — خطك الأرضي وإنترنت البيت في اشتراك واحد",
+          "WE OneHome"
+        ]
+      }
+    },
+    {
+      "requestId": "req-after-q5-ff54c1",
+      "label": "after",
+      "questionId": "Q5",
+      "conversationId": "trace-after",
+      "sessionId": "harness",
+      "frontendBuild": "wesmart-20261210143446 (live sw stamp)",
+      "engineModule": "chat.js",
+      "engineSha256": "2fa4005039f7c690bf7a7f9301e9cac4b8740fce0e6726a247dfc5e7f2922d76",
+      "backendBuild": "wesmart-20261210143446 (api/_build.json, builtAt 2026-12-10T12:34:46Z)",
+      "kbVersion": "kb-88274da000ba (api/_kb-metadata.json kb_version_base; data merged-v4 sha256 48efd831…)",
+      "swVersion": "wesmart-20261210143446",
+      "cacheUsed": "live js/min/chat.js + js/min/query-core.js bytes (server-fetched, sha in engineSha256/note); no browser cache in harness",
+      "question": "قارن بين Space SUPER 250 و OneHome SUPER 2400",
+      "contextIn": {},
+      "intent": {
+        "intent": "compare",
+        "superlative": null,
+        "category": null,
+        "division": null,
+        "billing": null,
+        "system": "we-onehome"
+      },
+      "resolvedSelection": [
+        "space-super-250",
+        "onehome-a-super-2400"
+      ],
+      "resolvedSystem": "we-space",
+      "prices": [
+        {
+          "productId": "space-super-250",
+          "name": "SUPER 250GB",
+          "priceIncl": 450.3,
+          "staff50": null,
+          "priceType": "regular",
+          "source": "جدول الويكي الرسمي 2026-12-05",
+          "taxInclusion": "incl. VAT (stored)",
+          "approvalStatus": "confirmed"
+        },
+        {
+          "productId": "onehome-a-super-2400",
+          "name": "WE OneHome SUPER 30 2400GB سنوي",
+          "priceIncl": 5062,
+          "staff50": null,
+          "priceType": "regular",
+          "source": "جدول الويكي الرسمي 2026-12-10",
+          "taxInclusion": "incl. VAT (stored)",
+          "approvalStatus": "confirmed"
+        }
+      ],
+      "gemini": {
+        "invoked": false,
+        "note": "not invoked; deterministic rule answer is final"
+      },
+      "validation": {
+        "weak": false,
+        "signals": {
+          "abstained": false,
+          "injection": false,
+          "weak": false
+        },
+        "finalValidator": "pass (deterministic rule answer; Final Answer Validator gates Gemini-composed text only — raw check on rule text recorded in composedGateCheck_raw; derived engine numbers such as monthly equivalents are engine-computed, not model-introduced)",
+        "deterministicSelectionLocked": true,
+        "composedGateCheck_raw": false
+      },
+      "finalText": "⚖️ مقارنة سريعة SUPER 250GB WE OneHome SUPER 30 2400GB سنوي السعر شامل 450.30 ج/شهر 5,062.00 ج/سنة المكافئ الشهري 450.30 ج/شهر 421.83 ج/شهر السعة 250 جيجا 2400 جيجا (200 جيجا/شهر) السرعة 30 ميجا 30 ميجا ج/جيجا 1.80 ج/جيجا 2.11 ج/جيجا أول فاتورة 450.30 ج 5,062.00 ج 🏆 الخلاصة: WE OneHome SUPER 30 2400GB سنوي أوفر شهريًا بـ28.47 ج (المكافئ الشهري 421.83 ج مقابل 450.30 ج)، SUPER 250GB سعتها الشهرية أكبر، SUPER 250GB أفضل قيمة للجيجا. ✅ سعر البيع مؤكد من جدول الويكي الرسمي 2026-12-05. ✅ سعر البيع مؤكد من جدول الويكي الرسمي 2026-12-10. SUPER 250GB WE OneHome SUPER 30 2400GB سنوي",
+      "queryObject": {
+        "intent": "compare",
+        "category": null,
+        "division": null,
+        "payment_type": null,
+        "system_id": "we-onehome",
+        "metric": null,
+        "superlative": null,
+        "followup": null,
+        "needs_clarification": false
+      },
+      "selection": {
+        "productIds": [
+          "space-super-250",
+          "onehome-a-super-2400"
+        ],
+        "systemId": "we-space",
+        "names": [
+          "SUPER 250GB",
+          "WE OneHome SUPER 30 2400GB سنوي",
+          "WE Space — الإنترنت المنزلي",
+          "WE Space"
+        ]
+      }
+    },
+    {
+      "requestId": "req-after-q6-8cf26c",
+      "label": "after",
+      "questionId": "Q6",
+      "conversationId": "trace-after",
+      "sessionId": "harness",
+      "frontendBuild": "wesmart-20261210143446 (live sw stamp)",
+      "engineModule": "chat.js",
+      "engineSha256": "2fa4005039f7c690bf7a7f9301e9cac4b8740fce0e6726a247dfc5e7f2922d76",
+      "backendBuild": "wesmart-20261210143446 (api/_build.json, builtAt 2026-12-10T12:34:46Z)",
+      "kbVersion": "kb-88274da000ba (api/_kb-metadata.json kb_version_base; data merged-v4 sha256 48efd831…)",
+      "swVersion": "wesmart-20261210143446",
+      "cacheUsed": "live js/min/chat.js + js/min/query-core.js bytes (server-fetched, sha in engineSha256/note); no browser cache in harness",
+      "question": "سعر باقة WE Ultra Mega 9999 كام",
+      "contextIn": {},
+      "intent": {
+        "intent": "price",
+        "superlative": null,
+        "category": null,
+        "division": null,
+        "billing": null,
+        "system": null
+      },
+      "resolvedSelection": [],
+      "resolvedSystem": "we-space",
+      "prices": [],
+      "gemini": {
+        "invoked": false,
+        "note": "not invoked; deterministic rule answer is final"
+      },
+      "validation": {
+        "weak": false,
+        "signals": {
+          "abstained": false,
+          "injection": false,
+          "weak": false
+        },
+        "finalValidator": "pass (deterministic rule answer; Final Answer Validator gates Gemini-composed text only — raw check on rule text recorded in composedGateCheck_raw; derived engine numbers such as monthly equivalents are engine-computed, not model-introduced)",
+        "deterministicSelectionLocked": true,
+        "composedGateCheck_raw": false
+      },
+      "finalText": "📌 مفيش باقة بالاسم اللي كتبته في بيانات الشركة — كتبت ULTRA لكن مفيش باقة ULTRA بالرقم ده، ومش هعرض باقة من عيلة تانية على إنها طلبك. باقات ULTRA الحقيقية المتاحة: ULTRA 250GB WE Space — الإنترنت المنزلي 💰 894.90 ج/شهر شامل الضريبة — 📦 250 جيجا — 🚀 100 ميجا — 3.58 ج/جيجا WE OneHome ULTRA 100 250GB WE OneHome — خطك الأرضي وإنترنت البيت في اشتراك واحد 💰 940.50 ج/شهر شامل الضريبة — 📦 250 جيجا — 🚀 100 ميجا — 📞 600 دقيقة — 3.76 ج/جيجا WE OneHome ULTRA 100 250GB (صوت 50) WE OneHome — خطك الأرضي وإنترنت البيت في اشتراك واحد 💰 953.00 ج/شهر شامل الضريبة — 📦 250 جيجا — 🚀 100 ميجا — 📞 3,750 د",
+      "queryObject": {
+        "intent": "price",
+        "category": null,
+        "division": null,
+        "payment_type": null,
+        "system_id": null,
+        "metric": null,
+        "superlative": null,
+        "followup": null,
+        "needs_clarification": false
+      },
+      "selection": {
+        "productIds": [],
+        "systemId": "we-space",
+        "names": [
+          "WE Space — الإنترنت المنزلي",
+          "WE Space"
+        ]
+      }
+    },
+    {
+      "requestId": "req-after-q7-449e8a",
+      "label": "after",
+      "questionId": "Q7",
+      "conversationId": "trace-after",
+      "sessionId": "harness",
+      "frontendBuild": "wesmart-20261210143446 (live sw stamp)",
+      "engineModule": "chat.js",
+      "engineSha256": "2fa4005039f7c690bf7a7f9301e9cac4b8740fce0e6726a247dfc5e7f2922d76",
+      "backendBuild": "wesmart-20261210143446 (api/_build.json, builtAt 2026-12-10T12:34:46Z)",
+      "kbVersion": "kb-88274da000ba (api/_kb-metadata.json kb_version_base; data merged-v4 sha256 48efd831…)",
+      "swVersion": "wesmart-20261210143446",
+      "cacheUsed": "live js/min/chat.js + js/min/query-core.js bytes (server-fetched, sha in engineSha256/note); no browser cache in harness",
+      "question": "كود الغاء Nitro X ايه",
+      "contextIn": {},
+      "intent": {
+        "intent": "code",
+        "superlative": null,
+        "category": null,
+        "division": null,
+        "billing": null,
+        "system": "nitro-x"
+      },
+      "resolvedSelection": [],
+      "resolvedSystem": "nitro-x",
+      "prices": [],
+      "gemini": {
+        "invoked": false,
+        "note": "not invoked; deterministic rule answer is final"
+      },
+      "validation": {
+        "weak": false,
+        "signals": {
+          "abstained": false,
+          "injection": false,
+          "weak": false
+        },
+        "finalValidator": "pass (deterministic rule answer; Final Answer Validator gates Gemini-composed text only — raw check on rule text recorded in composedGateCheck_raw; derived engine numbers such as monthly equivalents are engine-computed, not model-introduced)",
+        "deterministicSelectionLocked": true,
+        "composedGateCheck_raw": false
+      },
+      "finalText": "📟 كود إلغاء Nitro X — سوشيال وفيديو بلس : 📟 إلغاء X / X Plus (حسب الجدول) — *990*21# 📟 إلغاء X Plus (حسب النص) — *990*51# 📟 وقف/تشغيل المحاسبة خارج الباقة — *913# ولإلغاء باقة نيترو الأساسية الحالية: *999*4# . ⚠️ كود إلغاء Nitro X فيه اختلاف لسه قيد التأكيد في بيانات الشركة بين *990*21# و*990*51# — أكّد الكود الصح من السيستم الحي قبل التنفيذ. المصدر: بيانات الشركة الرسمية — آخر مراجعة 2026-12-05 — المعلومات المعروضة قد لا تكون دقيقة بالكامل — يُرجى مراجعة المواقع الرسمية للشركة مثل WE Wiki للتأكد من المعلومة قبل التعاقد. المصدر الرسمي te.eg (الأسعار شاملة الضريبة ما لم يُذكر غير ذلك).",
+      "queryObject": {
+        "intent": "code",
+        "category": null,
+        "division": null,
+        "payment_type": null,
+        "system_id": "nitro-x",
+        "metric": null,
+        "superlative": null,
+        "followup": null,
+        "needs_clarification": false
+      },
+      "selection": {
+        "productIds": [],
+        "systemId": "nitro-x",
+        "names": [
+          "Nitro X — سوشيال وفيديو بلس",
+          "Nitro X (Social & Video Plus)"
+        ]
+      }
+    },
+    {
+      "requestId": "req-after-q8-a64071",
+      "label": "after",
+      "questionId": "Q8",
+      "conversationId": "trace-after",
+      "sessionId": "harness",
+      "frontendBuild": "wesmart-20261210143446 (live sw stamp)",
+      "engineModule": "chat.js",
+      "engineSha256": "2fa4005039f7c690bf7a7f9301e9cac4b8740fce0e6726a247dfc5e7f2922d76",
+      "backendBuild": "wesmart-20261210143446 (api/_build.json, builtAt 2026-12-10T12:34:46Z)",
+      "kbVersion": "kb-88274da000ba (api/_kb-metadata.json kb_version_base; data merged-v4 sha256 48efd831…)",
+      "swVersion": "wesmart-20261210143446",
+      "cacheUsed": "live js/min/chat.js + js/min/query-core.js bytes (server-fetched, sha in engineSha256/note); no browser cache in harness",
+      "question": "ازاى افتح محفظة WE Pay وايه الرسوم",
+      "contextIn": {},
+      "intent": {
+        "intent": "fee",
+        "superlative": null,
+        "category": "wallet",
+        "division": "Mobile",
+        "billing": null,
+        "system": "we-pay"
+      },
+      "resolvedSelection": [],
+      "resolvedSystem": "we-pay",
+      "prices": [],
+      "gemini": {
+        "invoked": false,
+        "note": "not invoked; deterministic rule answer is final"
+      },
+      "validation": {
+        "weak": false,
+        "signals": {
+          "abstained": false,
+          "injection": false,
+          "weak": false
+        },
+        "finalValidator": "pass (deterministic rule answer; Final Answer Validator gates Gemini-composed text only — raw check on rule text recorded in composedGateCheck_raw; derived engine numbers such as monthly equivalents are engine-computed, not model-introduced)",
+        "deterministicSelectionLocked": true,
+        "composedGateCheck_raw": true
+      },
+      "finalText": "🧭 خطوات فتح محفظة WE Pay وحدودها مش مسجلة عندي في البيانات الحالية — الفتح بيتم من الفرع، وتأكد من المستندات والحدود هناك. 👛 محفظة WE Pay محفظة إلكترونية تُدار بالكود المختصر *7# لإدارة الحساب والرصيد وتحويل الأموال والسحب والإيداع (فروع وفوري وATM) وسداد فواتير وشحن WE وشراء باقات إنترنت إضافية والتبرعات وسداد مرافق المياه. بيانات الشركة تذكر الأكواد فقط دون رسوم أو حدود. ✨ أهم خدماتها: إدارة الحساب ومعلومات الرصيد وتحويل الأموال، سحب وإيداع من فروع WE وفوري وATM، سداد فاتورة WE موبايل وشحن موبايل (الخاص وآخر)، سداد فاتورة أرضي WE والإنترنت المنزلي وسداد مبلغ آخر لحساب الإنترنت المنزلي، شحن",
+      "queryObject": {
+        "intent": "fee",
+        "category": "wallet",
+        "division": "Mobile",
+        "payment_type": null,
+        "system_id": "we-pay",
+        "metric": null,
+        "superlative": null,
+        "followup": null,
+        "needs_clarification": false
+      },
+      "selection": {
+        "productIds": [],
+        "systemId": "we-pay",
+        "names": [
+          "WE Pay — محفظة WE",
+          "WE Pay Wallet"
+        ]
+      }
+    },
+    {
+      "requestId": "req-after-q9-8ba40e",
+      "label": "after",
+      "questionId": "Q9",
+      "conversationId": "trace-after",
+      "sessionId": "harness",
+      "frontendBuild": "wesmart-20261210143446 (live sw stamp)",
+      "engineModule": "chat.js",
+      "engineSha256": "2fa4005039f7c690bf7a7f9301e9cac4b8740fce0e6726a247dfc5e7f2922d76",
+      "backendBuild": "wesmart-20261210143446 (api/_build.json, builtAt 2026-12-10T12:34:46Z)",
+      "kbVersion": "kb-88274da000ba (api/_kb-metadata.json kb_version_base; data merged-v4 sha256 48efd831…)",
+      "swVersion": "wesmart-20261210143446",
+      "cacheUsed": "live js/min/chat.js + js/min/query-core.js bytes (server-fetched, sha in engineSha256/note); no browser cache in harness",
+      "question": "سعر WE Gold 600 كام قبل وبعد خصم الموظفين",
+      "contextIn": {},
+      "intent": {
+        "intent": "price",
+        "superlative": null,
+        "category": "gold",
+        "division": "Mobile",
+        "billing": null,
+        "system": "we-gold"
+      },
+      "resolvedSelection": [
+        "gold-home-600",
+        "gold-standalone-600"
+      ],
+      "resolvedSystem": "we-gold",
+      "prices": [
+        {
+          "productId": "gold-home-600",
+          "name": "WE Gold Home 600",
+          "priceIncl": 751.86,
+          "staff50": 452.41,
+          "priceType": "regular+staff50",
+          "source": "جدول WE Gold الرسمي 2026-12-04",
+          "taxInclusion": "incl. VAT (stored)",
+          "approvalStatus": "confirmed"
+        },
+        {
+          "productId": "gold-standalone-600",
+          "name": "WE Gold Standalone 600",
+          "priceIncl": 752.4,
+          "staff50": 452.41,
+          "priceType": "regular+staff50",
+          "source": "جدول WE Gold الرسمي 2026-12-04",
+          "taxInclusion": "incl. VAT (stored)",
+          "approvalStatus": "confirmed"
+        }
+      ],
+      "gemini": {
+        "invoked": false,
+        "note": "not invoked; deterministic rule answer is final"
+      },
+      "validation": {
+        "weak": false,
+        "signals": {
+          "abstained": false,
+          "injection": false,
+          "weak": false
+        },
+        "finalValidator": "pass (deterministic rule answer; Final Answer Validator gates Gemini-composed text only — raw check on rule text recorded in composedGateCheck_raw; derived engine numbers such as monthly equivalents are engine-computed, not model-introduced)",
+        "deterministicSelectionLocked": true,
+        "composedGateCheck_raw": true
+      },
+      "finalText": "الباقة دي موجودة بشكلين في WE Gold — باقات جولد الفاتورة الشاملة: WE Gold Home 600 WE Gold — باقات جولد الفاتورة الشاملة 💰 السعر قبل الخصم: 751.86 ج/شهر شامل الضريبة — 📦 150 جيجا — 📞 3,700 دقيقة — 5.01 ج/جيجا — 👔 بعد خصم الموظفين 50%: 452.41 ج 🌐 te.eg للمراجعة فقط: الأساسي 600.00 ج قبل الضريبة (×1.14 ≈ 684.00 ج حسابيًا) — مش سعر البيع؛ سعر البيع الشامل المؤكد هو 751.86 ج المعروض عندنا WE Gold Standalone 600 WE Gold — باقات جولد الفاتورة الشاملة 💰 السعر قبل الخصم: 752.40 ج/شهر شامل الضريبة — 📦 30 جيجا — 📞 3,700 دقيقة — 25.08 ج/جيجا — 👔 بعد خصم الموظفين 50%: 452.41 ج 🌐 te.eg للمراجعة ف",
+      "queryObject": {
+        "intent": "price",
+        "category": "gold",
+        "division": "Mobile",
+        "payment_type": null,
+        "system_id": "we-gold",
+        "metric": null,
+        "superlative": null,
+        "followup": null,
+        "needs_clarification": false
+      },
+      "selection": {
+        "productIds": [
+          "gold-home-600",
+          "gold-standalone-600"
+        ],
+        "systemId": "we-gold",
+        "names": [
+          "WE Gold Home 600",
+          "WE Gold Standalone 600",
+          "WE Gold — باقات جولد الفاتورة الشاملة",
+          "WE Gold"
+        ]
+      }
+    },
+    {
+      "requestId": "req-after-q10-8e5602",
+      "label": "after",
+      "questionId": "Q10",
+      "conversationId": "trace-after",
+      "sessionId": "harness",
+      "frontendBuild": "wesmart-20261210143446 (live sw stamp)",
+      "engineModule": "chat.js",
+      "engineSha256": "2fa4005039f7c690bf7a7f9301e9cac4b8740fce0e6726a247dfc5e7f2922d76",
+      "backendBuild": "wesmart-20261210143446 (api/_build.json, builtAt 2026-12-10T12:34:46Z)",
+      "kbVersion": "kb-88274da000ba (api/_kb-metadata.json kb_version_base; data merged-v4 sha256 48efd831…)",
+      "swVersion": "wesmart-20261210143446",
+      "cacheUsed": "live js/min/chat.js + js/min/query-core.js bytes (server-fetched, sha in engineSha256/note); no browser cache in harness",
+      "question": "عاوز باقة انترنت منزلى فى حدود 500 جنيه واحنا 4 افراد بنتفرج فيديو كتير",
+      "contextIn": {},
+      "intent": {
+        "intent": "recommend",
+        "superlative": null,
+        "category": "home",
+        "division": "FBB",
+        "billing": null,
+        "system": "we-mix-plus"
+      },
+      "resolvedSelection": [
+        "space-a-super-3600"
+      ],
+      "resolvedSystem": "we-space",
+      "prices": [
+        {
+          "productId": "space-a-super-3600",
+          "name": "SUPER 3600GB سنوي",
+          "priceIncl": 5768.4,
+          "staff50": null,
+          "priceType": "regular",
+          "source": "جدول الويكي الرسمي 2026-12-05",
+          "taxInclusion": "incl. VAT (stored)",
+          "approvalStatus": "confirmed"
+        }
+      ],
+      "gemini": {
+        "invoked": false,
+        "note": "not invoked; deterministic rule answer is final"
+      },
+      "validation": {
+        "weak": false,
+        "signals": {
+          "abstained": false,
+          "injection": false,
+          "weak": false
+        },
+        "finalValidator": "pass (deterministic rule answer; Final Answer Validator gates Gemini-composed text only — raw check on rule text recorded in composedGateCheck_raw; derived engine numbers such as monthly equivalents are engine-computed, not model-introduced)",
+        "deterministicSelectionLocked": true,
+        "composedGateCheck_raw": false
+      },
+      "finalText": "🧮 حسب حالتك: 4 أشخاص × (مشاهدة فيديو) ≈ 180 جيجا للفرد = احتياج حوالي 720 جيجا/شهر وسرعة مناسبة 70 ميجا عشان الاستخدام المتزامن. ⚠️ مفيش باقة في الميزانية دي (500 جنيه) بتغطي الاحتياج بالكامل — أكبر سعة متاحة جوه ميزانيتك هي SUPER 3600GB سنوي (300 جيجا/شهر بـ5,768.40 ج/سنة (تعادل ≈480.70 ج/شهر)) — هتغطي جزء من الاحتياج (42%)، فزوّد الميزانية أو قلل الجودة.",
+      "queryObject": {
+        "intent": "recommend",
+        "category": "home",
+        "division": "FBB",
+        "payment_type": null,
+        "system_id": null,
+        "metric": null,
+        "superlative": null,
+        "followup": null,
+        "needs_clarification": false
+      },
+      "selection": {
+        "productIds": [
+          "space-a-super-3600"
+        ],
+        "systemId": "we-space",
+        "names": [
+          "SUPER 3600GB سنوي",
+          "WE Space — الإنترنت المنزلي",
+          "WE Space"
+        ]
+      }
+    },
+    {
+      "requestId": "req-after-q11-048318",
+      "label": "after",
+      "questionId": "Q11",
+      "conversationId": "trace-after",
+      "sessionId": "harness",
+      "frontendBuild": "wesmart-20261210143446 (live sw stamp)",
+      "engineModule": "chat.js",
+      "engineSha256": "2fa4005039f7c690bf7a7f9301e9cac4b8740fce0e6726a247dfc5e7f2922d76",
+      "backendBuild": "wesmart-20261210143446 (api/_build.json, builtAt 2026-12-10T12:34:46Z)",
+      "kbVersion": "kb-88274da000ba (api/_kb-metadata.json kb_version_base; data merged-v4 sha256 48efd831…)",
+      "swVersion": "wesmart-20261210143446",
+      "cacheUsed": "live js/min/chat.js + js/min/query-core.js bytes (server-fetched, sha in engineSha256/note); no browser cache in harness",
+      "question": "عاوز اشترى باقة انترنت منزلى بدون خط ارضى",
+      "contextIn": {},
+      "intent": {
+        "intent": "recommend",
+        "superlative": null,
+        "category": "home",
+        "division": "FBB",
+        "billing": null,
+        "system": "we-air"
+      },
+      "resolvedSelection": [
+        "air-post-290"
+      ],
+      "resolvedSystem": "we-air",
+      "prices": [
+        {
+          "productId": "air-post-290",
+          "name": "WE Air 290 Postpaid",
+          "priceIncl": 370.18,
+          "staff50": null,
+          "priceType": "regular",
+          "source": "جدول الويكي الرسمي 2026-12-05",
+          "taxInclusion": "incl. VAT (stored)",
+          "approvalStatus": "confirmed"
+        }
+      ],
+      "gemini": {
+        "invoked": false,
+        "note": "not invoked; deterministic rule answer is final"
+      },
+      "validation": {
+        "weak": false,
+        "signals": {
+          "abstained": false,
+          "injection": false,
+          "weak": false
+        },
+        "finalValidator": "pass (deterministic rule answer; Final Answer Validator gates Gemini-composed text only — raw check on rule text recorded in composedGateCheck_raw; derived engine numbers such as monthly equivalents are engine-computed, not model-introduced)",
+        "deterministicSelectionLocked": true,
+        "composedGateCheck_raw": true
+      },
+      "finalText": "📡 من غير خط أرضي الاختيار هو WE Air الهوائي — إنترنت منزلي بيشتغل بشبكة الموبايل من غير خط أرضي خالص: WE Air 290 Postpaid WE Air — الإنترنت الهوائي 💰 370.18 ج/شهر شامل الضريبة — 📦 40 جيجا — 9.25 ج/جيجا 🌐 te.eg للمراجعة فقط: الأساسي 290.00 ج قبل الضريبة (×1.14 ≈ 330.60 ج حسابيًا) — مش سعر البيع؛ سعر البيع الشامل المؤكد هو 370.18 ج المعروض عندنا باقات WE Air المتاحة (من الأرخص): 🏆 WE Air 290 Postpaid WE Air — الإنترنت الهوائي 💰 370.18 ج/شهر شامل الضريبة — 📦 40 جيجا — 9.25 ج/جيجا 🌐 te.eg للمراجعة فقط: الأساسي 290.00 ج قبل الضريبة (×1.14 ≈ 330.60 ج حسابيًا) — مش سعر البيع؛ سعر البيع الشامل",
+      "queryObject": {
+        "intent": "recommend",
+        "category": "home",
+        "division": "FBB",
+        "payment_type": null,
+        "system_id": "we-air",
+        "metric": null,
+        "superlative": null,
+        "followup": null,
+        "needs_clarification": false
+      },
+      "selection": {
+        "productIds": [
+          "air-post-290"
+        ],
+        "systemId": "we-air",
+        "names": [
+          "WE Air 290 Postpaid",
+          "WE Air — الإنترنت الهوائي",
+          "WE Air"
+        ]
+      }
+    }
+  ],
+  "note": "AFTER traces: engine = live server-fetched js/min/chat.js (sha256 2fa40050…) + live js/min/query-core.js (sha256 97b71d22…), live build wesmart-20261210143446. Device verification (Amr phone, 15:36–15:39 EET) is the live ground truth; this harness reproduces the same selections on the identical served bytes."
+}

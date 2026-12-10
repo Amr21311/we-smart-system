@@ -1021,11 +1021,19 @@
       h += '<div class="card"><h2 class="h-sec">🧭 تتبع طلبات المساعد</h2>';
       if (tr && tr.ok && tr.traces && tr.traces.length) {
         h += tr.traces.map(function (t) {
-          return '<div class="row-between" style="gap:8px;flex-wrap:wrap"><span><b>' + esc(t.requestId) + '</b> — ' + esc(t.question || '') + '</span><span class="muted small">' + esc(t.storedAt || '') + '</span><button class="btn ghost sm" data-trace="' + esc(t.requestId) + '">عرض التتبع</button></div>';
+          return '<div class="row-between" style="gap:8px;flex-wrap:wrap"><span><b>' + esc(t.requestId) + '</b> — ' + esc(t.question || '') + '</span><span class="muted small">' + esc(t.storedAt || '') + '</span><button class="btn ghost sm" data-copy-trace="' + esc(t.requestId) + '">نسخ رقم الطلب</button><button class="btn ghost sm" data-trace="' + esc(t.requestId) + '">عرض التتبع</button></div>';
         }).join('');
       } else h += '<p class="muted">لا توجد آثار مسجلة بعد — اسأل المساعد أي سؤال وارجع هنا.</p>';
       h += '<div id="admTraceDetail"></div></div>';
       box.innerHTML = h;
+      $all('[data-copy-trace]', box).forEach(function (b) {
+        b.onclick = function () {
+          var id = b.dataset.copyTrace;
+          function done() { b.textContent = 'اتنسخ ✓'; setTimeout(function () { b.textContent = 'نسخ رقم الطلب'; }, 1500); }
+          if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(id).then(done).catch(function () {});
+          else { var ta = document.createElement('textarea'); ta.value = id; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); done(); } catch (e) {} ta.remove(); }
+        };
+      });
       $all('[data-trace]', box).forEach(function (b) {
         b.onclick = function () {
           fetch('api/trace?id=' + encodeURIComponent(b.dataset.trace), { headers: hdr }).then(function (r) { return r.json(); }).then(function (j) {
