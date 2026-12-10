@@ -12,11 +12,57 @@
     if (/^[a-z][a-z0-9+.-]*:/i.test(s.replace(/\s+/g, ''))) return '#';
     return esc(s);
   }
+  /* Phase 9 perf (P2): lev/boundaryParts are pure; memoize them, and
+     cache per-package/per-system name tokens per (K, kb_version,
+     admin-layer stamp) in tokIndex() below. Scoring math is untouched,
+     so answers stay byte-identical (gold-standard verified). */
+  var _levCache = {}, _levCount = 0;
   function lev(a, b) {
-    var m = a.length, n = b.length; if (!m) return n; if (!n) return m;
-    var d = []; for (var i = 0; i <= m; i++) d.push([i]); for (var j = 1; j <= n; j++) d[0][j] = j;
-    for (i = 1; i <= m; i++) for (j = 1; j <= n; j++) d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
-    return d[m][n];
+    var key = a + '' + b;
+    var hit = _levCache[key];
+    if (hit !== undefined) return hit;
+    var m = a.length, n = b.length;
+    var out;
+    if (!m) out = n; else if (!n) out = m;
+    else {
+      var d = []; for (var i = 0; i <= m; i++) d.push([i]); for (var j = 1; j <= n; j++) d[0][j] = j;
+      for (i = 1; i <= m; i++) for (j = 1; j <= n; j++) d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      out = d[m][n];
+    }
+    if (_levCount > 60000) { _levCache = {}; _levCount = 0; }
+    _levCache[key] = out; _levCount++;
+    return out;
+  }
+  var _tokIdx = null;
+  function tokStamp(S) {
+    var admin = '';
+    try { admin = JSON.stringify((S.state && S.state.admin) || {}); } catch (e) { admin = ''; }
+    return ((S.state && S.state.kbVersion) || '') + '|' + admin;
+  }
+  function tokIndex(S) {
+    var K = S.state && S.state.K;
+    var stamp = tokStamp(S);
+    if (_tokIdx && _tokIdx.K === K && _tokIdx.stamp === stamp) return _tokIdx;
+    var byId = {}, sysById = {}, freq = {};
+    allPackages(S).forEach(function (x) {
+      var nt = WS.tokens(x.p.name);
+      nt.forEach(function (t) { freq[t] = (freq[t] || 0) + 1; });
+      var ext = nt.concat(nt.map(function (t) { return boundaryParts(t); }).reduce(function (a, b) { return a.concat(b); }, []));
+      byId[x.p.id] = {
+        nameToks: nt,
+        extToks: ext,
+        nt0: nt.filter(function (t) { return t.length >= 2 || /^[a-z]$/.test(t); }),
+        nameN: N(x.p.name),
+        famToks: WS.tokens(x.p.family || ''),
+        nameDigits: (N(x.p.name).match(/\d+/g) || []),
+        nDig: ext.map(function (nt2) { var mm = nt2.match(/^\d+/); return mm ? mm[0] : null; }).filter(Boolean)
+      };
+    });
+    S.getSystems(false).forEach(function (s) {
+      sysById[s.id] = { toks: WS.tokens(s.name_ar + ' ' + (s.name_en || '')), norm: N(s.name_ar + ' ' + (s.name_en || '')) };
+    });
+    _tokIdx = { K: K, stamp: stamp, byId: byId, sysById: sysById, freq: freq };
+    return _tokIdx;
   }
   function nums(q) { return (N(q).match(/\d+(?:\.\d+)?/g) || []).map(Number); }
   /* spelled-out Egyptian numbers («ميتين», «تلتمية وخمسين», «خمس آلاف») → digits, so budget/quota parsers see them */
@@ -67,13 +113,15 @@
     S.getSystems(false).forEach(function (s) { S.visiblePackages(s).forEach(function (p) { out.push({ p: p, sys: s }); }); (s.devices || []).forEach(function (p) { out.push({ p: p, sys: s }); }); });
     return out;
   }
-  function pkgScore(S, qN, qToks, p, sys) {
-    var nameN = N(p.name), sysN = N(sys.name_ar + ' ' + (sys.name_en || ''));
+  function pkgScore(S, qN, qToks, p, sys, TI) {
+    var _ti = (TI && TI.byId[p.id]) || null;
+    var _si = (TI && TI.sysById[sys.id]) || null;
+    var nameN = _ti ? _ti.nameN : N(p.name), sysN = _si ? _si.norm : N(sys.name_ar + ' ' + (sys.name_en || ''));
     var score = 0;
-    var nameToks0 = WS.tokens(p.name);
+    var nameToks0 = _ti ? _ti.nameToks : WS.tokens(p.name);
     /* full-name match tolerates 1-edit typos per token («Corporatee FTTH ONT» still fully names the Corporate package) */
     /* single-letter variant tokens (M/Y in «SMS M-10K» vs «Y-10K», X in Nitro X) are part of the name */
-    var _nt0 = nameToks0.filter(function (t) { return t.length >= 2 || /^[a-z]$/.test(t); });
+    var _nt0 = _ti ? _ti.nt0 : nameToks0.filter(function (t) { return t.length >= 2 || /^[a-z]$/.test(t); });
     /* a boundary part proves the token only when it carries the token's digits («gb» alone never proves «1500gb») */
     var _seqAll = _nt0.length >= 2 && _nt0.every(function (nt) { var nc = nt.replace(/\+/g, ''); return qToks.indexOf(nt) !== -1 || (nc !== nt && qToks.indexOf(nc) !== -1) || boundaryParts(nt).some(function (bp) { return bp.length >= 2 && /\d/.test(bp) && qToks.indexOf(bp) !== -1; }) || qToks.some(function (qt) { return qt.length >= 3 && nt.length >= 3 && lev(qt, nt) <= 1; }); });
     /* exact substring keeps the length-scaled bonus; the typo-tolerant sequence match is flatter,
@@ -81,8 +129,9 @@
     if (nameN && qN.indexOf(nameN) !== -1) score += _seqAll ? 20 + 4 * Math.max(0, _nt0.length - 2) : (qToks.length > nameToks0.length + 2 ? 18 : 30);
     /* a longer fully-named package («Corporate FTTH ONT Mid End» with a typo) outranks its shorter substring sibling */
     else if (_seqAll) score += 18 + 4 * Math.max(0, _nt0.length - 2);
-    var nameToks = WS.tokens(p.name);
-    nameToks = nameToks.concat(nameToks.map(function (t) { return boundaryParts(t); }).reduce(function (a, b) { return a.concat(b); }, []));
+    var nameToks = _ti ? _ti.extToks : nameToks0.concat(nameToks0.map(function (t) { return boundaryParts(t); }).reduce(function (a, b) { return a.concat(b); }, []));
+    var _nameDigits = _ti ? _ti.nameDigits : (nameN.match(/\d+/g) || []);
+    var _sysToksC = _si ? _si.toks : WS.tokens(sys.name_ar + ' ' + (sys.name_en || ''));
     qToks.forEach(function (t) {
       if (/^\d+$/.test(t) && nameToks.indexOf(t + 'gb') !== -1) score += 8;
       else if (nameToks.indexOf(t) !== -1) score += 6;
@@ -92,13 +141,13 @@
       else if (t.length >= 3 && nameToks.some(function (nt) { return nt.length >= 3 && lev(t, nt) <= 1; })) score += 5;
       else if (t.length >= 7 && nameToks.some(function (nt) { return lev(t, nt) <= 2; })) score += 3;
       else if (t.length >= 2 && nameToks.some(function (nt) { return lev(t, nt) <= 1 && nt.length <= 5; })) score += 2;
-      if (/^\d+$/.test(t) && (nameN.match(/\d+/g) || []).indexOf(t) !== -1) score += 7;
-      if (t.length >= 3 && WS.tokens(sys.name_ar + ' ' + (sys.name_en || '')).indexOf(t) !== -1) score += 4;
-      else if (t.length >= 3 && WS.tokens(sys.name_ar + ' ' + (sys.name_en || '')).indexOf(stripAl(t)) !== -1) score += 4;
-      else if (t.length >= 5 && WS.tokens(sys.name_ar + ' ' + (sys.name_en || '')).some(function (st) { return st.length >= 5 && lev(t, st) <= 1; })) score += 3;
+      if (/^\d+$/.test(t) && _nameDigits.indexOf(t) !== -1) score += 7;
+      if (t.length >= 3 && _sysToksC.indexOf(t) !== -1) score += 4;
+      else if (t.length >= 3 && _sysToksC.indexOf(stripAl(t)) !== -1) score += 4;
+      else if (t.length >= 5 && _sysToksC.some(function (st) { return st.length >= 5 && lev(t, st) <= 1; })) score += 3;
       else if (sysN.indexOf(t) !== -1 && t.length >= 3) score += 1.5;
     });
-    var _famToks = WS.tokens(p.family || ''), _sysToks = WS.tokens(sys.name_ar + ' ' + (sys.name_en || ''));
+    var _famToks = _ti ? _ti.famToks : WS.tokens(p.family || ''), _sysToks = _sysToksC;
     qToks.forEach(function (t) { if (_famToks.indexOf(t) !== -1) score += _sysToks.indexOf(t) !== -1 ? 2 : 8; });
     if (qToks.indexOf('صوت') !== -1) score += (nameToks.indexOf('صوت') !== -1 || p.voice_variant) ? 12 : -6;
     var _vm = Number(p.voice_minutes) || 0;
@@ -135,7 +184,7 @@
     if (/(مسبق)/.test(qN)) score += /(مسبق)/.test(p.name) ? 8 : -4;
     if (/(اجل|آجل)/.test(qN)) score += /(اجل|آجل)/.test(p.name) ? 8 : -4;
     var _qDig = qToks.filter(function (t) { return /^\d{2,}$/.test(t); });
-    var _nDig = nameToks.map(function (nt) { var mm = nt.match(/^\d+/); return mm ? mm[0] : null; }).filter(Boolean);
+    var _nDig = _ti ? _ti.nDig : nameToks.map(function (nt) { var mm = nt.match(/^\d+/); return mm ? mm[0] : null; }).filter(Boolean);
     var _vDigM = qN.match(/(?:صوت|voice)\s*(40|50)/);
     if (_vDigM) {
       _qDig = _qDig.filter(function (d) { return d !== _vDigM[1]; });
@@ -152,10 +201,16 @@
   }
   var ALIAS = { 'جولد': 'gold', 'دهبي': 'gold', 'ذهبي': 'gold', 'سوبر': 'super', 'لايف': 'life', 'سبيس': 'space', 'اير': 'air', 'انديجو': 'indigo', 'اوبن': 'open', 'نيترو': 'nitro', 'ميجا': 'mega', 'مجا': 'mega', 'المجا': 'mega', 'ماكس': 'max', 'الترا': 'ultra', 'سونيك': 'sonic', 'ارضي': 'ardy', 'هوم': 'home', 'ستاندر': 'standalone', 'ستاندالون': 'standalone', 'ستاندرد': 'standalone', 'بريميوم': 'premium', 'فليكس': 'flex', 'كنترول': 'control', 'كارت': 'card', 'محفظه': 'pay', 'والت': 'pay', 'بلس': 'plus', 'كلوب': 'club', 'كيكس': 'kix', 'تظبيط': 'tazbeet', 'ميكس': 'mix', 'اكس': 'x', 'جيمرز': 'gamerz', 'ستريمرز': 'streamerz', 'ايليت': 'elite', 'النخبه': 'elite', 'اكسترا': 'extra', 'اكترا': 'extra', 'اضافيه': 'extra', 'اضافي': 'extra', 'اضافات': 'extra', 'نيو': 'new', 'اولد': 'old', 'اليت': 'elite' };
   function stripAl(t) { return String(t || '').replace(/^و/, '').replace(/^ال/, ''); }
+  var ALIAS_BY_FIRST = {};
+  Object.keys(ALIAS).forEach(function (k) { (ALIAS_BY_FIRST[k[0]] = ALIAS_BY_FIRST[k[0]] || []).push(k); });
   /* split a glued token at letter<->digit boundaries and emit every contiguous join:
      «super250gb» -> super,250,gb,super250,250gb ; «sa7el1tb» -> sa,7,el,1,tb,sa7,7el,el1,1tb,sa7el,7el1,el1tb */
+  var _bpCache = {};
   function boundaryParts(t) {
-    var parts = String(t).match(/[a-z\u0600-\u06FF]+|\d+/g) || [];
+    var _bk = String(t);
+    var _bh = _bpCache[_bk];
+    if (_bh) return _bh.slice();
+    var parts = _bk.match(/[a-z\u0600-\u06FF]+|\d+/g) || [];
     if (parts.length < 2) return [];
     var out = [];
     for (var i = 0; i < parts.length; i++) { var acc = ''; for (var j = i; j < parts.length && j < i + 4; j++) { acc += parts[j]; if (acc !== t) out.push(acc); } }
@@ -166,7 +221,8 @@
     parts.forEach(function (pp) {
       if (/^\d{5,}$/.test(pp)) for (var k = 1; k < pp.length; k++) { var a = pp.slice(0, k), b = pp.slice(k); if (b[0] !== '0' && _SPEEDS[a] && +b >= 50) { out.push(a); out.push(b); } }
     });
-    return out;
+    _bpCache[_bk] = out;
+    return out.slice();
   }
   function tokVariants(toks) {
     var out = [];
@@ -185,7 +241,7 @@
       if (ALIAS[t]) aliasOut.push(ALIAS[t]);
       /* fuzzy alias expansion needs the same first letter — «جيجا» must never alias to «ميجا»→mega;
          a leading ا is spelling noise («الاسبيس»→«سبيس») and is stripped before comparing */
-      else if (t.length >= 4) { var _cands = [t, t.replace(/^ا/, ''), t.replace(/^ل/, ''), stripAl(t.replace(/^ل/, ''))]; _cands.forEach(function (ct) { if (ALIAS[ct]) aliasOut.push(ALIAS[ct]); else Object.keys(ALIAS).forEach(function (k) { if (ct[0] === k[0] && lev(ct, k) <= 1) aliasOut.push(ALIAS[k]); }); }); }
+      else if (t.length >= 4) { var _cands = [t, t.replace(/^ا/, ''), t.replace(/^ل/, ''), stripAl(t.replace(/^ل/, ''))]; _cands.forEach(function (ct) { if (ALIAS[ct]) aliasOut.push(ALIAS[ct]); else (ALIAS_BY_FIRST[ct[0]] || []).forEach(function (k) { if (lev(ct, k) <= 1) aliasOut.push(ALIAS[k]); }); }); }
     });
     return out.concat(aliasOut);
   }
@@ -193,25 +249,26 @@
     var qN = N(q), qToks = tokVariants(WS.tokens(q)).filter(function (t, i, a) { return a.indexOf(t) === i; });
     if (/(وان هوم|ون هوم)/.test(qN)) qToks.push('onehome');
     var _fs = findSystem(S, q);
-    var _freq = {};
-    allPackages(S).forEach(function (x) { WS.tokens(x.p.name).forEach(function (t) { _freq[t] = (_freq[t] || 0) + 1; }); });
-    function rareMatches(p) { var nt = WS.tokens(p.name); return qToks.filter(function (t) { return (_freq[t] || 0) <= 30 && nt.indexOf(t) !== -1; }).length; }
+    var TI = tokIndex(S);
+    var _freq = TI.freq;
+    function _nameToksOf(p) { var e = TI.byId[p.id]; return e ? e.nameToks : WS.tokens(p.name); }
+    function rareMatches(p) { var nt = _nameToksOf(p); return qToks.filter(function (t) { return (_freq[t] || 0) <= 30 && nt.indexOf(t) !== -1; }).length; }
     /* name-token coverage: how much of the package's own name the question actually names —
        breaks ties toward the package the user fully named («غير منزلي — خط ساخن» over its civil-defense sibling) */
     function coverage(p) {
-      var nt = WS.tokens(p.name).filter(function (t) { return t.length >= 2; });
+      var nt = _nameToksOf(p).filter(function (t) { return t.length >= 2; });
       if (!nt.length) return 0;
       var hit = nt.filter(function (t) { return qToks.indexOf(t) !== -1 || boundaryParts(t).some(function (bp) { return qToks.indexOf(bp) !== -1; }) || qToks.some(function (qt) { return qt.length >= 3 && t.length >= 3 && lev(qt, t) <= 1; }); }).length;
       return hit / nt.length;
     }
     /* rare-token fuzzy floor: a 1-edit match on a distinctive name token («تتع»→«تتبع») identifies the package */
     function fuzzyRare(p) {
-      var nt = WS.tokens(p.name);
+      var nt = _nameToksOf(p);
       return qToks.some(function (t) { return t.length >= 3 && nt.some(function (n) { return n.length >= 3 && (_freq[n] || 0) <= 30 && lev(t, n) <= 1; }); });
     }
     return allPackages(S).map(function (x) {
       /* an explicitly aliased system («OneHome MEGA 1500») outranks a shorter exact name in another system */
-      var sc = pkgScore(S, qN, qToks, x.p, x.sys) + (_fs && _fs.score >= 12 && !_fs.ambiguous && x.sys.id === _fs.sys.id ? (_fs.alias ? 22 : 15) : 0);
+      var sc = pkgScore(S, qN, qToks, x.p, x.sys, TI) + (_fs && _fs.score >= 12 && !_fs.ambiguous && x.sys.id === _fs.sys.id ? (_fs.alias ? 22 : 15) : 0);
       if (sc < 9 && fuzzyRare(x.p)) sc = Math.max(sc, 9);
       return { p: x.p, sys: x.sys, score: sc, rare: rareMatches(x.p), cov: coverage(x.p) };
     })
@@ -224,6 +281,8 @@
       if (SYS_ALIAS[i][0].test(qN)) { var _s = S.getSystem(SYS_ALIAS[i][1]); if (_s) return { sys: _s, score: 25, alias: true }; }
     }
     var _second = 0;
+    var _TI = tokIndex(S);
+    var _qToksFs = WS.tokens(q);
     S.getSystems(false).forEach(function (s) {
       var sc = 0, names = [s.name_ar, s.name_en || ''];
       /* full-name substring needs letter boundaries — «WE Business» must not match inside «Businesss Value» */
@@ -232,9 +291,11 @@
         var _nn = N(nm), _ix = qN.indexOf(_nn);
         if (_ix !== -1 && !/[a-z\u0621-\u064A\u066E-\u06D30-9]/.test(qN[_ix - 1] || '') && !/[a-z\u0621-\u064A\u066E-\u06D3]/.test(qN[_ix + _nn.length] || '')) sc += 20;
       });
-      var _nt = WS.tokens(s.name_ar + ' ' + (s.name_en || ''));
+      var _sie = _TI.sysById[s.id];
+      var _nt = _sie ? _sie.toks : WS.tokens(s.name_ar + ' ' + (s.name_en || ''));
+      var _sNorm = _sie ? _sie.norm : N(s.name_ar + ' ' + (s.name_en || ''));
       var _stopT = { 'باقات': 1, 'باقه': 1, 'نظام': 1, 'كل': 1, 'سعر': 1, 'اسعار': 1, 'قولي': 1, 'ايه': 1, 'هي': 1, 'معلومات': 1, 'عن': 1, 'كود': 1 };
-      WS.tokens(q).forEach(function (t) { if (_stopT[t]) return; if (t.length >= 3 && _nt.indexOf(t) !== -1) sc += 6; else if (t.length >= 3 && _nt.indexOf(stripAl(t)) !== -1) sc += 6; else if (t.length >= 3 && N(s.name_ar + ' ' + (s.name_en || '')).indexOf(t) !== -1) sc += 3; });
+      _qToksFs.forEach(function (t) { if (_stopT[t]) return; if (t.length >= 3 && _nt.indexOf(t) !== -1) sc += 6; else if (t.length >= 3 && _nt.indexOf(stripAl(t)) !== -1) sc += 6; else if (t.length >= 3 && _sNorm.indexOf(t) !== -1) sc += 3; });
       /* «تظبيط قديم» / «كيكس قديم»: the word قديم names the grandfather system, never its current successor */
       if (/(قديم|القديم|old)/.test(qN) && (s.availability === 'grandfather' || s.availability === 'check')) sc += 10;
       if (/(قديم|القديم)/.test(qN) && s.availability !== 'grandfather' && s.availability !== 'check' && /(تظبيط|كيكس|kix|tazbeet)/.test(N(s.name_ar + ' ' + (s.name_en || '')))) sc -= 8;
@@ -4069,7 +4130,7 @@
 
   /* ---------- autocomplete + did-you-mean ---------- */
   var _index = null;
-  function invalidateIndex() { _index = null; }
+  function invalidateIndex() { _index = null; _tokIdx = null; }
   function buildIndex(S) {
     if (_index) return _index;
     var items = [];

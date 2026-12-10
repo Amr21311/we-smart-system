@@ -355,16 +355,84 @@
   }
   function ussdCopy(code, nkey) { return ussd(code, nkey) + ' <button class="btn ghost sm" data-copycode="' + esc(code) + '">نسخ</button>'; }
   function bindCopyCodes(root) { $all('[data-copycode]', root).forEach(function (b) { b.onclick = function () { copyText(b.dataset.copycode, 'اتنسخ الكود ✅'); }; }); }
-  function openModal(html) {
+  /* Phase 9 UX/WCAG D1+D2 — modal focus management (root cause fix):
+     openModal saves the opener, moves focus into the dialog, traps
+     Tab/Shift+Tab inside .modal, inerts the background while open
+     (guarded: browsers without inert still get the trap), and
+     closeModal restores focus to the opener. The dialog takes its
+     accessible name from its heading (aria-labelledby), falling back
+     to the title option / a generic label. */
+  var _modalOpener = null;
+  var _modalInerted = [];
+  function modalFocusables(modal) {
+    return $all('a[href],button:not([disabled]),input:not([disabled]):not([type="hidden"]),select:not([disabled]),textarea:not([disabled]),summary,[tabindex]:not([tabindex="-1"])', modal).filter(function (el) {
+      if (!el.getClientRects || !el.getClientRects().length) return false;
+      var cs = window.getComputedStyle ? getComputedStyle(el) : null;
+      return !cs || (cs.display !== 'none' && cs.visibility !== 'hidden');
+    });
+  }
+  function setModalInert(on) {
+    var root = $('#modalRoot'); if (!root) return;
+    if (on) {
+      _modalInerted = [];
+      $all('body > *').forEach(function (el) {
+        if (el === root) return;
+        /* toastRoot stays live: it is a non-focusable live region and
+           toasts fired from inside the modal must still announce */
+        if (el.id === 'toastRoot') return;
+        try { if ('inert' in el) { el.inert = true; _modalInerted.push(el); } } catch (err) {}
+      });
+    } else {
+      _modalInerted.forEach(function (el) { try { el.inert = false; } catch (err) {} });
+      _modalInerted = [];
+    }
+  }
+  function modalTrapKey(e) {
+    if (e.key !== 'Tab') return;
+    var modal = $('.modal', $('#modalRoot')); if (!modal) return;
+    var items = modalFocusables(modal);
+    if (!items.length) { e.preventDefault(); modal.focus(); return; }
+    var first = items[0], last = items[items.length - 1];
+    var cur = document.activeElement;
+    if (e.shiftKey) {
+      if (cur === first || cur === modal || !modal.contains(cur)) { e.preventDefault(); last.focus(); }
+    } else if (cur === last || !modal.contains(cur)) { e.preventDefault(); first.focus(); }
+  }
+  function openModal(html, opts) {
+    opts = opts || {};
     setTimeout(txAfterRender, 0);
-    $('#modalRoot').innerHTML = '<div class="modal-back" id="modalBack"><div class="modal" role="dialog" aria-modal="true"><button class="x" id="modalX" aria-label="إغلاق">✕</button>' + html + '</div></div>';
+    /* keep the original opener when one modal replaces another
+       (e.g. package detail -> related package detail) */
+    if (!$('#modalBack')) _modalOpener = document.activeElement;
+    $('#modalRoot').innerHTML = '<div class="modal-back" id="modalBack"><div class="modal" role="dialog" aria-modal="true" tabindex="-1"><button class="x" id="modalX" aria-label="إغلاق">✕</button>' + html + '</div></div>';
     document.body.classList.add('modal-open');
+    var modal = $('.modal', $('#modalRoot'));
+    if (modal) {
+      var h = modal.querySelector('h1,h2,h3');
+      if (h) { if (!h.id) h.id = 'modalTitle'; modal.setAttribute('aria-labelledby', h.id); }
+      else modal.setAttribute('aria-label', opts.title || 'حوار');
+    }
+    setModalInert(true);
     $('#modalX').onclick = closeModal;
     $('#modalBack').addEventListener('click', function (e) { if (e.target.id === 'modalBack') closeModal(); });
+    /* focus the dialog container: SRs announce name+role, the mobile
+       keyboard stays down, and Tab reaches the first control next.
+       confirmModal overrides this with its button focus right after. */
+    if (modal && modal.focus) modal.focus();
   }
   function closeModal(skipHash) {
+    var wasOpen = !!$('#modalBack');
     $('#modalRoot').innerHTML = ''; document.body.classList.remove('modal-open');
-    if (skipHash !== true && session && /^#pkg\//.test(location.hash || '')) pushHash(hashForView());
+    setModalInert(false);
+    var willNav = skipHash !== true && session && /^#pkg\//.test(location.hash || '');
+    if (willNav) pushHash(hashForView());
+    if (wasOpen) {
+      var op = _modalOpener; _modalOpener = null;
+      /* when a navigation re-render follows, the opener node is about
+         to be replaced — land on #view (tabindex=-1) instead */
+      var target = (!willNav && op && document.contains(op) && op.focus) ? op : document.getElementById('view');
+      if (target && target.focus) target.focus();
+    }
   }
   /* in-app confirm dialog (replaces native confirm()) — promise-based, reuses modal CSS */
   function confirmModal(msg, opts) {
@@ -374,7 +442,7 @@
       var done = function (v) { closeModal(); document.removeEventListener('keydown', onKey); resolve(v); };
       var onKey = function (e) { if (e.key === 'Escape') done(false); if (e.key === 'Enter' && !opts.danger) done(true); };
       openModal('<h2>' + esc(opts.title || 'تأكيد') + '</h2><p>' + esc(msg) + '</p>' +
-        '<div class="actions"><button class="btn ghost" id="cfNo">إلغاء</button><button class="btn' + (opts.danger ? ' danger' : '') + '" id="cfYes">' + esc(opts.okLabel || 'تأكيد') + '</button></div>');
+        '<div class="actions"><button class="btn ghost" id="cfNo">إلغاء</button><button class="btn' + (opts.danger ? ' danger' : '') + '" id="cfYes">' + esc(opts.okLabel || 'تأكيد') + '</button></div>', { title: opts.title || 'تأكيد' });
       $('#cfNo').onclick = function () { done(false); };
       $('#cfYes').onclick = function () { done(true); };
       $('#modalBack').addEventListener('click', function (e) { if (e.target.id === 'modalBack') done(false); });
@@ -382,7 +450,11 @@
       (opts.danger ? $('#cfNo') : $('#cfYes')).focus();
     });
   }
-  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && $('#modalBack')) closeModal(); });
+  document.addEventListener('keydown', function (e) {
+    if (!$('#modalBack')) return;
+    if (e.key === 'Escape') closeModal();
+    else modalTrapKey(e);
+  });
   function download(blob, name) {
     var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
     document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 400);
@@ -475,6 +547,13 @@
     var perDay = wd.remaining > 0 ? remaining / wd.remaining : remaining;
     var status = !t ? 'none' : (pct >= expectedPct ? 'ahead' : (pct >= expectedPct - 0.1 ? 'ontrack' : 'behind'));
     return { target: t, achieved: a, remaining: remaining, pct: pct, projection: projection, perDay: perDay, status: status, wd: wd };
+  }
+  /* D11: pace bars are real progressbars — the percentage is
+     meaningful, so it is exposed programmatically (min/max/now +
+     a spoken value text), not left as a decorative div */
+  function paceBarHtml(p, label, achievedText, targetText) {
+    var now = Math.round(Math.min(100, Math.max(0, p.pct * 100)));
+    return '<div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + now + '" aria-label="نسبة تحقيق تارجت ' + esc(label) + '" aria-valuetext="' + esc(achievedText) + ' من ' + esc(targetText) + '"><i style="width:' + esc(Math.min(100, p.pct * 100)) + '%"></i></div>';
   }
   function statusBadge(s) {
     if (s === 'ahead') return '<span class="badge green">متقدم 🚀</span>';
@@ -678,19 +757,62 @@
     var ar = $('#acctRole'); if (ar) ar.innerHTML = '<b>' + (isAdmin() ? 'مدير النظام' : 'عرض فقط') + '</b><span>منصة موظفي مبيعات WE</span>';
     closeAcctMenu();
   }
+  /* Phase 9 UX follow-up (D1 class): the drawer is aria-modal, so it
+     gets the same focus contract as openModal — save opener, trap
+     Tab/Shift+Tab, inert background, Escape closes, restore focus. */
+  var _drawerOpener = null;
+  var _drawerInerted = [];
+  function setDrawerInert(on) {
+    var root = $('#drawerRoot'); if (!root) return;
+    if (on) {
+      _drawerInerted = [];
+      $all('body > *').forEach(function (el) {
+        if (el === root || el.id === 'toastRoot' || el.id === 'modalRoot') return;
+        try { if ('inert' in el) { el.inert = true; _drawerInerted.push(el); } } catch (err) {}
+      });
+    } else {
+      _drawerInerted.forEach(function (el) { try { el.inert = false; } catch (err) {} });
+      _drawerInerted = [];
+    }
+  }
+  function drawerTrapKey(e) {
+    if (e.key !== 'Tab') return;
+    var drawer = $('.drawer', $('#drawerRoot')); if (!drawer) return;
+    var items = modalFocusables(drawer);
+    if (!items.length) { e.preventDefault(); return; }
+    var first = items[0], last = items[items.length - 1];
+    var cur = document.activeElement;
+    if (e.shiftKey) {
+      if (cur === first || !drawer.contains(cur)) { e.preventDefault(); last.focus(); }
+    } else if (cur === last || !drawer.contains(cur)) { e.preventDefault(); first.focus(); }
+  }
+  document.addEventListener('keydown', function (e) {
+    if (!$('#drawerBack')) return;
+    if (e.key === 'Escape') closeDrawer();
+    else drawerTrapKey(e);
+  });
   function openDrawer() {
     var root = $('#drawerRoot'); if (!root || !session) return;
+    if (!$('#drawerBack')) _drawerOpener = document.activeElement;
     root.innerHTML = '<div class="drawer-back" id="drawerBack"></div><aside class="drawer" role="dialog" aria-modal="true" aria-label="كل الأقسام">' +
       '<div class="drawer-head">' + weLogoMark() + '<b>كل الأقسام</b><button class="iconbtn drawer-close" id="drawerClose" aria-label="إغلاق">' + weIcon('x') + '</button></div>' +
       '<nav aria-label="التنقل الرئيسي">' + iaListHtml() + '</nav></aside>';
     document.body.classList.add('drawer-open');
     bindIa(root);
+    setDrawerInert(true);
     var back = $('#drawerBack'); if (back) back.onclick = closeDrawer;
     var cl = $('#drawerClose'); if (cl) { cl.onclick = closeDrawer; if (cl.focus) cl.focus(); }
   }
   function closeDrawer() {
+    var wasOpen = !!$('#drawerBack');
     var root = $('#drawerRoot'); if (root) root.innerHTML = '';
     document.body.classList.remove('drawer-open');
+    setDrawerInert(false);
+    if (wasOpen) {
+      var op = _drawerOpener; _drawerOpener = null;
+      var target = (op && document.contains(op) && op.focus) ? op : document.getElementById('view');
+      if (target && target.focus) target.focus();
+    }
   }
   function viewEl() { return document.getElementById('view'); }
   function shellActive() { return !!(window.matchMedia && window.matchMedia('(max-width: 1023px)').matches); }
@@ -1149,7 +1271,7 @@
         var p = pace(mk, c.id);
         return '<div class="dash-tcat"><div class="dash-tcat-head"><b>' + esc(c.icon) + ' ' + esc(c.label) + '</b>' + statusBadge(p.status) + '</div>' +
           '<div class="dash-tcat-num">' + esc(p.achieved) + ' <span class="muted">/ ' + (p.target ? esc(p.target) : 'بدون تارجت') + '</span></div>' +
-          '<div class="progress"><i style="width:' + esc(Math.min(100, p.pct * 100)) + '%"></i></div>' +
+          paceBarHtml(p, c.label, String(p.achieved), p.target ? String(p.target) : 'بدون تارجت') +
           '<div class="muted small">المتبقي ' + esc(p.remaining) + (p.target ? ' · المطلوب يوميًا ' + p.perDay.toFixed(2) : '') + '</div></div>';
       }).join('') + '</div></div></section>' +
       /* 4) main categories */
@@ -1778,9 +1900,11 @@
       ? '<h2 class="grouphead">🖥️ الأجهزة</h2><div class="pkggrid">' + sys.devices.map(function (p) { return fullPkgCard(p, sys, { full: true }); }).join('') + '</div>' : '';
     secs.push({ id: 'packages', label: 'الباقات', html: sysSection('packages', '📦 الباقات', filtered.length,
       '<div class="card v8-filters">' +
-      '<div class="chips we-cap-row"><span class="we-filter-lbl">السعة:</span>' + [['all', 'الكل'], ['le200', 'حتى 200'], ['200-500', '200–500'], ['gt500', 'أكثر من 500']].map(function (x) { return '<button class="chip' + (sysFilters.capacity === x[0] ? ' active' : '') + '" data-fcapacity="' + esc(x[0]) + '">' + esc(x[1]) + '</button>'; }).join('') + '</div>' +
-      '<div class="chips">' + [['all', 'كل الفترات'], ['monthly', 'شهري'], ['quarterly', 'ربع سنوي'], ['annual', 'سنوي'], ['once', 'مرة واحدة']].map(function (x) { return '<button class="chip' + (sysFilters.period === x[0] ? ' active' : '') + '" data-fperiod="' + esc(x[0]) + '">' + esc(x[1]) + '</button>'; }).join('') +
-      [['all', 'كارت وفاتورة'], ['prepaid', 'كارت'], ['postpaid', 'فاتورة']].map(function (x) { return '<button class="chip' + (sysFilters.billing === x[0] ? ' active' : '') + '" data-fbilling="' + esc(x[0]) + '">' + esc(x[1]) + '</button>'; }).join('') + '</div>' +
+      /* D4+D8: toggle chips expose aria-pressed and each row is a
+         labelled group, mirroring the Phase 6 search chips */
+      '<div class="chips we-cap-row" role="group" aria-labelledby="sysLblCapacity"><span class="we-filter-lbl" id="sysLblCapacity">السعة:</span>' + [['all', 'الكل'], ['le200', 'حتى 200'], ['200-500', '200–500'], ['gt500', 'أكثر من 500']].map(function (x) { var on = sysFilters.capacity === x[0]; return '<button class="chip' + (on ? ' active' : '') + '" data-fcapacity="' + esc(x[0]) + '" aria-pressed="' + (on ? 'true' : 'false') + '">' + esc(x[1]) + '</button>'; }).join('') + '</div>' +
+      '<div class="chips" role="group" aria-labelledby="sysLblPeriod"><span class="we-filter-lbl" id="sysLblPeriod">الفترة:</span>' + [['all', 'كل الفترات'], ['monthly', 'شهري'], ['quarterly', 'ربع سنوي'], ['annual', 'سنوي'], ['once', 'مرة واحدة']].map(function (x) { var on = sysFilters.period === x[0]; return '<button class="chip' + (on ? ' active' : '') + '" data-fperiod="' + esc(x[0]) + '" aria-pressed="' + (on ? 'true' : 'false') + '">' + esc(x[1]) + '</button>'; }).join('') + '</div>' +
+      '<div class="chips" role="group" aria-labelledby="sysLblBilling"><span class="we-filter-lbl" id="sysLblBilling">الفوترة:</span>' + [['all', 'كارت وفاتورة'], ['prepaid', 'كارت'], ['postpaid', 'فاتورة']].map(function (x) { var on = sysFilters.billing === x[0]; return '<button class="chip' + (on ? ' active' : '') + '" data-fbilling="' + esc(x[0]) + '" aria-pressed="' + (on ? 'true' : 'false') + '">' + esc(x[1]) + '</button>'; }).join('') + '</div>' +
       '<div style="display:flex;gap:8px;flex-wrap:wrap"><span class="we-clearwrap" style="flex:2;min-width:150px"><input id="sysQ" placeholder="ابحث داخل النظام… (اسم، سعة، كود، ميزة)" value="' + esc(sysFilters.q) + '">' +
       '<button type="button" class="we-clear" id="sysQClear" aria-label="مسح البحث" style="display:' + (sysFilters.q ? '' : 'none') + '">×</button></span>' +
       '<select id="sysSort" style="flex:1;min-width:140px"><option value="price">الأرخص</option><option value="egpgb">الأفضل قيمة</option><option value="quota">السعة الأكبر</option><option value="speed">الأسرع</option></select>' +
@@ -1911,12 +2035,16 @@
     var hubBtn = $('#sysHubBtn'); if (hubBtn) hubBtn.onclick = function () { go('knowledge'); };
     $all('[data-form]', el).forEach(function (b) { b.onclick = function () { openForm(b.dataset.form); }; });
     $all('[data-docsforms]', el).forEach(function (b) { b.onclick = function () { formsFilter.div = (['FV', 'FBB', 'Mobile', 'GEN'].indexOf(sys.division) !== -1 ? sys.division : 'all'); go('forms'); }; });
-    $all('[data-fcapacity]').forEach(function (b) { b.onclick = function () { sysFilters.capacity = b.dataset.fcapacity; keepScroll(function () { renderSystem(el); }); }; });
-    $all('[data-freset]').forEach(function (b) { b.onclick = function () { sysFilters = { period: 'all', billing: 'all', sort: 'price', q: '', capacity: 'all' }; keepScroll(function () { renderSystem(el); }); }; });
-    $all('[data-fperiod]').forEach(function (b) { b.onclick = function () { sysFilters.period = b.dataset.fperiod; keepScroll(function () { renderSystem(el); }); }; });
-    $all('[data-fbilling]').forEach(function (b) { b.onclick = function () { sysFilters.billing = b.dataset.fbilling; keepScroll(function () { renderSystem(el); }); }; });
+    /* D3-class fix for system filters: the re-render replaces the
+       chips, so focus returns to the equivalent chip (and to the
+       sort select after a sort change) instead of dropping to BODY */
+    function refocusSysChip(attr, val) { var nb = $('[' + attr + '="' + val + '"]', el); if (nb) nb.focus(); }
+    $all('[data-fcapacity]', el).forEach(function (b) { b.onclick = function () { sysFilters.capacity = b.dataset.fcapacity; keepScroll(function () { renderSystem(el); }); refocusSysChip('data-fcapacity', b.dataset.fcapacity); }; });
+    $all('[data-freset]', el).forEach(function (b) { b.onclick = function () { sysFilters = { period: 'all', billing: 'all', sort: 'price', q: '', capacity: 'all' }; keepScroll(function () { renderSystem(el); }); refocusSysChip('data-fcapacity', 'all'); }; });
+    $all('[data-fperiod]', el).forEach(function (b) { b.onclick = function () { sysFilters.period = b.dataset.fperiod; keepScroll(function () { renderSystem(el); }); refocusSysChip('data-fperiod', b.dataset.fperiod); }; });
+    $all('[data-fbilling]', el).forEach(function (b) { b.onclick = function () { sysFilters.billing = b.dataset.fbilling; keepScroll(function () { renderSystem(el); }); refocusSysChip('data-fbilling', b.dataset.fbilling); }; });
     $('#sysSort').value = sysFilters.sort;
-    $('#sysSort').onchange = function (e) { sysFilters.sort = e.target.value; keepScroll(function () { renderSystem(el); }); };
+    $('#sysSort').onchange = function (e) { sysFilters.sort = e.target.value; keepScroll(function () { renderSystem(el); }); var ss = $('#sysSort'); if (ss) ss.focus(); };
     $('#sysQ').addEventListener('input', function (e) { sysFilters.q = e.target.value; var cb = $('#sysQClear'); if (cb) cb.style.display = e.target.value ? '' : 'none'; clearTimeout(window._sq); window._sq = setTimeout(function () { keepScroll(function () { renderSystem(el); }); var i = $('#sysQ'); i.focus(); i.setSelectionRange(i.value.length, i.value.length); }, 350); });
     var sqc = $('#sysQClear'); if (sqc) sqc.onclick = function () { sysFilters.q = ''; clearTimeout(window._sq); keepScroll(function () { renderSystem(el); }); var i = $('#sysQ'); if (i) i.focus(); };
     $('#sysCompareGo').onclick = function () { go('compare'); };
@@ -2111,18 +2239,28 @@
   }
   function searchFiltersHtml() {
     function chip(group, val, label) { var on = String(searchFilters[group]) === String(val); return '<button class="chip' + (on ? ' active' : '') + '" data-sfilter="' + esc(group) + '" data-sfval="' + esc(val) + '" aria-pressed="' + (on ? 'true' : 'false') + '">' + esc(label) + '</button>'; }
+    /* D8: each filter row is a labelled group so repeated names like
+       «الكل» carry their group context for assistive tech */
+    function row(id, label, chipsHtml) { return '<div class="chips" role="group" aria-labelledby="' + id + '"><span class="we-filter-lbl" id="' + id + '">' + label + '</span>' + chipsHtml + '</div>'; }
     return '<div class="we-search-filters" role="group" aria-label="فلاتر البحث">' +
-      '<div class="chips"><span class="we-filter-lbl">الفوترة:</span>' + chip('billing', 'all', 'الكل') + chip('billing', 'card', 'كارت') + chip('billing', 'bill', 'فاتورة') + chip('billing', 'corp', 'شركات') + '</div>' +
-      '<div class="chips"><span class="we-filter-lbl">الفئة:</span>' + chip('category', 'all', 'الكل') + chip('category', 'home', 'إنترنت منزلي') + chip('category', 'mobile', 'موبايل') + chip('category', 'air', 'WE Air') + chip('category', 'gold', 'WE Gold') + chip('category', 'wallet', 'WE Pay') + chip('category', 'devices', 'أجهزة') + chip('category', 'addons', 'إضافات') + '</div>' +
-      '<div class="chips"><span class="we-filter-lbl">السعر حتى:</span>' + chip('maxPrice', 'null', 'أي سعر') + chip('maxPrice', '200', '200 ج') + chip('maxPrice', '400', '400 ج') + chip('maxPrice', '700', '700 ج') +
-      '<span class="we-filter-lbl">الصلاحية:</span>' + chip('validity', 'any', 'الكل') + chip('validity', 'current', 'الحالية فقط') + '</div></div>';
+      row('sfLblBilling', 'الفوترة:', chip('billing', 'all', 'الكل') + chip('billing', 'card', 'كارت') + chip('billing', 'bill', 'فاتورة') + chip('billing', 'corp', 'شركات')) +
+      row('sfLblCategory', 'الفئة:', chip('category', 'all', 'الكل') + chip('category', 'home', 'إنترنت منزلي') + chip('category', 'mobile', 'موبايل') + chip('category', 'air', 'WE Air') + chip('category', 'gold', 'WE Gold') + chip('category', 'wallet', 'WE Pay') + chip('category', 'devices', 'أجهزة') + chip('category', 'addons', 'إضافات')) +
+      row('sfLblPrice', 'السعر حتى:', chip('maxPrice', 'null', 'أي سعر') + chip('maxPrice', '200', '200 ج') + chip('maxPrice', '400', '400 ج') + chip('maxPrice', '700', '700 ج')) +
+      row('sfLblValidity', 'الصلاحية:', chip('validity', 'any', 'الكل') + chip('validity', 'current', 'الحالية فقط')) + '</div>';
   }
   function bindSearchFilters() {
     $all('[data-sfilter]').forEach(function (b) {
       b.onclick = function () {
         var g = b.dataset.sfilter, v = b.dataset.sfval;
         searchFilters[g] = g === 'maxPrice' ? (v === 'null' ? null : parseInt(v, 10)) : v;
-        var wrap = $('#searchFiltersWrap'); if (wrap) { wrap.innerHTML = searchFiltersHtml(); bindSearchFilters(); }
+        /* D3: update pressed state in place — replacing the wrap's
+           innerHTML destroyed the focused chip and dropped keyboard
+           focus to BODY on every filter change */
+        $all('[data-sfilter]').forEach(function (c) {
+          var on = String(searchFilters[c.dataset.sfilter]) === String(c.dataset.sfval);
+          c.classList.toggle('active', on);
+          c.setAttribute('aria-pressed', on ? 'true' : 'false');
+        });
         var inp = $('#searchInput'); if (inp && inp.value.trim()) runSearch(inp.value);
       };
     });
@@ -2157,7 +2295,9 @@
     var cb2 = $('#searchInputClear'); if (cb2) cb2.style.display = ($('#searchInput') && $('#searchInput').value) ? '' : 'none';
     var html = '';
     var totalResults = (res.packages || []).length + (res.systems || []).length + (res.codes || []).length + (res.procedures || []).length + (res.forms || []).length + (res.fees || []).length;
-    if (totalResults) html += '<div class="we-result-line">' + esc(totalResults) + ' نتيجة · بحث فوري من بيانات الشركة بدون إنترنت · الترتيب حسب الصلة · ' + esc(elapsed) + ' مللي ثانية</div>';
+    /* D13: the result line is a polite status announcement («لقينا N
+       نتيجة») so result counts reach assistive tech, not just eyes */
+    if (totalResults) html += '<div class="we-result-line" role="status">لقينا ' + esc(totalResults) + ' نتيجة · بحث فوري من بيانات الشركة بدون إنترنت · الترتيب حسب الصلة · ' + esc(elapsed) + ' مللي ثانية</div>';
     var weakRes = !res.direct && (!res.packages.length || (res.packages[0].score || 0) < 6);
     /* round-7: zero results get an honest «لا توجد نتائج» + suggestions; the approximate
        note only appears when results actually exist */
@@ -2167,7 +2307,7 @@
       var zextra = (zdym && window.WESearch.normalize(zdym) !== window.WESearch.normalize(q))
         ? '<div class="actions" style="justify-content:center"><span>هل تقصد</span><button class="btn secondary sm" id="dymBtn">' + esc(zdym) + '</button><span>؟</span></div>'
         : '<p>جرّب كلمات تانية، أو اختار من الاقتراحات دي:</p><div class="chips" style="justify-content:center">' + ['أرخص انترنت للبيت', 'WE Gold', 'كود إلغاء الباقة', 'وان هوم'].map(function (zq) { return '<button class="chip" data-zchip="' + esc(zq) + '">' + esc(zq) + '</button>'; }).join('') + '</div><div class="actions" style="justify-content:center"><button class="btn secondary sm" id="dymChat">💬 اسأل المساعد الذكي</button></div>';
-      html = emptyState('لا توجد نتائج لـ «' + q + '».', zextra);
+      html = '<div class="we-result-line" role="status">لقينا 0 نتيجة لـ «' + esc(q) + '»</div>' + emptyState('لا توجد نتائج لـ «' + q + '».', zextra);
       /* Phase 6: nearest REAL packages, honestly labeled as nearest —
          never presented as matches and never invented */
       if (res.nearest && res.nearest.length) {
@@ -2220,7 +2360,7 @@
     if (res.fees.length) html += '<div class="card"><h2 class="h-sec">💰 رسوم</h2>' + res.fees.map(function (r) { var fb = r.breakdown || (S.feeBreakdown ? S.feeBreakdown(r.item.fee) : null); return '<div class="kv"><span>' + dtkOr(feeTextKey(r.item.fee, r.item.system), r.item.fee.name) + validityBadge(r.validity) + (r.item.system ? ' <span class="badge">' + dtk('sys:' + r.item.system.id + ':name_ar', r.item.system.name_ar) + '</span>' : '') + (fb && fb.note ? '<br><span class="muted small">' + esc(fb.note) + '</span>' : '') + '</span><b class="we-price-cell">' + (fb && fb.incl != null ? nspan(feeNKey(r.item.fee, r.item.system), money(fb.incl) + ' ج شامل') : 'حسب الشروط') + '</b></div>'; }).join('') + '</div>';
     if (!html) {
       var dym = window.WEChat.didYouMean(S, q);
-      html = emptyState('لا توجد نتائج لـ «' + q + '».', dym ? '<div class="actions" style="justify-content:center"><span>هل تقصد</span><button class="btn secondary sm" id="dymBtn">' + esc(dym) + '</button><span>؟</span></div>' : '<p>جرّب كلمات تانية أو اسأل المساعد الذكي.</p>');
+      html = '<div class="we-result-line" role="status">لقينا 0 نتيجة لـ «' + esc(q) + '»</div>' + emptyState('لا توجد نتائج لـ «' + q + '».', dym ? '<div class="actions" style="justify-content:center"><span>هل تقصد</span><button class="btn secondary sm" id="dymBtn">' + esc(dym) + '</button><span>؟</span></div>' : '<p>جرّب كلمات تانية أو اسأل المساعد الذكي.</p>');
     }
     box.innerHTML = html;
     bindPkgCards(box); bindCopyCodes(box);
@@ -2260,7 +2400,8 @@
           if (!_pk.length) return;
           var _el = document.createElement('section');
           _el.className = 'card we-server-rank';
-          _el.innerHTML = '<h2 class="h-sec">⚡ الأقرب لطلبك — ترتيب الاسترجاع الهجين</h2><p class="muted small">الترتيب من استرجاع السيرفر على نفس بيانات الشركة المنشورة — الأرقام المعروضة من بيانات الشركة عندك.</p><div class="grid cols2">' + _pk.map(function (x) { return pkgCard(x.p, x.sys, { showSys: true }); }).join('') + '</div>';
+          _el.setAttribute('aria-labelledby', 'srvRankTitle');
+          _el.innerHTML = '<h2 class="h-sec" id="srvRankTitle">⚡ الأقرب لطلبك — ترتيب الاسترجاع الهجين</h2><span class="ws-sr" role="status">وصل ترتيب الاسترجاع الهجين: أقرب ' + esc(_pk.length) + ' باقات لطلبك</span><p class="muted small">الترتيب من استرجاع السيرفر على نفس بيانات الشركة المنشورة — الأرقام المعروضة من بيانات الشركة عندك.</p><div class="grid cols2">' + _pk.map(function (x) { return pkgCard(x.p, x.sys, { showSys: true }); }).join('') + '</div>';
           box2.insertBefore(_el, box2.firstChild);
           bindPkgCards(_el);
         }).catch(function () {});
@@ -2455,8 +2596,8 @@
       '<div class="actions"><button class="btn sm" id="coachRoleplay">🎭 اتدرب مع عميل افتراضي</button><button class="btn secondary sm" id="coachAsk">💬 اسأل المساعد عن موقف</button></div></div>' +
       '<div class="card"><span class="we-clearwrap"><input id="coachSearch" placeholder="ابحث في المواقف… مثال: عصبي، بتخلص، غالية" value="' + esc(coachQ) + '" autocomplete="off">' +
       '<button type="button" class="we-clear" id="coachClear" aria-label="مسح البحث" style="display:' + (coachQ ? '' : 'none') + '">×</button></span>' +
-      '<div class="chips" style="margin-top:10px"><button class="chip' + (coachCat === 'all' ? ' sel' : '') + '" data-ccat="all">الكل</button>' +
-      (co.categories || []).map(function (c) { return '<button class="chip' + (coachCat === c.id ? ' sel' : '') + '" data-ccat="' + esc(c.id) + '">' + esc(c.icon) + ' ' + dtk('coach:cat:' + c.id + ':name', c.name || c.label || c.id) + '</button>'; }).join('') + '</div></div>';
+      '<div class="chips" role="group" aria-label="تصنيف المواقف" style="margin-top:10px"><button class="chip' + (coachCat === 'all' ? ' sel' : '') + '" data-ccat="all" aria-pressed="' + (coachCat === 'all' ? 'true' : 'false') + '">الكل</button>' +
+      (co.categories || []).map(function (c) { var on = coachCat === c.id; return '<button class="chip' + (on ? ' sel' : '') + '" data-ccat="' + esc(c.id) + '" aria-pressed="' + (on ? 'true' : 'false') + '">' + esc(c.icon) + ' ' + dtk('coach:cat:' + c.id + ':name', c.name || c.label || c.id) + '</button>'; }).join('') + '</div></div>';
     function coachCard(sc) {
       var open = coachOpen === sc.id;
       var body = '';
@@ -2489,9 +2630,9 @@
     bindSalesWs(el);
     $('#coachSearch').addEventListener('input', function (e) { coachQ = e.target.value; var pos = e.target.selectionStart; keepScroll(function () { renderCoach(el); }); var inp = $('#coachSearch'); inp.focus(); inp.setSelectionRange(pos, pos); });
     var ccl = $('#coachClear'); if (ccl) ccl.onclick = function () { coachQ = ''; keepScroll(function () { renderCoach(el); }); var inp = $('#coachSearch'); if (inp) inp.focus(); };
-    $all('[data-ccat]').forEach(function (b) { b.onclick = function () { coachCat = b.dataset.ccat; renderCoach(el); }; });
+    $all('[data-ccat]').forEach(function (b) { b.onclick = function () { coachCat = b.dataset.ccat; renderCoach(el); var nb = $('[data-ccat="' + b.dataset.ccat + '"]', el); if (nb) nb.focus(); }; });
     $all('[data-coachopen]').forEach(function (b) {
-      b.onclick = function () { coachOpen = coachOpen === b.dataset.coachopen ? null : b.dataset.coachopen; renderCoach(el); };
+      b.onclick = function () { coachOpen = coachOpen === b.dataset.coachopen ? null : b.dataset.coachopen; renderCoach(el); var nh = $('[data-coachopen="' + b.dataset.coachopen + '"]', el); if (nh) nh.focus(); };
       b.onkeydown = function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); b.onclick(); } };
     });
     $all('[data-copysay]').forEach(function (b) { b.onclick = function (e) { e.stopPropagation(); copyText(b.dataset.copysay, 'اتنسخت العبارة ✅'); }; });
@@ -2544,12 +2685,24 @@
   var FB_CLASSES = [['wrong-price', 'سعر غلط'], ['wrong-category', 'فئة غلط'], ['missing-info', 'معلومة ناقصة'], ['bad-phrasing', 'صياغة وحشة'], ['other', 'حاجة تانية']];
   var fbOpenId = null;
   function fbFormHtml(m) {
+    /* D6: visible labels are programmatically tied to their controls
+       (for/id); aria-labels stay consistent with the visible text */
+    var cid = 'fbClass-' + m._id, nid = 'fbNote-' + m._id;
     return '<div class="fb-form" data-fbform="' + esc(m._id) + '">' +
-      '<label class="fb-label">إيه المشكلة في الإجابة دي؟</label>' +
-      '<select class="fb-class" aria-label="نوع المشكلة">' + FB_CLASSES.map(function (c) { return '<option value="' + c[0] + '">' + c[1] + '</option>'; }).join('') + '</select>' +
-      '<textarea class="fb-note" rows="2" maxlength="500" aria-label="ملحوظة اختيارية" placeholder="ملحوظة اختيارية — من غير أي بيانات عملاء (لا أرقام موبايل ولا أسماء)"></textarea>' +
-      '<div class="fb-actions"><button class="btn sm" data-fbsend="' + esc(m._id) + '">ابعت البلاغ</button><button class="btn ghost sm" data-fbcancel="1">إلغاء</button></div>' +
+      '<label class="fb-label" for="' + esc(cid) + '">إيه المشكلة في الإجابة دي؟</label>' +
+      '<select class="fb-class" id="' + esc(cid) + '" aria-label="نوع المشكلة">' + FB_CLASSES.map(function (c) { return '<option value="' + c[0] + '">' + c[1] + '</option>'; }).join('') + '</select>' +
+      '<label class="fb-label" for="' + esc(nid) + '">ملحوظة اختيارية</label>' +
+      '<textarea class="fb-note" id="' + esc(nid) + '" rows="2" maxlength="500" aria-label="ملحوظة اختيارية" placeholder="ملحوظة اختيارية — من غير أي بيانات عملاء (لا أرقام موبايل ولا أسماء)"></textarea>' +
+      '<div class="fb-actions"><button class="btn sm" data-fbsend="' + esc(m._id) + '">ابعت البلاغ</button><button class="btn ghost sm" data-fbcancel="' + esc(m._id) + '">إلغاء</button></div>' +
       '<p class="muted small">البلاغ بيروح لمراجعة الأدمن وبيتحول لحالة اختبار دائمة لو العيب مؤكد — مش بيغير أي سعر لوحده.</p></div>';
+  }
+  /* D5+D7: cancel (button or Escape) re-renders the chat and puts
+     focus back on the originating «إجابة غلط؟» button */
+  function cancelFeedback(id) {
+    fbOpenId = null;
+    var bx = $('#chatBox'); if (!bx) return;
+    var st = bx.scrollTop; bx.innerHTML = chatMsgs.map(chatBubble).join(''); bx.scrollTop = st; bindChatActions(bx);
+    var btn = bx.querySelector('[data-fb="' + id + '"]'); if (btn) btn.focus();
   }
   function chatBubble(m) {
     var isBot = m.role === 'bot';
@@ -2558,7 +2711,7 @@
     var name = isBot ? '<div class="msg-name">' + (persona ? 'عميل افتراضي — تدريب' : 'المساعد الذكي') + '</div>' : '';
     var canFb = isBot && !persona && !m.err && m._fbq;
     var fbBtn = !canFb ? '' : (m._fb === 'sent'
-      ? '<span class="fb-sent">اتسجل البلاغ ✅</span>'
+      ? '<span class="fb-sent" tabindex="-1">اتسجل البلاغ ✅</span>'
       : '<button class="msg-fb" data-fb="' + esc(m._id) + '" aria-label="الإبلاغ عن إجابة غلط">' + weIcon('flag') + 'إجابة غلط؟</button>');
     var foot = '<div class="msg-foot">' + chatTime(m.ts) +
       (isBot ? '<button class="msg-copy" data-copy-answer="1" aria-label="نسخ الإجابة">' + weIcon('copy') + 'نسخ الإجابة</button>' : '') +
@@ -2593,7 +2746,7 @@
       if (j && j.ok) {
         m._fb = 'sent'; fbOpenId = null; saveChat();
         toast(j.duplicate ? 'البلاغ ده متسجل قبل كده ✅' : 'اتسجل البلاغ ✅ هيتراجع في مركز أخطاء المساعد');
-        var b = $('#chatBox'); if (b) { var st = b.scrollTop; b.innerHTML = chatMsgs.map(chatBubble).join(''); b.scrollTop = st; bindChatActions(b); }
+        var b = $('#chatBox'); if (b) { var st = b.scrollTop; b.innerHTML = chatMsgs.map(chatBubble).join(''); b.scrollTop = st; bindChatActions(b); var sent = b.querySelector('.fb-sent'); if (sent) sent.focus(); }
       } else {
         btn.disabled = false;
         toast((j && j.error) || 'تعذر تسجيل البلاغ — حاول تاني');
@@ -2940,9 +3093,12 @@
   function bindChatActions(root) {
     $all('[data-chat-send]', root).forEach(function (b) { b.onclick = function () { sendChat(b.dataset.chatSend); }; });
     $all('[data-copy-answer]', root).forEach(function (b) { b.onclick = function () { copyAnswerText(b); }; });
-    $all('[data-fb]', root).forEach(function (b) { b.onclick = function () { fbOpenId = fbOpenId === b.dataset.fb ? null : b.dataset.fb; var bx = $('#chatBox'); if (bx) { var st = bx.scrollTop; bx.innerHTML = chatMsgs.map(chatBubble).join(''); bx.scrollTop = st; bindChatActions(bx); var f = bx.querySelector('[data-fbform] .fb-note'); if (f) f.focus(); } }; });
+    $all('[data-fb]', root).forEach(function (b) { b.onclick = function () { var opening = fbOpenId !== b.dataset.fb; fbOpenId = opening ? b.dataset.fb : null; var bx = $('#chatBox'); if (bx) { var st = bx.scrollTop; bx.innerHTML = chatMsgs.map(chatBubble).join(''); bx.scrollTop = st; bindChatActions(bx); if (opening) { var f = bx.querySelector('[data-fbform] .fb-note'); if (f) f.focus(); } else { var nb = bx.querySelector('[data-fb="' + b.dataset.fb + '"]'); if (nb) nb.focus(); } } }; });
     $all('[data-fbsend]', root).forEach(function (b) { b.onclick = function () { sendFeedback(b); }; });
-    $all('[data-fbcancel]', root).forEach(function (b) { b.onclick = function () { fbOpenId = null; var bx = $('#chatBox'); if (bx) { var st2 = bx.scrollTop; bx.innerHTML = chatMsgs.map(chatBubble).join(''); bx.scrollTop = st2; bindChatActions(bx); } }; });
+    $all('[data-fbcancel]', root).forEach(function (b) { b.onclick = function () { cancelFeedback(b.dataset.fbcancel); }; });
+    /* D7: Escape inside the feedback form cancels it and restores
+       focus (same path as the cancel button) */
+    $all('[data-fbform]', root).forEach(function (f) { f.addEventListener('keydown', function (e) { if (e.key === 'Escape') { e.stopPropagation(); cancelFeedback(f.dataset.fbform); } }); });
     $all('[data-retry]', root).forEach(function (b) { b.onclick = function () { sendChat(b.dataset.retry); }; });
     $all('[data-detail]', root).forEach(function (b) { b.onclick = function () { openDetail(b.dataset.detail); }; });
     $all('[data-sys]', root).forEach(function (b) { b.onclick = function () { goSystem(b.dataset.sys); }; });
@@ -3104,7 +3260,7 @@
         var p = pace(mk, c.id);
         return '<div class="card"><div style="display:flex;justify-content:space-between"><h2 class="h-sec">' + esc(c.icon) + ' ' + esc(c.label) + '</h2>' + statusBadge(p.status) + '</div>' +
           '<div class="statnum we-kpi-num">' + (c.id === 'revenue' ? S.fmtMoney(p.achieved) : esc(p.achieved)) + ' <span class="muted we-kpi-of">/ ' + (p.target ? (c.id === 'revenue' ? S.fmtMoney(p.target) : esc(p.target)) : 'بدون تارجت') + '</span></div>' +
-          '<div class="progress"><i style="width:' + esc(Math.min(100, p.pct * 100)) + '%"></i></div>' +
+          paceBarHtml(p, c.label, c.id === 'revenue' ? S.fmtMoney(p.achieved) + ' ج' : String(p.achieved), p.target ? (c.id === 'revenue' ? S.fmtMoney(p.target) + ' ج' : String(p.target)) : 'بدون تارجت') +
           '<div class="kv"><span>المتبقي</span><b>' + (c.id === 'revenue' ? S.fmtMoney(p.remaining) + ' ج' : esc(p.remaining)) + '</b></div>' +
           '<div class="kv"><span>المطلوب يوميًا (أيام عمل متبقية: ' + esc(p.wd.remaining) + ')</span><b>' + (c.id === 'revenue' ? S.fmtMoney(p.perDay) + ' ج' : p.perDay.toFixed(2)) + '</b></div>' +
           '<div class="kv"><span>التوقع لآخر الشهر بالمعدل الحالي</span><b>' + (c.id === 'revenue' ? S.fmtMoney(p.projection) + ' ج' : esc(p.projection)) + '</b></div></div>';
@@ -3258,12 +3414,14 @@
        content). Days with zero sales are collapsed into ranges. */
     var cdt = $('#chartDataTable');
     if (cdt) {
-      var rows = labels.map(function (d, i) { return '<tr><td>' + d + '</td><td>' + daily[i] + '</td><td>' + cum[i] + '</td><td>' + ideal[i] + '</td></tr>'; }).join('');
-      var mixRows = mixCats.map(function (c) { return '<tr><td>' + esc(c.label) + '</td><td>' + achieved(mk, c.id) + '</td></tr>'; }).join('');
+      /* D9: header cells carry scope so row/column association is
+         programmatic (day + category cells are row headers) */
+      var rows = labels.map(function (d, i) { return '<tr><th scope="row">' + d + '</th><td>' + daily[i] + '</td><td>' + cum[i] + '</td><td>' + ideal[i] + '</td></tr>'; }).join('');
+      var mixRows = mixCats.map(function (c) { return '<tr><th scope="row">' + esc(c.label) + '</th><td>' + achieved(mk, c.id) + '</td></tr>'; }).join('');
       cdt.innerHTML =
         '<p class="muted small">إجمالي وحدات الشهر حتى الآن: <b>' + cum[cum.length - 1] + '</b>' + (totalTarget ? ' من تارجت ' + totalTarget + ' (' + Math.round(cum[cum.length - 1] / totalTarget * 100) + '%)' : '') + '. إيراد المبيعات ' + S.fmtMoney(salesRev) + ' ج، والمدفوعات ' + S.fmtMoney(preRev) + ' ج.</p>' +
-        '<div class="tblwrap"><table class="tbl"><caption>المبيعات اليومية والتراكمي مقابل المعدل المثالي</caption><thead><tr><th>اليوم</th><th>وحدات اليوم</th><th>التراكمي الفعلي</th><th>المعدل المثالي</th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
-        (mixRows ? '<div class="tblwrap"><table class="tbl"><caption>توزيع الوحدات على الفئات</caption><thead><tr><th>الفئة</th><th>الوحدات</th></tr></thead><tbody>' + mixRows + '</tbody></table></div>' : '');
+        '<div class="tblwrap"><table class="tbl"><caption>المبيعات اليومية والتراكمي مقابل المعدل المثالي</caption><thead><tr><th scope="col">اليوم</th><th scope="col">وحدات اليوم</th><th scope="col">التراكمي الفعلي</th><th scope="col">المعدل المثالي</th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
+        (mixRows ? '<div class="tblwrap"><table class="tbl"><caption>توزيع الوحدات على الفئات</caption><thead><tr><th scope="col">الفئة</th><th scope="col">الوحدات</th></tr></thead><tbody>' + mixRows + '</tbody></table></div>' : '');
     }
     var bestDay = daily.indexOf(Math.max.apply(null, daily.concat([0]))) + 1;
     var fvNums = {}; monthEvents(mk).forEach(function (e) { if (effCat(e) === 'fv') fvNums[window.WEParser.digitsOf(e.service_number) + '|' + e.date] = true; });
@@ -3297,12 +3455,27 @@
   var importState = null;
   function handleImport(file) {
     var prog = $('#importProgress');
-    prog.innerHTML = '<ol class="imp-steps" aria-label="خطوات استيراد شيت BSS"><li class="done"><span class="imp-n">✓</span>اختيار الشيت</li><li class="on" aria-current="step"><span class="imp-n">2</span>معاينة ومراجعة</li><li><span class="imp-n">3</span>تأكيد الحفظ</li></ol><p class="imp-status">⏳ جارٍ قراءة الملف وتصنيف العمليات…</p><div class="progress"><i id="impBar" style="width:5%"></i></div>';
+    prog.innerHTML = '<ol class="imp-steps" aria-label="خطوات استيراد شيت BSS"><li class="done"><span class="imp-n">✓</span>اختيار الشيت</li><li class="on" aria-current="step"><span class="imp-n">2</span>معاينة ومراجعة</li><li><span class="imp-n">3</span>تأكيد الحفظ</li></ol><p class="imp-status">⏳ جارٍ قراءة الملف وتصنيف العمليات…</p><div class="progress" id="impProgressBar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="5" aria-label="تقدم قراءة ملف الاستيراد"><i id="impBar" style="width:5%"></i></div>';
     var reader = new FileReader();
     reader.onload = function (e) {
+      /* Phase 9: SheetJS is lazy-loaded — await the loader instead of
+         racing a synchronous typeof check (closes the residual race
+         flagged by the security agent). */
+      var ensure = (window.WESMARTEnsureXlsx ? window.WESMARTEnsureXlsx() : Promise.resolve());
+      ensure.then(function () { parseImport(e); }).catch(function () {
+        prog.innerHTML = '<div class="alert err" role="alert">تعذر تحميل مكتبة قراءة ملفات Excel — اتأكد من اتصال الإنترنت وحدّث الصفحة.</div>';
+      });
+    };
+    function parseImport(e) {
       try {
         if (typeof XLSX === 'undefined') { prog.innerHTML = '<div class="alert err" role="alert">تعذر تحميل مكتبة قراءة ملفات Excel — اتأكد من اتصال الإنترنت وحدّث الصفحة.</div>'; return; }
         var wb = XLSX.read(new Uint8Array(e.target.result), { type: 'array', cellDates: true });
+        /* prototype-pollution guard (CVE-2023-30533 class): refuse
+           workbooks whose sheet names target Object.prototype keys */
+        for (var sni = 0; sni < wb.SheetNames.length; sni++) {
+          var sn = String(wb.SheetNames[sni]);
+          if (sn === '__proto__' || sn === 'constructor' || sn === 'prototype') { prog.innerHTML = '<div class="alert err" role="alert">الملف ده مش سليم — ارفع شيت BSS الأصلي.</div>'; return; }
+        }
         var ws = wb.Sheets[wb.SheetNames[0]];
         var aoa = XLSX.utils.sheet_to_json(ws, { header: 1, raw: true, defval: '' });
         var hi = window.WEParser.detectHeaderRow(aoa);
@@ -3314,6 +3487,7 @@
           start += chunk;
           var pct = Math.min(100, Math.round((start - hi) / Math.max(1, total) * 100));
           var bar = $('#impBar'); if (bar) bar.style.width = pct + '%';
+          var pbar = $('#impProgressBar'); if (pbar) pbar.setAttribute('aria-valuenow', String(pct));
           if (start < aoa.length) { setTimeout(step, 0); return; }
           finishImport(file, rows);
         }
@@ -3529,7 +3703,7 @@
         '<label class="lbl">ملف النموذج (PDF أو PNG أو JPG أو Word أو Excel — بحد أقصى 3.2 ميجا)</label><input type="file" id="upFile" accept=".pdf,.png,.jpg,.jpeg,.docx,.xlsx">' +
         '<div id="upFileInfo" class="up-fileinfo" role="status"></div>' +
         '<div id="upStatus" class="up-status" role="status" aria-live="polite"></div>' +
-        '<div class="up-progress" id="upProgress" hidden><i></i></div>' +
+        '<div class="up-progress" id="upProgress" role="progressbar" aria-label="تقدم رفع النموذج" hidden><i></i></div>' +
         '<div class="actions"><button class="btn sm" id="upSave">⬆️ رفع النموذج سحابيًا</button></div></div>' : '') +
       '<div id="formsBox"><p class="muted">⏳ جارٍ تحميل النماذج…</p></div>';
     bindSalesWs(el);

@@ -35,18 +35,27 @@ const health = require('./_health');
 const healthstore = require('./_healthstore');
 const numStore = require('./_numstore');
 const textApi = require('./text-overrides');
+const ratelimit = require('./_ratelimit');
+const storage = require('./_storage');
 
 const MAX_BODY = 600000;
-const RATE_MAX = 120;
-const RATE_WINDOW_MS = 60000;
-const rateMap = new Map();
-function rateLimited(req) {
-  const ip = String((req.headers && (req.headers['x-forwarded-for'] || req.headers['X-Forwarded-For'])) || 'unknown').split(',')[0].trim();
-  const now = Date.now();
-  const arr = (rateMap.get(ip) || []).filter(function (t) { return now - t < RATE_WINDOW_MS; });
-  arr.push(now);
-  rateMap.set(ip, arr);
-  return arr.length > RATE_MAX;
+/* Phase 9 M5: per-route KV-backed budgets via _ratelimit.enforce
+   (the old per-instance rateMap is retired). rl() sends the standard
+   429 and returns true when the caller must stop. */
+async function rl(req, res, route, maxPerMin) {
+  return ratelimit.enforce(req, res, route, maxPerMin, 'محاولات كتير في وقت قصير — استنى دقيقة وحاول تاني');
+}
+/* H1: storage refusal (production without KV) maps to 503, not 500. */
+function storageFail(e, res) {
+  if (storage.isStorageError(e)) {
+    res.status(503).json({ ok: false, reason: 'storage_unavailable', error: 'التخزين غير متاح حاليًا — حاول تاني بعد شوية' });
+    return true;
+  }
+  if (e && e.message === 'bad_date') {
+    res.status(400).json({ ok: false, reason: 'bad_date', error: 'تاريخ الصلاحية غير صالح' });
+    return true;
+  }
+  return false;
 }
 function fmtVal(v) {
   if (v == null) return '—';
@@ -67,7 +76,8 @@ function routeAction(req) {
   if (q.action) return String(q.action);
   const url = String(req.url || '');
   const m = url.match(/[?&]action=([^&]+)/);
-  return m ? decodeURIComponent(m[1]) : '';
+  if (!m) return '';
+  try { return decodeURIComponent(m[1]); } catch (e) { return ''; } /* L1: malformed % must never 500 */
 }
 
 /* ----- numeric overrides (ex /api/num-overrides) ----- */
@@ -110,13 +120,15 @@ function fmtVal(v) { return v == null ? '—' : String(v); }
 async function numHandler(req, res) {
   const method = req.method;
   if (method === 'GET') {
-    if (denyUnlessAuthed(req, res)) return;
+    if (await denyUnlessAuthed(req, res)) return;
+    if (await rl(req, res, 'num', 120)) return;
     const overrides = await numStore.getAll();
     res.status(200).json({ ok: true, overrides: overrides, backend: numStore.backend(), kb_version: await factstore.kbVersion() });
     return;
   }
   if (method === 'POST' || method === 'DELETE') {
-    if (denyUnlessAuthed(req, res, 'admin')) return;
+    if (await denyUnlessAuthed(req, res, 'admin')) return;
+    if (await rl(req, res, 'num', 120)) return;
     const auth = requireAuth(req, 'admin');
     const body = req.body || {};
     const key = body.key != null ? body.key : (req.query && req.query.key);
@@ -163,6 +175,7 @@ async function numHandler(req, res) {
       res.status(200).json({ ok: true, key: key, removed: removed, old: oldVal == null ? null : oldVal, base: baseVal == null ? null : baseVal, linked: linkedR, kb_version: kbvR });
       return;
     } catch (e) {
+      if (storageFail(e, res)) return;
       res.status(500).json({ ok: false, reason: 'store_unavailable', error: 'تعذر حفظ التعديل — حاول تاني' });
       return;
     }
@@ -181,7 +194,8 @@ function metaDoc() {
 async function metaHandler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
   if (req.method !== 'GET') { res.status(405).json({ ok: false, reason: 'method' }); return; }
-  if (denyUnlessAuthed(req, res, 'admin')) return;
+  if (await denyUnlessAuthed(req, res, 'admin')) return;
+  if (await rl(req, res, 'meta', 120)) return;
   requireAuth(req, 'admin');
   const d = metaDoc();
   if (!d) { res.status(503).json({ ok: false, reason: 'metadata_unavailable', error: 'بيانات قاعدة المعرفة الوصفية غير متاحة' }); return; }
@@ -259,6 +273,7 @@ function publicDoc(doc) {
   if (!doc) return null;
   const out = Object.assign({}, doc);
   delete out.upload_nonce_hash;
+  delete out.blob_url; /* H2: raw blob URLs never reach any client payload */
   return out;
 }
 async function docCurrentValue(targetKey, bundle, numProj) {
@@ -310,9 +325,22 @@ async function verifyBlobDoc(doc, blobInfo) {
   if (hash.digest('hex') !== doc.sha256) return { error: 'بصمة الملف (SHA-256) غير مطابقة' };
   return { blob: blob };
 }
+/* L3: constant-time nonce compare + single-use consumption — the
+   nonce is burned on first token issuance so it cannot mint a
+   second upload token inside the 15-minute window. Token issuance
+   is audit-logged (L9). */
+async function consumeDocNonce(doc, nonce) {
+  const nonceHash = sha256Hex(Buffer.from(String(nonce || ''), 'utf8'));
+  const a = Buffer.from(nonceHash), b = Buffer.from(String(doc.upload_nonce_hash || ''));
+  if (!doc.upload_nonce_hash || a.length !== b.length || !crypto.timingSafeEqual(a, b)) return false;
+  await docstore.updateDoc(doc.id, { status: 'uploading', token_issued_at: new Date().toISOString(), upload_nonce_hash: null, nonce_consumed_at: new Date().toISOString() });
+  await audit.log(doc.uploaded_by || 'admin', 'doc_upload_token', doc.id, { why: 'إصدار تصريح رفع مستند (nonce أحادي الاستخدام)' });
+  return true;
+}
 async function docUploadHandler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
   if (req.method !== 'POST') { res.status(405).json({ ok: false, reason: 'method' }); return; }
+  if (await rl(req, res, 'doc-upload', 30)) return;
   let body = req.body;
   if (typeof body === 'string') { try { body = JSON.parse(body || '{}'); } catch (e) { res.status(400).json({ ok: false, reason: 'bad_json' }); return; } }
   body = body || {};
@@ -328,9 +356,8 @@ async function docUploadHandler(req, res) {
         if (!doc || doc.status !== 'uploading') throw new Error('doc_not_ready');
         if (pathname !== doc.pathname) throw new Error('bad_pathname');
         if (Date.now() > Number(doc.upload_expires_at || 0)) throw new Error('upload_expired');
-        const nonceHash = sha256Hex(Buffer.from(String(payload.nonce || ''), 'utf8'));
-        if (!doc.upload_nonce_hash || nonceHash !== doc.upload_nonce_hash) throw new Error('bad_nonce');
-        await docstore.updateDoc(doc.id, { status: 'uploading', token_issued_at: new Date().toISOString() });
+        const consumed = await consumeDocNonce(doc, payload.nonce);
+        if (!consumed) throw new Error('bad_nonce');
         return {
           allowedContentTypes: DOC_TYPES[doc.ext].contentTypes,
           maximumSizeInBytes: doc.size,
@@ -418,9 +445,10 @@ async function publishDocCandidate(cand, doc, body, auth) {
 }
 async function docsHandler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
-  if (denyUnlessAuthed(req, res, 'admin')) return;
+  if (await denyUnlessAuthed(req, res, 'admin')) return;
   const auth = requireAuth(req, 'admin');
   if (req.method === 'GET') {
+    if (await rl(req, res, 'docs-read', 120)) return;
     try {
       const q = req.query || {};
       const docs = (await docstore.listDocs()).map(publicDoc);
@@ -434,7 +462,7 @@ async function docsHandler(req, res) {
     return;
   }
   if (req.method !== 'POST') { res.status(405).json({ ok: false, reason: 'method' }); return; }
-  if (rateLimited(req)) { res.status(429).json({ ok: false, reason: 'rate_limited', error: 'محاولات كتير في وقت قصير — استنى دقيقة وحاول تاني' }); return; }
+  if (await rl(req, res, 'docs-write', 120)) return;
   let body = req.body;
   if (typeof body === 'string') { try { body = JSON.parse(body || '{}'); } catch (e) { res.status(400).json({ ok: false, reason: 'bad_json' }); return; } }
   body = body || {};
@@ -537,7 +565,15 @@ async function docsHandler(req, res) {
       const cand = await docstore.getCandidate(String(body.candidateId || ''));
       if (!cand || cand.status !== 'Pending Review') { res.status(404).json({ ok: false, reason: 'not_found', error: 'المرشح غير موجود أو اتراجع خلاص' }); return; }
       const patch = {};
-      if (body.value !== undefined) patch.edited_value = body.value;
+      if (body.value !== undefined) {
+        /* L4: edited_value is capped at write time (mirrors
+           sanitizeCandidate) — string <= 5000 or a finite number;
+           arbitrary JSON objects/arrays are rejected, never stored. */
+        if (body.value === null) patch.edited_value = null;
+        else if (typeof body.value === 'string') patch.edited_value = body.value.slice(0, 5000);
+        else if (typeof body.value === 'number' && isFinite(body.value)) patch.edited_value = body.value;
+        else { res.status(400).json({ ok: false, reason: 'bad_value', error: 'القيمة المعدلة لازم تكون نصًا أو رقمًا صالحًا' }); return; }
+      }
       if (body.target_key !== undefined) patch.target_key = typeof body.target_key === 'string' && body.target_key.length <= 200 ? body.target_key : null;
       if (body.system_id !== undefined) patch.system_id = String(body.system_id || '').slice(0, 80) || null;
       if (body.package_id !== undefined) patch.package_id = String(body.package_id || '').slice(0, 80) || null;
@@ -547,6 +583,9 @@ async function docsHandler(req, res) {
       patch.comparison = await classifyDocCandidate(merged, bundle, numProj);
       patch.current_value = merged.current_value;
       const updated = await docstore.updateCandidate(cand.id, patch);
+      /* L9: candidate edits are audit-logged (old -> new) */
+      await audit.log(auth.role, 'doc_candidate_update', cand.id + ' ' + fmtVal(cand.edited_value != null ? cand.edited_value : cand.value) + ' -> ' + fmtVal(patch.edited_value !== undefined ? patch.edited_value : cand.value),
+        { old: fmtVal(cand.edited_value != null ? cand.edited_value : cand.value), new: fmtVal(patch.edited_value !== undefined ? patch.edited_value : cand.value), why: 'تعديل مرشح مستند قبل المراجعة — مستند ' + cand.document_id });
       res.status(200).json({ ok: true, candidate: updated });
       return;
     }
@@ -607,6 +646,7 @@ async function docsHandler(req, res) {
     }
     res.status(400).json({ ok: false, reason: 'bad_op', error: 'عملية غير معروفة' });
   } catch (e) {
+    if (storageFail(e, res)) return;
     res.status(500).json({ ok: false, reason: 'store_unavailable', error: 'تعذر تنفيذ العملية — حاول تاني' });
   }
 }
@@ -1204,10 +1244,11 @@ const WHY_REQUIRED_KINDS = { price: 1, code: 1, fee: 1 };
 
 async function kbAdminHandler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
-  if (denyUnlessAuthed(req, res, 'admin')) return;
+  if (await denyUnlessAuthed(req, res, 'admin')) return;
   const auth = requireAuth(req, 'admin');
   kb._loadKb();
   if (req.method === 'GET') {
+    if (await rl(req, res, 'kb-admin-read', 120)) return;
     try {
       await sweepAndAudit();
       const ctx = await kbAdminContext();
@@ -1416,7 +1457,7 @@ async function kbAdminHandler(req, res) {
     }
   }
   if (req.method !== 'POST') { res.status(405).json({ ok: false, reason: 'method' }); return; }
-  if (rateLimited(req)) { res.status(429).json({ ok: false, reason: 'rate_limited', error: 'محاولات كتير في وقت قصير — استنى دقيقة وحاول تاني' }); return; }
+  if (await rl(req, res, 'kb-admin-write', 120)) return;
   let body = req.body;
   if (typeof body === 'string') { try { body = JSON.parse(body || '{}'); } catch (e) { res.status(400).json({ ok: false, reason: 'bad_json' }); return; } }
   body = body || {};
@@ -1814,6 +1855,7 @@ async function kbAdminHandler(req, res) {
 
     return bad('bad_op', 'عملية غير معروفة');
   } catch (e) {
+    if (storageFail(e, res)) return;
     res.status(500).json({ ok: false, reason: 'store_unavailable', error: 'تعذر تنفيذ العملية — حاول تاني' });
   }
 }
@@ -1826,9 +1868,9 @@ async function kbAdminHandler(req, res) {
 async function retrievalHandler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
   if (req.method !== 'GET' && req.method !== 'POST') { res.status(405).json({ ok: false, reason: 'method' }); return; }
-  if (denyUnlessAuthed(req, res)) return;
+  if (await denyUnlessAuthed(req, res)) return;
   requireAuth(req);
-  if (rateLimited(req)) { res.status(429).json({ ok: false, reason: 'rate_limited', error: 'محاولات كتير في وقت قصير — استنى دقيقة وحاول تاني' }); return; }
+  if (await rl(req, res, 'retrieval', 120)) return;
   let q = '', filters = {};
   if (req.method === 'GET') {
     q = String((req.query && req.query.q) || '');
@@ -1872,7 +1914,7 @@ async function buildHealthPayload(staleDays) {
   const teeg = kb._listTeegDiffs(factstore.teegDismissals(ctx.records));
   const docCounts = await docstore.candidateCounts();
   const docs = (await docstore.listDocs()).map(publicDoc);
-  return health.buildHealth({
+  const payload = health.buildHealth({
     rows: rows,
     conflicts: effectiveConflicts(ctx.records),
     systems: kbSystems(),
@@ -1885,13 +1927,26 @@ async function buildHealthPayload(staleDays) {
     staleDays: staleDays,
     feedbackSummary: await healthstore.summary()
   });
+  /* H1/M6: active storage backend + alarm flags — a non-KV backend
+     or a failed audit write is loud here, never silent. */
+  payload.storage = {
+    backend: factstore.backend(),
+    alarm: factstore.backend() !== 'kv',
+    audit_backend: audit.backend(),
+    audit_alarm: audit.alarm().alarm,
+    audit_alarm_at: audit.alarm().at,
+    doc_backend: docstore.backend(),
+    feedback_backend: healthstore.backend()
+  };
+  return payload;
 }
 async function healthHandler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
-  if (denyUnlessAuthed(req, res, 'admin')) return;
+  if (await denyUnlessAuthed(req, res, 'admin')) return;
   const auth = requireAuth(req, 'admin');
   kb._loadKb();
   if (req.method !== 'GET') { res.status(405).json({ ok: false, reason: 'method' }); return; }
+  if (await rl(req, res, 'health', 30)) return;
   try {
     const q = req.query || {};
     const staleDays = Math.min(Math.max(parseInt(q.stale_days, 10) || 180, 7), 3650);
@@ -1929,14 +1984,11 @@ async function healthHandler(req, res) {
    test case (gold-standard/dialect format) whose expected numbers must
    be grounded in the KB; the fix itself goes through Phase 4. */
 const FB_RATE_MAX = 10;
-const fbRateMap = new Map();
-function fbRateLimited(req) {
-  const ip = String((req.headers && (req.headers['x-forwarded-for'] || req.headers['X-Forwarded-For'])) || 'unknown').split(',')[0].trim();
-  const now = Date.now();
-  const arr = (fbRateMap.get(ip) || []).filter(function (t) { return now - t < 60000; });
-  arr.push(now);
-  fbRateMap.set(ip, arr);
-  return arr.length > FB_RATE_MAX;
+/* Phase 9 M5: feedback submit/event limiting moved to the
+   generalized KV limiter (route 'feedback-submit', 10/min/IP). */
+async function fbRateLimited(req) {
+  const out = await ratelimit.limit(req, 'feedback-submit', FB_RATE_MAX);
+  return out.limited;
 }
 const FALSE_ABSTAIN_MIN_SCORE = 8;
 async function markFalseAbstention(rec) {
@@ -1984,15 +2036,20 @@ function groundedList(grounded) {
 }
 function buildTestCase(rec, expect) {
   const caseId = 'FB-' + rec.id.replace(/^fb-/, '').slice(0, 10).toUpperCase();
-  const gold = { id: caseId, cat: 'FB', q: rec.question, expect: expect };
-  const dialect = { id: 'fb-' + rec.id.replace(/^fb-/, '').slice(0, 10), q: rec.question, inc: (expect.inc || []).slice() };
+  /* M10: redact again at export time — a legacy record stored before
+     the formatting-proof redaction must never embed PII verbatim in
+     a permanent test case. */
+  const safeQ = healthstore.redactPii(rec.question).text;
+  const gold = { id: caseId, cat: 'FB', q: safeQ, expect: expect };
+  const dialect = { id: 'fb-' + rec.id.replace(/^fb-/, '').slice(0, 10), q: safeQ, inc: (expect.inc || []).slice() };
   return { case_id: caseId, gold_case: gold, dialect_case: dialect };
 }
 async function feedbackHandler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
   kb._loadKb();
   if (req.method === 'GET') {
-    if (denyUnlessAuthed(req, res, 'admin')) return;
+    if (await denyUnlessAuthed(req, res, 'admin')) return;
+    if (await rl(req, res, 'feedback-read', 120)) return;
     requireAuth(req, 'admin');
     try {
       const q = req.query || {};
@@ -2018,7 +2075,7 @@ async function feedbackHandler(req, res) {
     return;
   }
   if (req.method !== 'POST') { res.status(405).json({ ok: false, reason: 'method' }); return; }
-  if (denyUnlessAuthed(req, res)) return;
+  if (await denyUnlessAuthed(req, res)) return;
   const auth = requireAuth(req);
   let body = req.body;
   if (typeof body === 'string') { try { body = JSON.parse(body || '{}'); } catch (e) { res.status(400).json({ ok: false, reason: 'bad_json' }); return; } }
@@ -2027,7 +2084,7 @@ async function feedbackHandler(req, res) {
   const op = String(body.op || '');
   try {
     if (op === 'submit' || op === 'event') {
-      if (fbRateLimited(req)) { res.status(429).json({ ok: false, reason: 'rate_limited', error: 'بلاغات كتير في وقت قصير — استنى دقيقة وحاول تاني' }); return; }
+      if (await fbRateLimited(req)) { res.status(429).json({ ok: false, reason: 'rate_limited', error: 'بلاغات كتير في وقت قصير — استنى دقيقة وحاول تاني' }); return; }
       if (op === 'submit') {
         const built = healthstore.sanitizeFeedback(body, auth.role);
         if (built.error) { res.status(400).json({ ok: false, reason: 'bad_value', error: built.error }); return; }
@@ -2048,6 +2105,7 @@ async function feedbackHandler(req, res) {
     }
     /* admin ops */
     if (auth.role !== 'admin') { res.status(403).json({ ok: false, reason: 'forbidden', error: 'العملية دي للأدمن بس' }); return; }
+    if (await rl(req, res, 'feedback-admin', 60)) return;
     const id = String(body.id || '');
     const rec = await healthstore.getFeedback(id);
     if (!rec) { res.status(404).json({ ok: false, reason: 'not_found', error: 'البلاغ غير موجود' }); return; }
@@ -2135,6 +2193,7 @@ async function feedbackHandler(req, res) {
     }
     res.status(400).json({ ok: false, reason: 'bad_op', error: 'عملية غير معروفة' });
   } catch (e) {
+    if (storageFail(e, res)) return;
     res.status(500).json({ ok: false, reason: 'store_unavailable', error: 'تعذر تنفيذ العملية — حاول تاني' });
   }
 }
@@ -2153,7 +2212,8 @@ async function handler(req, res) {
   if (act === 'doc-upload') return docUploadHandler(req, res);
   const method = req.method;
   if (method === 'GET') {
-    if (denyUnlessAuthed(req, res)) return;
+    if (await denyUnlessAuthed(req, res)) return;
+    if (await rl(req, res, 'fact-read', 240)) return;
     const auth = requireAuth(req);
     const isAdmin = auth && auth.role === 'admin';
     const view = String((req.query && req.query.view) || '');
@@ -2186,9 +2246,9 @@ async function handler(req, res) {
     }
   }
   if (method === 'POST' || method === 'DELETE') {
-    if (denyUnlessAuthed(req, res, 'admin')) return;
+    if (await denyUnlessAuthed(req, res, 'admin')) return;
     const auth = requireAuth(req, 'admin');
-    if (rateLimited(req)) { res.status(429).json({ ok: false, reason: 'rate_limited', error: 'محاولات كتير في وقت قصير — استنى دقيقة وحاول تاني' }); return; }
+    if (await rl(req, res, 'fact-write', 120)) return;
     let body = req.body;
     if (typeof body === 'string') { try { body = JSON.parse(body || '{}'); } catch (e) { res.status(400).json({ ok: false, reason: 'bad_json' }); return; } }
     body = body || {};
@@ -2260,6 +2320,16 @@ async function handler(req, res) {
       if (body.approval_status != null && factstore.STATUSES.indexOf(body.approval_status) === -1) {
         res.status(400).json({ ok: false, reason: 'bad_status', error: 'حالة الاعتماد غير صالحة' }); return;
       }
+      /* L2: main POST validates validity dates exactly like kb-admin */
+      if (body.valid_from !== undefined && body.valid_from !== null && !factstore.dateOk(body.valid_from)) {
+        res.status(400).json({ ok: false, reason: 'bad_date', error: 'تاريخ البدء غير صالح' }); return;
+      }
+      if (body.valid_to !== undefined && body.valid_to !== null && !factstore.dateOk(body.valid_to)) {
+        res.status(400).json({ ok: false, reason: 'bad_date', error: 'تاريخ الانتهاء غير صالح' }); return;
+      }
+      if (body.valid_from && body.valid_to && body.valid_from > body.valid_to) {
+        res.status(400).json({ ok: false, reason: 'bad_date', error: 'تاريخ البدء بعد تاريخ الانتهاء' }); return;
+      }
       const validated = await validateFact(key, body.value);
       if (validated.error) { res.status(400).json({ ok: false, reason: 'bad_value', error: validated.error }); return; }
       const bundle = await factstore.getBundle();
@@ -2277,6 +2347,7 @@ async function handler(req, res) {
       res.status(200).json({ ok: true, key: key, record: out.record, old: old === undefined ? null : old, kb_version: out.kb_version });
       return;
     } catch (e) {
+      if (storageFail(e, res)) return;
       res.status(500).json({ ok: false, reason: 'store_unavailable', error: 'تعذر حفظ التعديل — حاول تاني' });
       return;
     }
@@ -2306,3 +2377,6 @@ module.exports._groundedNumbersFor = groundedNumbersFor;
 module.exports._kbAdminHandler = kbAdminHandler;
 module.exports._effectiveConflicts = effectiveConflicts;
 module.exports._buildFactRow = buildFactRow;
+module.exports._buildTestCase = buildTestCase;
+module.exports._consumeDocNonce = consumeDocNonce;
+module.exports._publicDoc = publicDoc;
