@@ -1021,27 +1021,26 @@
       h += '<div class="card"><h2 class="h-sec">🧭 تتبع طلبات المساعد</h2>';
       if (tr && tr.ok && tr.traces && tr.traces.length) {
         h += tr.traces.map(function (t) {
-          return '<div class="row-between" style="gap:8px;flex-wrap:wrap"><span><b>' + esc(t.requestId) + '</b> — ' + esc(t.question || '') + '</span><span class="muted small">' + esc(t.storedAt || '') + '</span><button class="btn ghost sm" data-copy-trace="' + esc(t.requestId) + '">نسخ رقم الطلب</button><button class="btn ghost sm" data-trace="' + esc(t.requestId) + '">عرض التتبع</button></div>';
+          return '<div class="row-between" style="gap:8px;flex-wrap:wrap"><span><b>' + esc(t.requestId) + '</b> — ' + esc(t.question || '') + '</span><span class="muted small">' + esc(t.storedAt || '') + '</span><button class="btn ghost sm" data-trace="' + esc(t.requestId) + '">عرض التتبع</button></div>';
         }).join('');
       } else h += '<p class="muted">لا توجد آثار مسجلة بعد — اسأل المساعد أي سؤال وارجع هنا.</p>';
       h += '<div id="admTraceDetail"></div></div>';
       box.innerHTML = h;
-      $all('[data-copy-trace]', box).forEach(function (b) {
-        b.onclick = function () {
-          var id = b.dataset.copyTrace;
-          function done() { b.textContent = 'اتنسخ ✓'; setTimeout(function () { b.textContent = 'نسخ رقم الطلب'; }, 1500); }
-          if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(id).then(done).catch(function () {});
-          else { var ta = document.createElement('textarea'); ta.value = id; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); done(); } catch (e) {} ta.remove(); }
-        };
-      });
+      function openTrace(tid) {
+        fetch('api/trace?id=' + encodeURIComponent(tid), { headers: hdr }).then(function (r) { return r.json(); }).then(function (j) {
+          var d = $('#admTraceDetail', box); if (!d) return;
+          d.innerHTML = j && j.ok ? '<pre style="white-space:pre-wrap;word-break:break-word" dir="ltr">' + esc(JSON.stringify(j.trace, null, 2)) + '</pre>' : '<p class="muted">تعذر تحميل التتبع.</p>';
+        }).catch(function () {});
+      }
       $all('[data-trace]', box).forEach(function (b) {
-        b.onclick = function () {
-          fetch('api/trace?id=' + encodeURIComponent(b.dataset.trace), { headers: hdr }).then(function (r) { return r.json(); }).then(function (j) {
-            var d = $('#admTraceDetail', box); if (!d) return;
-            d.innerHTML = j && j.ok ? '<pre style="white-space:pre-wrap;word-break:break-word" dir="ltr">' + esc(JSON.stringify(j.trace, null, 2)) + '</pre>' : '<p class="muted">تعذر تحميل التتبع.</p>';
-          }).catch(function () {});
-        };
+        b.onclick = function () { openTrace(b.dataset.trace); };
       });
+      /* Phase ط deep link: «افتح في تشخيص وقت التشغيل» from a feedback
+         trace panel lands here with the request_trace_id stashed */
+      try {
+        var diagId = sessionStorage.getItem('we-diag-trace');
+        if (diagId) { sessionStorage.removeItem('we-diag-trace'); openTrace(diagId); }
+      } catch (e) {}
     }).catch(function () { box.innerHTML = '<div class="card"><p class="muted">تعذر تحميل التشخيص.</p></div>'; });
   }
 

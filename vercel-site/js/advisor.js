@@ -99,8 +99,12 @@
         score += eff;
         if (eff >= 16) reasons.push('سعر الوحدة فيها ' + S.unitPriceLabel(p, price, ctx) + ' — من الأوفر في فئتها');
       }
+      /* Amr Option B: a monthly budget contains monthly packages only;
+         non-monthly periods are comparison-only, never «جوه ميزانيتك» */
+      var _isMonthlyP = x.breakdown ? x.breakdown.period_normalized === 'monthly' : ((p.period || 'monthly') === 'monthly');
       if (a.budget) {
-        if (price <= a.budget) { score += 15; reasons.push('سعرها ' + S.fmtMoney(price) + ' جنيه جوه ميزانيتك (' + a.budget + ' جنيه)'); }
+        if (!_isMonthlyP) { reasons.push('📅 باقة غير شهرية — خارج الميزانية الشهرية (للمقارنة فقط بمكافئها الشهري، وتُدفع مقدمًا عن فترتها)'); }
+        else if (price <= a.budget) { score += 15; reasons.push('سعرها ' + S.fmtMoney(price) + ' جنيه جوه ميزانيتك (' + a.budget + ' جنيه)'); }
         else { score += Math.max(0, Math.round(15 - (price / a.budget - 1) * 30)); reasons.push('⚠️ سعرها ' + S.fmtMoney(price) + ' جنيه — فوق ميزانيتك (' + a.budget + ' جنيه) بـ' + S.fmtMoney(Math.round((price - a.budget) * 100) / 100) + ' جنيه (' + Math.round((price / a.budget - 1) * 100) + '%)'); }
       } else score += 10;
       var feats = ((p.features || []).join(' ') + ' ' + (p.tags || []).join(' ') + ' ' + (p.family || '') + ' ' + p.name + ' ' + x.system.name_en).toLowerCase();
@@ -116,7 +120,7 @@
       return {
         p: p, system: x.system, price: price, score: Math.round(score), reasons: reasons,
         first: x.breakdown ? x.breakdown.first_invoice : S.firstPayment(p), due: x.breakdown ? x.breakdown.due_at_contracting : S.firstPayment(p), breakdown: x.breakdown, year: x.breakdown ? x.breakdown.twelve_month_total : S.twelveMonth(p), egpGB: eg, quota: q,
-        targets: S.targetCats(p), withinBudget: a.budget ? price <= a.budget : true,
+        targets: S.targetCats(p), withinBudget: a.budget ? (_isMonthlyP && price <= a.budget) : true, annualComparison: !!(a.budget && !_isMonthlyP),
         overAmount: _over, overPct: _over ? Math.round((price / a.budget - 1) * 100) : 0,
         coversNeed: neededGB <= 0 || (q != null && q >= neededGB)
       };

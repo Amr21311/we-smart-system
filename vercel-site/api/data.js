@@ -75,6 +75,23 @@ async function servedText() {
   const records = await factstore.getAllRecords();
   base.fact_validity = factstore.validityProjection(records, factstore.metaFacts(), factstore.recordKeyForFact);
   base.conflicts = overlayConflicts(base.conflicts, factstore.conflictResolutions(records));
+  /* Phase هـ/ط browser transport: admin codeop:* decisions ride the
+     served payload as a minimal display projection (operation/
+     approval only — audit why/who stays admin-side) so the browser
+     code-display lanes apply the same policy as the server.
+     setFact bumps kb_version, so chunk caches invalidate on change. */
+  base.code_decisions = {};
+  Object.keys(records || {}).forEach(function (k) {
+    if (k.indexOf('codeop:') !== 0) return;
+    var v = (records[k] && records[k].value) || {};
+    base.code_decisions[k] = { value: {
+      code_id: v.code_id || k.slice(7), decision: v.decision || null,
+      operation: v.operation || null, product_id: v.product_id || null,
+      evidence_type: v.evidence_type || null, approval_status: v.approval_status || null,
+      code_value_snapshot: v.code_value_snapshot != null ? v.code_value_snapshot : null,
+      last_reviewed: v.last_reviewed || null
+    } };
+  });
   const text = JSON.stringify(base);
   _servedCache = {
     version: cacheKey,

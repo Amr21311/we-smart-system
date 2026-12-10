@@ -39,6 +39,7 @@ const ratelimit = require('./_ratelimit');
 const storage = require('./_storage');
 const backup = require('./_backup');
 const tracestore = require('./_tracestore');
+const queryCore = require('./_query-core');
 
 const MAX_BODY = 600000;
 /* Phase 9 M5: per-route KV-backed budgets via _ratelimit.enforce
@@ -2357,6 +2358,541 @@ function buildTestCase(rec, expect) {
   const dialect = { id: 'fb-' + rec.id.replace(/^fb-/, '').slice(0, 10), q: safeQ, inc: (expect.inc || []).slice() };
   return { case_id: caseId, gold_case: gold, dialect_case: dialect };
 }
+/* ---------- AI CORE 4.0 Phase ط: Admin Correction Loop ----------
+   Feedback record v2 (additive): sanitized trace payload, server-
+   recomputed retrieval top-5, opaque request_trace_id bound to the
+   Round-2 trace store (non-throwing reads), failure-layer
+   classification, corrections through the EXISTING fact paths
+   (validateFact + factstore.setFact, tagged «تعديل أدمن — بيانات
+   الشركة» via SOURCE_TAG semantics + audit), benchmark export
+   (BM-FBK-####, human-confirmed expectations), server rerun with
+   per-layer delta, Phase هـ code-review batches with codeop fact
+   records (T0 locked until BSS evidence + resolved conflict), and
+   impact snapshots. Feedback itself NEVER writes facts: every
+   write below is an explicit admin op with evidence + why. */
+const FAILURE_LAYERS = ['intent', 'entity', 'retrieval', 'ranking_metric', 'context', 'answer', 'numeric_code', 'abstention'];
+const EVIDENCE_TYPES = ['bss_live', 'official_table', 'company_data', 'employee_report'];
+const EVIDENCE_SOURCE_TYPE = { bss_live: 'bss', official_table: 'wiki', company_data: 'admin-manual', employee_report: 'admin-manual' };
+const CODE_DECISIONS = ['approve', 'change', 'keep_pending', 'multi_op', 'link_product'];
+const CODE_OPERATIONS = ['activation', 'cancellation', 'renewal', 'inquiry', 'transfer', 'modification', 'migration', 'other'];
+const BENCH_INTENTS = ['price', 'superlative', 'comparison', 'recommend', 'code', 'procedure', 'attribute', 'list', 'sell_request', 'unknown_name'];
+const BENCH_METRICS = ['monthly_equiv_incl', 'price_incl', 'quota_gb', 'speed_mbps', 'egp_per_gb', 'staff_price_incl', 'due_at_contracting'];
+const CHECK_LAYER_MAP = {
+  intent: 'intent', entity: 'entity', category: 'entity', billing: 'entity', system: 'entity', product: 'entity',
+  grandfather: 'entity', retrieval: 'retrieval', recall: 'retrieval', ranking: 'ranking_metric', metric: 'ranking_metric',
+  selection: 'ranking_metric', selection_locked: 'ranking_metric', deterministic_lock: 'ranking_metric',
+  context: 'context', followup: 'context', numeric: 'numeric_code', numeric_guard: 'numeric_code', code: 'numeric_code',
+  price: 'numeric_code', grounded: 'answer', answer: 'answer', phrasing: 'answer', abstention: 'abstention', clarify: 'abstention'
+};
+function kbIdSets() {
+  const K = kb._loadKb() || {};
+  const pkgs = {}, systems = {}, pkgSys = {};
+  (K.systems || []).forEach(function (s) {
+    systems[s.id] = s;
+    (s.packages || []).concat(s.devices || []).forEach(function (p) { pkgs[p.id] = p; pkgSys[p.id] = s.id; });
+  });
+  return { K: K, pkgs: pkgs, systems: systems, pkgSys: pkgSys };
+}
+function cleanStr(v, max) {
+  if (v == null) return null;
+  const s = String(v).replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max || 120);
+  return s ? healthstore.redactPii(s).text : null;
+}
+function scrubSourceLabel(v) {
+  /* provenance rule: source TYPE + review date only — never internal
+     file/page wording on any admin surface that can leak to staff */
+  const s = cleanStr(v, 160);
+  if (!s) return null;
+  if (/\.pdf|merged-v|source_page|صفحة\s*\d|page\s*\d/i.test(s)) return 'بيانات الشركة الرسمية';
+  return s;
+}
+function walkStrings(v, fn) {
+  if (typeof v === 'string') return fn(v);
+  if (Array.isArray(v)) return v.map(function (x) { return walkStrings(x, fn); });
+  if (v && typeof v === 'object') { const o = {}; Object.keys(v).forEach(function (k) { o[k] = walkStrings(v[k], fn); }); return o; }
+  return v;
+}
+function digitStreamHasPii(text) {
+  const d = String(text || '').replace(/\D/g, '');
+  return /(?:0020|20)?01[0125]\d{8}/.test(d) || /\d{14}/.test(d) || /(?:0020|20)?0[23]\d{8}/.test(d);
+}
+function sanitizeTracePayload(trace, question) {
+  const out = { query_object: null, selection_trace: null, request_trace_id: null, build_stamp: null, cache_source: 'unknown', trace_dropped_ids: 0, trace_truncated: false, trace_accepted: false };
+  if (!trace || typeof trace !== 'object' || Array.isArray(trace)) return out;
+  const ids = kbIdSets();
+  out.trace_accepted = true;
+  const qo = trace.query_object && typeof trace.query_object === 'object' && !Array.isArray(trace.query_object) ? trace.query_object : null;
+  if (qo) {
+    const q = { intent: null, service_line: null, category: null, payment_type: null, system_id: null, product_id: null, operation: null, metric: null, customer_type: null, scope: null };
+    ['intent', 'service_line', 'category', 'payment_type', 'operation', 'metric', 'customer_type'].forEach(function (k) { q[k] = cleanStr(qo[k], 60); });
+    if (qo.system_id != null) { if (ids.systems[qo.system_id]) q.system_id = String(qo.system_id); else out.trace_dropped_ids++; }
+    if (qo.product_id != null) { if (ids.pkgs[qo.product_id]) q.product_id = String(qo.product_id); else out.trace_dropped_ids++; }
+    if (qo.scope && typeof qo.scope === 'object' && !Array.isArray(qo.scope)) {
+      const sc = {};
+      if (['current', 'grandfather', 'any'].indexOf(qo.scope.availability) !== -1) sc.availability = qo.scope.availability;
+      if (isFinite(qo.scope.budget_max_egp)) sc.budget_max_egp = Math.max(0, Math.min(10000000, Number(qo.scope.budget_max_egp)));
+      if (isFinite(qo.scope.quota_min_gb)) sc.quota_min_gb = Math.max(0, Math.min(100000, Number(qo.scope.quota_min_gb)));
+      if (['consumer', 'business', 'staff'].indexOf(qo.scope.customer_type) !== -1) sc.customer_type = qo.scope.customer_type;
+      ['product_ids', 'exclude_systems', 'exclude_categories'].forEach(function (k) {
+        if (Array.isArray(qo.scope[k])) sc[k] = qo.scope[k].map(function (x) { return cleanStr(x, 80); }).filter(Boolean).slice(0, 10);
+      });
+      q.scope = sc;
+    }
+    out.query_object = q;
+  }
+  const st = trace.selection_trace && typeof trace.selection_trace === 'object' && !Array.isArray(trace.selection_trace) ? trace.selection_trace : null;
+  if (st) {
+    const sel = { pool_size: null, selected_ids: [], system_id: null, metric: cleanStr(st.metric, 60), checks: [], verdict: null };
+    if (isFinite(st.pool_size)) sel.pool_size = Math.max(0, Math.min(100000, Math.round(Number(st.pool_size))));
+    const rawIds = Array.isArray(st.selected_ids) ? st.selected_ids : [];
+    if (rawIds.length > 10) out.trace_truncated = true;
+    rawIds.slice(0, 10).forEach(function (x) {
+      const id = String(x || '').slice(0, 120);
+      if (ids.pkgs[id] || ids.systems[id]) sel.selected_ids.push(id); else out.trace_dropped_ids++;
+    });
+    if (st.system_id != null) { if (ids.systems[st.system_id]) sel.system_id = String(st.system_id); else out.trace_dropped_ids++; }
+    const rawChecks = Array.isArray(st.checks) ? st.checks : [];
+    if (rawChecks.length > 20) out.trace_truncated = true;
+    rawChecks.slice(0, 20).forEach(function (c) {
+      if (!c || typeof c !== 'object') return;
+      const name = cleanStr(c.name, 60); if (!name) return;
+      sel.checks.push({ name: name, ok: !!c.ok, detail: cleanStr(c.detail, 200) || '' });
+    });
+    if (['pass', 'recomputed', 'clarify', 'abstain'].indexOf(st.verdict) !== -1) sel.verdict = st.verdict;
+    out.selection_trace = sel;
+  }
+  if (typeof trace.request_trace_id === 'string' && /^[A-Za-z0-9._-]{1,80}$/.test(trace.request_trace_id)) out.request_trace_id = trace.request_trace_id;
+  out.build_stamp = cleanStr(trace.build_stamp, 80);
+  if (['network', 'sw_cache', 'mixed_blocked'].indexOf(trace.cache_source) !== -1) out.cache_source = trace.cache_source;
+  /* M10 extension: a PII digit stream split across trace fields (or
+     question + trace) must not survive — when the combined digit
+     stream of the TEXT fields (ids excluded: their digits are not
+     user text) contains a PII pattern, digit runs in trace text are
+     redacted aggressively and the caller scrubs the report text too
+     (safety over price display in the trace). */
+  const textParts = [String(question || '')];
+  if (out.query_object) ['intent', 'service_line', 'category', 'payment_type', 'operation', 'metric', 'customer_type'].forEach(function (k) { if (out.query_object[k]) textParts.push(out.query_object[k]); });
+  if (out.selection_trace) (out.selection_trace.checks || []).forEach(function (c) { textParts.push(c.name + ' ' + c.detail); });
+  out.pii_stream_hit = digitStreamHasPii(textParts.join(' '));
+  if (out.pii_stream_hit) {
+    const scrub = function (s) { return s.replace(/\d[\d\s.\-]{2,}\d|\d{3,}/g, '[رقم محذوف]'); };
+    out.query_object = walkStrings(out.query_object, scrub);
+    out.selection_trace = walkStrings(out.selection_trace, scrub);
+    out.build_stamp = out.build_stamp ? scrub(out.build_stamp) : null;
+  }
+  if (JSON.stringify(out).length > 12288) {
+    out.trace_truncated = true;
+    if (out.selection_trace) out.selection_trace.checks = out.selection_trace.checks.slice(0, 5);
+    if (JSON.stringify(out).length > 12288) { out.query_object = null; }
+  }
+  return out;
+}
+function recomputeRetrievalTop5(question, kbv) {
+  try {
+    const out = retrieval.retrieve(question, { limit: 5 }, kbv);
+    return (out.results || []).slice(0, 5).map(function (r) {
+      return {
+        kind: String(r.kind || '').slice(0, 40), id: String(r.id || '').slice(0, 120),
+        title: healthstore.redactPii(String(r.title || '')).text.slice(0, 200),
+        score: Math.round((Number(r.score) || 0) * 100) / 100,
+        scores: { lexical: (r.scores && r.scores.lexical) || 0, structured: (r.scores && r.scores.structured) || 0, semantic: (r.scores && r.scores.semantic) || 0 }
+      };
+    });
+  } catch (e) { return []; }
+}
+function structuredNumbersFor(question) {
+  const out = [];
+  try {
+    const res = retrieval.retrieve(question, { limit: 5 }, 'ground');
+    const ids = kbIdSets();
+    (res.results || []).forEach(function (r) {
+      if (r.price_incl != null) out.push({ value: Number(r.price_incl), unit: 'EGP', role: 'price_incl', product_id: r.id });
+      if (r.quota_gb != null) out.push({ value: Number(r.quota_gb), unit: 'GB', role: 'quota', product_id: r.id });
+      if (r.speed_mbps != null) out.push({ value: Number(r.speed_mbps), unit: 'Mbps', role: 'speed', product_id: r.id });
+      const p = ids.pkgs[r.id];
+      if (p && p.staff50_price_incl != null) out.push({ value: Number(p.staff50_price_incl), unit: 'EGP', role: 'staff_price', product_id: r.id });
+      if (p && p.deposit_egp != null) out.push({ value: Number(p.deposit_egp), unit: 'EGP', role: 'deposit', product_id: r.id });
+    });
+  } catch (e) {}
+  return out;
+}
+function suggestFailureLayer(rec) {
+  const checks = (rec.selection_trace && rec.selection_trace.checks) || [];
+  for (const c of checks) {
+    if (!c.ok) {
+      const key = String(c.name || '').toLowerCase();
+      for (const k of Object.keys(CHECK_LAYER_MAP)) { if (key.indexOf(k) !== -1) return CHECK_LAYER_MAP[k]; }
+      return 'answer';
+    }
+  }
+  const qo = rec.query_object || {};
+  const top5 = rec.retrieval_top5 || [];
+  if (qo.product_id && !top5.some(function (r) { return r.id === qo.product_id; })) return 'retrieval';
+  if (rec.selection_trace && rec.selection_trace.verdict === 'abstain' && top5.length) return 'abstention';
+  if (rec.defect_class === 'wrong-price') return 'numeric_code';
+  if (rec.defect_class === 'wrong-category') return 'entity';
+  if (rec.defect_class === 'missing-info') return 'retrieval';
+  if (rec.defect_class === 'bad-phrasing') return 'answer';
+  return null;
+}
+async function getServerTrace(requestTraceId) {
+  if (!requestTraceId) return null;
+  try { return await tracestore.get(String(requestTraceId)); } catch (e) { return null; } /* non-throwing by contract */
+}
+function serverTraceSummary(t) {
+  if (!t) return null;
+  const sel = t.selection || {};
+  return {
+    request_trace_id: t.requestId || null,
+    stored_at: t.storedAt || null,
+    fe_build: t.feBuild || null, be_build: t.beBuild || null, kb_version: t.kbVersion || null,
+    sw_state: t.swState || null,
+    cache_source: ['network', 'sw_cache', 'mixed_blocked'].indexOf(t.cacheSource || t.cache_source) !== -1 ? (t.cacheSource || t.cache_source) : 'unknown',
+    deterministic: !!t.deterministic,
+    intent: t.intent ? { intent: t.intent.intent || null, superlative: t.intent.superlative || null, category: t.intent.category || null, division: t.intent.division || null, billing: t.intent.billing || null, system: t.intent.system || null } : null,
+    selection: { selected_ids: Array.isArray(sel.productIds) ? sel.productIds.slice(0, 10) : [], system_id: sel.systemId || null },
+    prices: (Array.isArray(t.prices) ? t.prices : []).slice(0, 10).map(function (p) {
+      return { product_id: p.productId || null, price_incl: p.priceIncl != null ? p.priceIncl : null, staff_price: p.staff50 != null ? p.staff50 : null, source_label: scrubSourceLabel(p.source), approval: p.approvalStatus || null };
+    }),
+    gemini_invoked: !!(t.gemini && t.gemini.invoked),
+    validation: t.validation ? { weak: !!t.validation.weak, signals: t.validation.signals || null } : null,
+    final_text_excerpt: healthstore.redactPii(String(t.finalText || '')).text.slice(0, 400)
+  };
+}
+async function currentValuesFor(idsWanted) {
+  const ids = kbIdSets();
+  let bundle = null;
+  try { bundle = await factstore.getBundle(); } catch (e) {}
+  const out = {};
+  (idsWanted || []).forEach(function (id) {
+    const p = ids.pkgs[id];
+    if (p) {
+      let price = p.price_incl != null ? p.price_incl : null;
+      let staff = p.staff50_price_incl != null ? p.staff50_price_incl : null;
+      try {
+        const ev = kb._factEffectiveValue('pkg:' + id + ':price_incl', bundle);
+        if (ev != null) price = ev;
+        const sv = kb._factEffectiveValue('pkg:' + id + ':staff50_price_incl', bundle);
+        if (sv != null) staff = sv;
+      } catch (e) {}
+      out[id] = {
+        id: id, name: p.name, system_id: ids.pkgSys[id] || null,
+        price_incl: price, staff_price: staff,
+        quota_gb: p.quota_gb != null ? p.quota_gb : (p.home_internet_super_gb != null ? p.home_internet_super_gb : null),
+        speed_mbps: p.speed_mbps != null ? p.speed_mbps : null,
+        source_label: scrubSourceLabel(p.price_confirmed)
+      };
+      return;
+    }
+    const s = ids.systems[id];
+    if (s) out[id] = { id: id, name: s.name_ar || s.name_en || id, system_id: id, price_incl: null, staff_price: null, quota_gb: null, speed_mbps: null, source_label: null };
+  });
+  return out;
+}
+/* query-core analyze() -> benchmark expected_query slots (single
+   mapping used by export derivation AND rerun comparison). */
+function benchQueryFromAnalyze(qc) {
+  qc = qc || {};
+  let intent = qc.intent || 'attribute';
+  if (qc.comparison_metric && intent === 'recommend') intent = 'superlative';
+  if (BENCH_INTENTS.indexOf(intent) === -1) intent = intent === 'general' ? 'attribute' : 'attribute';
+  let serviceLine = qc.service_line || null;
+  if (!serviceLine && qc.division) serviceLine = qc.division === 'Mobile' ? 'mobile' : (qc.division === 'FBB' || qc.division === 'FV' ? 'fixed' : null);
+  if (qc.category === 'wallet') serviceLine = 'wallet';
+  if (qc.division && /business/i.test(String(qc.system_id || ''))) serviceLine = 'business';
+  let metric = null;
+  if (qc.comparison_metric === 'biggest') metric = 'quota_gb';
+  else if (qc.comparison_metric === 'fastest') metric = 'speed_mbps';
+  else if (qc.comparison_metric) metric = 'monthly_equiv_incl';
+  else if (intent === 'price') metric = qc.staff_discount ? 'staff_price_incl' : 'price_incl';
+  const scope = { availability: 'current', budget_max_egp: qc.budget && qc.budget.max != null ? qc.budget.max : null, customer_type: qc.customer_type === 'staff' ? 'staff' : (serviceLine === 'business' ? 'business' : 'consumer'), quota_min_gb: qc.quota && qc.quota.unit === 'GB' ? qc.quota.value : null, product_ids: [], exclude_systems: [], exclude_categories: [] };
+  return {
+    intent: intent, service_line: ['mobile', 'fixed', 'wallet', 'business'].indexOf(serviceLine) !== -1 ? serviceLine : null,
+    category: qc.category || null,
+    payment_type: qc.payment_type === 'bill' ? 'postpaid' : (qc.payment_type === 'card' ? 'prepaid' : null),
+    system_id: qc.system_id || null, product_id: qc.product_id || null,
+    operation: CODE_OPERATIONS.indexOf(qc.operation) !== -1 && qc.operation !== 'other' ? qc.operation : null,
+    metric: metric, scope: scope
+  };
+}
+function deriveBenchQuery(rec) {
+  let qc = null;
+  try { qc = queryCore.analyze(rec.question, {}); } catch (e) {}
+  const derived = benchQueryFromAnalyze(qc);
+  const qo = rec.query_object;
+  if (qo) {
+    /* the trace snapshot (what the engine believed at answer time)
+       seeds the form; the admin confirms/corrects every slot */
+    if (qo.intent && BENCH_INTENTS.indexOf(qo.intent) !== -1) derived.intent = qo.intent;
+    if (qo.service_line) derived.service_line = qo.service_line;
+    if (qo.category) derived.category = qo.category;
+    if (qo.payment_type) derived.payment_type = qo.payment_type === 'bill' ? 'postpaid' : (qo.payment_type === 'card' ? 'prepaid' : qo.payment_type);
+    if (qo.system_id) derived.system_id = qo.system_id;
+    if (qo.product_id) derived.product_id = qo.product_id;
+    if (qo.operation && CODE_OPERATIONS.indexOf(qo.operation) !== -1 && qo.operation !== 'other') derived.operation = qo.operation;
+    if (qo.metric && BENCH_METRICS.indexOf(qo.metric) !== -1) derived.metric = qo.metric;
+    if (qo.scope) derived.scope = Object.assign({}, derived.scope, qo.scope);
+  }
+  return derived;
+}
+function validateBenchQuery(q) {
+  if (!q || typeof q !== 'object') return { error: 'expected_query مطلوب' };
+  const out = { intent: null, service_line: null, category: null, payment_type: null, system_id: null, product_id: null, operation: null, metric: null, scope: { availability: 'current', budget_max_egp: null, customer_type: 'consumer', quota_min_gb: null, product_ids: [], exclude_systems: [], exclude_categories: [] } };
+  if (BENCH_INTENTS.indexOf(q.intent) === -1) return { error: 'خانة intent غير صالحة' };
+  out.intent = q.intent;
+  if (q.service_line != null && ['mobile', 'fixed', 'wallet', 'business'].indexOf(q.service_line) === -1) return { error: 'خانة service_line غير صالحة' };
+  out.service_line = q.service_line || null;
+  out.category = q.category ? String(q.category).slice(0, 60) : null;
+  if (q.payment_type != null && ['prepaid', 'postpaid'].indexOf(q.payment_type) === -1) return { error: 'خانة payment_type غير صالحة' };
+  out.payment_type = q.payment_type || null;
+  const ids = kbIdSets();
+  if (q.system_id != null) { if (!ids.systems[q.system_id]) return { error: 'خانة system_id: نظام غير موجود في قاعدة المعرفة' }; out.system_id = String(q.system_id); }
+  if (q.product_id != null) { if (!ids.pkgs[q.product_id]) return { error: 'خانة product_id: منتج غير موجود في قاعدة المعرفة' }; out.product_id = String(q.product_id); }
+  if (q.operation != null && ['activation', 'cancellation', 'renewal', 'inquiry', 'transfer', 'modification', 'migration'].indexOf(q.operation) === -1) return { error: 'خانة operation غير صالحة' };
+  out.operation = q.operation || null;
+  if (q.metric != null && BENCH_METRICS.indexOf(q.metric) === -1) return { error: 'خانة metric غير صالحة' };
+  out.metric = q.metric || null;
+  if (q.scope && typeof q.scope === 'object') {
+    const sc = q.scope;
+    if (['current', 'grandfather', 'any'].indexOf(sc.availability) !== -1) out.scope.availability = sc.availability;
+    if (sc.budget_max_egp != null) { if (!isFinite(sc.budget_max_egp) || Number(sc.budget_max_egp) < 0) return { error: 'خانة scope.budget_max_egp غير صالحة' }; out.scope.budget_max_egp = Number(sc.budget_max_egp); }
+    if (sc.customer_type != null && ['consumer', 'business', 'staff'].indexOf(sc.customer_type) === -1) return { error: 'خانة scope.customer_type غير صالحة' };
+    if (sc.customer_type) out.scope.customer_type = sc.customer_type;
+    if (sc.quota_min_gb != null) { if (!isFinite(sc.quota_min_gb) || Number(sc.quota_min_gb) < 0) return { error: 'خانة scope.quota_min_gb غير صالحة' }; out.scope.quota_min_gb = Number(sc.quota_min_gb); }
+    ['product_ids', 'exclude_systems', 'exclude_categories'].forEach(function (k) {
+      if (Array.isArray(sc[k])) out.scope[k] = sc[k].map(function (x) { return String(x).slice(0, 80); }).filter(Boolean).slice(0, 10);
+    });
+  }
+  return { value: out };
+}
+function scoringLayersFor(layer, benchAnswer) {
+  const map = {
+    intent: ['intent', 'entity', 'answer'], entity: ['entity', 'answer'], retrieval: ['retrieval', 'answer'],
+    ranking_metric: ['entity', 'retrieval', 'answer', 'numeric'], context: ['entity', 'answer'],
+    answer: ['answer', 'grounded'], numeric_code: ['numeric', 'grounded'], abstention: ['abstention', 'answer']
+  };
+  let layers = (map[layer] || ['intent', 'entity', 'answer', 'numeric', 'grounded']).slice();
+  if (benchAnswer && (benchAnswer.codes || []).length && layers.indexOf('code') === -1) layers.push('code');
+  if (benchAnswer && benchAnswer.type === 'abstain' && layers.indexOf('abstention') === -1) layers.push('abstention');
+  return layers;
+}
+function bucketForBench(q, benchAnswer) {
+  if (q.intent === 'comparison') return 'comparisons';
+  if (q.intent === 'code' || q.intent === 'procedure') return 'codes_procedures';
+  if (q.category === 'gold' || q.service_line === 'wallet' || q.system_id === 'we-gold' || q.system_id === 'we-pay') return 'gold_pay';
+  if (q.payment_type && !q.system_id && !q.product_id) return 'prepaid_postpaid';
+  if (q.service_line === 'mobile') return 'mobile';
+  return 'fixed';
+}
+function kbSha256() {
+  try { return crypto.createHash('sha256').update(JSON.stringify(require('./_kb-data.json')), 'utf8').digest('hex'); }
+  catch (e) { return crypto.createHash('sha256').update('kb-unavailable', 'utf8').digest('hex'); }
+}
+function buildBenchmarkCase(rec, bench, bmId, kbv) {
+  const q = bench.expected_query;
+  const layer = rec.failure_layer || suggestFailureLayer(rec) || 'answer';
+  const benchCase = {
+    id: bmId, bucket: bench.bucket || bucketForBench(q, bench.expected_answer),
+    tags: ['feedback', 'failure:' + layer], meaning_id: null,
+    turns: [healthstore.redactPii(rec.question).text],
+    expected_query: q, expected_answer: bench.expected_answer,
+    source: { kind: 'computed_from_kb', detail: 'حالة من بلاغ موظف مؤكد؛ التوقعات مؤسسة في قاعدة المعرفة ومؤكدة خانة بخانة من الأدمن، ولم تُنسخ من الإجابة المرصودة' },
+    scoring: { layers: scoringLayersFor(layer, bench.expected_answer), pass_rule: 'all_required_layers', tolerance_egp: 0.01, note: null },
+    provenance: { kb_file: 'data/merged-v4.json', derivation: 'feedback export ' + bmId + '; expectations re-derived from KB facts at export time', inputs: ['feedback:' + rec.id, 'kb_version:' + kbv] }
+  };
+  const layerLabel = { intent: 'Intent', entity: 'Entity', retrieval: 'Retrieval', ranking_metric: 'Ranking/Metric', context: 'Context', answer: 'Answer/Generation', numeric_code: 'Numeric/Code grounding', abstention: 'Abstention policy' }[layer] || null;
+  const permanent = {
+    export_version: '1.0.0', exported_at: new Date().toISOString(), kb_sha256: kbSha256(),
+    origin: { kind: 'user_report', detail: 'بلاغ «إجابة غلط؟» مؤكد من الأدمن — طبقة الفشل الأولى: ' + layer, failure_layer: layerLabel, observed_answer_excerpt: healthstore.redactPii(String(rec.answer_excerpt || '')).text.slice(0, 400) || null, source_case_id: rec.id },
+    case: benchCase,
+    validation: { verdict: 'PENDING', validator: 'tests/benchmark-4.0/scripts/validate_benchmark.py', notes: 'الحالة تنضم لمجموعة التطوير بعد نجاح التحقق المستقل (إعادة اشتقاق التوقعات من قاعدة المعرفة)؛ بصمة المعرفة هنا لبصمة نسخة المعرفة الخادمية وقت التصدير' }
+  };
+  return { benchmark_case: benchCase, permanent_case: permanent };
+}
+function kbCodeSet() {
+  const ids = kbIdSets();
+  const codes = {};
+  (ids.K.systems || []).forEach(function (s) { (s.codes || []).forEach(function (c) { if (c && c.code) codes[String(c.code).trim()] = s.id; }); });
+  (((ids.K.general || {}).codes) || []).forEach(function (c) { if (c && c.code) codes[String(c.code).trim()] = 'general'; });
+  return codes;
+}
+async function runRerun(rec, benchCase, kbv) {
+  const question = (benchCase.turns && benchCase.turns[0]) || rec.question;
+  const expQ = benchCase.expected_query || {};
+  const expA = benchCase.expected_answer || {};
+  let qc = null;
+  try { qc = queryCore.analyze(question, {}); } catch (e) {}
+  const actualQ = benchQueryFromAnalyze(qc);
+  let retr = { results: [], confidence: 'none' };
+  try { retr = retrieval.retrieve(question, { limit: 5 }, kbv); } catch (e) {}
+  const top5 = (retr.results || []).slice(0, 5);
+  const top5Ids = top5.map(function (r) { return r.id; });
+  const expProducts = expA.product_ids || [];
+  const structured = structuredNumbersFor(question);
+  const grounded = groundedNumbersFor(question);
+  const layers = {};
+  layers.intent = { pass: actualQ.intent === expQ.intent, expected: expQ.intent, actual: actualQ.intent, detail: actualQ.intent === expQ.intent ? 'النية مطابقة' : 'النية الفعلية مختلفة عن المتوقعة' };
+  const slotChecks = [];
+  let metricMismatch = false;
+  ['service_line', 'category', 'payment_type', 'system_id', 'operation'].forEach(function (slot) {
+    if (expQ[slot] != null) slotChecks.push({ slot: slot, pass: actualQ[slot] === expQ[slot], expected: expQ[slot], actual: actualQ[slot] });
+  });
+  if (expQ.metric != null) { metricMismatch = actualQ.metric !== expQ.metric; slotChecks.push({ slot: 'metric', pass: !metricMismatch, expected: expQ.metric, actual: actualQ.metric }); }
+  if (expQ.product_id != null) slotChecks.push({ slot: 'product_id', pass: top5Ids.indexOf(expQ.product_id) !== -1 || actualQ.product_id === expQ.product_id, expected: expQ.product_id, actual: top5Ids[0] || actualQ.product_id });
+  const entityPass = slotChecks.every(function (c) { return c.pass; });
+  layers.entity = { pass: entityPass, expected: expQ, actual: actualQ, detail: entityPass ? 'كل الخانات المطلوبة مطابقة' : 'خانات مختلفة: ' + slotChecks.filter(function (c) { return !c.pass; }).map(function (c) { return c.slot; }).join('، ') };
+  const recall = expProducts.length ? expProducts.every(function (id) { return top5Ids.indexOf(id) !== -1; }) : top5.length > 0;
+  layers.retrieval = { pass: expProducts.length ? recall : true, recall_at_5: !!recall, top5: top5Ids, expected: expProducts, actual: top5Ids, detail: expProducts.length ? (recall ? 'المنتجات المتوقعة ضمن الخمسة الأوائل' : 'منتج متوقع خارج الخمسة الأوائل') : 'لا منتجات متوقعة — الاسترجاع غير حاكم هنا' };
+  const tol = (benchCase.scoring && benchCase.scoring.tolerance_egp) || 0.01;
+  function numMatchesActual(n) {
+    if (n.role === 'budget') return expQ.scope && expQ.scope.budget_max_egp != null && Math.abs(Number(n.value) - Number(expQ.scope.budget_max_egp)) <= tol;
+    return structured.some(function (s) {
+      return Math.abs(s.value - Number(n.value)) <= Math.max(tol, 0.011) && s.role === n.role && (!n.product_id || s.product_id === n.product_id);
+    });
+  }
+  const expNums = expA.numbers || [];
+  const numericPass = expNums.every(numMatchesActual);
+  layers.numeric = { pass: numericPass, expected: expNums, actual: structured.slice(0, 10), detail: numericPass ? 'كل الأرقام المتوقعة مطابقة لقيم الاختيار الحالي' : 'أرقام غير مطابقة: ' + expNums.filter(function (n) { return !numMatchesActual(n); }).map(function (n) { return n.value; }).join('، ') };
+  const codeSet = kbCodeSet();
+  const expCodes = expA.codes || [];
+  const codePass = expCodes.every(function (c) { return !!codeSet[String(c).trim()]; });
+  layers.code = { pass: codePass, expected: expCodes, actual: expCodes.filter(function (c) { return codeSet[String(c).trim()]; }), detail: codePass ? 'كل الأكواد المتوقعة موجودة في قاعدة المعرفة' : 'أكواد غير موجودة في قاعدة المعرفة' };
+  const groundedPass = expNums.every(function (n) { return n.role === 'budget' || !!grounded[String(parseFloat(n.value))]; }) && codePass;
+  layers.grounded = { pass: groundedPass, expected: expNums.map(function (n) { return n.value; }), actual: groundedList(grounded).slice(0, 10), detail: groundedPass ? 'كل الأرقام والأكواد مؤسسة في قاعدة المعرفة' : 'قيمة متوقعة غير مؤسسة في قاعدة المعرفة' };
+  const abstainExpected = expA.type === 'abstain';
+  const abstainActual = !top5.length || retr.confidence === 'low' || (qc && qc.action === 'clarify');
+  layers.abstention = { pass: abstainExpected ? !!abstainActual : top5.length > 0, expected: abstainExpected ? 'abstain' : 'answer', actual: abstainActual ? 'abstain' : 'answer', detail: abstainExpected ? (abstainActual ? 'امتناع/توضيح صحيح' : 'المحرك يجيب بمنتج رغم توقع الامتناع') : (top5.length ? 'يوجد جواب مؤسس' : 'امتناع غير متوقع') };
+  const required = (benchCase.scoring && benchCase.scoring.layers) || ['intent', 'entity', 'answer'];
+  const layerPass = {
+    intent: layers.intent.pass, entity: layers.entity.pass, retrieval: layers.retrieval.pass,
+    /* answer = selection correctness (right product/system chosen);
+       numeric/code grounding is attributed separately, after answer */
+    answer: layers.entity.pass && layers.retrieval.pass,
+    numeric: layers.numeric.pass, code: layers.code.pass, grounded: layers.grounded.pass, abstention: layers.abstention.pass, confusion: layers.entity.pass
+  };
+  const verdict = required.every(function (l) { return layerPass[l] !== false; }) ? 'pass' : 'fail';
+  let firstFailed = null;
+  const order = [
+    ['intent', layers.intent.pass], ['entity', entityPass && !metricMismatch ? true : (slotChecks.some(function (c) { return !c.pass && c.slot !== 'metric'; }) ? false : true)],
+    ['retrieval', layers.retrieval.pass], ['ranking_metric', !metricMismatch], ['answer', layerPass.answer],
+    ['numeric_code', layers.numeric.pass && layers.code.pass && layers.grounded.pass], ['abstention', layers.abstention.pass]
+  ];
+  for (const pair of order) { if (!pair[1]) { firstFailed = pair[0]; break; } }
+  if (verdict === 'pass') firstFailed = null;
+  const prev = (rec.rerun_history || [])[(rec.rerun_history || []).length - 1] || null;
+  let deltaPrev = null;
+  if (prev) {
+    const flipped = Object.keys(layers).filter(function (k) { return prev.layers && prev.layers[k] && prev.layers[k].pass !== layers[k].pass; });
+    deltaPrev = { flipped_layers: flipped, verdict_from: prev.verdict, verdict_to: verdict };
+  }
+  const selectedThen = (rec.selection_trace && rec.selection_trace.selected_ids) || [];
+  return {
+    at: new Date().toISOString(), kb_version: kbv, verdict: verdict, layers: layers,
+    first_failed_layer: firstFailed, checked_scope: 'server_layers',
+    delta_vs_prev: deltaPrev,
+    delta_vs_report_trace: { selected_then: selectedThen, selected_now: top5Ids.slice(0, 3) }
+  };
+}
+async function appendRerun(rec, rerun) {
+  const hist = (rec.rerun_history || []).slice();
+  hist.push(rerun);
+  /* cap 20 + the baseline (first entry) is never evicted */
+  const capped = hist.length > 21 ? [hist[0]].concat(hist.slice(hist.length - 20)) : hist;
+  return healthstore.updateFeedback(rec.id, { rerun_history: capped }, 'admin', 'rerun-case', rerun.verdict + (rerun.first_failed_layer ? ' — ' + rerun.first_failed_layer : ''));
+}
+/* ----- Phase هـ code-review batches (derived from _code-db.json
+   with the same tiering as scripts/build-code-db.js) ----- */
+let CODE_DB = null;
+function codeDb() {
+  if (!CODE_DB) { try { CODE_DB = require('./_code-db.json'); } catch (e) { CODE_DB = { entities: [] }; } }
+  return CODE_DB;
+}
+function codeTierOf(e) {
+  if (e.approval_status === 'conflict') return 'T0-conflict';
+  if (e.classification_status !== 'قيد التأكيد') return null;
+  if (e.operation) return 'T1-medium-confirm';
+  if ((e.operation_candidates || []).length) return 'T2-dual-or-menu';
+  return 'T3-no-evidence';
+}
+function codeBatchesDerived() {
+  const db = codeDb();
+  const ids = kbIdSets();
+  const sysOrder = {};
+  (ids.K.systems || []).forEach(function (s, i) { sysOrder[s.id] = i; });
+  const tiers = { 'T0-conflict': [], 'T1-medium-confirm': [], 'T2-dual-or-menu': [], 'T3-no-evidence': [] };
+  (db.entities || []).forEach(function (e) { const t = codeTierOf(e); if (t) tiers[t].push(e); });
+  const batches = [];
+  let n = 0;
+  Object.keys(tiers).forEach(function (tier) {
+    const list = tiers[tier].slice().sort(function (a, b) {
+      const ka = a.system_id == null ? 9999 : (sysOrder[a.system_id] != null ? sysOrder[a.system_id] : 9998);
+      const kb2 = b.system_id == null ? 9999 : (sysOrder[b.system_id] != null ? sysOrder[b.system_id] : 9998);
+      return ka - kb2 || (a.code_id < b.code_id ? -1 : a.code_id > b.code_id ? 1 : 0);
+    });
+    for (let i = 0; i < list.length; i += 25) {
+      const slice = list.slice(i, i + 25);
+      n++;
+      batches.push({ batch_id: 'E-' + String(n).padStart(2, '0'), tier: tier, systems: Array.from(new Set(slice.map(function (e) { return e.system_id || 'general'; }))), entity_count: slice.length, row_count_covered: slice.reduce(function (a, e) { return a + 1 + (e.aliases || []).length; }, 0), code_ids: slice.map(function (e) { return e.code_id; }) });
+    }
+  });
+  return batches;
+}
+function codeRowView(e, records, numProj) {
+  const rec = records['codeop:' + e.code_id];
+  const v = rec && rec.value && typeof rec.value === 'object' ? rec.value : null;
+  let status = e.approval_status;
+  let productId = e.product_id || null;
+  let operation = e.operation || null;
+  let lastReviewed = e.last_reviewed || null;
+  let stale = false;
+  if (v) {
+    operation = v.operation != null ? v.operation : operation;
+    productId = v.product_id != null ? v.product_id : productId;
+    lastReviewed = v.last_reviewed || lastReviewed;
+    status = v.approval_status || status;
+    /* Phase هـ rule: editing an approved code value returns the row
+       to «قيد التأكيد» until re-approved */
+    if (v.code_value_snapshot != null && e.num_key) {
+      try {
+        const cur = kb._effectiveValue(e.num_key, numProj || null);
+        if (cur != null && String(cur) !== String(v.code_value_snapshot) && status === 'approved') { status = 'قيد التأكيد'; stale = true; }
+      } catch (err) {}
+    }
+  }
+  return {
+    code_id: e.code_id, code: e.code, service: e.usage || '', system_id: e.system_id, system_name: e.system_name_ar || e.system_id || 'عام',
+    proposed_operation: e.operation || null, operation_candidates: e.operation_candidates || [],
+    operation: operation, confidence: e.confidence || null,
+    candidates: (e.product_link_candidates || []).map(function (c) { return c.product_id; }),
+    product_id: productId, approval_status: status, tier: codeTierOf(e),
+    conflict: e.approval_status === 'conflict', gf_reference_only: e.approval_status === 'reference-only' || e.validity === 'grandfather',
+    stale_code_value: stale, last_reviewed: lastReviewed,
+    source_label: 'بيانات الشركة' + (lastReviewed ? ' — رُوجع ' + String(lastReviewed).slice(0, 10) : ' — لم يُراجع بعد'),
+    evidence_terms: (e.evidence || []).map(function (x) { return x.term; }).filter(Boolean).slice(0, 5)
+  };
+}
+async function transitionFactByKey(key, toStatus, actor, why) {
+  const records = await factstore.getAllRecords();
+  if (records[key]) {
+    const out = await factstore.transitionFact(key, toStatus, actor, why);
+    if (out.error) return out;
+    return { record: out.record, kb_version: out.kb_version };
+  }
+  const metaKey = 'meta:' + key;
+  const metaRec = records[metaKey];
+  const curStatus = metaRec ? (metaRec.value && metaRec.value.approval_status) : 'Published';
+  const allowed = factstore.TRANSITIONS[curStatus] || [];
+  if (factstore.STATUSES.indexOf(toStatus) === -1) return { error: 'bad_status', allowed: allowed };
+  if (allowed.indexOf(toStatus) === -1) return { error: 'bad_transition', from: curStatus, allowed: allowed };
+  const prevVal = metaRec && metaRec.value ? metaRec.value : {};
+  const out = await factstore.setFact(metaKey, {
+    value: { approval_status: toStatus, valid_from: prevVal.valid_from || null, valid_to: prevVal.valid_to || null },
+    old_value: { approval_status: curStatus }, approval_status: 'Published',
+    why: why || ('حالة اعتماد الحقيقة: ' + curStatus + ' → ' + toStatus)
+  }, actor);
+  return { record: out.record, kb_version: out.kb_version };
+}
+
 async function feedbackHandler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
   kb._loadKb();
@@ -2374,6 +2910,85 @@ async function feedbackHandler(req, res) {
       if (view === 'events') {
         const out = await healthstore.listEvents({ type: q.type || null, false_only: q.false_only === '1', limit: q.limit, offset: q.offset });
         res.status(200).json({ ok: true, events: out.items, total: out.total, backend: healthstore.backend() });
+        return;
+      }
+      if (view === 'trace') {
+        const rec = await healthstore.getFeedback(String(q.id || ''));
+        if (!rec) { res.status(404).json({ ok: false, reason: 'not_found', error: 'البلاغ غير موجود' }); return; }
+        const serverTrace = await getServerTrace(rec.request_trace_id);
+        let trust = rec.trace_trust || (rec.schema_version === 2 ? 'none' : 'none');
+        let current = rec;
+        if (serverTrace && trust !== 'server_trace') {
+          trust = 'server_trace';
+          current = await healthstore.updateFeedback(rec.id, { trace_trust: 'server_trace' }, 'admin', 'trace-confirmed', String(rec.request_trace_id || '')) || rec;
+        }
+        const wanted = [];
+        ((current.selection_trace && current.selection_trace.selected_ids) || []).forEach(function (x) { if (wanted.indexOf(x) === -1) wanted.push(x); });
+        (current.retrieval_top5 || []).forEach(function (r) { if (wanted.indexOf(r.id) === -1) wanted.push(r.id); });
+        if (serverTrace && serverTrace.selection) (serverTrace.selection.productIds || []).forEach(function (x) { if (wanted.indexOf(x) === -1) wanted.push(x); });
+        const records = await factstore.getAllRecords();
+        const sysSet = {};
+        wanted.forEach(function (x) { sysSet[x] = 1; });
+        if (current.query_object && current.query_object.system_id) sysSet[current.query_object.system_id] = 1;
+        const openConflicts = effectiveConflicts(records).filter(function (c) {
+          if (c.status === 'resolved') return false;
+          const pkgs = (c.affected && c.affected.packages) || [];
+          const syss = (c.affected && c.affected.systems) || [];
+          return pkgs.some(function (p) { return sysSet[p]; }) || syss.some(function (s) { return sysSet[s]; });
+        }).map(function (c) { return { id: c.id, title: c.title || c.id, status: c.status || 'open', group: c.group || null }; });
+        await audit.log('admin', 'feedback_trace_view', rec.id, { kb_version: await factstore.kbVersion(), trace_trust: trust });
+        res.status(200).json({
+          ok: true, feedback: current,
+          schema_version: current.schema_version === 2 ? 2 : 1,
+          trace_available: !!(current.query_object || current.selection_trace || (current.retrieval_top5 || []).length || serverTrace),
+          trace_trust: trust,
+          server_trace: serverTraceSummary(serverTrace),
+          current_values: await currentValuesFor(wanted),
+          open_conflicts: openConflicts,
+          suggested_layer: suggestFailureLayer(current),
+          diagnostics_link: current.request_trace_id ? '#diag/' + current.request_trace_id : null,
+          kb_version: await factstore.kbVersion()
+        });
+        return;
+      }
+      if (view === 'code-batches' || view === 'code-batch') {
+        const records = await factstore.getAllRecords();
+        const numProj = await factstore.numProjection();
+        const db = codeDb();
+        const byId = {};
+        (db.entities || []).forEach(function (e) { byId[e.code_id] = e; });
+        const batches = codeBatchesDerived().map(function (b) {
+          const rows = b.code_ids.map(function (cid) { return byId[cid] ? codeRowView(byId[cid], records, numProj) : null; }).filter(Boolean);
+          const decided = rows.filter(function (r) { return r.approval_status === 'approved' || r.approval_status === 'multi_op'; }).length;
+          const conflict = rows.filter(function (r) { return r.conflict && r.approval_status !== 'approved'; }).length;
+          const out = { batch_id: b.batch_id, tier: b.tier, systems: b.systems, total: rows.length, decided: decided, pending: rows.length - decided, conflict: conflict, row_count_covered: b.row_count_covered };
+          if (view === 'code-batch' && String(q.batch || '') === b.batch_id) out.rows = rows;
+          return out;
+        });
+        if (view === 'code-batch' && !batches.some(function (b) { return b.rows; })) { res.status(404).json({ ok: false, reason: 'not_found', error: 'الدفعة غير موجودة' }); return; }
+        res.status(200).json({ ok: true, batches: batches, kb_version: await factstore.kbVersion(), source_label: 'بيانات الشركة — دفعات مراجعة الأكواد' });
+        return;
+      }
+      if (view === 'impact') {
+        const snapshots = await healthstore.listSnapshots(20);
+        const all = await healthstore.listFeedback({ limit: 200, offset: 0 });
+        const openByLayer = {};
+        FAILURE_LAYERS.forEach(function (l) { openByLayer[l] = 0; });
+        let unclassified = 0;
+        all.items.forEach(function (r) {
+          if (r.status !== 'new' && r.status !== 'confirmed') return;
+          if (r.failure_layer && openByLayer[r.failure_layer] != null) openByLayer[r.failure_layer]++; else unclassified++;
+        });
+        let delta = null;
+        if (snapshots.length >= 2) {
+          const cur = snapshots[0], prev = snapshots[1];
+          delta = {};
+          Object.keys(cur.layers || {}).forEach(function (k) {
+            const a = prev.layers && prev.layers[k], b = cur.layers[k];
+            if (a && b && a.den > 0 && b.den > 0) delta[k] = { from: a, to: b, delta_pp: Math.round(((b.num / b.den) - (a.num / a.den)) * 10000) / 100 };
+          });
+        }
+        res.status(200).json({ ok: true, snapshots: snapshots, open_by_layer: openByLayer, open_unclassified: unclassified, delta_vs_prev: delta, kb_version: await factstore.kbVersion() });
         return;
       }
       const out = await healthstore.listFeedback({ status: q.status || null, defect_class: q.defect_class || null, q: q.q || null, limit: q.limit, offset: q.offset });
@@ -2403,8 +3018,43 @@ async function feedbackHandler(req, res) {
         if (built.error) { res.status(400).json({ ok: false, reason: 'bad_value', error: built.error }); return; }
         const dup = await healthstore.findDuplicate(built.record.qhash);
         if (dup) { res.status(200).json({ ok: true, duplicate: true, id: dup.id }); return; }
-        await healthstore.putFeedback(built.record);
-        res.status(200).json({ ok: true, id: built.record.id, pii_redacted: built.record.pii_redacted });
+        /* Phase ط record v2: sanitize the trace payload, recompute
+           retrieval server-side, stamp kb_version, and confirm the
+           opaque request_trace_id against the Round-2 trace store
+           (non-throwing: a missing trace never blocks a report). */
+        const rec = built.record;
+        const kbv = await factstore.kbVersion();
+        const traceIn = body.trace && typeof body.trace === 'object' ? body.trace : (body.request_trace_id || body.build_stamp ? { request_trace_id: body.request_trace_id, build_stamp: body.build_stamp, cache_source: body.cache_source } : null);
+        const tr = sanitizeTracePayload(traceIn, rec.question);
+        const serverTrace = await getServerTrace(tr.request_trace_id);
+        rec.schema_version = 2;
+        rec.query_object = tr.query_object;
+        rec.selection_trace = tr.selection_trace;
+        rec.retrieval_top5 = recomputeRetrievalTop5(rec.question, kbv);
+        rec.retrieval_source = 'recomputed_at_submit';
+        rec.request_trace_id = tr.request_trace_id;
+        rec.build_stamp = tr.build_stamp;
+        rec.kb_version = kbv;
+        rec.cache_source = serverTrace ? serverTraceSummary(serverTrace).cache_source : tr.cache_source;
+        rec.trace_trust = serverTrace ? 'server_trace' : (tr.trace_accepted ? 'client_ctx' : 'none');
+        rec.trace_dropped_ids = tr.trace_dropped_ids;
+        rec.trace_truncated = tr.trace_truncated;
+        rec.failure_layer = null;
+        rec.corrections = [];
+        rec.code_decisions = [];
+        rec.benchmark_case_id = null;
+        rec.benchmark_case = null;
+        rec.rerun_history = [];
+        rec.impact_refs = [];
+        if (tr.pii_stream_hit) {
+          const scrubText = function (s) { return String(s || '').replace(/\d[\d\s.\-]{2,}\d|\d{3,}/g, '[رقم محذوف]'); };
+          rec.question = scrubText(rec.question);
+          rec.answer_excerpt = scrubText(rec.answer_excerpt);
+          rec.note = scrubText(rec.note);
+          rec.pii_redacted = true;
+        }
+        await healthstore.putFeedback(rec);
+        res.status(200).json({ ok: true, id: rec.id, pii_redacted: rec.pii_redacted, trace_accepted: tr.trace_accepted, trace_dropped_ids: tr.trace_dropped_ids, trace_trust: rec.trace_trust });
         return;
       }
       const builtEv = healthstore.sanitizeEvent(body, auth.role);
@@ -2418,7 +3068,105 @@ async function feedbackHandler(req, res) {
     }
     /* admin ops */
     if (auth.role !== 'admin') { res.status(403).json({ ok: false, reason: 'forbidden', error: 'العملية دي للأدمن بس' }); return; }
-    if (await rl(req, res, 'feedback-admin', 60)) return;
+    if (op === 'rerun-case') { if (await rl(req, res, 'feedback-rerun', 20)) return; }
+    else if (op === 'impact-snapshot') { if (await rl(req, res, 'feedback-impact', 10)) return; }
+    else if (await rl(req, res, 'feedback-admin', 60)) return;
+    if (op === 'code-decide') {
+      const decisions = Array.isArray(body.decisions) ? body.decisions : null;
+      if (!decisions || !decisions.length) { res.status(400).json({ ok: false, reason: 'bad_value', error: 'ابعت قرارًا صريحًا لكل صف عايز تقرره' }); return; }
+      if (decisions.length > 25) { res.status(400).json({ ok: false, reason: 'too_many', error: 'أقصى عدد قرارات في الطلب الواحد 25' }); return; }
+      const db = codeDb();
+      const byId = {};
+      (db.entities || []).forEach(function (e) { byId[e.code_id] = e; });
+      const records0 = await factstore.getAllRecords();
+      const conflicts0 = effectiveConflicts(records0);
+      const decided = [];
+      let kbv = await factstore.kbVersion();
+      for (const d of decisions) {
+        const codeId = String((d && d.code_id) || '');
+        const e = byId[codeId];
+        if (!e) { res.status(400).json({ ok: false, reason: 'bad_code', error: 'صف كود غير موجود: ' + codeId }); return; }
+        if (CODE_DECISIONS.indexOf(d.decision) === -1) { res.status(400).json({ ok: false, reason: 'bad_decision', error: 'قرار غير صالح لصف ' + codeId }); return; }
+        if (EVIDENCE_TYPES.indexOf(d.evidence_type) === -1) { res.status(400).json({ ok: false, reason: 'bad_evidence', error: 'نوع الدليل مطلوب لصف ' + codeId }); return; }
+        const operation = d.operation != null ? String(d.operation) : (d.decision === 'approve' ? e.operation : null);
+        if ((d.decision === 'approve' || d.decision === 'change') && CODE_OPERATIONS.indexOf(operation) === -1) { res.status(400).json({ ok: false, reason: 'bad_operation', error: 'اختر عملية صالحة لصف ' + codeId }); return; }
+        const ids = kbIdSets();
+        const productId = d.product_id != null ? String(d.product_id) : null;
+        if (productId && !ids.pkgs[productId]) { res.status(400).json({ ok: false, reason: 'bad_product', error: 'منتج غير موجود لصف ' + codeId }); return; }
+        if (e.approval_status === 'conflict' && (d.decision === 'approve' || d.decision === 'change')) {
+          const cid = String(d.conflict_id || '');
+          const conf = conflicts0.find(function (c) { return c.id === cid; });
+          if (d.evidence_type !== 'bss_live' || !conf || conf.status !== 'resolved') {
+            res.status(400).json({ ok: false, reason: 'bss_required', error: 'صف تعارض مقفول: الاعتماد محتاج تأكيد من السيستم الحي وحسم التعارض المرتبط الأول' }); return;
+          }
+        }
+        const gfRef = e.approval_status === 'reference-only' || e.validity === 'grandfather';
+        const approval = gfRef ? 'reference-only' : (d.decision === 'approve' || d.decision === 'change' ? 'approved' : (d.decision === 'multi_op' ? 'multi_op' : 'قيد التأكيد'));
+        let codeSnapshot = e.code;
+        try { const cur = kb._effectiveValue(e.num_key, await factstore.numProjection()); if (cur != null) codeSnapshot = cur; } catch (err) {}
+        const value = {
+          code_id: codeId, decision: d.decision, operation: operation || null, product_id: productId,
+          evidence_type: d.evidence_type, approval_status: approval, code_value_snapshot: codeSnapshot,
+          last_reviewed: new Date().toISOString().slice(0, 10), why: String(d.why || '').slice(0, 300)
+        };
+        const out = await factstore.setFact('codeop:' + codeId, {
+          value: value, old_value: records0['codeop:' + codeId] ? records0['codeop:' + codeId].value : null,
+          source_type: EVIDENCE_SOURCE_TYPE[d.evidence_type], approval_status: 'Published',
+          why: value.why || ('قرار مراجعة كود: ' + d.decision + ' — دليل: ' + d.evidence_type)
+        }, auth.role);
+        kbv = out.kb_version;
+        await audit.log(auth.role, 'feedback_code_decision', codeId + ' ' + d.decision, { why: value.why, kb_version: kbv, evidence_type: d.evidence_type, operation: operation || '', product_id: productId || '' });
+        decided.push({ code_id: codeId, decision: d.decision, approval_status: approval, operation: operation || null, product_id: productId });
+      }
+      try { await kb.refreshFactOverrides(true); } catch (e) {}
+      let linkedRec = null;
+      if (body.feedback_id) {
+        const fbRec = await healthstore.getFeedback(String(body.feedback_id));
+        if (fbRec && fbRec.status !== 'resolved' && fbRec.status !== 'rejected') {
+          const entries = decided.map(function (x) { return { at: new Date().toISOString(), code_id: x.code_id, decision: x.decision, operation: x.operation, product_id: x.product_id }; });
+          linkedRec = await healthstore.updateFeedback(fbRec.id, { code_decisions: (fbRec.code_decisions || []).concat(entries) }, auth.role, 'code-decide', entries.map(function (x) { return x.code_id; }).join('، '));
+        }
+      }
+      res.status(200).json({ ok: true, decided: decided, kb_version: kbv, feedback: linkedRec });
+      return;
+    }
+    if (op === 'impact-snapshot') {
+      const snap = body.snapshot && typeof body.snapshot === 'object' ? body.snapshot : null;
+      if (!snap || JSON.stringify(snap).length > 16384) { res.status(400).json({ ok: false, reason: 'bad_snapshot', error: 'لقطة المقاييس غير صالحة أو أكبر من الحد' }); return; }
+      const sid = String(snap.snapshot_id || '');
+      if (!sid || sid.length > 80 || !snap.taken_at || !snap.kb_version || !snap.benchmark_version || !snap.scope || !snap.layers || typeof snap.layers !== 'object') {
+        res.status(400).json({ ok: false, reason: 'bad_snapshot', error: 'لقطة المقاييس ناقصة خانات إلزامية' }); return;
+      }
+      const layers = {};
+      for (const k of Object.keys(snap.layers)) {
+        const L = snap.layers[k];
+        if (!L || !Number.isInteger(L.num) || !Number.isInteger(L.den) || L.num < 0 || L.den < 0 || L.num > L.den) {
+          res.status(400).json({ ok: false, reason: 'bad_snapshot', error: 'طبقة «' + k + '» لازم تحمل بسطًا ومقامًا صريحين' }); return;
+        }
+        layers[String(k).slice(0, 60)] = { num: L.num, den: L.den };
+      }
+      const flipped = (Array.isArray(snap.flipped) ? snap.flipped : []).slice(0, 200).map(function (f) {
+        return { case_id: String(f.case_id || '').slice(0, 40), from: f.from === 'pass' ? 'pass' : 'fail', to: f.to === 'pass' ? 'pass' : 'fail' };
+      }).filter(function (f) { return f.case_id; });
+      const stored = {
+        snapshot_id: sid, taken_at: String(snap.taken_at).slice(0, 40), kb_version: String(snap.kb_version).slice(0, 40),
+        benchmark_version: String(snap.benchmark_version).slice(0, 40), scope: String(snap.scope).slice(0, 120),
+        layers: layers, confusion: snap.confusion && typeof snap.confusion === 'object' ? snap.confusion : {},
+        flipped: flipped, stored_at: new Date().toISOString()
+      };
+      await healthstore.putSnapshot(stored);
+      const allFb = await healthstore.listFeedback({ limit: 200, offset: 0 });
+      const flippedIds = {};
+      flipped.forEach(function (f) { flippedIds[f.case_id] = 1; });
+      for (const r of allFb.items) {
+        if (r.benchmark_case_id && flippedIds[r.benchmark_case_id]) {
+          await healthstore.updateFeedback(r.id, { impact_refs: (r.impact_refs || []).concat([{ snapshot_id: sid, at: stored.stored_at, kb_version: stored.kb_version, scope: stored.scope }]) }, auth.role, 'impact-snapshot', sid);
+        }
+      }
+      await audit.log(auth.role, 'feedback_impact_snapshot', sid, { kb_version: stored.kb_version, why: stored.scope });
+      res.status(200).json({ ok: true, snapshot: stored });
+      return;
+    }
     const id = String(body.id || '');
     const rec = await healthstore.getFeedback(id);
     if (!rec) { res.status(404).json({ ok: false, reason: 'not_found', error: 'البلاغ غير موجود' }); return; }
@@ -2426,9 +3174,21 @@ async function feedbackHandler(req, res) {
       const cls = String(body.defect_class || '');
       if (healthstore.DEFECT_CLASSES.indexOf(cls) === -1) { res.status(400).json({ ok: false, reason: 'bad_class', error: 'تصنيف العيب غير صالح' }); return; }
       if (rec.status === 'resolved' || rec.status === 'rejected') { res.status(409).json({ ok: false, reason: 'closed', error: 'البلاغ مقفول خلاص' }); return; }
-      const next = await healthstore.updateFeedback(id, { defect_class: cls, status: op === 'confirm' ? 'confirmed' : rec.status }, auth.role, op, cls);
-      await audit.log(auth.role, 'feedback_' + op, id, { why: cls, kb_version: await factstore.kbVersion() });
-      res.status(200).json({ ok: true, feedback: next });
+      const suggested = suggestFailureLayer(Object.assign({}, rec, { defect_class: cls }));
+      let layer = rec.failure_layer || null;
+      if (body.failure_layer != null) {
+        if (FAILURE_LAYERS.indexOf(body.failure_layer) === -1) { res.status(400).json({ ok: false, reason: 'bad_layer', error: 'الطبقة الفاشلة غير صالحة', suggested_layer: suggested }); return; }
+        layer = body.failure_layer;
+      }
+      const hasTrace = !!(rec.query_object || rec.selection_trace || (rec.retrieval_top5 || []).length);
+      if (op === 'confirm' && hasTrace && !layer) {
+        res.status(400).json({ ok: false, reason: 'bad_layer', error: 'اختار الطبقة الفاشلة الأولى قبل تأكيد العيب', suggested_layer: suggested }); return;
+      }
+      const patch = { defect_class: cls, status: op === 'confirm' ? 'confirmed' : rec.status };
+      if (layer) patch.failure_layer = layer;
+      const next = await healthstore.updateFeedback(id, patch, auth.role, op, cls + (layer ? ' — ' + layer : ''));
+      await audit.log(auth.role, 'feedback_' + op, id, { why: cls, kb_version: await factstore.kbVersion(), failure_layer: layer || '' });
+      res.status(200).json({ ok: true, feedback: next, suggested_layer: suggested });
       return;
     }
     if (op === 'reject') {
@@ -2455,53 +3215,216 @@ async function feedbackHandler(req, res) {
         if (!registryAll().some(function (c) { return c.id === cid; })) { res.status(400).json({ ok: false, reason: 'bad_conflict', error: 'التعارض المرتبط غير موجود' }); return; }
         patch.linked_conflict_id = cid;
       }
+      const kbvR = await factstore.kbVersion();
+      const snaps = await healthstore.listSnapshots(1);
+      patch.impact_refs = (rec.impact_refs || []).concat([{
+        snapshot_id: snaps.length ? snaps[0].snapshot_id : 'kb-' + kbvR,
+        at: new Date().toISOString(), kb_version: kbvR,
+        scope: rec.benchmark_case_id ? 'case:' + rec.benchmark_case_id : 'feedback:' + rec.id
+      }]);
       const next = await healthstore.updateFeedback(id, patch, auth.role, 'resolve', note);
-      await audit.log(auth.role, 'feedback_resolve', id, { why: note, fact_key: patch.linked_fact_key || '', conflict_id: patch.linked_conflict_id || '' });
-      res.status(200).json({ ok: true, feedback: next });
+      await audit.log(auth.role, 'feedback_resolve', id, { why: note, fact_key: patch.linked_fact_key || '', conflict_id: patch.linked_conflict_id || '', kb_version: kbvR });
+      res.status(200).json({ ok: true, feedback: next, suggest_rerun: !!rec.benchmark_case_id });
+      return;
+    }
+    if (op === 'correct-link') {
+      if (rec.status === 'resolved' || rec.status === 'rejected') { res.status(409).json({ ok: false, reason: 'closed', error: 'البلاغ مقفول — التصحيح محتاج بلاغًا مفتوحًا' }); return; }
+      const corr = body.correction && typeof body.correction === 'object' ? body.correction : {};
+      const kind = String(corr.kind || '');
+      if (['product_link', 'classification', 'value'].indexOf(kind) === -1) { res.status(400).json({ ok: false, reason: 'bad_kind', error: 'نوع التصحيح غير صالح' }); return; }
+      const factKey = String(corr.fact_key || '').slice(0, 200);
+      if (!factKey) { res.status(400).json({ ok: false, reason: 'bad_fact_key', error: 'مفتاح الحقيقة مطلوب' }); return; }
+      if (EVIDENCE_TYPES.indexOf(corr.evidence_type) === -1) { res.status(400).json({ ok: false, reason: 'bad_evidence', error: 'اختر نوع الدليل (تأكيد من السيستم الحي / جدول رسمي / بيانات الشركة / بلاغ موظف)' }); return; }
+      const why = String(corr.why || '').trim().slice(0, 300);
+      if (!why) { res.status(400).json({ ok: false, reason: 'why_required', error: 'اكتب سبب التصحيح — كل تصحيح لازم يكون موثقًا' }); return; }
+      if (corr.computed_from_vat === true) { res.status(400).json({ ok: false, reason: 'bad_value', error: 'سعر الموظفين قيمة من الجدول مباشرة — لا يُحسب من الضريبة أبدًا' }); return; }
+      const parts = factKey.split(':');
+      if ((parts[2] === 'billing_group' || parts[2] === 'billing') && parts[0] !== 'sys') {
+        res.status(400).json({ ok: false, reason: 'bad_fact_key', error: 'تصنيف الفوترة على مستوى النظام كله — صحّحه بمفتاح sys:<النظام>:billing_group مش على باقة منفردة' }); return;
+      }
+      const validated = await validateFact(factKey, corr.new_value);
+      if (validated.error) { res.status(400).json({ ok: false, reason: 'bad_value', error: validated.error, fact_key: factKey }); return; }
+      const bundle = await factstore.getBundle();
+      const old = await oldValueFor(factKey, bundle);
+      const out = await factstore.setFact(factKey, {
+        value: validated.value, old_value: old === undefined ? null : old,
+        source_type: EVIDENCE_SOURCE_TYPE[corr.evidence_type],
+        why: why + ' (تصحيح من بلاغ ' + rec.id + ' — ' + SOURCE_TAG + ')'
+      }, auth.role);
+      try { await kb.refreshFactOverrides(true); } catch (e) {}
+      await audit.log(auth.role, 'feedback_correct_link', factKey + ' ' + fmtVal(old) + ' -> ' + fmtVal(validated.value), { old: fmtVal(old), new: fmtVal(validated.value), why: why, kb_version: out.kb_version, evidence_type: corr.evidence_type, feedback_id: rec.id });
+      await audit.log(auth.role, 'fact_override_set', factKey + ' ' + fmtVal(old) + ' -> ' + fmtVal(validated.value), { old: fmtVal(old), new: fmtVal(validated.value), why: why, kb_version: out.kb_version, source_type: EVIDENCE_SOURCE_TYPE[corr.evidence_type] });
+      const entry = { at: new Date().toISOString(), kind: kind, fact_key: factKey, old_value: old === undefined ? null : old, new_value: validated.value, evidence_type: corr.evidence_type, by: 'admin', why: why };
+      const next = await healthstore.updateFeedback(id, { corrections: (rec.corrections || []).concat([entry]) }, auth.role, 'correct-link', factKey);
+      res.status(200).json({ ok: true, feedback: next, fact: { key: factKey, old_value: entry.old_value, new_value: validated.value, kb_version: out.kb_version, source_tag: SOURCE_TAG } });
+      return;
+    }
+    if (op === 'approve-fact') {
+      const factKey = String(body.fact_key || '').slice(0, 200);
+      const toStatus = String(body.to_status || '');
+      const why = String(body.why || '').trim().slice(0, 300);
+      if (!factKey) { res.status(400).json({ ok: false, reason: 'bad_fact_key', error: 'مفتاح الحقيقة مطلوب' }); return; }
+      if (!why) { res.status(400).json({ ok: false, reason: 'why_required', error: 'اكتب سبب الاعتماد' }); return; }
+      const out = await transitionFactByKey(factKey, toStatus, auth.role, why);
+      if (out.error) { res.status(400).json({ ok: false, reason: out.error === 'bad_status' ? 'bad_status' : 'bad_transition', error: 'انتقال حالة غير مسموح', allowed: out.allowed || [] }); return; }
+      try { await kb.refreshFactOverrides(true); } catch (e) {}
+      await audit.log(auth.role, 'feedback_approve_fact', factKey + ' -> ' + toStatus, { why: why, kb_version: out.kb_version, feedback_id: rec.id });
+      await audit.log(auth.role, 'fact_transition', factKey + ' -> ' + toStatus, { why: why, kb_version: out.kb_version });
+      const next = await healthstore.updateFeedback(id, {}, auth.role, 'approve-fact', factKey + ' -> ' + toStatus);
+      res.status(200).json({ ok: true, feedback: next, fact: { key: factKey, to_status: toStatus, kb_version: out.kb_version } });
+      return;
+    }
+    if (op === 'rerun-case') {
+      let benchCase = rec.benchmark_case || null;
+      if (body.benchmark_case && typeof body.benchmark_case === 'object') {
+        const qv = validateBenchQuery(body.benchmark_case.expected_query || deriveBenchQuery(rec));
+        if (qv.error) { res.status(400).json({ ok: false, reason: 'bad_query_slot', error: qv.error }); return; }
+        benchCase = {
+          id: rec.benchmark_case_id || 'BM-FBK-0000', turns: [healthstore.redactPii(rec.question).text],
+          expected_query: qv.value, expected_answer: body.benchmark_case.expected_answer || { type: 'product', product_ids: [], numbers: [], codes: [], must_include: [], must_not_include: [] },
+          scoring: { layers: scoringLayersFor(rec.failure_layer || 'answer', body.benchmark_case.expected_answer), pass_rule: 'all_required_layers', tolerance_egp: 0.01 }
+        };
+      }
+      if (!benchCase) { res.status(400).json({ ok: false, reason: 'no_case', error: 'صدّر حالة اختبار الأول قبل إعادة التشغيل' }); return; }
+      const kbv = await factstore.kbVersion();
+      const rerun = await runRerun(rec, benchCase, kbv);
+      const next = await appendRerun(rec, rerun);
+      await audit.log(auth.role, 'feedback_rerun', id, { kb_version: kbv, why: rerun.verdict + (rerun.first_failed_layer ? ' — ' + rerun.first_failed_layer : '') });
+      res.status(200).json({ ok: true, feedback: next, rerun: rerun });
       return;
     }
     if (op === 'export-case') {
       if (rec.status !== 'confirmed' && rec.status !== 'resolved') {
         res.status(409).json({ ok: false, reason: 'not_confirmed', error: 'أكّد العيب الأول (تصنيف + تأكيد) قبل تصدير حالة الاختبار' }); return;
       }
-      const expIn = body.expect && typeof body.expect === 'object' ? body.expect : {};
-      const inc = (Array.isArray(expIn.inc) ? expIn.inc : []).map(function (x) { return String(x).slice(0, 120); }).filter(Boolean).slice(0, 10);
-      const not = (Array.isArray(expIn.not) ? expIn.not : []).map(function (x) { return String(x).slice(0, 120); }).filter(Boolean).slice(0, 10);
-      const abstain = !!expIn.abstain;
-      if (!abstain && !inc.length) { res.status(400).json({ ok: false, reason: 'expect_required', error: 'اكتب على الأقل جزءًا متوقعًا من الإجابة الصحيحة (أو فعّل الامتناع)' }); return; }
-      /* every expected number must be grounded in the KB for this
-         question — the expected answer comes from the KB, approved by
-         the admin; an ungrounded number needs an explicit why (audited) */
-      const grounded = groundedNumbersFor(rec.question);
-      const ungrounded = [];
-      inc.concat(not).forEach(function (s) {
-        (String(s).match(/\d+(?:\.\d+)?/g) || []).forEach(function (n) {
-          if (!grounded[String(parseFloat(n))]) ungrounded.push(n);
-        });
-      });
       const why = String(body.why || '').trim();
-      if (ungrounded.length && !why) {
-        res.status(400).json({ ok: false, reason: 'ungrounded', error: 'أرقام مش موجودة في بيانات الشركة للسؤال ده: ' + ungrounded.join('، ') + ' — صححها من قاعدة المعرفة أو اكتب سبب الاعتماد', ungrounded: ungrounded });
-        return;
+      const grounded = groundedNumbersFor(rec.question);
+      const structured = structuredNumbersFor(rec.question);
+      let benchIn = null;
+      let legacyExpect = null;
+      if (body.benchmark && typeof body.benchmark === 'object') {
+        /* Phase ط export: expectations are derived from the trace +
+           KB, then the HUMAN confirms every slot — no confirmation,
+           no permanent case. */
+        if (body.benchmark.confirmed !== true) { res.status(400).json({ ok: false, reason: 'confirm_required', error: 'راجع كل خانة في التوقع وأكّدها قبل التصدير — الحالة الدائمة لا تُبنى آليًا' }); return; }
+        const qv = validateBenchQuery(body.benchmark.expected_query || deriveBenchQuery(rec));
+        if (qv.error) { res.status(400).json({ ok: false, reason: 'bad_query_slot', error: qv.error }); return; }
+        const eaIn = body.benchmark.expected_answer && typeof body.benchmark.expected_answer === 'object' ? body.benchmark.expected_answer : {};
+        const ids = kbIdSets();
+        const productIds = (Array.isArray(eaIn.product_ids) ? eaIn.product_ids : []).map(function (x) { return String(x).slice(0, 120); }).filter(Boolean).slice(0, 10);
+        for (const pid of productIds) { if (!ids.pkgs[pid]) { res.status(400).json({ ok: false, reason: 'bad_product', error: 'منتج متوقع غير موجود في قاعدة المعرفة: ' + pid }); return; } }
+        const type = ['product', 'clarify', 'abstain', 'code', 'comparison'].indexOf(eaIn.type) !== -1 ? eaIn.type : (qv.value.intent === 'code' ? 'code' : (qv.value.intent === 'comparison' ? 'comparison' : 'product'));
+        const numbers = (Array.isArray(eaIn.numbers) ? eaIn.numbers : []).slice(0, 12).map(function (n) {
+          return { value: Number(n && n.value), unit: String((n && n.unit) || 'EGP').slice(0, 20), role: String((n && n.role) || 'price_incl').slice(0, 30), product_id: n && n.product_id ? String(n.product_id).slice(0, 120) : null, formula: null };
+        });
+        for (const n of numbers) {
+          if (!isFinite(n.value) || ['price_incl', 'monthly_equiv', 'quota', 'speed', 'difference', 'staff_price', 'deposit', 'due_at_contracting', 'budget', 'egp_per_gb', 'minutes'].indexOf(n.role) === -1 || ['EGP', 'EGP/month', 'GB', 'MB', 'Mbps', 'EGP/GB', 'minutes', 'units'].indexOf(n.unit) === -1) {
+            res.status(400).json({ ok: false, reason: 'bad_number', error: 'رقم متوقع غير صالح (القيمة/الوحدة/الدور)' }); return;
+          }
+          if (n.product_id && !ids.pkgs[n.product_id]) { res.status(400).json({ ok: false, reason: 'bad_product', error: 'منتج الرقم المتوقع غير موجود: ' + n.product_id }); return; }
+        }
+        const codes = (Array.isArray(eaIn.codes) ? eaIn.codes : []).map(function (c) { return String(c).trim().slice(0, 80); }).filter(Boolean).slice(0, 10);
+        const codeSet = kbCodeSet();
+        const ungrounded = [];
+        numbers.forEach(function (n) {
+          const okNum = n.role === 'budget' || structured.some(function (s) { return Math.abs(s.value - n.value) <= 0.011 && s.role === n.role && (!n.product_id || s.product_id === n.product_id); }) || !!grounded[String(parseFloat(n.value))];
+          if (!okNum) ungrounded.push(String(n.value));
+        });
+        codes.forEach(function (c) { if (!codeSet[c]) ungrounded.push(c); });
+        if (ungrounded.length && !why) {
+          res.status(400).json({ ok: false, reason: 'ungrounded', error: 'قيم مش مؤسسة في بيانات الشركة للسؤال ده: ' + ungrounded.join('، ') + ' — صححها من قاعدة المعرفة أو اكتب سبب الاعتماد', ungrounded: ungrounded }); return;
+        }
+        const mustInc = (Array.isArray(eaIn.must_include) ? eaIn.must_include : numbers.map(function (n) { return String(n.value); })).map(function (x) { return healthstore.redactPii(String(x)).text.slice(0, 120); }).filter(Boolean).slice(0, 10);
+        const mustNot = (Array.isArray(eaIn.must_not_include) ? eaIn.must_not_include : []).map(function (x) { return healthstore.redactPii(String(x)).text.slice(0, 120); }).filter(Boolean).slice(0, 10);
+        if (type !== 'abstain' && type !== 'clarify' && !mustInc.length && !numbers.length && !codes.length && !productIds.length) {
+          res.status(400).json({ ok: false, reason: 'expect_required', error: 'اكتب على الأقل توقعًا واحدًا مؤسسًا (منتج/رقم/كود/نص) أو اختر الامتناع' }); return;
+        }
+        const subtype = eaIn.subtype != null ? String(eaIn.subtype) : null;
+        if (subtype && ['not_found', 'no_fit_budget', 'gf_refuse', 'gf_reference', 'ambiguous_category', 'ambiguous_variant', 'ambiguous_referent', 'missing_attribute'].indexOf(subtype) === -1) {
+          res.status(400).json({ ok: false, reason: 'bad_subtype', error: 'نوع الامتناع/التوضيح غير صالح' }); return;
+        }
+        benchIn = {
+          expected_query: qv.value,
+          bucket: ['mobile', 'fixed', 'prepaid_postpaid', 'codes_procedures', 'gold_pay', 'comparisons', 'dialect_typos'].indexOf(body.benchmark.bucket) !== -1 ? body.benchmark.bucket : null,
+          expected_answer: { type: type, product_ids: productIds, numbers: numbers, codes: codes, must_include: mustInc, must_not_include: mustNot, subtype: subtype, successor_system_id: eaIn.successor_system_id && ids.systems[eaIn.successor_system_id] ? String(eaIn.successor_system_id) : null }
+        };
+        legacyExpect = {};
+        if (mustInc.length) legacyExpect.inc = mustInc;
+        if (mustNot.length) legacyExpect.not = mustNot;
+        if (type === 'abstain') legacyExpect.abstain = true;
+      } else {
+        const expIn = body.expect && typeof body.expect === 'object' ? body.expect : {};
+        const inc = (Array.isArray(expIn.inc) ? expIn.inc : []).map(function (x) { return String(x).slice(0, 120); }).filter(Boolean).slice(0, 10);
+        const not = (Array.isArray(expIn.not) ? expIn.not : []).map(function (x) { return String(x).slice(0, 120); }).filter(Boolean).slice(0, 10);
+        const abstain = !!expIn.abstain;
+        if (!abstain && !inc.length) { res.status(400).json({ ok: false, reason: 'expect_required', error: 'اكتب على الأقل جزءًا متوقعًا من الإجابة الصحيحة (أو فعّل الامتناع)' }); return; }
+        const ungrounded = [];
+        inc.concat(not).forEach(function (s) {
+          (String(s).match(/\d+(?:\.\d+)?/g) || []).forEach(function (n) {
+            if (!grounded[String(parseFloat(n))]) ungrounded.push(n);
+          });
+        });
+        if (ungrounded.length && !why) {
+          res.status(400).json({ ok: false, reason: 'ungrounded', error: 'أرقام مش موجودة في بيانات الشركة للسؤال ده: ' + ungrounded.join('، ') + ' — صححها من قاعدة المعرفة أو اكتب سبب الاعتماد', ungrounded: ungrounded });
+          return;
+        }
+        legacyExpect = {};
+        if (inc.length) legacyExpect.inc = inc;
+        if (not.length) legacyExpect.not = not;
+        if (abstain) legacyExpect.abstain = true;
+        /* translate the legacy expectation into a 4.0 benchmark case:
+           numbers found in inc become structured numbers grounded by
+           the structured set (role/product from the KB match) */
+        const derivedQ = deriveBenchQuery(rec);
+        const nums = [];
+        inc.forEach(function (s) {
+          (String(s).match(/\d+(?:\.\d+)?/g) || []).forEach(function (n) {
+            const v = parseFloat(n);
+            const match = structured.find(function (x) { return Math.abs(x.value - v) <= 0.011; });
+            if (match && !nums.some(function (x) { return x.value === match.value && x.role === match.role; })) nums.push({ value: match.value, unit: match.unit, role: match.role, product_id: match.product_id, formula: null });
+          });
+        });
+        const topIds = (rec.retrieval_top5 || []).slice(0, 1).map(function (r) { return r.id; }).filter(function (x) { return kbIdSets().pkgs[x]; });
+        benchIn = {
+          expected_query: derivedQ, bucket: null,
+          expected_answer: { type: abstain ? 'abstain' : (derivedQ.intent === 'code' ? 'code' : (derivedQ.intent === 'comparison' ? 'comparison' : 'product')), product_ids: abstain ? [] : topIds, numbers: nums, codes: [], must_include: inc, must_not_include: not, subtype: abstain ? 'not_found' : null, successor_system_id: null }
+        };
       }
-      const expect = {};
-      if (inc.length) expect.inc = inc;
-      if (not.length) expect.not = not;
-      if (abstain) expect.abstain = true;
-      const built = buildTestCase(rec, expect);
-      const next = await healthstore.updateFeedback(id, { case_exported_at: new Date().toISOString(), case_id: built.case_id }, auth.role, 'export-case', built.case_id + (why ? ' — ' + why : ''));
-      await audit.log(auth.role, 'feedback_export_case', id + ' -> ' + built.case_id, { why: why || 'حالة اختبار دائمة من بلاغ موظف مؤكد' });
-      res.status(200).json({ ok: true, feedback: next, gold_case: built.gold_case, dialect_case: built.dialect_case, grounded_numbers: groundedList(grounded) });
+      const kbv = await factstore.kbVersion();
+      const bmId = rec.benchmark_case_id || await healthstore.nextBmId();
+      const builtBench = buildBenchmarkCase(rec, benchIn, bmId, kbv);
+      const built = buildTestCase(rec, legacyExpect);
+      const baseline = await runRerun(rec, builtBench.benchmark_case, kbv);
+      const snaps = await healthstore.listSnapshots(1);
+      const next = await healthstore.updateFeedback(id, {
+        case_exported_at: new Date().toISOString(), case_id: built.case_id,
+        benchmark_case_id: bmId, benchmark_case: builtBench.benchmark_case,
+        rerun_history: [baseline],
+        impact_refs: (rec.impact_refs || []).concat([{ snapshot_id: snaps.length ? snaps[0].snapshot_id : 'kb-' + kbv, at: new Date().toISOString(), kb_version: kbv, scope: 'case:' + bmId }])
+      }, auth.role, 'export-case', bmId + (why ? ' — ' + why : ''));
+      await audit.log(auth.role, 'feedback_export_case', id + ' -> ' + bmId, { why: why || 'حالة اختبار دائمة من بلاغ موظف مؤكد', kb_version: kbv, benchmark_case_id: bmId, baseline_verdict: baseline.verdict });
+      res.status(200).json({
+        ok: true, feedback: next, benchmark_case: builtBench.benchmark_case, permanent_case: builtBench.permanent_case,
+        gold_case: built.gold_case, dialect_case: built.dialect_case,
+        grounded_numbers: groundedList(grounded), grounded_structured: structured, baseline_rerun: baseline
+      });
       return;
     }
     if (op === 'suggest-expect') {
       const grounded = groundedNumbersFor(rec.question);
       let top = null;
+      let suggestedProducts = [];
       try {
-        const out = retrieval.retrieve(rec.question, {}, await factstore.kbVersion());
+        const out = retrieval.retrieve(rec.question, { limit: 5 }, await factstore.kbVersion());
         if (out && (out.results || []).length) top = { kind: out.results[0].kind, id: out.results[0].id, title: out.results[0].title, price_incl: out.results[0].price_incl != null ? out.results[0].price_incl : null };
+        suggestedProducts = (out.results || []).map(function (r) { return { kind: r.kind, id: r.id, title: r.title, price_incl: r.price_incl != null ? r.price_incl : null }; });
       } catch (e) {}
-      res.status(200).json({ ok: true, grounded_numbers: groundedList(grounded), top: top });
+      res.status(200).json({
+        ok: true, grounded_numbers: groundedList(grounded), top: top,
+        suggested_query: deriveBenchQuery(rec), suggested_numbers: structuredNumbersFor(rec.question),
+        suggested_layer: suggestFailureLayer(rec), suggested_products: suggestedProducts,
+        current_values: await currentValuesFor(suggestedProducts.map(function (p) { return p.id; }))
+      });
       return;
     }
     res.status(400).json({ ok: false, reason: 'bad_op', error: 'عملية غير معروفة' });
@@ -2839,3 +3762,10 @@ module.exports._consumeDocNonce = consumeDocNonce;
 module.exports._publicDoc = publicDoc;
 module.exports._backupHandler = backupHandler;
 module.exports._backupCronHandler = backupCronHandler;
+module.exports._sanitizeTracePayload = sanitizeTracePayload;
+module.exports._suggestFailureLayer = suggestFailureLayer;
+module.exports._buildBenchmarkCase = buildBenchmarkCase;
+module.exports._runRerun = runRerun;
+module.exports._deriveBenchQuery = deriveBenchQuery;
+module.exports._codeBatchesDerived = codeBatchesDerived;
+module.exports._structuredNumbersFor = structuredNumbersFor;

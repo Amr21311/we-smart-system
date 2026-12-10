@@ -57,6 +57,64 @@ function stripRoleplayDigits(text) {
     .replace(/[ \t]{2,}/g, ' ').replace(/ ([،.؟!])/g, '$1');
   return { text: out, stripped: stripped };
 }
+/* Phase و (server side): verify the client-proposed fact selection
+   against the server-derived typed query BEFORE Gemini facts
+   render. Checks mirror the client verifySelection contract:
+   category/service_line, payment_type, customer_type, GF policy
+   (sell contexts), validity (current only for sell). A mismatch
+   recomputes ONCE by dropping the offending ids; the trace summary
+   rides in the response meta. Forged state never reaches here —
+   _qc.sanitizeClientState enum/pattern-checks it first. */
+function verifyServerSelection(qo, pkgIds, recomputeCount) {
+  const checks = [];
+  const K = _kb._loadKb();
+  const ids = Array.isArray(pkgIds) ? pkgIds.filter(id => typeof id === 'string') : [];
+  if (!K || !qo) return { verdict: 'answer', checks: [{ id: 'selection', result: 'not_applicable', detail: 'no kb/query' }], kept: ids, recompute: false, recompute_count: recomputeCount || 0 };
+  const sysById = {}, pkgById = {}, pkgSys = {};
+  (K.systems || []).forEach(s => { sysById[s.id] = s; (s.packages || []).forEach(p => { pkgById[p.id] = p; pkgSys[p.id] = s; }); });
+  const xs = ids.map(id => pkgById[id] ? { p: pkgById[id], sys: pkgSys[id] } : null).filter(Boolean);
+  const sellVerbs = /(ابيع|اشترك|اشتراك|احول|انقل|رشح|اقترح|اشتري)/.test(qo.normalized || '');
+  const namedIntent = qo.intent === 'price' || qo.intent === 'code' || qo.intent === 'procedure' || qo.intent === 'fee';
+  const gfNamed = qo.system_id && sysById[qo.system_id] && sysById[qo.system_id].availability === 'grandfather';
+  const referenceContext = qo.validity === 'grandfather' || (namedIntent && !!qo.system_id) || (!sellVerbs && !!gfNamed);
+  const sellContext = !referenceContext && (qo.intent === 'recommend' || !!qo.comparison_metric || sellVerbs);
+  function catOk(x) {
+    const kc = _kb._categoryOf(x.p, x.sys);
+    if (qo.system_id && x.sys.id === qo.system_id) return true;
+    if (qo.division && x.sys.division !== qo.division && !(qo.category === 'gold' && x.sys.id === 'we-gold')) return false;
+    if (!qo.category) return true;
+    if (qo.category === 'mobile') return kc === 'mobile' || kc === 'gold';
+    if (qo.category === 'home') return kc === 'home';
+    if (qo.category === 'gold') return kc === 'gold';
+    if (qo.category === 'air') return kc === 'air';
+    if (qo.category === 'wallet') return kc === 'wallet';
+    if (qo.category === 'landline') return kc === 'landline';
+    if (qo.category === 'addons') return kc === 'addons';
+    if (qo.category === 'devices') return kc === 'devices';
+    return true;
+  }
+  const bad = { category: [], payment: [], customer: [], gf_policy: [], validity: [] };
+  xs.forEach(x => {
+    const named = namedIntent && qo.system_id && x.sys.id === qo.system_id;
+    if (!named && !catOk(x) && !(qo.customer_type === 'business' && _kb._groupOfPackage(x.p, x.sys) === 'corp')) bad.category.push(x.p.id);
+    if (qo.payment_type && !named && _kb._groupOfPackage(x.p, x.sys) !== qo.payment_type) bad.payment.push(x.p.id);
+    if (qo.customer_type === 'business' && !named && _kb._groupOfPackage(x.p, x.sys) !== 'corp') bad.customer.push(x.p.id);
+    const isGf = x.sys.availability === 'grandfather' || !_kb._isCurrent(x.p);
+    if (isGf && sellContext) bad.gf_policy.push(x.p.id);
+    if (sellContext && !_kb._isCurrent(x.p)) bad.validity.push(x.p.id);
+  });
+  Object.keys(bad).forEach(id => checks.push({ id: id, result: bad[id].length ? 'fail' : (xs.length ? 'pass' : 'not_applicable'), detail: bad[id].length ? 'mismatch: ' + bad[id].join(',') : 'ok' }));
+  const badIds = new Set([].concat(bad.category, bad.payment, bad.customer, bad.gf_policy, bad.validity));
+  const failed = checks.some(c => c.result === 'fail');
+  return {
+    verdict: failed ? ((recomputeCount || 0) >= 1 ? 'abstain' : 'recomputed_answer') : 'answer',
+    checks: checks,
+    kept: ids.filter(id => !badIds.has(id)),
+    recompute: failed && (recomputeCount || 0) < 1,
+    recompute_count: recomputeCount || 0,
+    sell_context: sellContext
+  };
+}
 module.exports = async (req, res) => {
   if (req.method !== 'POST') { res.status(405).json({ ok: false, reason: 'method' }); return; }
   if (await rateLimited(req)) { res.status(429).json({ ok: false, reason: 'rate_limited' }); return; }
@@ -98,8 +156,30 @@ module.exports = async (req, res) => {
   /* numeric overrides (admin number edits) overlay the KB before facts
      are built, so answers and the guard use Amr's live company figures */
   try { await _kb.refreshFactOverrides(); } catch (e) {}
-  const _qo = _qc.validateClientQuery(body && body.meta && body.meta.query, q);
-  const facts = _kb.factsForRequest(q, body && body.meta);
+  /* Phase و/ز: the sanitized typed state rides in meta.state; the
+     server re-derives the query from text + sanitized state (forged
+     state slots conflicting with the text are dropped by
+     validateClientQuery), verifies the proposed fact selection
+     against that query, recomputes once on mismatch, and passes
+     the validated referents as ctx so legitimate deictic
+     follow-ups keep their facts. */
+  const _metaIn = (body && body.meta) || {};
+  const _stWrap = _qc.sanitizeClientState ? _qc.sanitizeClientState(_metaIn.state) : null;
+  const _stV = _stWrap && _stWrap.state ? _stWrap.state : null;
+  const _qo = _qc.validateClientQuery(_metaIn.query, q, _metaIn.state);
+  let _selV = verifyServerSelection(_qo, _metaIn.packages, 0);
+  let _metaV = _metaIn;
+  if (_selV.recompute) {
+    _metaV = Object.assign({}, _metaIn, { packages: _selV.kept });
+    _selV = verifyServerSelection(_qo, _selV.kept, 1);
+  }
+  _warn.selection_verdict = _selV.verdict;
+  _warn.selection_checks = _selV.checks;
+  _warn.selection_recompute_count = _selV.recompute_count;
+  _warn.state_hash = _stWrap ? _stWrap.hash : null;
+  _warn.state_referents = _stV && _stV.referents ? _stV.referents.length : 0;
+  const _ctxV = _stV && _stV.referents && _stV.referents.length ? { lastPackages: _stV.referents.map(r => r.product_id) } : undefined;
+  const facts = _kb.factsForRequest(q, (body && body.meta) ? _metaV : undefined, _ctxV);
   if (!q) { res.status(400).json(Object.assign({ ok: false, reason: 'empty' }, _warn)); return; }
   /* Multi-turn context (feat f2f17a5): the client sends the last conversation
      turns ({role:'user'|'assistant', text}) so follow-ups («طب الأرخص؟»,
@@ -246,5 +326,7 @@ module.exports = async (req, res) => {
 
 module.exports.config = { maxDuration: 60 };
 module.exports._sanitizeRoute = sanitizeRoute;
+module.exports._verifyServerSelection = verifyServerSelection;
+module.exports._sanitizeState = _qc.sanitizeClientState || null;
 module.exports._queryCore = _qc;
 module.exports._stripRoleplayDigits = stripRoleplayDigits;

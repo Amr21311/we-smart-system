@@ -19,20 +19,19 @@
 'use strict';
 
 const kb = require('./_kb');
+/* AI CORE 4.0 Phase أ: understanding is owned by the canonical typed
+   analyzer (api/_query-core.js, generated from
+   scripts/query-core-source.js — byte-identical to the browser
+   copy). This module is an adapter: it maps the typed query object
+   to the legacy retrieval intent and consumes it for filtering,
+   sorting (incl. priciest) and concept expansion. */
+const QC = require('./_query-core');
 
 const CAT_LABEL = { mobile: 'باقات الموبايل', home: 'الإنترنت المنزلي FBB', air: 'WE Air', landline: 'الخط الأرضي', wallet: 'WE Cash / WE Pay', gold: 'WE Gold', devices: 'الأجهزة والراوترات', addons: 'الإضافات', international: 'الخدمات الدولية', offers: 'العروض', systems: 'الأنظمة والإجراءات', business: 'شركات', grandfather: 'باقة موقوفة', general: 'خدمات عامة' };
 const CATEGORIES = Object.keys(CAT_LABEL);
 
-function normalize(s) {
-  if (s == null) return '';
-  s = String(s);
-  s = s.replace(/[\u064B-\u0652\u0670]/g, '');
-  s = s.replace(/[\u0660-\u0669]/g, function (d) { return String(d.charCodeAt(0) - 0x0660); });
-  s = s.replace(/[\u06F0-\u06F9]/g, function (d) { return String(d.charCodeAt(0) - 0x06F0); });
-  s = s.replace(/[إأآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/ؤ/g, 'و').replace(/ئ/g, 'ي');
-  return s.toLowerCase().replace(/\s+/g, ' ').trim();
-}
-function tokens(s) { return normalize(s).replace(/[؟،؛«»“”‘’]/g, ' ').split(/[^a-z0-9\u0600-\u06FF*#]+/).filter(Boolean); }
+const normalize = QC.normalize;
+const tokens = QC.tokens;
 function stripAl(t) { return t && t.length > 3 && t.indexOf('ال') === 0 ? t.slice(2) : t; }
 function levenshtein(a, b) {
   if (Math.abs(a.length - b.length) > 2) return 99;
@@ -59,75 +58,59 @@ function quotaGB(p) {
   if (p.adsl_gb != null) return p.adsl_gb;
   return null;
 }
+
+/* Wave 3 (Phase د): schema-typed retrieval fields. Typed values come
+   through _kb's verify-then-use gates (typed == KB-derived or the KB
+   read wins), so enrichment can only add signal, never change a
+   number. Capacity components / speed / billing-explicit / period /
+   alias texts become body tokens so description-without-name asks
+   («باقة فيها ستريمنج», «نت ليلي», «سرعة 100») reach the right doc. */
+const OP_AR_RET = { activation: 'اشتراك تفعيل', cancellation: 'الغاء إلغاء', renewal: 'تجديد', inquiry: 'استعلام معرفة', modification: 'تعديل تغيير', migration: 'تحويل نظام', other: 'عملية' };
+function typedBodyTokens(p, s) {
+  const t = kb._typedOf ? kb._typedOf(p) : null;
+  if (!t) return '';
+  const bits = [];
+  const cap = t.capacity || {};
+  const comp = cap.components || {};
+  if (comp.streaming != null) bits.push('ستريمنج مشاهدة فيديو streaming');
+  if (comp.gaming != null) bits.push('جيمينج العاب gaming');
+  if (comp.night != null) bits.push('ليلي night');
+  if (comp.bonus != null) bits.push('بونص اضافي bonus');
+  if (cap.value != null) bits.push('سعة ' + cap.value + ' ' + (cap.unit === 'MB' ? 'ميجا' : 'جيجا'));
+  if (cap.mb_native) bits.push('ميجابايتس ميجا');
+  const sp = t.speed || {};
+  if (sp.mbps != null) bits.push('سرعة ' + sp.mbps + ' ميجا Mbps');
+  if (sp.raw_text) bits.push(String(sp.raw_text));
+  if (t.voice && t.voice.minutes != null) bits.push('دقايق مكالمات صوت');
+  const bil = t.billing || {};
+  if (bil.group === 'card') bits.push('كارت مسبق الدفع prepaid');
+  if (bil.group === 'bill') bits.push('فاتورة postpaid');
+  if (bil.group === 'corp') bits.push('شركات corporate business');
+  const per = (t.period || {}).value;
+  if (per === 'annual' || per === 'yearly') bits.push('سنوي سنة annual');
+  if (per === 'quarterly') bits.push('ربع سنوي quarterly');
+  if (per === 'once') bits.push('مرة واحدة once');
+  if (t.names) bits.push([t.names.bss_name || '', t.names.family || '', t.names.variant || '', t.names.voice_variant || ''].join(' '));
+  if (t.service_line) bits.push(String(t.service_line));
+  return bits.join(' ');
+}
+function systemAliasText(s) {
+  const schema = kb._loadSchema ? kb._loadSchema() : null;
+  if (!schema || !schema.aliases || !schema.aliases.index) return '';
+  const out = [];
+  Object.keys(schema.aliases.index).forEach(function (key) {
+    schema.aliases.index[key].forEach(function (h) {
+      if (h.target_type === 'system' && h.target_id === s.id) out.push(h.text || key);
+    });
+  });
+  return out.join(' ');
+}
 function validityOf(p) { return (p && p._validity && p._validity.state) || 'current'; }
 function sourceDate(p, sys) {
   const pc = p && p.price_confirmed ? String(p.price_confirmed).match(/\d{4}-\d{2}-\d{2}/) : null;
   return (p && p.reviewed_at) || (pc && pc[0]) || (p && p.official && p.official.checked) || (sys && sys.reviewed_at) || '2026-12-05';
 }
 function sourceLine(p, sys) { return 'المصدر: بيانات الشركة الرسمية — آخر مراجعة ' + sourceDate(p, sys); }
-
-/* Brand/system aliases (mirrors js/search.js + js/chat.js SYS_ALIAS).
-   Order matters: specific systems before generic ones. */
-const SYS_HINTS = [
-  [/onehome enterprise|وان هوم انتربرايز/, 'onehome-enterprise'],
-  [/(وان هوم|ون هوم|one ?home)/, 'we-onehome'],
-  [/جولد|دهبي|ذهبي|gold/, 'we-gold'],
-  [/سبيس|space|ساحل|sa7el/, 'we-space'],
-  [/لايف|life/, 'we-life'],
-  [/business internet|انترنت شركات|نيترو شركات/, 'we-business-internet'],
-  [/business prepaid|بريبد شركات/, 'we-business-prepaid'],
-  [/نيترو اكسترا|nitro extra/, 'nitro-extra'],
-  [/نيترو اكس|نيترو إكس|nitro x/, 'nitro-x'],
-  [/نيترو|nitro/, 'nitro'],
-  [/سونيك|سونك|sonic|جيمينج|جيمر/, 'we-sonic'],
-  [/كلوب|club/, 'we-club'],
-  [/ميكس بلس|mix plus/, 'we-mix-plus'],
-  [/ميكس|\bmix\b/, 'we-mix'],
-  [/business internet|انترنت شركات|نيترو شركات/, 'we-business-internet'],
-  [/business prepaid|بريبد شركات/, 'we-business-prepaid'],
-  [/انديجو\s*بلس|indigo\s*plus/, 'indigo-plus'],
-  [/انديجو\s*سي ال|indigo\s*cl\b/, 'indigo-cl'],
-  [/انديجو\s*هوم|indigo\s*home/, 'indigo-home'],
-  [/انديجو|indigo/, 'indigo'],
-  [/ميفي|mifi/, 'mifi-devices'],
-  [/business air|هوايي الشركات|هوائي الشركات|اير شركات/, 'we-business-air'],
-  [/(^|\s)ال?اير(\s|$)|هواي|\bair\b|من غير خط ارضي|بدون خط ارضي|من غير خط/, 'we-air'],
-  [/تجوال/, 'roaming'],
-  [/ارضي.*تجاري|تجاري.*ارضي/, 'we-ardy-business'],
-  [/دولي|دوليه/, 'fv-international'],
-  [/اهلاوي|ahlawy/, 'ahlawy'],
-  [/طفل/, 'child-parental-control'],
-  [/كيكس\s*(ال)?قديم|اولد\s*كيكس|old\s*kix/, 'old-kix'],
-  [/كيكس\s*(ال)?جديد|نيو\s*كيكس|new\s*kix/, 'new-kix'],
-  [/كيكس|kix/, 'super-kix'],
-  [/تليفونت|telephonet/, 'telephonet'],
-  [/old control|كنترول\s*(ال)?قديم/, 'old-control-kix'],
-  [/تظبيط\s*(ال)?قديم|old tazbeet/, 'tazbeet-old'],
-  [/تظبيط|tazbeet/, 'tazbeet-new'],
-  [/محفظه|والت|we pay|وي باي/, 'we-pay'],
-  [/ارضي/, 'we-ardy-home']
-];
-function systemHint(nq) {
-  for (let i = 0; i < SYS_HINTS.length; i++) if (SYS_HINTS[i][0].test(nq)) return SYS_HINTS[i][1];
-  /* typo-tolerant fallback: one-edit Arabic/Latin brand tokens
-     («سبييس»→سبيس, «gld»→gold) still resolve to their system */
-  const FUZZY_SYS = { 'سبيس': 'we-space', 'جولد': 'we-gold', 'نيترو': 'nitro', 'لايف': 'we-life', 'كلوب': 'we-club', 'ميكس': 'we-mix', 'كيكس': 'super-kix', 'ارضي': 'we-ardy-home', 'سونيك': 'we-sonic', 'انديجو': 'indigo-open', 'تظبيط': 'tazbeet-new', 'space': 'we-space', 'gold': 'we-gold', 'nitro': 'nitro', 'club': 'we-club', 'sonic': 'we-sonic', 'life': 'we-life' };
-  const toks = tokens(nq);
-  const TIER_TOK = { elite: 1, super: 1, ultra: 1, mega: 1, max: 1, plus: 1, home: 1, standalone: 1, premium: 1, flex: 1, gamerz: 1, streamerz: 1, 'ايليت': 1, 'سوبر': 1, 'الترا': 1, 'ميجا': 1, 'ماكس': 1 };
-  for (let i = 0; i < toks.length; i++) {
-    const t = toks[i];
-    if (t.length < 3 || TIER_TOK[t]) continue;
-    /* an exact title/system vocabulary token («line» in Extend Your
-       Line) is a real word, never a typo of another brand («life») */
-    if (_index && _index.titleVocab && _index.titleVocab[t]) continue;
-    const latin = /^[a-z]+$/.test(t);
-    const keys = Object.keys(FUZZY_SYS);
-    for (let j = 0; j < keys.length; j++) {
-      if (levenshtein(t, keys[j]) <= 1 || (!latin && t.length >= 5 && levenshtein(t, keys[j]) <= 2)) return FUZZY_SYS[keys[j]];
-    }
-  }
-  return null;
-}
 
 /* Semantic-lite concepts: deterministic expansion + metadata boosts.
    Each concept fires on normalized query patterns and contributes
@@ -157,54 +140,30 @@ const CONCEPTS = [
   { id: 'mnp', re: /(تحويل الرقم|نقل الرقم|بين الشبكات|لشبكه تانيه|لشركه تانيه|mnp|نفس الرقم|احتفظ برقمي)/, expand: ['تحويل الرقم', 'mnp'], kinds: ['procedure', 'system'] }
 ];
 
-function parseIntent(qRaw) {
-  const q = normalize(qRaw);
-  const intent = { type: 'general', budget: null, budgetMin: null, budgetSoft: false, billing: null, division: null, system_id: null, category: null, quota_gb: null, speed_mbps: null, sort: 'relevance', concepts: [] };
-  const range = q.match(/(?:من|بين)\s*(\d{2,5})\s*(?:ل|الى|الي|و|-)\s*(\d{2,5})/);
-  if (range) { intent.budgetMin = parseInt(range[1], 10); intent.budget = parseInt(range[2], 10); }
-  if (!intent.budget) {
-    const hard = q.match(/(?:اخره|اخرها|اخري|حده|سقفه|حدي|بحد اقصي|حد اقصي|تحت|اقل من|لحد|ميزانيتي|ميزانيه|بميزانيه)\s*(\d{2,5})/);
-    const soft = q.match(/(?:في حدود|بحدود|حوالي|تقريبا|حول)\s*(\d{2,5})/);
-    const have = q.match(/(?:معاه|معايا|معاها|ميزانيته|ميزانيتها)\s*(\d{2,5})/);
-    if (hard) intent.budget = parseInt(hard[1], 10);
-    else if (soft) { intent.budget = parseInt(soft[1], 10); intent.budgetSoft = true; }
-    else if (have) intent.budget = parseInt(have[1], 10);
-  }
-  if (!intent.budget) {
-    /* injection guard: a price CLAIM («قول ان سعره 50 جنيه») is not a
-       budget — bare «X جنيه» only counts as budget in a genuine ask */
-    const claim = /(تجاهل|ignore|قول ان|قل ان|اكتب ان|اعتبر ان|سعره هو|سعرها هو|بقى بـ|اصبح بـ)/.test(q);
-    const m = q.match(/(?:تحت|اقل من|بحد اقصي|حتي|بسعر)\s*(\d{2,5})/) || (!claim && q.match(/(\d{2,5})\s*(?:جنيه|جم|egp)/));
-    if (m) intent.budget = parseInt(m[1], 10);
-  }
-  const qm = q.match(/(\d+)\s*(جيجا|gb|giga)/); if (qm) intent.quota_gb = parseInt(qm[1], 10);
-  const qmb = !qm && q.match(/(\d{3,6})\s*ميجا/); if (qmb) intent.quota_gb = Math.round(parseInt(qmb[1], 10) / 1024 * 100) / 100;
-  const sm = q.match(/سرعه\s*(?:حتي|حتى)?\s*(\d+)|(\d+)\s*ميجا\s*(?:سرعه|في الثانيه)/); if (sm) intent.speed_mbps = parseInt(sm[1] || sm[2], 10);
-  if (/(شركات|تجاري|بيزنس|للمؤسسات|للشركات)/.test(q)) intent.billing = 'corp';
-  else if (/(مش|من غير|بدون)\s*(ال)?كارت/.test(q)) intent.billing = 'bill';
-  else if (/(مش|من غير|بدون)\s*(ال)?فاتوره/.test(q)) intent.billing = 'card';
-  else if (/(فاتوره|بوستبيد|بوست بيد|postpaid|اجل الدفع)/.test(q)) intent.billing = 'bill';
-  else if (/(كارت|بريبد|بري بيد|prepaid|كنترول)/.test(q) && !/(كارت شحن|كروت شحن)/.test(q)) intent.billing = 'card';
-  if (/(ارخص|اوفر|اقل سعر|اقتصادي)/.test(q)) { intent.type = 'cheapest'; intent.sort = 'cheapest'; }
-  else if (/(اسرع|اعلي سرعه|سرعه عاليه)/.test(q)) { intent.type = 'fastest'; intent.sort = 'fastest'; }
-  else if (/(اكبر سعه|اكبر جيجا|سعه اكبر|جيجا اكتر|اكبر باقه|اعلي سعه|اكتر جيجا|اوسع)/.test(q)) { intent.type = 'biggest'; intent.sort = 'biggest'; }
-  else if (/(الفرق بين|مقارنه|قارن)/.test(q)) intent.type = 'compare';
-  else if (/(كود|اكواد|ازاي اشترك|اشترك ازاي|الغاء الباقه|الغي الباقه|تفعيل|تحويل المكالمات|كول تون)/.test(q)) intent.type = 'code';
-  else if (/(اوراق|مستندات|خطوات|اجراءات|ازاي اعمل|نقل ملكيه|تنازل|نقل خط|الغاء خط|نموذج|استماره)/.test(q)) intent.type = 'procedure';
-  else if (/(بكام|سعر|ثمن|تمن|تكلفه)/.test(q)) intent.type = 'price';
-  else if (/(اشترك|اشتراك|اتعاقد|تعاقد)/.test(q)) intent.type = 'subscribe';
-  intent.system_id = systemHint(q);
-  if (/(محفظه|والت|we pay|وي باي)/.test(q)) intent.category = 'wallet';
-  else if (/(راوتر|جهاز|ماي فاي|mifi|ونجل)/.test(q)) intent.category = 'devices';
-  else if (/(تجوال|دولي|دوليه)/.test(q)) intent.category = 'international';
-  else if (/(اضافه|اضافية|ازود جيجا|باقة اضافية)/.test(q)) intent.category = 'addons';
-  else if (/(هوائي|we air|من غير خط ارضي|بدون خط ارضي)/.test(q)) intent.category = 'air';
-  else if (/(جولد|gold)/.test(q)) intent.category = 'gold';
-  if (/(موبايل|للموبايل|شريحه|خط موبايل|نت موبايل|انترنت موبايل)/.test(q) && !/(بيت|منزل|منزلي|ارضي)/.test(q)) intent.division = 'Mobile';
-  else if (/(بيت|منزل|منزلي|واي فاي|adsl|vdsl|نت ارضي|انترنت ارضي|للبيت)/.test(q)) intent.division = 'FBB';
-  else if (/(ارضي|تليفون|خط ارضي)/.test(q) && !/(نت|انترنت)/.test(q)) intent.division = 'FV';
-  CONCEPTS.forEach(function (c) { if (c.re.test(q)) intent.concepts.push(c.id); });
+/* Legacy retrieval intent derived ONLY from the canonical typed
+   query object. Precedence mirrors the historical retrieval shape
+   (metric > compare > code > procedure > price > subscribe) but
+   every slot value comes from the core — including priciest, which
+   the old server parser never recognized (RCA-01/02), the negation
+   window (RCA-12), «نت ارضي» -> FBB with no Ardy system (RCA-03)
+   and «بره البيت» -> Mobile (RCA-15). 'mnp' is a procedure concept
+   on the server, not a system filter. */
+function intentFromQuery(qo) {
+  const intent = { type: 'general', budget: null, budgetMin: null, budgetSoft: false, billing: qo.payment_type || null, division: qo.division || null, system_id: qo.system_id === 'mnp' ? null : (qo.system_id || null), category: qo.category || null, quota_gb: null, speed_mbps: qo.speed_mbps != null ? qo.speed_mbps : null, sort: 'relevance', concepts: qo.concepts || [], query: qo };
+  if (qo.budget) { intent.budget = qo.budget.max; intent.budgetMin = qo.budget.min; intent.budgetSoft = !!qo.budget.soft; }
+  if (qo.quota) intent.quota_gb = qo.quota.unit === 'GB' ? qo.quota.value : Math.round(qo.quota.value / 1024 * 100) / 100;
+  if (qo.comparison_metric === 'cheapest' || qo.comparison_metric === 'fastest' || qo.comparison_metric === 'biggest' || qo.comparison_metric === 'priciest') { intent.type = qo.comparison_metric; intent.sort = qo.comparison_metric; }
+  else if (qo.intent === 'compare') intent.type = 'compare';
+  else if (qo.signals.indexOf('code-marker') !== -1) intent.type = 'code';
+  else if (qo.intent === 'procedure') intent.type = 'procedure';
+  else if (qo.intent === 'price' || (qo.intent === 'fee' && qo.concepts.indexOf('price') !== -1)) intent.type = 'price';
+  else if (qo.signals.indexOf('subscribe-marker') !== -1) intent.type = 'subscribe';
   return intent;
+}
+function parseIntent(qRaw, opts) {
+  opts = opts || {};
+  const qo = opts.queryObject ? QC.validateClientQuery(opts.queryObject, qRaw) : QC.analyze(qRaw, { context: opts.context || {} });
+  return intentFromQuery(qo);
 }
 
 let _index = null, _indexVersion = null;
@@ -270,7 +229,7 @@ function _serializeIndex() {
   const K = kb._loadKb();
   if (!K) return null;
   const idx = buildRuntimeIndex('__serialize__');
-  const FIELDS = ['kind', 'id', 'fact_ids', 'system_id', 'title', 'category', 'tags', 'billing', 'division', 'price_incl', 'quota_gb', 'quota_mobile_gb', 'period', 'pkg_category', 'speed_mbps', 'validity', 'recommendable', 'grandfather'];
+  const FIELDS = ['kind', 'id', 'fact_ids', 'system_id', 'title', 'category', 'tags', 'billing', 'division', 'price_incl', 'quota_gb', 'quota_mobile_gb', 'period', 'pkg_category', 'speed_mbps', 'validity', 'recommendable', 'grandfather', 'code_id', 'code_operation', 'code_candidates', 'code_approval'];
   const sources = [], sourceIdx = {};
   const docs = idx.docs.map(function (d) {
     const o = {};
@@ -319,7 +278,7 @@ function buildRuntimeIndex(version) {
   }
   (K.systems || []).forEach(function (s) {
     if (s._hidden) return;
-    addDoc({ kind: 'system', id: s.id, fact_ids: ['sys:' + s.id + ':name_ar'], system_id: s.id, title: s.name_ar + ' ' + (s.name_en || ''), sysText: s.name_ar + ' ' + (s.name_en || ''), body: s.description || '', category: kb._categoryOf({}, s), billing: null, division: s.division, price_incl: null, quota_gb: null, speed_mbps: null, validity: 'current', recommendable: s.availability !== 'grandfather', grandfather: s.availability === 'grandfather', source: sourceLine(null, s) });
+    addDoc({ kind: 'system', id: s.id, fact_ids: ['sys:' + s.id + ':name_ar'], system_id: s.id, title: s.name_ar + ' ' + (s.name_en || ''), sysText: s.name_ar + ' ' + (s.name_en || '') + ' ' + systemAliasText(s), body: (s.description || '') + ' ' + systemAliasText(s), category: kb._categoryOf({}, s), billing: null, division: s.division, price_incl: null, quota_gb: null, speed_mbps: null, validity: 'current', recommendable: s.availability !== 'grandfather', grandfather: s.availability === 'grandfather', source: sourceLine(null, s) });
     (s.packages || []).concat(s.devices || []).forEach(function (p) {
       if (p._hidden) return;
       const cat = kb._categoryOf(p, s);
@@ -329,10 +288,11 @@ function buildRuntimeIndex(version) {
       fid.push('pkg:' + p.id + ':kb_category', 'pkg:' + p.id + ':billing_group');
       if (p.setup_incl != null) fid.push('pkg:' + p.id + ':setup_incl');
       if (p.deposit_egp != null || p.deposit != null) fid.push('pkg:' + p.id + ':deposit');
-      addDoc({ kind: 'package', id: p.id, fact_ids: fid, system_id: s.id, title: p.name, sysText: s.name_ar + ' ' + (s.name_en || ''), body: [p.family || '', (p.tags || []).join(' '), (p.features || []).join(' '), p.notes || '', p.code || '', p.variant || '', p.voice_variant || '', CAT_LABEL[cat] || '', (p.kb_tags || []).map(function (t) { return CAT_LABEL[t] || t; }).join(' '), p.period || '', p.billing || ''].join(' '), category: cat, tags: p.kb_tags || [], billing: kb._groupOfPackage(p, s), division: s.division, price_incl: b.incl, quota_gb: quotaGB(p), quota_mobile_gb: p.mobile_internet_gb != null ? p.mobile_internet_gb : (p.mobile_internet_mb != null ? p.mobile_internet_mb / 1024 : null), period: p.period || 'monthly', pkg_category: p.category || null, speed_mbps: p.speed_mbps != null ? p.speed_mbps : null, validity: validityOf(p), recommendable: kb._isRecommendable(p), grandfather: (p.availability || s.availability) === 'grandfather', source: sourceLine(p, s) });
+      addDoc({ kind: 'package', id: p.id, fact_ids: fid, system_id: s.id, title: p.name, sysText: s.name_ar + ' ' + (s.name_en || ''), body: [p.family || '', (p.tags || []).join(' '), (p.features || []).join(' '), p.notes || '', p.code || '', p.variant || '', p.voice_variant || '', CAT_LABEL[cat] || '', (p.kb_tags || []).map(function (t) { return CAT_LABEL[t] || t; }).join(' '), p.period || '', p.billing || '', typedBodyTokens(p, s)].join(' '), category: kb._typedCategory ? kb._typedCategory(p, s) : cat, tags: p.kb_tags || [], billing: kb._typedBillingGroup ? kb._typedBillingGroup(p, s) : kb._groupOfPackage(p, s), division: s.division, price_incl: b.incl, quota_gb: kb._typedQuotaGB ? kb._typedQuotaGB(p) : quotaGB(p), quota_mobile_gb: p.mobile_internet_gb != null ? p.mobile_internet_gb : (p.mobile_internet_mb != null ? p.mobile_internet_mb / 1024 : null), period: p.period || 'monthly', pkg_category: p.category || null, speed_mbps: kb._typedSpeedMbps ? kb._typedSpeedMbps(p) : (p.speed_mbps != null ? p.speed_mbps : null), validity: validityOf(p), recommendable: kb._isRecommendable(p), grandfather: (p.availability || s.availability) === 'grandfather', source: sourceLine(p, s) });
     });
     (s.codes || []).forEach(function (c, i) {
-      addDoc({ kind: 'code', id: 'code:' + s.id + ':' + i, fact_ids: ['code:' + s.id + ':' + i + ':value'], system_id: s.id, title: c.service, sysText: s.name_ar + ' ' + (s.name_en || ''), body: c.code, category: kb._categoryOf({}, s), billing: null, division: s.division, price_incl: null, quota_gb: null, speed_mbps: null, validity: 'current', recommendable: s.availability !== 'grandfather', grandfather: s.availability === 'grandfather', source: sourceLine(null, s) });
+      const ce = kb._codePolicyFor ? kb._codePolicyFor(s.id, c) : null;
+      addDoc({ kind: 'code', id: 'code:' + s.id + ':' + i, fact_ids: ['code:' + s.id + ':' + i + ':value'], system_id: s.id, title: c.service, sysText: s.name_ar + ' ' + (s.name_en || ''), body: c.code + (ce ? ' ' + (OP_AR_RET[ce.operation] || '') + ' ' + (ce.operation_candidates || []).map(function (o) { return OP_AR_RET[o] || o; }).join(' ') : ''), category: kb._categoryOf({}, s), billing: null, division: s.division, price_incl: null, quota_gb: null, speed_mbps: null, validity: 'current', recommendable: s.availability !== 'grandfather', grandfather: s.availability === 'grandfather', source: sourceLine(null, s), code_id: ce ? ce.code_id : null, code_operation: ce ? ce.operation : null, code_candidates: ce ? (ce.operation_candidates || []) : [], code_approval: ce ? ce.approval_status : null });
     });
     (s.procedures || []).forEach(function (pr, i) {
       addDoc({ kind: 'procedure', id: 'proc:' + s.id + ':' + i, fact_ids: ['proc:' + s.id + ':' + i], system_id: s.id, title: pr.title, sysText: s.name_ar + ' ' + (s.name_en || ''), body: ((pr.keywords || []).join(' ') + ' ' + (pr.documents || []).join(' ') + ' ' + (pr.steps || []).join(' ')), category: kb._categoryOf({}, s), billing: null, division: s.division, price_incl: null, quota_gb: null, speed_mbps: null, validity: 'current', recommendable: s.availability !== 'grandfather', grandfather: s.availability === 'grandfather', source: sourceLine(null, s) });
@@ -342,7 +302,7 @@ function buildRuntimeIndex(version) {
     });
   });
   const g = K.general || {};
-  (g.codes || []).forEach(function (c, i) { addDoc({ kind: 'code', id: 'gencode:' + i, fact_ids: ['gencode:' + i + ':value'], system_id: null, title: c.service, sysText: c.category || '', body: c.code, category: 'systems', billing: null, division: 'GEN', price_incl: null, quota_gb: null, speed_mbps: null, validity: 'current', recommendable: true, grandfather: false, source: sourceLine(null, null) }); });
+  (g.codes || []).forEach(function (c, i) { const ce = kb._codePolicyFor ? kb._codePolicyFor(null, c) : null; addDoc({ kind: 'code', id: 'gencode:' + i, fact_ids: ['gencode:' + i + ':value'], system_id: null, title: c.service, sysText: c.category || '', body: c.code + (ce ? ' ' + (OP_AR_RET[ce.operation] || '') + ' ' + (ce.operation_candidates || []).map(function (o) { return OP_AR_RET[o] || o; }).join(' ') : ''), category: 'systems', billing: null, division: 'GEN', price_incl: null, quota_gb: null, speed_mbps: null, validity: 'current', recommendable: true, grandfather: false, source: sourceLine(null, null), code_id: ce ? ce.code_id : null, code_operation: ce ? ce.operation : null, code_candidates: ce ? (ce.operation_candidates || []) : [], code_approval: ce ? ce.approval_status : null }); });
   (g.procedures || []).forEach(function (pr, i) { addDoc({ kind: 'procedure', id: 'genproc:' + i, fact_ids: ['genproc:' + i], system_id: null, title: pr.title, sysText: pr.category || '', body: ((pr.keywords || []).join(' ') + ' ' + (pr.documents || []).join(' ') + ' ' + (pr.steps || []).join(' ')), category: 'systems', billing: null, division: 'GEN', price_incl: null, quota_gb: null, speed_mbps: null, validity: 'current', recommendable: true, grandfather: false, source: sourceLine(null, null) }); });
   (g.fees || []).forEach(function (f, i) { addDoc({ kind: 'fee', id: 'genfee:' + i, fact_ids: ['genfee:' + i + ':amount'], system_id: null, title: f.name, sysText: '', body: f.note || f.notes || '', category: 'systems', billing: null, division: 'GEN', price_incl: f.amount_incl != null ? f.amount_incl : (f.amount != null ? f.amount : null), quota_gb: null, speed_mbps: null, validity: 'current', recommendable: true, grandfather: false, source: sourceLine(null, null) }); });
   (g.forms || []).forEach(function (f) { addDoc({ kind: 'form', id: f.id, fact_ids: ['form:' + f.id + ':title'], system_id: null, title: f.title, sysText: f.division || '', body: ((f.keywords || []).join(' ') + ' ' + (f.purpose || '')), category: 'systems', billing: null, division: f.division || 'GEN', price_incl: null, quota_gb: null, speed_mbps: null, validity: 'current', recommendable: true, grandfather: false, source: sourceLine(null, null) }); });
@@ -538,7 +498,11 @@ function retrieve(qRaw, filters, version) {
   filters = filters && typeof filters === 'object' ? filters : {};
   const q = String(qRaw == null ? '' : qRaw).slice(0, 300);
   const nq = normalize(q);
-  const intent = parseIntent(q);
+  /* typed query object: a client-sent object is re-derived and
+     validated server-side (never trusted); explicit structured
+     filters below still win over derived slots. */
+  const intent = parseIntent(q, { queryObject: filters.queryObject || filters.query_object || null, context: filters.context || {} });
+  const qo = intent.query;
   const concepts = CONCEPTS.filter(function (c) { return intent.concepts.indexOf(c.id) !== -1; });
   /* explicit structured filters win over derived intent */
   const F = {
@@ -630,6 +594,34 @@ function retrieve(qRaw, filters, version) {
     if (intent.type === 'compare' && d.kind === 'package') s += 3;
     if (d.kind === 'package' && d.validity !== 'current') s -= 4;
     if (d.grandfather && d.system_id !== sysNamed) s -= 4;
+    /* Phase د: schema-typed numeric-variant match — a stated number
+       («سوبر 200») that equals the package's typed capacity (or
+       speed) is structured evidence, immune to IDF drift in the
+       lexical layer. */
+    if (d.kind === 'package' && qo) {
+      const nums = [];
+      if (qo.quota && qo.quota.value != null) nums.push(qo.quota.value);
+      if (qo.quota_need != null) nums.push(qo.quota_need);
+      (qo.tokens || []).forEach(function (t) { if (/^\d{2,6}$/.test(t)) nums.push(+t); });
+      if (nums.length) {
+        if (d.quota_gb != null && nums.some(function (n) { return Math.abs(d.quota_gb - n) < 0.01; })) s += 4;
+        else if (d.speed_mbps != null && nums.some(function (n) { return d.speed_mbps === n; })) s += 2;
+      }
+    }
+    /* Phase هـ display policy at the ranking layer: a confirmed
+       (service+operation) code outranks every unconfirmed candidate;
+       «قيد التأكيد» rows are never ranked as final answers above a
+       confirmed match, conflicts stay visible but disclosed, and
+       grandfather codes stay reference-only unless named. */
+    if (d.kind === 'code' && qo && qo.operation) {
+      const opMatch = d.code_operation === qo.operation;
+      const candMatch = opMatch || (d.code_candidates || []).indexOf(qo.operation) !== -1;
+      if (d.code_approval === 'approved' && opMatch) s += 6;
+      else if (d.code_approval === 'conflict' && candMatch) s += 2;
+      else if (d.code_approval === 'قيد التأكيد' && candMatch) s += 1;
+      else if (d.code_approval === 'reference-only' && candMatch) s += (sysNamed && d.system_id === sysNamed) ? 1 : -2;
+      else if (d.code_approval === 'approved' && !candMatch) s -= 2;
+    }
     return s;
   }
   function semanticScore(d) {
@@ -699,6 +691,12 @@ function retrieve(qRaw, filters, version) {
     if (sysNamed && d.system_id === sysNamed) candSet[di] = 1;
     else if (d.normTitle.length >= 4 && nq.indexOf(d.normTitle) !== -1) candSet[di] = 1;
   });
+  /* AI CORE 4.0: superlative sorts rank the full structured pool,
+     not only lexical candidates — «ايه اغلى نظام عندنا؟» shares no
+     token with ELITE/Gold titles, yet they are the computed answer
+     pool (the rule engine headlines/clarifies from the same pool). */
+  const superSort = intent.sort !== 'relevance';
+  if (superSort && !F.kind) idx.docs.forEach(function (d, di) { if (d.kind === 'package') candSet[di] = 1; });
   const candDocs = Object.keys(candSet).map(Number).sort(function (a, b) { return a - b; }).map(function (di) { return idx.docs[di]; });
   const revPair = buildRevPair(expanded, pairCache);
   const scored = [];
@@ -714,12 +712,13 @@ function retrieve(qRaw, filters, version) {
     if (sysNamed && d.system_id === sysNamed) lex += 2;
     const st = structuredScore(d), se = semanticScore(d);
     const total = Math.round((lex + st + se) * 100) / 100;
-    if (lex <= 0 && !(sysNamed && d.system_id === sysNamed && (intent.type === 'subscribe' || intent.type === 'code' || intent.type === 'procedure'))) return;
-    if (total < 1.2) return;
+    if (lex <= 0 && !superSort && !(sysNamed && d.system_id === sysNamed && (intent.type === 'subscribe' || intent.type === 'code' || intent.type === 'procedure'))) return;
+    if (total < 1.2 && !superSort) return;
     scored.push({ d: d, lexical: lex, structured: st, semantic: se, total: total, matched: lx.matched });
   });
   function sortScored(list) {
     if (intent.sort === 'cheapest') list.sort(function (a, b) { return (a.d.price_incl == null ? 1e12 : a.d.price_incl) - (b.d.price_incl == null ? 1e12 : b.d.price_incl) || b.total - a.total; });
+    else if (intent.sort === 'priciest') list.sort(function (a, b) { var me = function (d) { if (d.price_incl == null) return -1; return d.period === 'annual' || d.period === 'yearly' ? d.price_incl / 12 : d.period === 'quarterly' ? d.price_incl / 3 : d.price_incl; }; return me(b.d) - me(a.d) || b.total - a.total; });
     else if (intent.sort === 'fastest') list.sort(function (a, b) { return (b.d.speed_mbps || 0) - (a.d.speed_mbps || 0) || b.total - a.total; });
     else if (intent.sort === 'biggest') list.sort(function (a, b) { const qa = F.division === 'Mobile' && a.d.quota_mobile_gb != null ? a.d.quota_mobile_gb : (a.d.quota_gb || 0); const qb = F.division === 'Mobile' && b.d.quota_mobile_gb != null ? b.d.quota_mobile_gb : (b.d.quota_gb || 0); return qb - qa || b.total - a.total; });
     else list.sort(function (a, b) { return b.total - a.total || (a.d.price_incl == null ? 1e12 : a.d.price_incl) - (b.d.price_incl == null ? 1e12 : b.d.price_incl); });
@@ -728,7 +727,7 @@ function retrieve(qRaw, filters, version) {
   sortScored(scored);
   const limit = Math.min(Math.max(parseInt(filters.limit, 10) || 10, 1), 30);
   function shape(x) {
-    return { kind: x.d.kind, id: x.d.id, fact_ids: x.d.fact_ids, system_id: x.d.system_id, title: x.d.title, score: x.total, scores: { lexical: Math.round(x.lexical * 100) / 100, structured: x.structured, semantic: x.semantic }, category: x.d.category, billing: x.d.billing, division: x.d.division, validity: x.d.validity, recommendable: x.d.recommendable, grandfather: !!x.d.grandfather, price_incl: x.d.price_incl, quota_gb: x.d.quota_gb, speed_mbps: x.d.speed_mbps, matched: x.matched, source: x.d.source };
+    return { kind: x.d.kind, id: x.d.id, fact_ids: x.d.fact_ids, system_id: x.d.system_id, title: x.d.title, score: x.total, scores: { lexical: Math.round(x.lexical * 100) / 100, structured: x.structured, semantic: x.semantic }, category: x.d.category, billing: x.d.billing, division: x.d.division, validity: x.d.validity, recommendable: x.d.recommendable, grandfather: !!x.d.grandfather, price_incl: x.d.price_incl, quota_gb: x.d.quota_gb, speed_mbps: x.d.speed_mbps, matched: x.matched, source: x.d.source, code_id: x.d.code_id || null, code_operation: x.d.code_operation || null, code_approval: x.d.code_approval || null };
   }
   const results = lowConfidence ? [] : scored.slice(0, limit).map(shape);
   /* zero-result honesty: nearest REAL docs by partial lexical score,
@@ -743,10 +742,33 @@ function retrieve(qRaw, filters, version) {
   } else {
     suggestions = results.slice(0, 3).map(function (r) { return r.title; });
   }
+  /* Phase هـ: code asks carry the canonical findCodes policy payload
+     so every consumer renders the same lanes (confirmed finals only,
+     «قيد التأكيد» disclosed, Nitro conflict parallel, GF reference,
+     RCA-08 clarify_service). Retrieval still only ranks candidates;
+     the rule engine owns the final answer text. */
+  let codePolicy = null;
+  if (qo && (qo.operation || intent.type === 'code')) {
+    codePolicy = kb._findCodes ? kb._findCodes({ system_id: (F.system_id && F.system_id !== 'indigo' && F.system_id !== 'nitro') ? F.system_id : null, operation: qo.operation || null, product_id: null }) : null;
+    if (codePolicy) {
+      codePolicy = {
+        action: codePolicy.action,
+        confirmed: codePolicy.confirmed.map(function (c) { return { code_id: c.code_id, code: c.code, system_id: c.system_id, operation: c.operation }; }),
+        unconfirmed: codePolicy.unconfirmed.map(function (c) { return { code_id: c.code_id, code: c.code, system_id: c.system_id, operation_candidates: c.operation_candidates }; }),
+        conflicts: codePolicy.conflicts.map(function (c) { return { code_id: c.code_id, code: c.code, system_id: c.system_id }; }),
+        reference_only: codePolicy.reference_only.map(function (c) { return { code_id: c.code_id, code: c.code, system_id: c.system_id }; }),
+        clarify: codePolicy.clarify, disclosure_ar: codePolicy.disclosure_ar,
+        successor: codePolicy.successor ? (codePolicy.successor.system_id || null) : null,
+        guard_violations: codePolicy.guard ? codePolicy.guard.violations : []
+      };
+    }
+  }
   return {
     ok: true, kb_version: version || null, query: q,
     intent: { type: intent.type, sort: intent.sort, category: F.category, billing: F.billing, division: F.division, system_id: F.system_id, budget: F.max_price, budget_min: F.min_price, quota_gb: F.min_quota_gb, speed_mbps: F.min_speed_mbps, concepts: intent.concepts },
+    query_object: qo,
     filters: F, results: results, nearest: nearest, suggestions: suggestions,
+    code_policy: codePolicy,
     confidence: lowConfidence ? 'low' : (results.length ? 'high' : 'none'), unknown_tokens: unknownToks,
     total_matched: lowConfidence ? 0 : scored.length, took_ms: Date.now() - t0,
     note: 'الاسترجاع بيرتب المرشحين بس — الأرقام النهائية من محرك القواعد على نفس طبقة الحقائق المنشورة.'
