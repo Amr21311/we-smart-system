@@ -10,6 +10,11 @@
    browser facts are never used as a substitute. WE_KB_DISABLE=1 forces
    the fallback (test hook). */
 'use strict';
+/* AI CORE 4.0 Phase أ: the typed query object is sanitized here —
+   the server re-derives it from the raw question via the canonical
+   analyzer and never trusts client slots (validateClientQuery). */
+var QC = null;
+try { QC = require('./_query-core'); } catch (e) { QC = null; }
 
 var _kb = null, _kbTried = false;
 function loadKb() {
@@ -321,7 +326,7 @@ function renderFacts(meta) {
        phrasing can never present a home package as a mobile one (or كارت as فاتورة) */
     var _catL = CAT_LABEL_KB[categoryOfKb(p, sys)];
     var _billL = GROUP_LABELS_KB[groupOfPackageKb(p, sys)];
-    lines.push('باقة: ' + p.name + ' | نظام: ' + sys.name_ar + ' | الفئة: ' + _catL + ' | نوع الخط: ' + _billL + ' | ' + (p.staff50_price_incl ? 'السعر قبل الخصم شامل الضريبة: ' + (pr != null ? pr : 'غير محدد') + ' جنيه' + perTxt(p) + ' | السعر بعد خصم الموظفين 50%: ' + p.staff50_price_incl + ' جنيه شامل الضريبة (اعرض السعرين دايمًا بالتسمية دي)' : 'السعر شامل الضريبة: ' + (pr != null ? pr : 'غير محدد') + ' جنيه' + perTxt(p)) +
+    lines.push('باقة: ' + p.name + ' | نظام: ' + sys.name_ar + ' | الفئة: ' + _catL + ' | نوع الخط: ' + _billL + ' | ' + (p.staff50_price_incl ? 'السعر قبل الخصم شامل الضريبة: ' + (pr != null ? pr : 'غير محدد') + ' جنيه' + perTxt(p) + ' | السعر بعد خصم الموظفين 50%: ' + p.staff50_price_incl + ' جنيه شامل الضريبة (اعرض السعرين دايمًا بالتسمية دي؛ سعر الموظفين من جدول WE Gold الرسمي — اعرضه كما هو ولا تحسب 50% بنفسك أبدًا)' : 'السعر شامل الضريبة: ' + (pr != null ? pr : 'غير محدد') + ' جنيه' + perTxt(p)) +
       (quotaGB(p) ? ' | السعة: ' + quotaLabel(p) : '') + (availabilityOf(p) === 'grandfather' ? ' | التوفر: Grandfather موقوف — ممنوع عرضه أو ترشيحه للبيع أو التحويل إليه لأي عميل؛ يُذكر فقط كمرجع للمشتركين فيه فعليًا مع توجيه العميل للبديل الحالي' : (availabilityOf(p) === 'check' ? ' | التوفر: قيد التأكيد — لا ترشحه قبل التأكد' : '')) + validityNoteKb(p) + (p.speed_mbps ? ' | السرعة: ' + p.speed_mbps + ' ميجا' : '') +
       ' | أول فاتورة: ' + (_b.first_invoice == null ? 'غير قابلة للحساب لأن السعر الشامل غير مسجل' : _b.first_invoice + ' جنيه (اشتراك ' + _b.incl + (_b.setup ? ' + تفعيل ' + _b.setup : '') + ')') + (_b.due_at_contracting != null && (_b.deposit || _b.line_price != null) ? ' | المستحق عند التعاقد: ' + _b.due_at_contracting + ' جنيه = ' + (_b.line_price != null ? 'سعر خط ' + _b.line_price : 'اشتراك ' + _b.incl) + (_b.setup ? ' + تفعيل ' + _b.setup : '') + (_b.deposit ? ' + تأمين ' + _b.deposit : '') + ' (التأمين ليس اشتراكًا شهريًا)' : '') + (p.staff50_price_incl ? ' (على السعر قبل الخصم)' : '') + installmentTextKb(p) + sourceTextKb(p, sys) + (p.price_confirmed ? ' | سعر البيع مؤكد من ' + p.price_confirmed + ' — اعرضه كسعر نهائي ولا تحذر منه' : '') + (p.official ? ' | سعر الموقع الرسمي te.eg: ' + p.official.excl + ' جنيه قبل الضريبة (×' + vatMultTextKb() + ' ≈ ' + p.official.incl + ' حسابيًا للمراجعة فقط — مش سعر البيع، فحص ' + p.official.checked + ') — مرجع فقط ولا يعادل سعر البيع عندنا' + (p.price_confirmed ? ' — لا يلغي سعر البيع المؤكد' : '') : '') +
       (p.conflict_note ? (p.price_confirmed ? ' | تأكيد سعر (محسوم): ' : ' | تنبيه تعارض: ') + p.conflict_note : '') +
@@ -465,7 +470,7 @@ function coachMatch(q) {
   }
   return null;
 }
-function retrieveMeta(q) {
+function retrieveMeta(q, qo) {
   var K = loadKb();
   var meta = { coach: null, packages: [], systems: [], listSystem: null, codes: [], procedures: [], fees: [], usage: false };
   if (!K) return meta;
@@ -474,17 +479,9 @@ function retrieveMeta(q) {
   var expanded = expandTokens(tokens(q), buildSynMap(K.synonyms));
   /* system-hint boost mirrors searchAll: «النيترو 29» must reach nitro packages
      even though the Arabic alias token itself scores 0 against Latin names */
-  var nq = normalize(q);
-  var hintSys = null;
-  if (/(نيترو|nitro)/.test(nq)) hintSys = 'nitro';
-  else if (/(جولد|gold)/.test(nq)) hintSys = 'we-gold';
-  else if (/(وان هوم|onehome|ون هوم)/.test(nq)) hintSys = 'we-onehome';
-  else if (/(سبيس|space)/.test(nq)) hintSys = 'we-space';
-  else if (/(لايف|life)/.test(nq)) hintSys = 'we-life';
-  else if (/(سونك|سونيك|sonic)/.test(nq)) hintSys = 'we-sonic';
-  else if (/(اير|air)/.test(nq)) hintSys = 'we-air';
-  else if (/(ميكس|mix)/.test(nq)) hintSys = 'we-mix';
-  else if (/(كيكس|kix)/.test(nq)) hintSys = 'super-kix';
+  /* AI CORE 4.0: the system boost comes from the canonical typed
+     query (qo.system_id), never a local alias table. */
+  var hintSys = qo && qo.system_id && qo.system_id !== 'mnp' ? qo.system_id : null;
   function pkgText(p, s) { return [p.name, p.family || '', s.name_ar, s.name_en, (p.tags || []).join(' '), (p.features || []).join(' '), p.notes || '', p.code || '', p.variant || '', p.voice_variant || '', CAT_LABEL_KB[categoryOfKb(p, s)] || '', (p.kb_tags || []).map(function (t) { return CAT_LABEL_KB[t] || t; }).join(' ')].join(' '); }
   var pkgHits = [];
   (K.systems || []).forEach(function (s) {
@@ -497,6 +494,16 @@ function retrieveMeta(q) {
     });
   });
   pkgHits.sort(function (a, b) { return b.score - a.score; });
+  if (qo && (qo.division || qo.payment_type || qo.system_id)) {
+    pkgHits = pkgHits.filter(function (x) {
+      var p = _pkgById[x.id]; var sys = _pkgSys[x.id];
+      if (!p || !sys) return false;
+      if (qo.system_id && qo.system_id !== 'mnp' && sys.id !== qo.system_id && sys.id.indexOf(qo.system_id) !== 0) return false;
+      if (qo.division && sys.division !== qo.division) return false;
+      if (qo.payment_type && groupOfPackageKb(p, sys) !== qo.payment_type) return false;
+      return true;
+    });
+  }
   meta.packages = pkgHits.slice(0, 5).map(function (x) { return x.id; });
   var sysHits = (K.systems || []).filter(function (s) { return !s._hidden; }).map(function (s) { return { id: s.id, score: docScore(expanded, tokens(s.name_ar + ' ' + s.name_en + ' ' + (s.description || ''))) }; })
     .filter(function (x) { return x.score >= 6; }).sort(function (a, b) { return b.score - a.score; });
@@ -537,8 +544,26 @@ function sanitizeMeta(meta) {
 }
 function factsForRequest(q, meta, ctx) {
   var K = loadKb(); if (!K) return '';
+  /* AI CORE 4.0: server-derived typed query governs fact selection.
+     A referent-ambiguous ask («ازاي الغي الباقة دي؟» with no
+     referent) gets NO package facts — the honest clarification /
+     admission owns it, never a guessed package's facts. Stated
+     division/payment slots filter client-proposed package ids so
+     cross-category facts cannot leak into the prompt. */
+  var qo = QC ? QC.validateClientQuery(meta && meta.query, q) : null;
+  if (qo && qo.action === 'clarify' && qo.ambiguity.some(function (a) { return a.slot === 'referent'; }) && !(ctx && ctx.lastPackages && ctx.lastPackages.length)) return '';
   var m = sanitizeMeta(meta);
-  if (!m) m = retrieveMeta(q);
+  if (!m) m = retrieveMeta(q, qo);
+  if (qo && (qo.division || qo.payment_type)) {
+    m.packages = m.packages.filter(function (id) {
+      var p = _pkgById[id]; var sys = _pkgSys[id];
+      if (!p || !sys) return false;
+      if (qo.division && sys.division !== qo.division) return false;
+      if (qo.payment_type && groupOfPackageKb(p, sys) !== qo.payment_type) return false;
+      return true;
+    });
+    if (m.listSystem && qo.division && _sysById[m.listSystem] && _sysById[m.listSystem].division !== qo.division) m.listSystem = null;
+  }
   /* Multi-turn compat (feat f2f17a5): conversation-context packages join the
      facts meta when a caller passes ctx separately (the merged client
      already folds them into meta.packages; this keeps any ctx-passing
@@ -1095,4 +1120,4 @@ function listTeegDiffs(dismissals) {
   return out;
 }
 
-module.exports = { factsForRequest: factsForRequest, renderFacts: renderFacts, retrieveMeta: retrieveMeta, sanitizeMeta: sanitizeMeta, _priceOf: priceOf, _loadKb: loadKb, refreshNumOverrides: refreshNumOverrides, refreshFactOverrides: refreshFactOverrides, _applyNumOverrides: applyNumOverrides, _applyFactOverrides: applyFactOverrides, _resolveNumTarget: resolveNumTarget, _resolveFactTarget: resolveFactTarget, _baseValue: baseValue, _factBaseValue: factBaseValue, _effectiveValue: effectiveValue, _factEffectiveValue: factEffectiveValue, _sameNameFeeKeys: sameNameFeeKeys, _feeNameForKey: feeNameForKey, _disclosureFor: disclosureForKb, _groupOfPackage: groupOfPackageKb, _systemGroupKb: systemGroupKb, _vatRateKb: vatRateKb, _listTeegDiffs: listTeegDiffs, _validityNote: validityNoteKb, _isCurrent: isCurrentKb, _categoryOf: categoryOfKb, _breakdown: breakdownKb, _isRecommendable: isRecommendableKb };
+module.exports = { factsForRequest: factsForRequest, _queryFor: function (q, meta) { return QC ? QC.validateClientQuery(meta && meta.query, q) : null; }, renderFacts: renderFacts, retrieveMeta: retrieveMeta, sanitizeMeta: sanitizeMeta, _priceOf: priceOf, _loadKb: loadKb, refreshNumOverrides: refreshNumOverrides, refreshFactOverrides: refreshFactOverrides, _applyNumOverrides: applyNumOverrides, _applyFactOverrides: applyFactOverrides, _resolveNumTarget: resolveNumTarget, _resolveFactTarget: resolveFactTarget, _baseValue: baseValue, _factBaseValue: factBaseValue, _effectiveValue: effectiveValue, _factEffectiveValue: factEffectiveValue, _sameNameFeeKeys: sameNameFeeKeys, _feeNameForKey: feeNameForKey, _disclosureFor: disclosureForKb, _groupOfPackage: groupOfPackageKb, _systemGroupKb: systemGroupKb, _vatRateKb: vatRateKb, _listTeegDiffs: listTeegDiffs, _validityNote: validityNoteKb, _isCurrent: isCurrentKb, _categoryOf: categoryOfKb, _breakdown: breakdownKb, _isRecommendable: isRecommendableKb };
