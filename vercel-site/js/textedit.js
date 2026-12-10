@@ -392,6 +392,9 @@
   }
   function cacheOverrides() {
     try { root.localStorage.setItem('wesmart.textOverrides', JSON.stringify(overrides)); } catch (e) {}
+    /* editability audit: data-text edits overlay the effective data so
+       search/comparison/assistant read the same edited text as cards */
+    try { if (root.WEStore && WEStore.applyTextDataOverrides) WEStore.applyTextDataOverrides(overrides); } catch (e) {}
   }
   function loadCached() {
     try {
@@ -400,7 +403,7 @@
     } catch (e) {}
   }
   function load() {
-    if (typeof fetch !== 'function' || !hasSession()) { loadCached(); loadCachedNums(); applyNumOverrides(numOverrides); return Promise.resolve(false); }
+    if (typeof fetch !== 'function' || !hasSession()) { loadCached(); loadCachedNums(); applyNumOverrides(numOverrides); try { if (root.WEStore && WEStore.applyTextDataOverrides) WEStore.applyTextDataOverrides(overrides); } catch (e) {} return Promise.resolve(false); }
     return fetch('api/text-overrides', { headers: authHeaders({}) })
       .then(function (r) { return r.ok ? r.json() : null; })
       .then(function (j) {
@@ -844,7 +847,7 @@
     var S = root.WEStore;
     numOverrides = map || {};
     if (!S || !S.state || !S.state.K || !S.state.admin) return false;
-    if (!pristineGeneral) pristineGeneral = cloneJson(S.state.K.general || {});
+    if (!pristineGeneral) pristineGeneral = S.baseGeneral ? S.baseGeneral() : cloneJson(S.state.K.general || {});
     var admin = S.state.admin;
     var todayStr = new Date().toISOString().slice(0, 10);
 
@@ -894,12 +897,17 @@
     Object.keys(sysTouched).forEach(function (sid) {
       var bs = baseSystem(sid); if (!bs) return;
       var so = admin.sysOverrides[sid] || {};
+      /* Editor-owned arrays (saved by the system editor, no _num flag)
+         are authoritative: numeric overrides overlay them by index but
+         never rebuild them from base, and clearing the numeric layer
+         leaves them untouched (editability audit fix). */
       function rebuild(arrName, flag, applyFn) {
         var has = Object.keys(numOverrides).some(function (k) { return applyFn.test(k); });
-        if (!has) { delete so[arrName]; delete so[flag]; return; }
-        var arr = cloneJson(bs[arrName] || []);
+        var owned = Array.isArray(so[arrName]) && !so[flag];
+        if (!has) { if (so[flag]) { delete so[arrName]; delete so[flag]; } return; }
+        var arr = cloneJson(owned ? so[arrName] : (bs[arrName] || []));
         Object.keys(numOverrides).forEach(function (k) { applyFn.apply(k, arr, numOverrides[k].value); });
-        so[arrName] = arr; so[flag] = 1;
+        so[arrName] = arr; if (!owned) so[flag] = 1;
       }
       rebuild('fees', '_numFees', {
         test: function (k) { return k.indexOf('fee:' + sid + ':') === 0; },
@@ -915,31 +923,21 @@
       });
       /* matrices */
       var hasMatrix = Object.keys(numOverrides).some(function (k) { return k.indexOf('matrix:' + sid + ':') === 0; });
+      var matsOwned = so.matrices && !so._numMatrices;
       if (hasMatrix && bs.matrices) {
-        var mats = cloneJson(bs.matrices);
+        var mats = cloneJson(matsOwned ? so.matrices : bs.matrices);
         Object.keys(numOverrides).forEach(function (k) {
           var p = k.split(':');
           if (p[0] === 'matrix' && p[1] === sid && mats[p[2]] && mats[p[2]].rows_super_gb && mats[p[2]].rows_super_gb[p[3]]) {
             mats[p[2]].rows_super_gb[p[3]][p[4]] = numOverrides[k].value;
           }
         });
-        so.matrices = mats; so._numMatrices = 1;
-      } else { delete so.matrices; delete so._numMatrices; }
+        so.matrices = mats; if (!matsOwned) so._numMatrices = 1;
+      } else if (so._numMatrices) { delete so.matrices; delete so._numMatrices; }
       if (Object.keys(so).length) admin.sysOverrides[sid] = so; else delete admin.sysOverrides[sid];
     });
 
-    /* general fees/codes -> in-memory KB overlay from pristine snapshot */
-    if (S.state.K.general) {
-      var gFees = cloneJson(pristineGeneral.fees || []);
-      var gCodes = cloneJson(pristineGeneral.codes || []);
-      Object.keys(numOverrides).forEach(function (k) {
-        var p = k.split(':');
-        if (p[0] === 'genfee' && gFees[Number(p[1])]) gFees[Number(p[1])][feeAmountField(gFees[Number(p[1])])] = numOverrides[k].value;
-        if (p[0] === 'gencode' && gCodes[Number(p[1])]) gCodes[Number(p[1])].code = numOverrides[k].value;
-      });
-      S.state.K.general.fees = gFees;
-      S.state.K.general.codes = gCodes;
-    }
+    applyGeneralNums();
 
     if (S.saveAdmin) S.saveAdmin();
     if (S.refreshIndex) S.refreshIndex();
@@ -951,6 +949,25 @@
     cacheNums();
     numsApplied = true;
     return true;
+  }
+
+  /* General fees/codes numeric overlay. The store rebuilds K.general
+     from base+overrides on every refresh (editability layer extras), so
+     this re-applies the genfee/gencode values on top afterwards. */
+  function applyGeneralNums() {
+    var S = root.WEStore;
+    if (!S || !S.state || !S.state.K || !S.state.K.general || !S.state.admin) return;
+    if (!pristineGeneral) pristineGeneral = S.baseGeneral ? S.baseGeneral() : cloneJson(S.state.K.general || {});
+    var go = S.state.admin.generalOverrides || {};
+    var gFees = cloneJson(Array.isArray(go.fees) ? go.fees : (pristineGeneral.fees || []));
+    var gCodes = cloneJson(Array.isArray(go.codes) ? go.codes : (pristineGeneral.codes || []));
+    Object.keys(numOverrides).forEach(function (k) {
+      var p = k.split(':');
+      if (p[0] === 'genfee' && gFees[Number(p[1])]) gFees[Number(p[1])][feeAmountField(gFees[Number(p[1])])] = numOverrides[k].value;
+      if (p[0] === 'gencode' && gCodes[Number(p[1])]) gCodes[Number(p[1])].code = numOverrides[k].value;
+    });
+    S.state.K.general.fees = gFees;
+    S.state.K.general.codes = gCodes;
   }
 
   /* Re-mirror the current numeric map after the store replaces the admin
@@ -1013,7 +1030,7 @@
     if (meta.kind === 'code') {
       var v = String(raw == null ? '' : raw).trim();
       if (!v) return 'قيمة «الكود» مطلوبة — ماينفعش تتساب فاضية.';
-      if (!/^[^\s<>"'&\\]{2,40}$/.test(v) || !/[\d*]/.test(v)) return 'قيمة «الكود» غير صالحة — اكتب الكود زي ما هو في السيستم (أرقام و* و#).';
+      if (!/^[^\s<>"'&\\][^<>"'&\\]{1,79}$/.test(v) || !/[\d*]/.test(v)) return 'قيمة «الكود» غير صالحة — اكتب الكود زي ما هو في السيستم (أرقام و* و#).';
       return '';
     }
     var r = parseNumInput(raw);
@@ -1241,6 +1258,7 @@
     openEditor: openEditor, closeEditor: closeEditor, setEditMode: setEditMode,
     openNumEditor: openNumEditor, loadNums: loadNums, resetNumKey: resetNumKey, reapplyNums: reapplyNums,
     getNumOverrides: function () { return numOverrides; },
+    applyGeneralNums: applyGeneralNums,
     setNumOverrides: function (o) { numOverrides = o || {}; numsApplied = false; },
     numFieldMeta: numFieldMeta,
     isEditMode: function () { return editMode; },
@@ -1260,6 +1278,32 @@
         return out;
       });
     },
+    /* Editability audit: after a classic-editor save bakes an entity's
+       texts into the fact layer, archive its in-place text overrides so
+       the layer becomes the single source (no stale index-based texts). */
+    clearDataTextKeys: function (prefixes) {
+      var keys = Object.keys(overrides).filter(function (k) {
+        return prefixes.some(function (pfx) { return k.indexOf(pfx) === 0; });
+      });
+      if (!keys.length) return Promise.resolve(0);
+      var chain = Promise.resolve();
+      keys.forEach(function (k) {
+        chain = chain.then(function () {
+          return resetOverride(k).then(function (out) { if (out.ok) delete overrides[k]; }).catch(function () {});
+        });
+      });
+      return chain.then(function () { cacheOverrides(); afterRender(); return keys.length; });
+    },
+    /* Archive numeric overrides under a prefix (values were baked into a
+       structural editor save). */
+    archiveNumsFor: function (prefix) {
+      var keys = Object.keys(numOverrides).filter(function (k) { return k.indexOf(prefix) === 0; });
+      if (!keys.length) return Promise.resolve(0);
+      var chain = Promise.resolve();
+      keys.forEach(function (k) { chain = chain.then(function () { return resetNumKey(k).catch(function () {}); }); });
+      return chain.then(function () { return loadNums().then(function () { return keys.length; }); });
+    },
+    getNumOverrides: function () { return numOverrides; },
     _internals: { normalize: normalize, dynKey: dynKey, buildDataIndex: buildDataIndex, processTextNode: processTextNode, applyTo: applyTo, clampSize: clampSize, matchKey: matchKey, applyNumOverrides: applyNumOverrides, parseNumInput: parseNumInput, numInputError: numInputError, resolvePkgWriteField: resolvePkgWriteField, applyNumStyles: applyNumStyles, resolveDown: resolveDown, pickDescendant: pickDescendant, defaultFor: defaultFor, onDocClick: onDocClick }
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

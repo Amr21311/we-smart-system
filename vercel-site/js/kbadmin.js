@@ -17,7 +17,7 @@
 
   var STATUS_AR = { 'Draft': 'مسودة', 'Pending Review': 'قيد المراجعة', 'Verified': 'متحقق', 'Published': 'منشور', 'Expired': 'منتهي', 'Archived': 'مؤرشف' };
   var STATE_AR = { current: 'ساري', expired: 'منتهي', future: 'مستقبلي', withdrawn: 'غير منشور' };
-  var KIND_AR = { price: 'سعر', quota: 'سعة', code: 'كود', fee: 'رسم', procedure: 'إجراء', term: 'شرط', billing: 'فوترة', 'admin-fact': 'حقيقة إدارية' };
+  var KIND_AR = { price: 'سعر', quota: 'سعة', code: 'كود', fee: 'رسم', procedure: 'إجراء', term: 'شرط', billing: 'فوترة باقة', 'billing-system': 'فوترة نظام', category: 'فئة', staff: 'سعر موظفين', setup: 'تعاقد', deposit: 'تأمين', line_price: 'سعر خط', installment: 'تقسيط', 'admin-fact': 'حقيقة إدارية' };
   var DIV_AR = { Mobile: 'موبايل', FBB: 'إنترنت منزلي', FV: 'خط أرضي', GEN: 'عام' };
   var GROUP_AR = { card: 'كارت', bill: 'فاتورة', corp: 'شركات' };
 
@@ -181,10 +181,13 @@
     var needsWhy = ['price', 'code', 'fee'].indexOf(r.kind) !== -1;
     var isText = r.kind === 'term' || r.kind === 'procedure';
     var valueInput;
-    if (r.kind === 'billing') {
+    var isJson = r.value != null && typeof r.value === 'object';
+    if (r.kind === 'billing' || r.kind === 'billing-system') {
       valueInput = '<select id="kfValue">' + Object.keys(GROUP_AR).map(function (g) {
         return '<option value="' + g + '"' + (r.value === g ? ' selected' : '') + '>' + GROUP_AR[g] + '</option>';
-      }).join('') + '</select>';
+      }).join('') + '</select>' + (r.kind === 'billing-system' ? '<p class="muted small">ده تصنيف النظام كله — الحفظ بيأكده يدويًا وبينقل النظام لقسمه الصحيح فورًا.</p>' : '');
+    } else if (isJson) {
+      valueInput = '<textarea id="kfValue" rows="8" dir="ltr">' + esc(JSON.stringify(r.value, null, 1)) + '</textarea><p class="muted small">قيمة مركبة (قائمة/جدول) — عدّلها كـ JSON والسيرفر هيتحقق منها قبل الحفظ.</p>';
     } else if (isText) {
       valueInput = '<textarea id="kfValue" rows="3">' + esc(fmtVal(r.value)) + '</textarea>';
     } else if (r.kind === 'code') {
@@ -249,8 +252,9 @@
     $('#kfSave').onclick = function () {
       var v = $('#kfValue').value;
       var body = { op: 'set-fact', fact_key: r.fact_key, why: $('#kfWhy').value.trim(), mode: $('#kfMode').value };
-      if (r.kind === 'billing' || isText || r.kind === 'code') body.value = v;
-      else body.value = v;
+      if (isJson) {
+        try { body.value = JSON.parse(v); } catch (e) { toast('الـ JSON غير صالح — راجع الصياغة وحاول تاني'); return; }
+      } else body.value = v;
       var vf = $('#kfFrom').value, vt = $('#kfTo').value;
       if (vf) body.valid_from = vf;
       if (vt) body.valid_to = vt;
@@ -1006,10 +1010,92 @@
     }).catch(function () { el.innerHTML = ''; });
   }
 
+  /* ---------------- Phase 10: Backup & restore drill ---------------- */
+  var bkEl = null, bkCtx = null, bkList = [];
+  function renderBackup(el, ctx) {
+    bkEl = el; bkCtx = ctx;
+    el.innerHTML = '<div class="card"><h2 class="h-sec">💾 النسخ الاحتياطي والاستعادة</h2>' +
+      '<p class="muted">نسخة كاملة من حالة السيرفر (الحقائق والتعديلات، سجل التدقيق، بلاغات المساعد، المستندات، بيانات النماذج) في ملف واحد موقّع ببصمة SHA-256 لكل قسم. نسخة مجدولة يوميًا، وبنحتفظ بآخر 14 نسخة. <b>تدريب الاستعادة</b> بيجرب الاستعادة على مساحة مؤقتة من غير ما يمس بيانات الإنتاج. الاستعادة الفعلية محتاجة كتابة كلمة «استعادة» ورقم النسخة بالظبط.</p>' +
+      '<div class="actions"><button class="btn sm" id="bkCreate">إنشاء نسخة دلوقتي</button>' +
+      '<button class="btn secondary sm" id="bkReload">تحديث القائمة</button></div>' +
+      '<div id="bkBox"><p class="muted small" role="status">⏳ جارٍ تحميل النسخ…</p></div>' +
+      '<div id="bkResult" aria-live="polite"></div></div>';
+    $('#bkCreate', el).onclick = function () {
+      bkResult('<p class="muted small" role="status">⏳ جارٍ إنشاء النسخة…</p>');
+      api('api/backup', { op: 'create' }).then(function (out) {
+        if (!out.ok) { bkResult('<p class="muted" role="alert">تعذر إنشاء النسخة.</p>'); return; }
+        bkResult('<p role="status">اتعملت نسخة <b>' + esc(out.j.backup.id) + '</b> ✅ (إصدار المعرفة ' + esc(out.j.backup.kb_version) + ')</p>');
+        loadBackups();
+      }).catch(function () { bkResult('<p class="muted" role="alert">تعذر إنشاء النسخة (اتصال).</p>'); });
+    };
+    $('#bkReload', el).onclick = loadBackups;
+    loadBackups();
+  }
+  function bkResult(html) { var r = bkEl && $('#bkResult', bkEl); if (r) r.innerHTML = html; }
+  function loadBackups() {
+    var box = bkEl && $('#bkBox', bkEl);
+    if (!box) return;
+    api('api/backup').then(function (out) {
+      if (!out.ok) { box.innerHTML = '<p class="muted" role="alert">تعذر تحميل النسخ الاحتياطية.</p>'; return; }
+      bkList = out.j.backups || [];
+      if (!bkList.length) { box.innerHTML = '<p class="muted small">لسه مفيش نسخ — اعمل أول نسخة من الزر اللي فوق.</p>'; return; }
+      box.innerHTML = bkList.map(function (b) {
+        var c = b.counts || {};
+        return '<div class="kv"><span><b>' + esc(b.id) + '</b> <span class="badge">' + esc(b.trigger === 'scheduled' ? 'مجدولة' : 'يدوية') + '</span><br>' +
+          '<span class="muted small">' + esc(String(b.created_at || '').slice(0, 16).replace('T', ' ')) + ' · معرفة ' + esc(b.kb_version) + ' · حقائق ' + esc(c.fact_records || 0) + ' · بلاغات ' + esc(c.feedback || 0) + ' · مستندات ' + esc(c.documents || 0) + '</span></span>' +
+          '<span class="actions"><button class="btn ghost sm" data-bkdrill="' + esc(b.id) + '">تدريب استعادة</button>' +
+          '<button class="btn ghost sm" data-bkdl="' + esc(b.id) + '">تنزيل</button>' +
+          '<button class="btn ghost sm" data-bkrestore="' + esc(b.id) + '">استعادة للإنتاج</button></span></div>';
+      }).join('');
+      $all('[data-bkdrill]', box).forEach(function (btn) {
+        btn.onclick = function () {
+          bkResult('<p class="muted small" role="status">⏳ جارٍ تدريب الاستعادة…</p>');
+          api('api/backup', { op: 'drill', id: btn.dataset.bkdrill }).then(function (out) {
+            var d = out.j && out.j.drill;
+            if (!d) { bkResult('<p class="muted" role="alert">تعذر التدريب.</p>'); return; }
+            var checks = (d.checks || []).map(function (ch) { return '<div class="kv"><span>' + esc(ch.name) + '</span><b>' + (ch.ok ? '✅' : '❌') + '</b></div>'; }).join('');
+            bkResult('<div role="status"><p>' + (d.ok ? '✅ التدريب نجح' : '❌ التدريب فشل') + ' — ' + esc(d.duration_ms) + ' مللي ثانية. ' + esc(d.note || '') + '</p>' + checks + '</div>');
+          }).catch(function () { bkResult('<p class="muted" role="alert">تعذر التدريب (اتصال).</p>'); });
+        };
+      });
+      $all('[data-bkdl]', box).forEach(function (btn) {
+        btn.onclick = function () {
+          fetch('api/backup?view=download&id=' + encodeURIComponent(btn.dataset.bkdl), { headers: headers() }).then(function (r) {
+            if (!r.ok) throw new Error('dl');
+            return r.json();
+          }).then(function (j) {
+            var b = new Blob([JSON.stringify(j.bundle, null, 1)], { type: 'application/json' });
+            var a = document.createElement('a'); a.href = URL.createObjectURL(b);
+            a.download = 'we-backup-' + btn.dataset.bkdl + '.json';
+            document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 400);
+            toast('اتنزّلت النسخة الاحتياطية ✅');
+          }).catch(function () { toast('تعذر التنزيل'); });
+        };
+      });
+      $all('[data-bkrestore]', box).forEach(function (btn) {
+        btn.onclick = function () {
+          var id = btn.dataset.bkrestore;
+          bkResult('<div class="alert warn"><p><b>استعادة للإنتاج — ' + esc(id) + '</b></p>' +
+            '<p class="muted small">الاستعادة هتستبدل الحقائق والبلاغات والمستندات الحالية بحالة النسخة دي. سجل التدقيق مش بيتمسح — بيتسجل فيه حدث الاستعادة. اكتب كلمة «استعادة» ورقم النسخة للتأكيد:</p>' +
+            '<div class="actions"><input id="bkConfirm" aria-label="كلمة التأكيد" placeholder="استعادة">' +
+            '<input id="bkConfirmId" aria-label="رقم النسخة" placeholder="' + esc(id) + '">' +
+            '<button class="btn sm" id="bkDoRestore">تنفيذ الاستعادة</button></div></div>');
+          $('#bkDoRestore', bkEl).onclick = function () {
+            api('api/backup', { op: 'restore', id: id, confirm: $('#bkConfirm', bkEl).value, confirm_id: $('#bkConfirmId', bkEl).value }).then(function (out) {
+              if (!out.ok) { bkResult('<p class="muted" role="alert">' + esc((out.j && out.j.error) || 'الاستعادة مرفوضة') + '</p>'); return; }
+              bkResult('<p role="status">✅ اتستعيدت النسخة ' + esc(id) + ' — إصدار المعرفة دلوقتي ' + esc(out.j.restored.kb_version) + '. حدّث الصفحة عشان تشوف الحالة المستعادة.</p>');
+              loadBackups();
+            }).catch(function () { bkResult('<p class="muted" role="alert">تعذر الاستعادة (اتصال).</p>'); });
+          };
+        };
+      });
+    }).catch(function () { box.innerHTML = '<p class="muted" role="alert">تعذر تحميل النسخ (اتصال).</p>'; });
+  }
+
   var api2 = {
     renderKbManager: renderKbManager, renderConflicts: renderConflicts, renderQueue: renderQueue,
     renderAudit: renderAudit, renderKbKpis: renderKbKpis, openFact: openFact, openResolve: openResolve,
-    renderHealth: renderHealth, renderAiFeedback: renderAiFeedback,
+    renderHealth: renderHealth, renderAiFeedback: renderAiFeedback, renderBackup: renderBackup,
     _fmtVal: fmtVal, _STATUS_AR: STATUS_AR
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api2;

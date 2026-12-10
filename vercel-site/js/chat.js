@@ -103,6 +103,7 @@
     return out.join(' ').replace(/\s+/g, ' ').trim();
   }
   function money(S, v) { return v == null ? '—' : S.fmtMoney(v) + ' ج'; }
+  function vatMultTxt(S) { var m = 1 + (S.vatRate ? S.vatRate() : 0.14); return String(Math.round(m * 1000) / 1000); }
   function perTxt(p) { return p.period === 'annual' ? '/سنة' : p.period === 'quarterly' ? '/3 شهور' : (p.period === 'once' || p.category === 'device') ? ' مرة واحدة' : '/شهر'; }
 
   /* ---------- entity finding ---------- */
@@ -473,12 +474,12 @@
        te.eg figure is the site's excl-VAT base only: its ×1.14 equivalent
        is a computed review reference, never the selling price. */
     var _goldStaff = p.staff50_price_incl ? true : false;
-    var priceBit = pr === 0 ? '💰 بدون رسوم شهرية (0.00 ج/شهر)' : pr != null ? '💰 ' + (_goldStaff ? 'السعر قبل الخصم: ' : '') + money(S, pr) + perTxt(p) + ' شامل الضريبة' + (priceDerived(S, p) ? ' (محسوب من السعر قبل الضريبة ×1.14)' : '')
+    var priceBit = pr === 0 ? '💰 بدون رسوم شهرية (0.00 ج/شهر)' : pr != null ? '💰 ' + (_goldStaff ? 'السعر قبل الخصم: ' : '') + money(S, pr) + perTxt(p) + ' شامل الضريبة' + (priceDerived(S, p) ? ' (محسوب من السعر قبل الضريبة ×' + vatMultTxt(S) + ')' : '')
       : (ex != null ? '💰 قبل الضريبة: ' + money(S, ex) + (p.period === 'annual' ? '/سنة' : '') + ' — السعر الشامل غير مسجل' : '💰 السعر غير مسجل في البيانات');
     var _pm = pkgMinutes(p);
     var _offBit = '';
     if (p.official && pr != null && Math.abs(pr - p.official.incl) > 1) {
-      var _offComp = p.official.excl != null ? money(S, p.official.excl) + ' قبل الضريبة (×1.14 ≈ ' + money(S, p.official.incl) + ' حسابيًا)' : money(S, p.official.incl) + ' شامل الضريبة';
+      var _offComp = p.official.excl != null ? money(S, p.official.excl) + ' قبل الضريبة (×' + vatMultTxt(S) + ' ≈ ' + money(S, p.official.incl) + ' حسابيًا)' : money(S, p.official.incl) + ' شامل الضريبة';
       _offBit = p.price_confirmed
         ? '<br>🌐 te.eg للمراجعة فقط: الأساسي ' + _offComp + ' — مش سعر البيع؛ سعر البيع الشامل المؤكد هو ' + money(S, pr) + ' المعروض عندنا'
         : '<br>🌐 الرسمي على te.eg: ' + _offComp + ' — مختلف عن سعرنا الشامل، أكّد من السيستم الحي قبل البيع';
@@ -1025,7 +1026,7 @@
   function listSystemPackages(S, sys, intro) {
     var pkgs = S.visiblePackages(sys).map(function (p) { return { p: p, sys: sys }; });
     if (!pkgs.length) return systemAnswer(S, sys);
-    function _sortKey(x) { var pr = effPrice(S, x.p); if (pr != null) return pr; var ex = S.priceExclOf ? S.priceExclOf(x.p) : null; return ex != null ? ex * 1.14 : 1e12; }
+    function _sortKey(x) { var pr = effPrice(S, x.p); if (pr != null) return pr; var ex = S.priceExclOf ? S.priceExclOf(x.p) : null; return ex != null ? ex * (1 + (S.vatRate ? S.vatRate() : 0.14)) : 1e12; }
     var monthly = pkgs.filter(function (x) { return x.p.period !== 'annual'; }).sort(function (a, b) { return _sortKey(a) - _sortKey(b); });
     var annual = pkgs.filter(function (x) { return x.p.period === 'annual'; }).sort(function (a, b) { return _sortKey(a) - _sortKey(b); });
     function row(x) {
@@ -3080,7 +3081,7 @@
     if (U.followup === 'attr-period' && cur) {
       var p = cur.p, pr = effPrice(S, p), ex = S.priceExclOf ? S.priceExclOf(p) : null;
       var per = p.period === 'annual' ? 'سنوي (يُدفع مرة واحدة في السنة)' : p.period === 'once' || p.category === 'device' ? 'مرة واحدة (مش اشتراك شهري)' : p.period === 'quarterly' ? 'كل 3 شهور' : 'شهري';
-      var hh = '📌 سعر <b>' + esc(p.name) + '</b> ' + per + (pr != null ? '، و' + money(S, pr) + ' ده السعر <b>شامل الضريبة</b>' + (priceDerived(S, p) ? ' (محسوب من السعر قبل الضريبة ×1.14)' : '') : (ex != null ? '، والمعروض عندي هو السعر قبل الضريبة ' + money(S, ex) + ' والسعر الشامل غير مسجل' : '')) + '.<br>' + pkgLine(S, cur);
+      var hh = '📌 سعر <b>' + esc(p.name) + '</b> ' + per + (pr != null ? '، و' + money(S, pr) + ' ده السعر <b>شامل الضريبة</b>' + (priceDerived(S, p) ? ' (محسوب من السعر قبل الضريبة ×' + vatMultTxt(S) + ')' : '') : (ex != null ? '، والمعروض عندي هو السعر قبل الضريبة ' + money(S, ex) + ' والسعر الشامل غير مسجل' : '')) + '.<br>' + pkgLine(S, cur);
       if (ex != null && pr != null) hh += '<br>قبل الضريبة: ' + money(S, ex) + '.';
       return { html: hh + srcLine(S, cur.sys), ctx: { lastPackages: [p.id], lastSystem: cur.sys.id } };
     }
@@ -3090,7 +3091,7 @@
         var hs = '🔎 مصدر سعر <b>' + esc(p2.name) + '</b> (' + money(S, pr2) + ' شامل الضريبة): ';
         if (p2.price_confirmed) hs += 'سعر البيع مؤكد من ' + esc(p2.price_confirmed) + ' — ده السعر المعتمد عندنا للبيع.';
         else hs += 'السعر من بيانات الشركة الرسمية المتاحة عندي، ولسه مش مؤكد بتاريخ رسمي في البيانات — أكّده من السيستم الحي قبل التأكيد النهائي للعميل.';
-        if (p2.official && pr2 != null && Math.abs(pr2 - p2.official.incl) > 1) hs += '<br>🌐 على te.eg الأساسي ' + money(S, p2.official.excl) + ' قبل الضريبة (×1.14 ≈ ' + money(S, p2.official.incl) + ' حسابيًا) — ده للمراجعة بس، وسعر البيع الشامل عندنا هو ' + money(S, pr2) + (p2.price_confirmed ? ' المؤكد.' : ' — أكّده من السيستم الحي.');
+        if (p2.official && pr2 != null && Math.abs(pr2 - p2.official.incl) > 1) hs += '<br>🌐 على te.eg الأساسي ' + money(S, p2.official.excl) + ' قبل الضريبة (×' + vatMultTxt(S) + ' ≈ ' + money(S, p2.official.incl) + ' حسابيًا) — ده للمراجعة بس، وسعر البيع الشامل عندنا هو ' + money(S, pr2) + (p2.price_confirmed ? ' المؤكد.' : ' — أكّده من السيستم الحي.');
         if (p2.conflict_note && !p2.price_confirmed) hs += '<br>⚠️ ملاحظة على السعر: ' + esc(p2.conflict_note);
         var _disc2 = S.disclosureFor ? S.disclosureFor(p2, cur.sys) : null;
         if (_disc2) hs += '<br>⚠️ ملاحظة على السعر: ' + esc(_disc2);
@@ -4217,7 +4218,7 @@
       var p = r.item, _b = breakdown(S, p), pr = _b ? _b.incl : S.priceOf(p);
       lines.push('باقة: ' + p.name + ' | نظام: ' + r.system.name_ar + ' | الفئة: ' + CAT_LABEL[categoryOf(S, p, r.system)] + ' | نوع الخط: ' + S.GROUP_LABELS[S.groupOfPackage(p, r.system)] + ' | ' + (p.staff50_price_incl ? 'السعر قبل الخصم شامل الضريبة: ' + (pr != null ? pr : 'غير محدد') + ' جنيه' + perTxt(p) + ' | السعر بعد خصم الموظفين 50%: ' + p.staff50_price_incl + ' جنيه شامل الضريبة (اعرض السعرين دايمًا بالتسمية دي)' : 'السعر شامل الضريبة: ' + (pr != null ? pr : 'غير محدد') + ' جنيه' + perTxt(p)) +
         (S.quotaGB(p) ? ' | السعة: ' + S.quotaLabel(p) : '') + (S.availabilityOf(p) === 'grandfather' ? ' | التوفر: Grandfather موقوف — ممنوع عرضه أو ترشيحه للبيع أو التحويل إليه لأي عميل؛ يُذكر فقط كمرجع للمشتركين فيه فعليًا مع توجيه العميل للبديل الحالي' : (S.availabilityOf(p) === 'check' ? ' | التوفر: قيد التأكيد — لا ترشحه قبل التأكد' : '')) + (S.validityNote ? S.validityNote(p) : '') + (p.speed_mbps ? ' | السرعة: ' + p.speed_mbps + ' ميجا' : '') +
-        ' | أول فاتورة: ' + (_b && _b.first_invoice == null ? 'غير قابلة للحساب لأن السعر الشامل غير مسجل' : (_b ? _b.first_invoice : S.firstPayment(p)) + ' جنيه (اشتراك ' + (_b ? _b.incl : pr) + (_b && _b.setup ? ' + تفعيل ' + _b.setup : '') + ')') + (_b && _b.due_at_contracting != null && (_b.deposit || _b.line_price != null) ? ' | المستحق عند التعاقد: ' + _b.due_at_contracting + ' جنيه = ' + (_b.line_price != null ? 'سعر خط ' + _b.line_price : 'اشتراك ' + _b.incl) + (_b.setup ? ' + تفعيل ' + _b.setup : '') + (_b.deposit ? ' + تأمين ' + _b.deposit : '') + ' (التأمين ليس اشتراكًا شهريًا)' : '') + (p.staff50_price_incl ? ' (على السعر قبل الخصم)' : '') + (S.installmentPlans && S.installmentPlans(p).length ? ' | التقسيط: ' + S.installmentPlans(p).map(function (pl) { return (pl.label || 'خطة') + ': مقدم ' + pl.down_incl + ' + ' + pl.monthly_count + '×' + pl.monthly_incl + ' = إجمالي ' + pl.total_incl; }).join(' | ') : '') + ' | ' + (S.sourceLine ? S.sourceLine(p, r.system) : 'المصدر: بيانات الشركة الرسمية') + (p.price_confirmed ? ' | سعر البيع مؤكد من ' + p.price_confirmed + ' — اعرضه كسعر نهائي ولا تحذر منه' : '') + (p.official ? ' | سعر الموقع الرسمي te.eg: ' + p.official.excl + ' جنيه قبل الضريبة (×1.14 ≈ ' + p.official.incl + ' حسابيًا للمراجعة فقط — مش سعر البيع، فحص ' + p.official.checked + ') — مرجع فقط ولا يعادل سعر البيع عندنا' + (p.price_confirmed ? ' — لا يلغي سعر البيع المؤكد' : '') : '') +
+        ' | أول فاتورة: ' + (_b && _b.first_invoice == null ? 'غير قابلة للحساب لأن السعر الشامل غير مسجل' : (_b ? _b.first_invoice : S.firstPayment(p)) + ' جنيه (اشتراك ' + (_b ? _b.incl : pr) + (_b && _b.setup ? ' + تفعيل ' + _b.setup : '') + ')') + (_b && _b.due_at_contracting != null && (_b.deposit || _b.line_price != null) ? ' | المستحق عند التعاقد: ' + _b.due_at_contracting + ' جنيه = ' + (_b.line_price != null ? 'سعر خط ' + _b.line_price : 'اشتراك ' + _b.incl) + (_b.setup ? ' + تفعيل ' + _b.setup : '') + (_b.deposit ? ' + تأمين ' + _b.deposit : '') + ' (التأمين ليس اشتراكًا شهريًا)' : '') + (p.staff50_price_incl ? ' (على السعر قبل الخصم)' : '') + (S.installmentPlans && S.installmentPlans(p).length ? ' | التقسيط: ' + S.installmentPlans(p).map(function (pl) { return (pl.label || 'خطة') + ': مقدم ' + pl.down_incl + ' + ' + pl.monthly_count + '×' + pl.monthly_incl + ' = إجمالي ' + pl.total_incl; }).join(' | ') : '') + ' | ' + (S.sourceLine ? S.sourceLine(p, r.system) : 'المصدر: بيانات الشركة الرسمية') + (p.price_confirmed ? ' | سعر البيع مؤكد من ' + p.price_confirmed + ' — اعرضه كسعر نهائي ولا تحذر منه' : '') + (p.official ? ' | سعر الموقع الرسمي te.eg: ' + p.official.excl + ' جنيه قبل الضريبة (×' + vatMultTxt(S) + ' ≈ ' + p.official.incl + ' حسابيًا للمراجعة فقط — مش سعر البيع، فحص ' + p.official.checked + ') — مرجع فقط ولا يعادل سعر البيع عندنا' + (p.price_confirmed ? ' — لا يلغي سعر البيع المؤكد' : '') : '') +
         (p.conflict_note ? (p.price_confirmed ? ' | تأكيد سعر (محسوم): ' : ' | تنبيه تعارض: ') + p.conflict_note : '') +
         ((S.disclosureFor && S.disclosureFor(p, r.system)) ? ' | تنبيه تعارض: ' + S.disclosureFor(p, r.system) : ''));
     });
