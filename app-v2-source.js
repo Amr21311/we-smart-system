@@ -3023,9 +3023,26 @@
     var cls = form.querySelector('.fb-class');
     var note = form.querySelector('.fb-note');
     btn.disabled = true;
+    /* Phase ط: attach the answer trace snapshot (structured query +
+       locked selection + opaque request id) so the admin sees what
+       the assistant actually retrieved and chose. The server
+       sanitizes it and recomputes retrieval — nothing here is trusted. */
+    var fbTrace = null;
+    try {
+      var qo = null;
+      try { qo = window.WEChat && WEChat._analyzeQuery ? WEChat._analyzeQuery(m._fbq, chatCtx) : null; } catch (e) {}
+      var selIds = (m._sel && m._sel.productIds) || (chatCtx && chatCtx.lastPackages) || [];
+      fbTrace = {
+        query_object: qo ? { intent: qo.intent, service_line: qo.service_line, category: qo.category, payment_type: qo.payment_type, system_id: qo.system_id, product_id: qo.product_id, operation: qo.operation, metric: qo.comparison_metric, customer_type: qo.customer_type } : null,
+        selection_trace: { pool_size: null, selected_ids: selIds.slice(0, 10), system_id: (m._sel && m._sel.systemId) || (chatCtx && chatCtx.lastSystem) || null, metric: (chatCtx && chatCtx.state && chatCtx.state.metric) || null, checks: [{ name: 'deterministic_lock', ok: !!m._det, detail: m._det ? 'الاختيار مقفول من محرك القواعد' : 'إجابة غير مقفولة حتميًا' }], verdict: m._det ? 'pass' : null },
+        request_trace_id: m._reqId || null,
+        build_stamp: (S.state && S.state.feBuild) || null,
+        cache_source: 'unknown'
+      };
+    } catch (e) { fbTrace = null; }
     fetch('api/feedback', {
       method: 'POST', headers: apiHeaders(),
-      body: JSON.stringify({ op: 'submit', question: m._fbq, answer_excerpt: plainTextOf(m.html), class_hint: cls ? cls.value : 'other', note: note ? note.value : '' })
+      body: JSON.stringify({ op: 'submit', question: m._fbq, answer_excerpt: plainTextOf(m.html), class_hint: cls ? cls.value : 'other', note: note ? note.value : '', trace: fbTrace })
     }).then(function (r) { return r.json(); }).then(function (j) {
       if (j && j.ok) {
         m._fb = 'sent'; fbOpenId = null; saveChat();
@@ -3372,7 +3389,7 @@
       var reqId = 'req-' + Date.now().toString(36) + '-' + Math.floor(Math.random() * 1e9).toString(36);
       r._reqId = reqId;
       if (!r.llm && !r.weak) emitTrace(reqId, text, r, { invoked: false });
-      var _botMsg = { role: 'bot', html: r.html, _id: myId, ts: Date.now() };
+      var _botMsg = { role: 'bot', html: r.html, _id: myId, ts: Date.now(), _reqId: reqId, _sel: r.selection ? { productIds: r.selection.productIds, systemId: r.selection.systemId } : null, _det: !!r.deterministic };
       if (_ansErr) { _botMsg.err = true; _botMsg._q = text; }
       else if (shown) _botMsg._fbq = shown;
       chatMsgs.push(_botMsg); saveChat();

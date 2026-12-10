@@ -1,0 +1,269 @@
+{
+ "meta": {
+  "generated_for": "AI CORE 4.0 Phase هـ — admin review batches (entity-level: mirror rows reviewed once on the merged entity, per design §5)",
+  "generated_on": "2026-12-10",
+  "batch_cap_entities": 25,
+  "total_pending_entities": 111,
+  "total_pending_rows_covered": 196,
+  "rows_covered_note": "196 = 194 row-level قيد التأكيد rows + the 2 general mirrors of the Nitro X conflict codes (gencode:155/156), which are confirmed-from-text as standalone rows but inherit the entity conflict status after the mirror merge.",
+  "tiers": {
+   "T0-conflict": 2,
+   "T1-medium-confirm": 27,
+   "T2-dual-or-menu": 28,
+   "T3-no-evidence": 54
+  },
+  "actions_per_row": [
+   "approve proposed operation",
+   "change operation",
+   "keep قيد التأكيد",
+   "link product_id",
+   "mark multi-operation"
+  ],
+  "rule": "No batch approval without viewing the row; every approval records last_reviewed + reviewer + evidence (text/BSS). Nitro X (T0) is resolved by BSS only."
+ },
+ "batches": [
+  {
+   "batch_id": "E-01",
+   "tier": "T0-conflict",
+   "systems": [
+    "nitro-x"
+   ],
+   "entity_count": 2,
+   "row_count_covered": 4,
+   "code_ids": [
+    "code:nitro-x:4",
+    "code:nitro-x:5"
+   ]
+  },
+  {
+   "batch_id": "E-02",
+   "tier": "T1-medium-confirm",
+   "systems": [
+    "we-ardy-home",
+    "we-ardy-business",
+    "fv-features",
+    "fv-international",
+    "fv-line-services",
+    "we-gold",
+    "ahlawy",
+    "nitro",
+    "nitro-extra",
+    "we-business",
+    "we-business-internet",
+    "recharge-services",
+    "we-pay",
+    "mobile-vas"
+   ],
+   "entity_count": 25,
+   "row_count_covered": 43,
+   "code_ids": [
+    "code:we-ardy-home:0",
+    "code:we-ardy-business:0",
+    "code:fv-features:1",
+    "code:fv-international:0",
+    "code:fv-line-services:0",
+    "code:we-gold:0",
+    "code:we-gold:2",
+    "code:ahlawy:9",
+    "code:nitro:6",
+    "code:nitro-extra:9",
+    "code:we-business:1",
+    "code:we-business-internet:1",
+    "code:recharge-services:5",
+    "code:recharge-services:8",
+    "code:we-pay:0",
+    "code:mobile-vas:0",
+    "code:mobile-vas:10",
+    "code:mobile-vas:12",
+    "code:mobile-vas:13",
+    "code:mobile-vas:20",
+    "code:mobile-vas:3",
+    "code:mobile-vas:37",
+    "code:mobile-vas:4",
+    "code:mobile-vas:6",
+    "code:mobile-vas:7"
+   ]
+  },
+  {
+   "batch_id": "E-03",
+   "tier": "T1-medium-confirm",
+   "systems": [
+    "mobile-vas",
+    "general"
+   ],
+   "entity_count": 2,
+   "row_count_covered": 3,
+   "code_ids": [
+    "code:mobile-vas:9",
+    "gencode:64"
+   ]
+  },
+  {
+   "batch_id": "E-04",
+   "tier": "T2-dual-or-menu",
+   "systems": [
+    "we-gold",
+    "super-kix",
+    "old-control-kix",
+    "grandfather-control",
+    "tazbeet-new",
+    "we-club",
+    "ahlawy",
+    "mobile-egypt",
+    "nitro-x"
+   ],
+   "entity_count": 25,
+   "row_count_covered": 49,
+   "code_ids": [
+    "code:we-gold:1",
+    "code:super-kix:0",
+    "code:old-control-kix:0",
+    "code:old-control-kix:10",
+    "code:old-control-kix:11",
+    "code:old-control-kix:12",
+    "code:old-control-kix:8",
+    "code:old-control-kix:9",
+    "code:grandfather-control:4",
+    "code:tazbeet-new:0",
+    "code:tazbeet-new:5",
+    "code:tazbeet-new:6",
+    "code:tazbeet-new:7",
+    "code:tazbeet-new:8",
+    "code:we-club:0",
+    "code:we-club:2",
+    "code:we-club:3",
+    "code:we-club:4",
+    "code:we-club:5",
+    "code:ahlawy:0",
+    "code:ahlawy:2",
+    "code:ahlawy:3",
+    "code:mobile-egypt:0",
+    "code:nitro-x:0",
+    "code:nitro-x:7"
+   ]
+  },
+  {
+   "batch_id": "E-05",
+   "tier": "T2-dual-or-menu",
+   "systems": [
+    "agda3-shahna",
+    "recharge-services",
+    "general"
+   ],
+   "entity_count": 3,
+   "row_count_covered": 4,
+   "code_ids": [
+    "code:agda3-shahna:2",
+    "code:recharge-services:9",
+    "gencode:78"
+   ]
+  },
+  {
+   "batch_id": "E-06",
+   "tier": "T3-no-evidence",
+   "systems": [
+    "fv-features",
+    "we-gold",
+    "indigo-open",
+    "indigo-cl",
+    "indigo-plus",
+    "indigo-home",
+    "old-control-kix",
+    "grandfather-control",
+    "tazbeet-new",
+    "tazbeet-old",
+    "we-club",
+    "ahlawy",
+    "nitro",
+    "nitro-extra"
+   ],
+   "entity_count": 25,
+   "row_count_covered": 41,
+   "code_ids": [
+    "code:fv-features:0",
+    "code:we-gold:3",
+    "code:indigo-open:0",
+    "code:indigo-cl:0",
+    "code:indigo-plus:0",
+    "code:indigo-home:0",
+    "code:old-control-kix:2",
+    "code:old-control-kix:3",
+    "code:old-control-kix:7",
+    "code:grandfather-control:2",
+    "code:tazbeet-new:9",
+    "code:tazbeet-old:0",
+    "code:tazbeet-old:1",
+    "code:tazbeet-old:3",
+    "code:tazbeet-old:4",
+    "code:tazbeet-old:5",
+    "code:tazbeet-old:6",
+    "code:we-club:10",
+    "code:we-club:6",
+    "code:we-club:7",
+    "code:ahlawy:4",
+    "code:ahlawy:5",
+    "code:nitro:0",
+    "code:nitro:5",
+    "code:nitro-extra:0"
+   ]
+  },
+  {
+   "batch_id": "E-07",
+   "tier": "T3-no-evidence",
+   "systems": [
+    "nitro-extra",
+    "we-business-internet",
+    "recharge-services",
+    "roaming",
+    "we-pay",
+    "mobile-vas"
+   ],
+   "entity_count": 25,
+   "row_count_covered": 47,
+   "code_ids": [
+    "code:nitro-extra:1",
+    "code:nitro-extra:2",
+    "code:nitro-extra:3",
+    "code:nitro-extra:4",
+    "code:nitro-extra:5",
+    "code:we-business-internet:0",
+    "code:recharge-services:11",
+    "code:recharge-services:7",
+    "code:roaming:0",
+    "code:roaming:1",
+    "code:roaming:2",
+    "code:roaming:3",
+    "code:roaming:4",
+    "code:roaming:5",
+    "code:we-pay:15",
+    "code:we-pay:16",
+    "code:we-pay:17",
+    "code:mobile-vas:18",
+    "code:mobile-vas:21",
+    "code:mobile-vas:24",
+    "code:mobile-vas:25",
+    "code:mobile-vas:28",
+    "code:mobile-vas:29",
+    "code:mobile-vas:34",
+    "code:mobile-vas:35"
+   ]
+  },
+  {
+   "batch_id": "E-08",
+   "tier": "T3-no-evidence",
+   "systems": [
+    "mobile-vas",
+    "system-12pt",
+    "general"
+   ],
+   "entity_count": 4,
+   "row_count_covered": 5,
+   "code_ids": [
+    "code:mobile-vas:36",
+    "code:system-12pt:0",
+    "gencode:29",
+    "gencode:79"
+   ]
+  }
+ ]
+}
