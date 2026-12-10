@@ -16,6 +16,7 @@
 'use strict';
 const crypto = require('crypto');
 const kv = require('./_kv');
+const storage = require('./_storage');
 
 const KV_HASH = 'we:ai-feedback';
 const BLOB_PATH = 'ai-feedback/store.json';
@@ -27,11 +28,9 @@ const DEFECT_CLASSES = ['wrong-price', 'wrong-category', 'missing-info', 'bad-ph
 const FEEDBACK_STATUSES = ['new', 'confirmed', 'rejected', 'resolved'];
 const EVENT_TYPES = ['abstention', 'injection'];
 
-function backend() {
-  if (kv.enabled()) return 'kv';
-  if (process.env.BLOB_READ_WRITE_TOKEN) return 'blob';
-  return 'memory';
-}
+/* H1 (Phase 9): production without KV refuses writes (503) instead
+   of downgrading employee feedback to a public Blob JSON. */
+function backend() { return storage.backend(); }
 function clone(x) { return x == null ? x : JSON.parse(JSON.stringify(x)); }
 
 async function blobRead() {
@@ -72,9 +71,11 @@ async function readAll() {
     const j = await blobRead();
     return { feedback: (j && j.feedback) || {}, events: (j && j.events) || {} };
   }
+  if (b === 'unavailable') return { feedback: {}, events: {} };
   return clone(mem);
 }
 async function writeField(field, value) {
+  storage.assertWritable();
   const b = backend();
   if (b === 'kv') {
     const r = await kv.cmd(['HSET', KV_HASH, field, JSON.stringify(value)]);
@@ -92,6 +93,7 @@ async function writeField(field, value) {
   else mem.events[field.slice(4)] = clone(value);
 }
 async function deleteField(field) {
+  storage.assertWritable();
   const b = backend();
   if (b === 'kv') { await kv.cmd(['HDEL', KV_HASH, field]); return; }
   if (b === 'blob') {
@@ -107,16 +109,36 @@ async function deleteField(field) {
 
 /* ---------- sanitization (server never trusts client text) ---------- */
 function toLatinDigits(s) {
-  return String(s == null ? '' : s).replace(/[٠-٩]/g, function (d) { return String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)); });
+  return String(s == null ? '' : s)
+    .replace(/[٠-٩]/g, function (d) { return String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)); })
+    .replace(/[۰-۹]/g, function (d) { return String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)); });
 }
-/* Redact customer-PII-shaped digit runs: Egyptian mobiles (01[0125] + 8
-   digits, optional +20/0020), 14-digit national ids, and any bare run
-   of 11+ digits. Prices/codes in answers are short and survive. */
+/* Redact customer PII (Phase 9 M10 — formatting-proof):
+   - emails
+   - Egyptian mobiles (01[0125] + 8 digits, optional +20/0020)
+   - Egyptian landlines (02/03 + 7-8 digits, optional +20/0020)
+   - 14-digit national ids and any digit run of 11+ digits
+   Digit sequences are matched WITH spaces/dashes/dots between digits
+   (0101 234 5678, 02-3456-7890) and separators are stripped before
+   the pattern checks, so formatting cannot bypass redaction. Both
+   Arabic digit blocks (U+0660-0669, U+06F0-06F9) are folded first.
+   Prices/codes/dates are short digit groups and survive. */
+function isPiiDigits(digits) {
+  if (/^(?:0020|20)?01[0125]\d{8}$/.test(digits)) return true;
+  if (/^(?:0020|20)?0?[23]\d{7,8}$/.test(digits) && digits.length >= 9) return true;
+  if (/^\d{14}$/.test(digits)) return true;
+  if (digits.length >= 11) return true;
+  return false;
+}
 function redactPii(text) {
   let s = toLatinDigits(text);
   let hit = false;
-  s = s.replace(/(?:\+?20|0020)?\s?01[0125]\d{8}\b/g, function () { hit = true; return '[رقم محذوف]'; });
-  s = s.replace(/\b\d{14}\b/g, function () { hit = true; return '[رقم محذوف]'; });
+  s = s.replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g, function () { hit = true; return '[بريد محذوف]'; });
+  s = s.replace(/\+?\d[\d\s.\-]{6,}\d/g, function (seq) {
+    const digits = seq.replace(/\D/g, '');
+    if (isPiiDigits(digits)) { hit = true; return '[رقم محذوف]'; }
+    return seq;
+  });
   s = s.replace(/\b\d{11,}\b/g, function () { hit = true; return '[رقم محذوف]'; });
   return { text: s, redacted: hit };
 }
@@ -139,6 +161,17 @@ function sanitizeFeedback(body, role) {
   if (!q.text) return { error: 'السؤال مطلوب عشان البلاغ يبقى قابل للمراجعة' };
   const a = cleanText(body.answer_excerpt, 1200);
   const n = cleanText(body.note, 500);
+  /* M10: a number split across fields (question tail + note head)
+     must not survive — re-check the concatenated text and redact
+     every field again if the combination exposes a PII sequence. */
+  const combined = redactPii(q.text + ' ' + a.text + ' ' + n.text);
+  let crossRedacted = false;
+  if (combined.redacted && !q.redacted && !a.redacted && !n.redacted) {
+    crossRedacted = true;
+    q.text = redactPii(q.text).text;
+    a.text = redactPii(a.text).text;
+    n.text = redactPii(n.text).text;
+  }
   const hint = DEFECT_CLASSES.indexOf(body.class_hint) !== -1 ? body.class_hint : null;
   const now = new Date().toISOString();
   return {
@@ -157,7 +190,7 @@ function sanitizeFeedback(body, role) {
       linked_conflict_id: null,
       case_exported_at: null,
       case_id: null,
-      pii_redacted: !!(q.redacted || a.redacted || n.redacted),
+      pii_redacted: !!(q.redacted || a.redacted || n.redacted || crossRedacted),
       qhash: qhashOf(q.text, a.text),
       history: [{ at: now, by: role === 'admin' ? 'admin' : 'viewer', action: 'submitted', detail: hint || '' }]
     }

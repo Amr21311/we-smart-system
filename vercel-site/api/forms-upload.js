@@ -4,8 +4,10 @@
    filename, contentBase64}. Content is validated by MAGIC BYTES against the
    declared extension (PDF %PDF-, PNG, JPEG, Office/ZIP PK\x03\x04); a
    mismatched or unknown signature is rejected. Size cap 3.2MB decoded. */
+const crypto = require('crypto');
 const { denyUnlessAuthed } = require('./_auth');
 const audit = require('./_audit');
+const ratelimit = require('./_ratelimit');
 
 const MAX_BYTES = Math.floor(3.2 * 1024 * 1024);
 const EXT_TYPES = {
@@ -29,8 +31,11 @@ function safeName(filename) {
   return base + '.' + ext;
 }
 
+/* H2 (Phase 9): >=12-char cryptographically random pathname segment
+   (18 hex chars = 72 bits) so blob pathnames are unguessable; the
+   raw blob URL is never returned to any client. */
 function makeId() {
-  return Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+  return crypto.randomBytes(9).toString('hex');
 }
 
 /* Magic-byte signature check: the file's real type must match its extension. */
@@ -46,7 +51,8 @@ function magicOk(ext, buf) {
 async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
   if (req.method !== 'POST') { res.status(405).json({ error: 'الطريقة غير مدعومة' }); return; }
-  if (denyUnlessAuthed(req, res, 'admin')) return;
+  if (await denyUnlessAuthed(req, res, 'admin')) return;
+  if (await ratelimit.enforce(req, res, 'forms-upload', 30)) return;
   let body = req.body;
   if (typeof body === 'string') {
     try { body = JSON.parse(body || '{}'); } catch (e) { res.status(400).json({ error: 'بيانات غير صحيحة' }); return; }
@@ -72,7 +78,7 @@ async function handler(req, res) {
     const id = makeId();
     const pathname = 'forms/' + id + '-' + safeName(body.filename);
     const { put } = require('@vercel/blob');
-    const blob = await put(pathname, buf, { access: 'public', contentType: EXT_TYPES[ext] });
+    await put(pathname, buf, { access: 'public', contentType: EXT_TYPES[ext] });
     const meta = {
       id: id,
       pathname: pathname,
@@ -84,13 +90,14 @@ async function handler(req, res) {
     };
     await put('forms-meta/' + id + '.json', JSON.stringify(meta), { access: 'public', contentType: 'application/json' });
     await audit.log('admin', 'form_upload', title + ' (' + pathname + ')');
-    res.status(200).json({ ok: true, id: id, url: blob.url, pathname: pathname });
+    res.status(200).json({ ok: true, id: id, pathname: pathname });
   } catch (e) {
     res.status(500).json({ error: 'حصلت مشكلة أثناء الرفع — حاول تاني' });
   }
 }
 
 module.exports = handler;
+module.exports.makeId = makeId;
 module.exports.safeName = safeName;
 module.exports.extOf = extOf;
 module.exports.magicOk = magicOk;

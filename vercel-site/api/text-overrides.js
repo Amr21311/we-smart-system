@@ -11,6 +11,8 @@ const audit = require('./_audit');
 const store = require('./_textstore');
 const factstore = require('./_factstore');
 const kb = require('./_kb');
+const ratelimit = require('./_ratelimit');
+const storage = require('./_storage');
 
 const KEY_RE = /^[A-Za-z0-9][A-Za-z0-9:_.\-]{0,119}$/;
 const HEX_RE = /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/;
@@ -65,13 +67,15 @@ function buildValue(body) {
 async function handler(req, res) {
   const method = req.method;
   if (method === 'GET') {
-    if (denyUnlessAuthed(req, res)) return;
+    if (await denyUnlessAuthed(req, res)) return;
+    if (await ratelimit.enforce(req, res, 'text-read', 240)) return;
     const overrides = await store.getAll();
     res.status(200).json({ ok: true, overrides: overrides, backend: store.backend(), kb_version: await factstore.kbVersion() });
     return;
   }
   if (method === 'POST' || method === 'DELETE') {
-    if (denyUnlessAuthed(req, res, 'admin')) return;
+    if (await denyUnlessAuthed(req, res, 'admin')) return;
+    if (await ratelimit.enforce(req, res, 'text-write', 60)) return;
     const auth = requireAuth(req, 'admin');
     const body = req.body || {};
     const key = body.key != null ? body.key : (req.query && req.query.key);
@@ -108,6 +112,7 @@ async function handler(req, res) {
       res.status(200).json({ ok: true, key: key, removed: !!arc.removed, old: prev, kb_version: arc.kb_version });
       return;
     } catch (e) {
+      if (storage.isStorageError(e)) { res.status(503).json({ ok: false, reason: 'storage_unavailable', error: 'التخزين غير متاح حاليًا — حاول تاني بعد شوية' }); return; }
       res.status(500).json({ ok: false, reason: 'store_unavailable', error: 'تعذر حفظ التعديل — حاول تاني' });
       return;
     }

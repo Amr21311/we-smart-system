@@ -157,7 +157,15 @@
 
   function listCloudForms() {
     return apiJson('/api/forms-list', { method: 'GET', headers: authHeaders({ 'Accept': 'application/json' }) })
-      .then(function (rows) { return Array.isArray(rows) ? rows : []; });
+      .then(function (rows) {
+        /* H2: pathname only — strip any raw blob url defensively so
+           no client code path can ever link to it directly. */
+        return (Array.isArray(rows) ? rows : []).map(function (r) {
+          var out = Object.assign({}, r);
+          delete out.url;
+          return out;
+        });
+      });
   }
 
   /* Cloud download goes through the token-checked proxy, never the raw

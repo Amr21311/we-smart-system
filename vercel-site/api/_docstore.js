@@ -7,16 +7,15 @@
    internal and must never reach employee payloads. */
 'use strict';
 const kv = require('./_kv');
+const storage = require('./_storage');
 
 const KV_HASH = 'we:kb-docs';
 const BLOB_PATH = 'doc-intelligence/store.json';
 const mem = { docs: {}, candidates: {} };
 
-function backend() {
-  if (kv.enabled()) return 'kv';
-  if (process.env.BLOB_READ_WRITE_TOKEN) return 'blob';
-  return 'memory';
-}
+/* H1 (Phase 9): production without KV refuses writes (503) instead
+   of downgrading admin-only doc data to a public Blob JSON. */
+function backend() { return storage.backend(); }
 function clone(x) { return x == null ? x : JSON.parse(JSON.stringify(x)); }
 
 async function blobRead() {
@@ -57,9 +56,11 @@ async function readAll() {
     const j = await blobRead();
     return { docs: (j && j.docs) || {}, candidates: (j && j.candidates) || {} };
   }
+  if (b === 'unavailable') return { docs: {}, candidates: {} };
   return clone(mem);
 }
 async function writeField(field, value) {
+  storage.assertWritable();
   const b = backend();
   if (b === 'kv') {
     const r = await kv.cmd(['HSET', KV_HASH, field, JSON.stringify(value)]);
@@ -77,6 +78,7 @@ async function writeField(field, value) {
   else mem.candidates[field.slice(5)] = clone(value);
 }
 async function writeMany(entries) {
+  storage.assertWritable();
   const b = backend();
   if (b === 'blob') {
     const cur = await readAll();

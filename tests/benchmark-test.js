@@ -308,9 +308,14 @@ const detail = {};       /* non-gated detail for the results file */
   /* ---------- 4. page-weight budgets ---------- */
   const manifest = JSON.parse(fs.readFileSync(path.join(SITE, 'js/app.manifest.json'), 'utf8'));
   const appParts = manifest.parts.map(p => 'js/' + p.file);
+  /* Phase 9 perf: the site ships js/min/*.js (build-minified copies of
+     the readable sources); routes weigh the shipped files. textedit
+     is shell (employee override-apply runtime); the admin route adds
+     the lazy admin bundle an admin session fetches after login. */
   const SHELL = ['index.html', 'css/style.css'].concat(appParts, [
-    'js/app.manifest.json', 'js/text-registry.js', 'js/store.js', 'js/search.js',
-    'js/advisor.js', 'js/chat.js', 'js/auth.js', 'js/app-loader.js', 'js/theme-init.js', 'js/sw-register.js'
+    'js/app.manifest.json', 'js/min/text-registry.js', 'js/min/store.js', 'js/min/search.js',
+    'js/min/advisor.js', 'js/min/chat.js', 'js/min/auth.js', 'js/min/app-loader.js', 'js/min/theme-init.js', 'js/min/sw-register.js',
+    'js/min/xlsx-loader.js', 'js/min/textedit.js'
   ]);
   const ROUTES = {
     /* shell: everything the app shell needs to boot (chat.js included —
@@ -318,8 +323,8 @@ const detail = {};       /* non-gated detail for the results file */
     shell: SHELL,
     /* assistant route: shell with chat.js itemized (counted once) */
     assistant: SHELL,
-    admin: SHELL.concat(['js/admin.js', 'js/kbadmin.js', 'js/doccore.js', 'js/docengine.js', 'js/textedit.js']),
-    forms: SHELL.concat(['js/forms.js', 'js/parser.js'])
+    admin: SHELL.concat(['js/min/admin.js', 'js/min/kbadmin.js', 'js/min/doccore.js', 'js/min/docengine.js']),
+    forms: SHELL.concat(['js/min/forms.js', 'js/min/parser.js'])
   };
   function weightOf(files) {
     let raw = 0, gz = 0; const per = {};
@@ -331,7 +336,7 @@ const detail = {};       /* non-gated detail for the results file */
     });
     return { raw, gzip: gz, files: per };
   }
-  detail.page_weight = { note: 'per-file gzip (level 9) summed; routes are logical budgets — index.html currently loads every js/* eagerly, see actual_first_load', routes: {} };
+  detail.page_weight = { note: 'per-file gzip (level 9) summed; routes are logical budgets over the shipped js/min/* files — index.html loads the shell eagerly, admin bundle + Chart.js + SheetJS are lazy (Phase 9), see actual_first_load', routes: {} };
   Object.keys(ROUTES).forEach(route => {
     const w = weightOf(ROUTES[route]);
     metrics['weight.' + route + '.raw_bytes'] = w.raw;
@@ -367,7 +372,7 @@ const detail = {};       /* non-gated detail for the results file */
   metrics['weight.precache.raw_bytes'] = precacheW.raw;
   metrics['weight.precache.gzip_bytes'] = precacheW.gzip;
   detail.page_weight.precache = { core_urls: coreUrls, raw_bytes: precacheW.raw, gzip_bytes: precacheW.gzip, files: precacheW.files,
-    note: 'app.js.* parts and kbadmin/doccore/docengine are NOT in CORE (runtime-cached by the SW fetch handler), so precache < actual first load' };
+    note: 'Phase 9: CORE precaches the full boot shell incl. app.js.* parts + app.manifest.json; admin bundle JS is runtime-cached on admin load only' };
 
   /* ---------- 6b. login lockout (in-memory path, KV unset) ---------- */
   delete process.env.KV_REST_API_URL; delete process.env.KV_REST_API_TOKEN;

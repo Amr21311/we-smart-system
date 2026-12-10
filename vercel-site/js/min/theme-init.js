@@ -1,0 +1,1 @@
+!function(){try{var e=JSON.parse(localStorage.getItem("wesmart.theme"));"dark"!==e&&"light"!==e&&(e=window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"),document.documentElement.dataset.theme=e}catch(e){}}();

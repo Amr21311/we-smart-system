@@ -3,11 +3,26 @@
    fetched from the authenticated /api/data endpoint after login and only
    successful (200) responses are runtime-cached in a separate data cache
    for offline use. Logout deletes that data cache (see js/auth.js).
-   Forms and every other /api/* call bypass the cache entirely. */
-var CACHE = 'wesmart-20261209203555';
+   Forms and every other /api/* call bypass the cache entirely.
+
+   Phase 9 perf (P6/P8):
+   - CORE precaches the complete boot shell: every script index.html
+     loads eagerly (minified js/min/*), the app.js.* parts and
+     app.manifest.json, so the app boots offline from precache alone
+     (previously the app parts were runtime-cached only).
+   - Admin-only JS (doccore/docengine/kbadmin/admin) is NOT precached;
+     it runtime-caches via stale-while-revalidate when an admin loads
+     it. textedit.js stays in CORE: it is the employee-side
+     override-apply runtime.
+   - /js/ and /css/ are stale-while-revalidate (cache versioning rides
+     the CACHE name bump on every build), HTML stays network-first.
+   - Shell assets are cached ONLY on r.ok responses — an error page can
+     never poison the offline shell. */
+var CACHE = 'wesmart-20261210023135';
 var DATA_CACHE = CACHE + '-data';
 var CORE = ['./', 'index.html', 'css/style.css', 'manifest.json', 'api/icon?s=192', 'api/icon?s=512',
-  'js/auth.js', 'js/store.js', 'js/search.js', 'js/advisor.js', 'js/chat.js', 'js/parser.js', 'js/admin.js', 'js/forms.js', 'js/text-registry.js', 'js/textedit.js', 'js/app-loader.js'];
+  'js/min/theme-init.js', 'js/min/xlsx-loader.js', 'js/min/auth.js', 'js/min/store.js', 'js/min/parser.js', 'js/min/search.js', 'js/min/advisor.js', 'js/min/chat.js', 'js/min/forms.js', 'js/min/text-registry.js', 'js/min/textedit.js', 'js/min/app-loader.js', 'js/min/sw-register.js',
+  'js/app.manifest.json', /*APP_PARTS*/'js/app.js.0', 'js/app.js.1', 'js/app.js.2', 'js/app.js.3', 'js/app.js.4', 'js/app.js.5', 'js/app.js.6'/*/APP_PARTS*/];
 self.addEventListener('install', function (e) {
   /* cache CORE items one by one: a single 404 (e.g. a missing icon) must not abort the whole SW install */
   e.waitUntil(caches.open(CACHE).then(function (c) {
@@ -54,15 +69,38 @@ self.addEventListener('fetch', function (e) {
     return;
   }
   if (url.pathname.indexOf('/api/') !== -1) return;
-  if (url.pathname.indexOf('/js/') !== -1 || url.pathname.indexOf('/css/') !== -1 || url.pathname.endsWith('.html') || url.pathname.endsWith('/')) {
+  /* Cross-origin requests (CDN scripts) go straight to the network:
+     the SW must not proxy them (SRI/CORS belong to the page load). */
+  if (url.origin !== self.location.origin) return;
+  /* Phase 9 (P8): js/css stale-while-revalidate — repeat visits paint
+     from cache immediately while the network copy refreshes the cache
+     for next time; a build bump (new CACHE name) drops stale assets.
+     Only r.ok responses are stored. */
+  if (url.pathname.indexOf('/js/') !== -1 || url.pathname.indexOf('/css/') !== -1) {
+    e.respondWith(caches.open(CACHE).then(function (c) {
+      return c.match(e.request).then(function (hit) {
+        var net = fetch(e.request).then(function (r) {
+          if (r && r.ok) c.put(e.request, r.clone());
+          return r;
+        }).catch(function () { return hit; });
+        return hit || net;
+      });
+    }));
+    return;
+  }
+  /* HTML: network-first so a new deploy's shell is picked up at once;
+     cache only r.ok responses, fall back to the cached shell offline. */
+  if (url.pathname.endsWith('.html') || url.pathname.endsWith('/')) {
     e.respondWith(fetch(e.request).then(function (r) {
-      var cp = r.clone(); caches.open(CACHE).then(function (c) { c.put(e.request, cp); }); return r;
+      if (r && r.ok) { var cp = r.clone(); caches.open(CACHE).then(function (c) { c.put(e.request, cp); }); }
+      return r;
     }).catch(function () { return caches.match(e.request); }));
     return;
   }
   e.respondWith(caches.match(e.request).then(function (hit) {
     var net = fetch(e.request).then(function (r) {
-      var cp = r.clone(); caches.open(CACHE).then(function (c) { c.put(e.request, cp); }); return r;
+      if (r && r.ok) { var cp = r.clone(); caches.open(CACHE).then(function (c) { c.put(e.request, cp); }); }
+      return r;
     }).catch(function () { return hit; });
     return hit || net;
   }));

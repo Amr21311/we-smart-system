@@ -1,9 +1,12 @@
 /* GET /api/forms-list — authenticated list of cloud forms (Vercel Blob).
    Phase 4: requires a valid signed token (any role); the list is no longer
    public. Blobs live under forms/; metadata sidecars under forms-meta/<id>.json.
-   Returns [{id, pathname, url, size, uploadedAt, title, division, purpose, filename}].
-   Downloads go through /api/forms-download (token-checked), not the raw URL. */
+   Returns [{id, pathname, size, uploadedAt, title, division, purpose, filename}].
+   H2 (Phase 9): the raw public blob `url` is NEVER returned — downloads
+   go exclusively through the token-checked /api/forms-download proxy,
+   so a leaked list response cannot become a permanent public link. */
 const { denyUnlessAuthed } = require('./_auth');
+const ratelimit = require('./_ratelimit');
 
 function idFromPathname(pathname) {
   const base = String(pathname || '').split('/').pop() || '';
@@ -25,7 +28,6 @@ function mergeForms(blobs, metas) {
       return {
         id: m.id || id,
         pathname: b.pathname,
-        url: b.url,
         size: b.size || 0,
         uploadedAt: m.uploadedAt || b.uploadedAt || null,
         title: m.title || (b.pathname.split('/').pop() || 'نموذج'),
@@ -40,7 +42,8 @@ function mergeForms(blobs, metas) {
 async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
   if (req.method !== 'GET') { res.status(405).json({ error: 'الطريقة غير مدعومة' }); return; }
-  if (denyUnlessAuthed(req, res)) return;
+  if (await denyUnlessAuthed(req, res)) return;
+  if (await ratelimit.enforce(req, res, 'forms-list', 120)) return;
   try {
     const { list } = require('@vercel/blob');
     const [files, metas] = await Promise.all([

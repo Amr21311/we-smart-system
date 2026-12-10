@@ -161,14 +161,20 @@ function t(name, cond) { if (cond) pass++; else { fail++; console.log('FAIL:', n
   t('viewer cannot read audit log -> 403', r.statusCode === 403);
   r = mockRes(); await auditApi(req('GET', null, {}), r);
   t('audit without token -> 401', r.statusCode === 401);
+  /* Phase 9 M6: client audit POST removed — entries are written only
+     server-side at the real endpoints. POST is 405 for admins and
+     still 403 for viewers (auth gate runs first). */
   r = mockRes(); await auditApi(req('POST', { action: 'price_edit', target: 'gold-home-600: price_incl' }, bearer(AT)), r);
-  t('admin audit append ok', r.statusCode === 200 && r.body.entry.action === 'price_edit');
+  t('admin audit POST removed -> 405 (M6)', r.statusCode === 405);
   r = mockRes(); await auditApi(req('POST', { action: 'hack_everything', target: 'x' }, bearer(AT)), r);
-  t('unknown audit action -> 400', r.statusCode === 400);
+  t('forged audit POST -> 405, nothing appended', r.statusCode === 405);
   r = mockRes(); await auditApi(req('GET', null, bearer(AT)), r);
   const entries = r.body.entries || [];
-  t('admin reads audit log with the new entry', r.statusCode === 200 && entries.some(function (e) { return e.action === 'price_edit' && e.target.indexOf('gold-home-600') !== -1; }));
+  t('forged entries absent from audit log', !entries.some(function (e) { return e.action === 'price_edit' && e.target.indexOf('gold-home-600') !== -1; }));
   t('admin login was audited server-side', entries.some(function (e) { return e.action === 'login' && e.actor === 'admin'; }));
+  t('audit entries carry seq + hash chain (M6)', entries.length > 0 && entries.every(function (e) { return typeof e.seq === 'number' && typeof e.hash === 'string' && e.hash.length === 64; }));
+  t('audit chain verifies', audit.verifyChain(entries).ok === true);
+  t('audit retention raised to 5000 (M6)', audit.MAX_ENTRIES === 5000);
   r = mockRes(); await auditApi(req('POST', { action: 'price_edit', target: 'x' }, bearer(VT)), r);
   t('viewer cannot append audit -> 403', r.statusCode === 403);
 
@@ -253,6 +259,148 @@ function t(name, cond) { if (cond) pass++; else { fail++; console.log('FAIL:', n
   t('/api/num-overrides admin DELETE ok', r.statusCode === 200 && r.body.removed === true);
   r = mockRes(); await auditApi(req('GET', null, bearer(AT), { limit: '50' }), r);
   t('numeric override changes land in audit log with old->new', (r.body.entries || []).some(function (e) { return e.action === 'num_override_set' && /751\.86 -> 700/.test(e.target || ''); }));
+
+  /* ================= Phase 9 security fixes ================= */
+  const factApi = require(path.join(API, 'fact-overrides.js'));
+  const factstore = require(path.join(API, '_factstore.js'));
+  const docstore = require(path.join(API, '_docstore.js'));
+  const storage = require(path.join(API, '_storage.js'));
+  const kvmod = require(path.join(API, '_kv.js'));
+
+  /* M4: token v2 (jti) + v1 grace + logout revocation */
+  const v2payload = JSON.parse(Buffer.from(VT.split('.')[0].replace(/-/g, '+').replace(/_/g, '/'), 'base64').toString('utf8'));
+  t('issued token is v2 with jti (M4)', v2payload.v === 2 && typeof v2payload.jti === 'string' && v2payload.jti.length >= 16);
+  const v1tok = token.signV1('viewer');
+  t('v1 token still verifies during grace (M4)', token.verify(v1tok) && token.verify(v1tok).role === 'viewer' && token.verify(v1tok).v === 1);
+  r = mockRes(); await data(req('GET', null, bearer(v1tok), { part: 'manifest' }), r);
+  t('v1 token works on /api/data (grace)', r.statusCode === 200);
+  r = mockRes(); await login(req('POST', { user: 'we', password: 'viewer-test-pw' }), r);
+  const VT2 = r.body.token;
+  r = mockRes(); await login({ method: 'POST', body: {}, query: { action: 'logout' }, headers: Object.assign({ 'x-forwarded-for': '10.2.0.1' }, bearer(VT2)) }, r);
+  t('logout revokes jti (M4)', r.statusCode === 200 && r.body.revoked === true);
+  r = mockRes(); await data(req('GET', null, bearer(VT2), { part: 'manifest' }), r);
+  t('revoked token -> 401 (M4)', r.statusCode === 401);
+  t('revoked token fails verify', token.verify(VT2) === null);
+  r = mockRes(); await data(req('GET', null, bearer(VT), { part: 'manifest' }), r);
+  t('other session unaffected by revocation', r.statusCode === 200);
+
+  /* H1: production without KV fails closed */
+  process.env.VERCEL_ENV = 'production';
+  t('prod-no-KV backend unavailable (H1)', factstore.backend() === 'unavailable' && storage.alarm() === true);
+  let h1threw = false;
+  try { await factstore.setFact('pkg:gold-home-600:price_incl', { value: 1 }, 'admin'); } catch (e) { h1threw = storage.isStorageError(e); }
+  t('prod-no-KV fact write refused storage_unavailable (H1)', h1threw);
+  r = mockRes(); await textApi(req('POST', { key: 't-h1', text: 'x' }, bearer(AT)), r);
+  t('prod-no-KV text write -> 503 storage_unavailable (H1)', r.statusCode === 503 && r.body.reason === 'storage_unavailable');
+  await audit.log('admin', 'h1_probe', 'x');
+  t('prod-no-KV audit write raises alarm (H1/M6)', audit.alarm().alarm === true);
+  r = mockRes(); await data(req('GET', null, bearer(VT), { part: 'manifest' }), r);
+  t('prod-no-KV reads still serve base KB (H1)', r.statusCode === 200);
+  delete process.env.VERCEL_ENV;
+  audit._reset();
+  t('non-prod backend returns to memory (H1)', factstore.backend() === 'memory');
+
+  /* H1/M6: /api/health reports backend + alarm */
+  r = mockRes(); await factApi._healthHandler(req('GET', null, bearer(AT), {}), r);
+  t('health reports storage backend + alarm (H1)', r.statusCode === 200 && r.body.health.storage && r.body.health.storage.backend === 'memory' && r.body.health.storage.alarm === true && 'audit_alarm' in r.body.health.storage);
+
+  /* H2: forms-list never returns raw blob url; random pathname ids */
+  const merged = formsList.mergeForms(
+    [{ pathname: 'forms/abcdef0123456789aa-form.pdf', url: 'https://store.public.blob.vercel-storage.com/forms/abcdef0123456789aa-form.pdf', size: 10, uploadedAt: '2026-12-09' }],
+    [{ id: 'abcdef0123456789aa', pathname: 'forms/abcdef0123456789aa-form.pdf', title: 'نموذج', division: 'GEN' }]);
+  t('forms-list merge returns pathname only, no url (H2)', merged.length === 1 && merged[0].pathname.indexOf('forms/') === 0 && !('url' in merged[0]));
+  t('upload id has >=12 random chars (H2)', formsUpload.makeId().length >= 12 && formsUpload.makeId() !== formsUpload.makeId());
+  t('publicDoc strips blob_url (H2)', !('blob_url' in factApi._publicDoc({ id: 'd1', blob_url: 'https://x.public.blob.vercel-storage.com/kb-docs/d1/a.pdf', upload_nonce_hash: 'h' })));
+
+  /* M5: generalized limiter + per-account global login counter */
+  ratelimit._reset();
+  let lim = await ratelimit.limit(req('GET', null, { 'x-forwarded-for': '10.3.0.1' }), 'unit-route', 2);
+  t('limiter allows under budget (M5)', lim.limited === false);
+  await ratelimit.limit(req('GET', null, { 'x-forwarded-for': '10.3.0.1' }), 'unit-route', 2);
+  lim = await ratelimit.limit(req('GET', null, { 'x-forwarded-for': '10.3.0.1' }), 'unit-route', 2);
+  t('limiter blocks over budget (M5)', lim.limited === true && lim.retryAfterSec > 0);
+  ratelimit._reset();
+  for (let i = 0; i < 10; i++) await ratelimit.fail('10.4.0.' + i, 'victim@te.eg');
+  const gcheck = await ratelimit.check('10.4.9.9', 'victim@te.eg');
+  t('global per-account counter spaces rotating-IP attacks (M5)', gcheck.locked === true && gcheck.global === true && gcheck.retryAfterSec > 0 && gcheck.retryAfterSec <= 120);
+  ratelimit._reset();
+
+  /* M7/L8: login input caps + CSV formula injection */
+  r = mockRes(); await login(req('POST', { user: 'a'.repeat(255), password: 'x' }), r);
+  t('login user >254 -> 400 (M7/L8)', r.statusCode === 400);
+  r = mockRes(); await login(req('POST', { user: 'we', password: 'x'.repeat(1025) }), r);
+  t('login password >1024 -> 400 (L8)', r.statusCode === 400);
+  await audit.log('system', 'login_lockout', '=2+5+cmd|calc');
+  await audit.log('system', 'login_lockout', ' @SUM(A1:A9)');
+  r = mockRes(); await auditApi(req('GET', null, bearer(AT), { format: 'csv' }), r);
+  t('audit CSV neutralizes formula cells (M7)', String(r.sent).indexOf("'=2+5") !== -1 && String(r.sent).indexOf("' @SUM") !== -1);
+  const healthMod = require(path.join(API, '_health.js'));
+  const hcsv = healthMod.toCsv({ generated_at: 'x', kb_version: 'k', score: 1, components: [], facts: {}, packages: {}, conflicts: { oldest_open: [{ id: 'c1', topic: '=HYPERLINK("http://evil")', severity: 'high', age_days: 1 }] }, queue: {}, feedback: {} });
+  t('health CSV neutralizes formula cells (M7)', hcsv.indexOf("'=HYPERLINK") !== -1);
+  t('viewer logins aggregate-counted (L8)', (await login.viewerLoginCountToday()) >= 1);
+
+  /* L1/L2/L5/L6 */
+  t('routeAction malformed % -> empty, no throw (L1)', factApi._routeAction({ query: {}, url: '/api/fact-overrides?action=%E0%A4%A' }) === '');
+  t('dateOk rejects impossible dates (L2)', factstore.dateOk('2026-02-30') === false && factstore.dateOk('2026-12-09') === true);
+  r = mockRes(); await factApi(req('POST', { key: 'pkg:gold-home-600:price_incl', value: 700, valid_from: '2026-13-01' }, bearer(AT)), r);
+  t('main fact POST bad valid_from -> 400 (L2)', r.statusCode === 400 && r.body.reason === 'bad_date');
+  r = mockRes(); await factApi(req('POST', { key: 'pkg:gold-home-600:price_incl', value: 700, valid_from: '2027-01-01', valid_to: '2026-01-01' }, bearer(AT)), r);
+  t('main fact POST from>to -> 400 (L2)', r.statusCode === 400 && r.body.reason === 'bad_date');
+  const kvSrc = fs.readFileSync(path.join(API, '_kv.js'), 'utf8');
+  t('KV fetch has 3s AbortSignal timeout (L5)', kvSrc.indexOf('AbortSignal.timeout(3000)') !== -1);
+  const kvOff = await kvmod.cmdResult(['GET', 'x']);
+  t('kv cmdResult distinguishes disabled (M4/L5)', kvOff.ok === false && kvOff.disabled === true);
+  const cd = formsDownload.contentDisposition('نموذج "اختبار".pdf');
+  t('Content-Disposition RFC5987 (L6)', cd.indexOf("filename*=UTF-8''") !== -1 && cd.indexOf('filename="___') !== -1 && cd.indexOf('"اختبار"') === -1);
+
+  /* L3/L4/L9: doc nonce single-use + candidate edit caps + audit */
+  docstore._reset();
+  await docstore.putDoc({ id: 'doc-l3', file_name: 'a.pdf', ext: 'pdf', kind: 'pdf', size: 10, sha256: 'a'.repeat(64), pathname: 'kb-docs/doc-l3/a.pdf', status: 'uploading', uploaded_by: 'admin', created_at: new Date().toISOString(), upload_nonce_hash: crypto.createHash('sha256').update('nonce-l3').digest('hex'), upload_expires_at: Date.now() + 900000 });
+  const docL3 = await docstore.getDoc('doc-l3');
+  t('nonce wrong value rejected (L3)', (await factApi._consumeDocNonce(docL3, 'wrong')) === false);
+  t('nonce correct value consumed (L3)', (await factApi._consumeDocNonce(docL3, 'nonce-l3')) === true);
+  const docL3b = await docstore.getDoc('doc-l3');
+  t('nonce burned after first use (L3)', docL3b.upload_nonce_hash === null);
+  t('nonce replay rejected (L3)', (await factApi._consumeDocNonce(docL3b, 'nonce-l3')) === false);
+  const auditEntries1 = await audit.read(50);
+  t('doc token issuance audited (L9)', auditEntries1.some(function (e) { return e.action === 'doc_upload_token' && e.target === 'doc-l3'; }));
+  await docstore.putCandidates(docL3b, [{ candidate_id: 'cand-l4', type: 'price', value: 100, confidence: 0.9, provenance: {} }]);
+  r = mockRes(); await factApi._docsHandler(req('POST', { op: 'update-candidate', candidateId: 'cand-l4', value: { evil: 1 } }, bearer(AT)), r);
+  t('update-candidate object edited_value -> 400 (L4)', r.statusCode === 400);
+  r = mockRes(); await factApi._docsHandler(req('POST', { op: 'update-candidate', candidateId: 'cand-l4', value: 'x'.repeat(6000) }, bearer(AT)), r);
+  t('update-candidate string capped at 5000 (L4)', r.statusCode === 200 && r.body.candidate.edited_value.length === 5000);
+  const auditEntries2 = await audit.read(50);
+  t('candidate update audited (L9)', auditEntries2.some(function (e) { return e.action === 'doc_candidate_update' && e.target.indexOf('cand-l4') === 0; }));
+
+  /* M1/M2/M8: vendored libraries + CSP */
+  const indexHtml = fs.readFileSync(path.join(SITE, 'index.html'), 'utf8');
+  const loaderMatch = indexHtml.match(/src="([^"]*xlsx-loader\.js)"/);
+  const xlsxLoader = loaderMatch ? fs.readFileSync(path.join(SITE, loaderMatch[1]), 'utf8') : '';
+  t('index lazy-loads vendored SheetJS via SRI loader, no eager tag, no 0.18.5 (M2)', !!loaderMatch && indexHtml.indexOf('src="js/vendor/xlsx.full.min.js"') === -1 && xlsxLoader.indexOf('js/vendor/xlsx.full.min.js') !== -1 && xlsxLoader.indexOf('sha384-EnyY0/GSHQGSxSgMwaIPzSESbqoOLSexfnSMN2AP+39Ckmn92stwABZynq1JyzdT') !== -1 && xlsxLoader.indexOf('WESMARTEnsureXlsx') !== -1 && indexHtml.indexOf('0.18.5') === -1 && xlsxLoader.indexOf('0.18.5') === -1);
+  t('docengine awaits lazy SheetJS before parsing (M2)', fs.readFileSync(path.join(SITE, 'js', 'docengine.js'), 'utf8').indexOf('WESMARTEnsureXlsx') !== -1);
+  const docengineSrc = fs.readFileSync(path.join(SITE, 'js', 'docengine.js'), 'utf8');
+  t('docengine uses pdf.js 4.2.67 vendor ESM + isEvalSupported:false (M1)', docengineSrc.indexOf('js/vendor/pdf.min.mjs') !== -1 && docengineSrc.indexOf('isEvalSupported: false') !== -1 && docengineSrc.indexOf('3.11.174') === -1);
+  t('docengine lazy loads carry SRI (M8)', docengineSrc.indexOf("loadScript('js/vendor/jszip.min.js', 'sha384-") !== -1 && docengineSrc.indexOf("loadScript('js/vendor/tesseract.min.js', 'sha384-") !== -1);
+  const csp = (vj.headers[0].headers.find(function (h) { return h.key === 'Content-Security-Policy'; }) || {}).value || '';
+  t('CSP split style-src + script-src-attr none (M8)', csp.indexOf("style-src-elem 'self'") !== -1 && csp.indexOf("style-src-attr 'unsafe-inline'") !== -1 && csp.indexOf("script-src-attr 'none'") !== -1);
+  t('CSP drops cdnjs + blob: from script-src (M8)', csp.indexOf('cdnjs') === -1 && !/script-src[^;]*blob:/.test(csp));
+  t('COOP/CORP headers present (L11)', JSON.stringify(vj).indexOf('Cross-Origin-Opener-Policy') !== -1 && JSON.stringify(vj).indexOf('Cross-Origin-Resource-Policy') !== -1);
+  const XLSX = require(path.join(SITE, 'js', 'vendor', 'xlsx.full.min.js'));
+  t('vendored SheetJS version >= 0.20.3 (M2)', XLSX.version === '0.20.3');
+  const wb = XLSX.utils.book_new();
+  const ws = XLSX.utils.aoa_to_sheet([['__proto__', 'polluted'], ['a', 'b']]);
+  XLSX.utils.book_append_sheet(wb, ws, 'Sheet1');
+  const wbBuf = XLSX.write(wb, { type: 'buffer', bookType: 'xlsx' });
+  const wb2 = XLSX.read(wbBuf, { type: 'buffer' });
+  const objRows = XLSX.utils.sheet_to_json(wb2.Sheets[wb2.SheetNames[0]]);
+  objRows.forEach(function (row) { Object.assign({}, row); });
+  t('crafted __proto__ workbook does not pollute Object.prototype (M2)', ({}).polluted === undefined && Object.prototype.polluted === undefined);
+  t('docengine workbook wrapper guards pollution keys (M2)', docengineSrc.indexOf('readWorkbookSafe') !== -1 && docengineSrc.indexOf("'__proto__'") !== -1);
+
+  /* L10: reproducible blob dependency */
+  const sitePkg = JSON.parse(fs.readFileSync(path.join(SITE, 'package.json'), 'utf8'));
+  t('@vercel/blob pinned to browser major 2.0.1 (L10)', sitePkg.dependencies['@vercel/blob'] === '2.0.1');
+  t('vercel-site package-lock.json committed (L10)', fs.existsSync(path.join(SITE, 'package-lock.json')));
 
   console.log('security-test: ' + pass + '/' + (pass + fail) + ' passed');
   process.exit(fail ? 1 : 0);

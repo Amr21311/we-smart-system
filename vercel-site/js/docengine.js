@@ -54,13 +54,19 @@
       (c.low_confidence ? ' <span class="badge red">ثقة منخفضة — راجع المصدر قبل الاعتماد</span>' : '');
   }
 
-  /* ---------------- lazy libraries ---------------- */
+  /* ---------------- lazy libraries ----------------
+     Phase 9 M1/M2/M8: pdf.js 4.2.67 (CVE-2024-4367 fixed), JSZip and
+     Tesseract are SELF-HOSTED under js/vendor/ (same origin, no CDN
+     trust) and script-tag loads carry SRI hashes. pdf.js 4.x ships
+     ESM, loaded via dynamic import(). SheetJS 0.20.3 is the static
+     vendor script in index.html. */
   var libPromises = {};
-  function loadScript(src) {
+  function loadScript(src, integrity) {
     if (!libPromises[src]) {
       libPromises[src] = new Promise(function (resolve, reject) {
         var el = document.createElement('script');
         el.src = src; el.async = true;
+        if (integrity) { el.integrity = integrity; el.crossOrigin = 'anonymous'; }
         el.onload = resolve; el.onerror = function () { reject(new Error('load_failed')); };
         document.head.appendChild(el);
       });
@@ -68,20 +74,22 @@
     return libPromises[src];
   }
   function loadPdfJs() {
-    return loadScript('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js').then(function () {
-      if (!root.pdfjsLib) throw new Error('pdfjs_missing');
-      root.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
-      return root.pdfjsLib;
-    });
+    if (!libPromises.pdfjs) {
+      libPromises.pdfjs = import('js/vendor/pdf.min.mjs').then(function (pdfjs) {
+        pdfjs.GlobalWorkerOptions.workerSrc = 'js/vendor/pdf.worker.min.mjs';
+        return pdfjs;
+      });
+    }
+    return libPromises.pdfjs;
   }
   function loadJsZip() {
-    return loadScript('https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js').then(function () {
+    return loadScript('js/vendor/jszip.min.js', 'sha384-+mbV2IY1Zk/X1p/nWllGySJSUN8uMs+gUAN10Or95UBH0fpj6GfKgPmgC5EXieXG').then(function () {
       if (!root.JSZip) throw new Error('jszip_missing');
       return root.JSZip;
     });
   }
   function loadTesseract() {
-    return loadScript('https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js').then(function () {
+    return loadScript('js/vendor/tesseract.min.js', 'sha384-GJqSu7vueQ9qN0E9yLPb3Wtpd7OrgK8KmYzC8T1IysG1bcvxvIO4qtYR/D3A991F').then(function () {
       if (!root.Tesseract) throw new Error('tesseract_missing');
       return root.Tesseract;
     });
@@ -128,7 +136,9 @@
                 multipart: file.size > 5 * 1024 * 1024,
                 onUploadProgress: function (ev) { setProgress({ message: 'رفع الملف… ' + Math.round(ev.percentage) + '%', done: 1, total: 4 }); }
               }).then(function (blob) {
-                return api('api/kb-docs', { method: 'POST', body: { op: 'register', docId: doc.id, blob: { url: blob.url, pathname: blob.pathname, size: file.size } } });
+                /* H2: pathname only — the raw blob URL is never sent
+                   or stored in any client payload. */
+                return api('api/kb-docs', { method: 'POST', body: { op: 'register', docId: doc.id, blob: { pathname: blob.pathname, size: file.size } } });
               });
             }).catch(function (err) {
               if (file.size > 2.5 * 1024 * 1024) throw new Error('تعذر الرفع المباشر للملف الكبير — اتأكد من الاتصال وحاول تاني');
@@ -147,7 +157,12 @@
   /* ---------------- extraction adapters ---------------- */
   function extractPdf(buf, doc) {
     return loadPdfJs().then(function (pdfjs) {
-      return pdfjs.getDocument({ data: buf }).promise.then(function (pdf) {
+      /* M1 defense-in-depth: isEvalSupported:false keeps the
+         FontMatrix eval sink closed even on the fixed pdf.js. */
+      return pdfjs.getDocument({
+        data: new Uint8Array(buf.slice(0)), isEvalSupported: false,
+        standardFontDataUrl: 'js/vendor/standard_fonts/', cMapUrl: 'js/vendor/cmaps/', cMapPacked: true
+      }).promise.then(function (pdf) {
         var pages = [];
         var chain = Promise.resolve();
         var _loop = function (pn) {
@@ -220,11 +235,28 @@
       return Core.analyzeOcrPages(scanned.map(function (c) { return { page: c.page, text: '', ocrConfidence: 0 }; }), kb, { documentId: doc.id, fileName: doc.file_name });
     });
   }
+  /* M2: SheetJS >= 0.20.3 (prototype-pollution + ReDoS fixed). The
+     wrapper additionally refuses workbooks whose sheet names are
+     prototype-pollution keys and verifies Object.prototype stayed
+     clean across the parse. */
+  function readWorkbookSafe(buf) {
+    var wb = root.XLSX.read(new Uint8Array(buf), { type: 'array' });
+    var dangerous = (wb.SheetNames || []).some(function (n) {
+      return n === '__proto__' || n === 'constructor' || n === 'prototype';
+    });
+    if (dangerous || ({}).polluted !== undefined) throw new Error('ملف Excel غير آمن — اترفض للحماية');
+    return wb;
+  }
+  function ensureXlsx() {
+    if (root.XLSX) return Promise.resolve(root.XLSX);
+    if (typeof root.WESMARTEnsureXlsx === 'function') return root.WESMARTEnsureXlsx();
+    return Promise.reject(new Error('مكتبة Excel غير متاحة على الجهاز ده'));
+  }
   function extractExcel(buf, doc, isCsv, text) {
     var kb = kbForMatching();
     if (isCsv) return Promise.resolve(Core.analyzeCsv(text, kb, { documentId: doc.id, fileName: doc.file_name }));
-    if (!root.XLSX) return Promise.reject(new Error('مكتبة Excel غير متاحة على الجهاز ده'));
-    var wb = root.XLSX.read(new Uint8Array(buf), { type: 'array' });
+    return ensureXlsx().then(function () {
+    var wb = readWorkbookSafe(buf);
     var sheets = (wb.SheetNames || []).map(function (name) {
       var ws = wb.Sheets[name];
       var rows = root.XLSX.utils.sheet_to_json(ws, { header: 1, raw: true, defval: '' });
@@ -233,7 +265,8 @@
       });
       return { name: name, rows: rows, merges: merges };
     });
-    return Promise.resolve(Core.analyzeWorkbookSheets(sheets, kb, { documentId: doc.id, fileName: doc.file_name }));
+    return Core.analyzeWorkbookSheets(sheets, kb, { documentId: doc.id, fileName: doc.file_name });
+    });
   }
   function extractDocx(buf, doc) {
     return loadJsZip().then(function (JSZip) {

@@ -5,6 +5,7 @@
    validation failure is a 400, never a 500. */
 const { denyUnlessAuthed } = require('./_auth');
 const audit = require('./_audit');
+const ratelimit = require('./_ratelimit');
 
 const PATHNAME_RE = /^forms\/[A-Za-z0-9][A-Za-z0-9._-]*$/;
 const ID_RE = /^[A-Za-z0-9][A-Za-z0-9_-]*$/;
@@ -23,7 +24,8 @@ function validateDelete(body) {
 async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
   if (req.method !== 'POST') { res.status(405).json({ error: 'الطريقة غير مدعومة' }); return; }
-  if (denyUnlessAuthed(req, res, 'admin')) return;
+  if (await denyUnlessAuthed(req, res, 'admin')) return;
+  if (await ratelimit.enforce(req, res, 'forms-delete', 30)) return;
   let body = req.body;
   if (typeof body === 'string') {
     try { body = JSON.parse(body || '{}'); } catch (e) { res.status(400).json({ error: 'بيانات غير صحيحة' }); return; }

@@ -74,6 +74,14 @@ function t(name, cond) { if (cond) pass++; else { fail++; console.log('FAIL:', n
   t('generationConfig preserved', lastFetchBody.generationConfig.temperature === 0.2 && lastFetchBody.generationConfig.maxOutputTokens === 3000);
   t('no tools in grounded mode', !lastFetchBody.tools);
 
+  /* M9 (Phase 9): search mode is server-gated by WEB_SEARCH_ENABLED */
+  delete process.env.WEB_SEARCH_ENABLED;
+  let fetchCalls = 0;
+  fetchStub = async () => { fetchCalls++; return { ok: true, status: 200, json: async () => ({ candidates: [{ content: { parts: [{ text: 'بحث.' }] } }] }) }; };
+  r = mockRes(); await chat(mockReq({ mode: 'search', q: 'اخبار' }), r);
+  t('search disabled by default -> search_disabled, no upstream call (M9)', r.body.ok === false && r.body.reason === 'search_disabled' && fetchCalls === 0);
+  process.env.WEB_SEARCH_ENABLED = '1';
+
   /* search mode: real google_search tool + searched flag from groundingMetadata */
   fetchStub = async () => ({
     ok: true, status: 200,
@@ -86,6 +94,29 @@ function t(name, cond) { if (cond) pass++; else { fail++; console.log('FAIL:', n
   fetchStub = geminiOk('رد من غير بحث.');
   r = mockRes(); await chat(mockReq({ mode: 'search', q: 'اخبار' }), r);
   t('no grounding -> searched=false', r.body.searched === false);
+  delete process.env.WEB_SEARCH_ENABLED;
+  r = mockRes(); await chat(mockReq({ mode: 'search', q: 'اخبار' }), r);
+  t('search gate closes again when env removed (M9)', r.body.reason === 'search_disabled');
+
+  /* L12: route-mode server schema validation */
+  fetchStub = geminiOk('{"intent":"hack","people":999,"activities":["gaming","evil"],"hours":99,"budget":-50,"mobile":"yes","system":"' + 'x'.repeat(200) + '","query":"' + 'س'.repeat(500) + '"}');
+  r = mockRes(); await chat(mockReq({ mode: 'route', q: 'عايز باقة للعب' }), r);
+  t('route intent enum enforced (L12)', r.body.ok === true && r.body.route.intent === 'other');
+  t('route numerics clamped (L12)', r.body.route.people === 20 && r.body.route.hours === 24 && r.body.route.budget === 0);
+  t('route activities filtered + mobile bool (L12)', JSON.stringify(r.body.route.activities) === JSON.stringify(['gaming']) && r.body.route.mobile === false);
+  t('route strings capped (L12)', r.body.route.system.length === 60 && r.body.route.query.length === 300);
+  fetchStub = geminiOk('{"intent":"recommend","people":3,"activities":["video","study"],"hours":2,"budget":500,"mobile":true,"system":"WE Space","query":"باقة عيلة"}');
+  r = mockRes(); await chat(mockReq({ mode: 'route', q: 'عيلة بتتفرج وتذاكر' }), r);
+  t('valid route passes through sanitized (L12)', r.body.route.intent === 'recommend' && r.body.route.people === 3 && r.body.route.budget === 500 && r.body.route.mobile === true);
+
+  /* L12: roleplay digit runs stripped + audit-warned */
+  const _audit = require(path.join(API, '_audit.js'));
+  _audit._reset();
+  fetchStub = geminiOk('أنا عايز خصم 50 جنيه، السعر 751.86 غالي عليا و٥٠٠ كتير.');
+  r = mockRes(); await chat(mockReq({ mode: 'roleplay', q: 'أهلاً بيك، أقدر أساعدك إزاي؟', persona: { name: 'عميل غاضب', desc: 'بيشتكي من السعر' } }), r);
+  t('roleplay digits stripped (L12)', r.body.ok === true && !/[0-9٠-٩]/.test(r.body.text), r.body.text);
+  const rpEntries = await _audit.read(10);
+  t('roleplay strip audit-warned (L12)', rpEntries.some(e => e.action === 'roleplay_digit_strip'));
 
   /* upstream mapping */
   fetchStub = geminiStatus(401);
@@ -218,6 +249,23 @@ function t(name, cond) { if (cond) pass++; else { fail++; console.log('FAIL:', n
   t('forms-delete no token -> 401 before validation', r.statusCode === 401);
   r = mockRes(); await formsDelete(mockReq({ pathname: 'forms/ok.pdf' }, { authorization: 'Bearer ' + VIEWER_TOKEN }), r);
   t('forms-delete viewer token -> 403', r.statusCode === 403);
+
+  /* Phase 9 perf P10: /api/data?part=all single-response envelope */
+  const dataApi = require(path.join(API, 'data.js'));
+  const crypto = require('crypto');
+  const getReq = (part, headers) => ({ method: 'GET', query: { part: part }, headers: Object.assign({ 'x-forwarded-for': '10.9.0.' + (++ipSeq) }, headers || {}) });
+  r = mockRes(); await dataApi(getReq('all', {}), r);
+  t('data part=all unauthenticated -> 401', r.statusCode === 401);
+  r = mockRes(); await dataApi(getReq('all', { authorization: 'Bearer ' + VIEWER_TOKEN }), r);
+  const envOk = r.statusCode === 200 && r.body && r.body.ok === true && typeof r.body.text === 'string'
+    && r.body.text.length === r.body.chars
+    && crypto.createHash('sha256').update(Buffer.from(r.body.text, 'utf8')).digest('hex') === r.body.sha256
+    && !!r.body.kb_version && 'coach' in r.body;
+  t('data part=all envelope: ok + chars + sha256 + kb_version + coach', envOk);
+  let parsedAll = null; try { parsedAll = JSON.parse(r.body.text); } catch (e) {}
+  t('data part=all text parses to KB with systems + kb_version', !!(parsedAll && Array.isArray(parsedAll.systems) && parsedAll.kb_version === r.body.kb_version));
+  r = mockRes(); await dataApi(getReq('bogus', { authorization: 'Bearer ' + VIEWER_TOKEN }), r);
+  t('data unknown part -> 404', r.statusCode === 404);
 
   console.log('api-test: ' + pass + '/' + (pass + fail) + ' passed');
   process.exit(fail ? 1 : 0);

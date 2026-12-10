@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>WE Sales Hub — منصة موظفي مبيعات WE</title>
 <meta name="description" content="أنظمة WE كاملة نظامًا نظامًا: بحث ذكي، مقارنة باقات، مستشار ترشيح، نماذج للتنزيل، ومتابعة التارجت باستيراد شيت المبيعات.">
-<script src="js/theme-init.js"></script>
+<script src="js/min/theme-init.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@400;500;600;700;800&family=Cairo:wght@400;700;800;900&display=swap" rel="stylesheet">
@@ -50,22 +50,22 @@
 <div id="drawerRoot"></div>
 <div id="modalRoot"></div>
 <div id="toastRoot"></div>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" integrity="sha384-vtjasyidUo0kW94K5MXDXntzOJpQgBKXmE7e2Ga4LG0skTTLeBi97eFAXsqewJjw" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js" integrity="sha384-9nhczxUqK87bcKHh20fSQcTGD4qq5GhayNYSYWqwBkINBhOfQLg/P5HG5lF1urn4" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
-<script src="js/auth.js"></script>
-<script src="js/store.js"></script>
-<script src="js/parser.js"></script>
-<script src="js/search.js"></script>
-<script src="js/advisor.js"></script>
-<script src="js/chat.js"></script>
-<script src="js/forms.js"></script>
-<script src="js/doccore.js"></script>
-<script src="js/docengine.js"></script>
-<script src="js/kbadmin.js"></script>
-<script src="js/admin.js"></script>
-<script src="js/text-registry.js"></script>
-<script src="js/textedit.js"></script>
-<script src="js/app-loader.js"></script>
-<script src="js/sw-register.js"></script>
+<!-- Phase 9 perf: SheetJS loads lazily via js/min/xlsx-loader.js (vendored, SRI-pinned);
+     Chart.js (same CDN URL + SRI as before) and the admin bundle
+     (doccore/docengine/kbadmin/admin) load lazily from js/min/app-loader.js —
+     Chart on first Targets/charts need, admin only for admin sessions.
+     textedit.js stays eager: it applies admin text/number overrides for employees. -->
+<script src="js/min/xlsx-loader.js"></script>
+<script src="js/min/auth.js"></script>
+<script src="js/min/store.js"></script>
+<script src="js/min/parser.js"></script>
+<script src="js/min/search.js"></script>
+<script src="js/min/advisor.js"></script>
+<script src="js/min/chat.js"></script>
+<script src="js/min/forms.js"></script>
+<script src="js/min/text-registry.js"></script>
+<script src="js/min/textedit.js"></script>
+<script src="js/min/app-loader.js"></script>
+<script src="js/min/sw-register.js"></script>
 </body>
 </html>

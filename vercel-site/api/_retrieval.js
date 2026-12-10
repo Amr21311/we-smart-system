@@ -208,7 +208,88 @@ function parseIntent(qRaw) {
 }
 
 let _index = null, _indexVersion = null;
+
+/* Phase 9 perf (P5): prebuilt serialized index. scripts/build.js emits
+   api/_retrieval-index.json from the same runtime builder below; at
+   cold start the index loads by JSON parse (~6ms) instead of the
+   ~55-180ms tokenization build. The prebuilt copy is used ONLY when
+   its kb_fingerprint matches the live KB object exactly — any admin
+   override applied to the in-memory KB changes the fingerprint and
+   falls back to the runtime build, so retrieval can never serve
+   stale prices/facts from the prebuilt file. */
+const _crypto = require('crypto');
+function kbFingerprint(K) {
+  return _crypto.createHash('sha256').update(JSON.stringify(K)).digest('hex');
+}
+let _prebuilt = null, _prebuiltTried = false;
+function loadPrebuilt() {
+  if (_prebuiltTried) return _prebuilt;
+  _prebuiltTried = true;
+  try {
+    const raw = require('./_retrieval-index.json');
+    if (!raw || raw.v !== 1 || !Array.isArray(raw.docs) || !raw.df || !raw.syn) return null;
+    const titleVocab = {};
+    const syn = {};
+    Object.keys(raw.syn).forEach(function (t) {
+      syn[t] = {};
+      raw.syn[t].forEach(function (c) { syn[t][c] = true; });
+    });
+    raw.docs.forEach(function (d) {
+      d.titleTokens = d.tt ? d.tt.split(' ') : [];
+      d.sysTokens = d.st ? d.st.split(' ') : [];
+      d.bodyTokens = d.bt ? d.bt.split(' ') : [];
+      delete d.tt; delete d.st; delete d.bt;
+      d.allTokens = d.titleTokens.concat(d.sysTokens, d.bodyTokens);
+      d.normTitle = normalize(d.title);
+      d.normAll = d.na || '';
+      delete d.na;
+      d.source = raw.sources[d.si];
+      delete d.si;
+      d.titleTokens.concat(d.sysTokens).forEach(function (t) { titleVocab[t] = 1; });
+    });
+    _prebuilt = {
+      kb_fingerprint: raw.kb_fingerprint,
+      index: { docs: raw.docs, df: raw.df, syn: syn, n: raw.docs.length, uniqueTokens: Object.keys(raw.df), titleVocab: titleVocab }
+    };
+  } catch (e) { _prebuilt = null; }
+  return _prebuilt;
+}
 function buildIndex(version) {
+  const K = kb._loadKb();
+  if (!K) return null;
+  if (_index && _indexVersion === version) return _index;
+  const pre = loadPrebuilt();
+  if (pre && pre.kb_fingerprint === kbFingerprint(K)) {
+    _index = pre.index;
+    _indexVersion = version;
+    return _index;
+  }
+  return buildRuntimeIndex(version);
+}
+function _serializeIndex() {
+  const K = kb._loadKb();
+  if (!K) return null;
+  const idx = buildRuntimeIndex('__serialize__');
+  const FIELDS = ['kind', 'id', 'fact_ids', 'system_id', 'title', 'category', 'tags', 'billing', 'division', 'price_incl', 'quota_gb', 'quota_mobile_gb', 'period', 'pkg_category', 'speed_mbps', 'validity', 'recommendable', 'grandfather'];
+  const sources = [], sourceIdx = {};
+  const docs = idx.docs.map(function (d) {
+    const o = {};
+    FIELDS.forEach(function (f) { if (d[f] !== undefined) o[f] = d[f]; });
+    o.tt = d.titleTokens.join(' ');
+    o.st = d.sysTokens.join(' ');
+    o.bt = d.bodyTokens.join(' ');
+    /* normAll is read only for system_id===null docs (systemMatch) */
+    if (d.system_id === null) o.na = d.normAll;
+    if (sourceIdx[d.source] === undefined) { sourceIdx[d.source] = sources.length; sources.push(d.source); }
+    o.si = sourceIdx[d.source];
+    return o;
+  });
+  const syn = {};
+  Object.keys(idx.syn).forEach(function (t) { syn[t] = Object.keys(idx.syn[t]); });
+  return { v: 1, kb_fingerprint: kbFingerprint(K), docs: docs, df: idx.df, syn: syn, sources: sources };
+}
+
+function buildRuntimeIndex(version) {
   const K = kb._loadKb();
   if (!K) return null;
   if (_index && _indexVersion === version) return _index;
@@ -224,9 +305,12 @@ function buildIndex(version) {
   const extra = { 'جولد': 'gold', 'دهبي': 'gold', 'ذهبي': 'gold', 'وان هوم': 'onehome', 'انديجو': 'indigo', 'كيكس': 'kix', 'تظبيط': 'tazbeet', 'نيترو': 'nitro', 'سونيك': 'sonic', 'لايف': 'life', 'سبيس': 'space', 'اير': 'air', 'ميكس': 'mix', 'كلوب': 'club', 'اهلاوي': 'ahlawy', 'اشترك': 'اشتراك', 'اشتراك': 'تعاقد', 'تعاقد': 'اشتراك', 'الغي': 'الغاء', 'افعل': 'تفعيل', 'نت': 'انترنت', 'سوبر': 'super', 'الترا': 'ultra', 'ماكس': 'max', 'ميجا': 'mega', 'مجا': 'mega', 'ايليت': 'elite', 'اليت': 'elite', 'بريميوم': 'premium', 'فليكس': 'flex', 'كنترول': 'control', 'بلس': 'plus', 'هوم': 'home', 'ستاندر': 'standalone', 'ستاندالون': 'standalone', 'جيمرز': 'gamerz', 'ستريمرز': 'streamerz', 'اكسترا': 'extra', 'نيو': 'new', 'اولد': 'old', 'اوبن': 'open', 'ساحل': 'sa7el', 'ارضي': 'ardy' };
   Object.keys(extra).forEach(function (k) { (syn[normalize(k)] = syn[normalize(k)] || {})[extra[k]] = true; });
 
+  const _sysTokCache = {};
   function addDoc(d) {
     d.titleTokens = tokens(d.title);
-    d.sysTokens = tokens(d.sysText || '');
+    /* sysText repeats for every doc of a system (~1,070 redundant
+       tokenizations); tokens() is pure, so cache per sysText string */
+    d.sysTokens = _sysTokCache[d.sysText || ''] || (_sysTokCache[d.sysText || ''] = tokens(d.sysText || ''));
     d.bodyTokens = tokens(d.body || '');
     d.allTokens = d.titleTokens.concat(d.sysTokens, d.bodyTokens);
     d.normTitle = normalize(d.title);
@@ -538,4 +622,4 @@ function retrieve(qRaw, filters, version) {
   };
 }
 
-module.exports = { retrieve: retrieve, parseIntent: parseIntent, normalize: normalize, tokens: tokens, _buildIndex: buildIndex, CONCEPTS: CONCEPTS };
+module.exports = { retrieve: retrieve, parseIntent: parseIntent, normalize: normalize, tokens: tokens, _buildIndex: buildIndex, _serializeIndex: _serializeIndex, CONCEPTS: CONCEPTS };

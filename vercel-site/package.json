@@ -1,1 +1,7 @@
-{"dependencies":{"@vercel/blob":"^1.1.0"},"name":"we-smart-system","private":true}
+{
+  "dependencies": {
+    "@vercel/blob": "2.0.1"
+  },
+  "name": "we-smart-system",
+  "private": true
+}

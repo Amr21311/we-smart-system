@@ -7,6 +7,18 @@
    ============================================================ */
 @layer tokens,base,components,pages,utilities;
 
+/* Phase 9 perf P9: metric-matched local fallback so the Alexandria
+   webfont swap (display=swap) shifts layout as little as possible.
+   Values approximate Alexandria's metrics against Arial/DejaVu. */
+@font-face {
+  font-family: "Alexandria Fallback";
+  src: local("Arial"), local("DejaVu Sans");
+  size-adjust: 102%;
+  ascent-override: 92%;
+  descent-override: 24%;
+  line-gap-override: 0%;
+}
+
 @layer tokens {
 :root,[data-theme="light"] {
   /* Brand */
@@ -37,7 +49,7 @@
   --focus: #5125A8;
 
   /* Type */
-  --font-sans: "Alexandria", "Cairo", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-sans: "Alexandria", "Alexandria Fallback", "Cairo", system-ui, -apple-system, "Segoe UI", sans-serif;
   --fs-caption: 11px;    /* floor — nothing below 11px anywhere */
   --fs-meta: 12px;
   --fs-body-sm: 13px;
@@ -1984,3 +1996,23 @@ body.textedit-on [data-nkey]:hover { outline-style: solid; }
 .fb-form .fb-label{font-weight:800;font-size:var(--fs-body-sm)}
 .fb-form select,.fb-form textarea{min-height:44px;font-size:14px;padding:8px;border:1px solid var(--border);border-radius:10px;background:var(--surface);color:var(--text);font-family:inherit;width:100%}
 .fb-actions{display:flex;gap:8px;flex-wrap:wrap}
+
+/* Phase 9 UX/WCAG fixes (D10 band, D12 chip cue, modal focus) */
+/* D10: score band word + applied scoreCls colors (AA tokens, both themes) */
+.hl-score-band{font-weight:800;font-size:15px;margin-top:2px}
+.hl-score-band.green,.hl-score-num.green{color:var(--success-text)}
+.hl-score-band.amber,.hl-score-num.amber{color:var(--warning-text)}
+.hl-score-band.red,.hl-score-num.red{color:var(--danger-text)}
+/* D12: selected chips carry a non-color cue that survives
+   forced-colors — a 2px underline plus a ✓ slot reserved on every
+   toggle chip (visibility toggles, so selection causes no layout
+   shift and no 360px overflow) */
+.chip.active,.chip.sel{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:3px}
+.chip[aria-pressed]::before{content:"✓";display:inline-block;margin-inline-end:5px;visibility:hidden}
+.chip[aria-pressed="true"]::before{visibility:visible}
+@media (forced-colors:active){
+  .chip.active,.chip.sel{border:2px solid ButtonText}
+}
+/* D1: the dialog container receives programmatic focus on open —
+   keep the indicator inside the dialog's rounded frame */
+.modal:focus-visible{outline:3px solid var(--focus);outline-offset:-3px}

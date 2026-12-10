@@ -104,11 +104,13 @@ function t(name, cond) { if (cond) pass++; else { fail++; console.log('FAIL:', n
   r = mockRes(); await chat(req('GET', null, bearer(VT)), r);
   t('chat GET -> 405', r.statusCode === 405);
 
-  /* ---- viewer price_accept (admin-only audit action) ---- */
+  /* ---- Phase 9 M6: client audit POST removed (forgeable history) —
+     every POST is 405; price_accept is logged server-side at its real
+     endpoint (fact-overrides teeg-accept), never via /api/audit ---- */
   r = mockRes(); await auditApi(req('POST', { action: 'price_accept', target: 'gold-home-600' }, bearer(VT)), r);
-  t('viewer price_accept via /api/audit -> 403', r.statusCode === 403);
+  t('viewer POST /api/audit -> 403 admin gate (client audit writes removed)', r.statusCode === 403);
   r = mockRes(); await auditApi(req('POST', { action: 'price_accept', target: 'gold-home-600' }, bearer(AT)), r);
-  t('admin price_accept via /api/audit -> 200', r.statusCode === 200 && r.body.entry.action === 'price_accept');
+  t('admin POST /api/audit -> 405 (no forgeable entries)', r.statusCode === 405);
 
   /* ---- upload: real PDF accepted (Blob stubbed), cross-type mismatches ---- */
   const pdfB64 = Buffer.from('%PDF-1.4\n1 0 obj\n<<>>\nendobj\n%%EOF').toString('base64');

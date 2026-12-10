@@ -21,9 +21,12 @@ function has(txt, s) { return String(txt || '').includes(s); }
   const { S, Search, Adv, Chat, KB } = H;
   const HOME = { need: 'home', hasLandline: 'yes', tech: 'vdsl', billing: 'any', calls: 'mid', familyLines: 1, profileId: 'video' };
 
-  /* ---------- baseline load through the manifest path ---------- */
+  /* ---------- baseline load: single-response part=all (Phase 9 P10)
+     or the manifest/chunk path with kb_version keys ---------- */
   const urls0 = await H.reloadOnce();
-  t('manifest path used with kb_version chunk keys', urls0.some(u => u.includes('part=manifest')) && urls0.some(u => /part=0&v=/.test(u)), urls0.join(','));
+  t('knowledge load path: part=all envelope or manifest+versioned chunks',
+    urls0.some(u => u.includes('part=all')) || (urls0.some(u => u.includes('part=manifest')) && urls0.some(u => /part=0&v=/.test(u))),
+    urls0.join(','));
   const base = await H.served();
   t('served payload carries fact_validity + confirmations', !!(base.data.fact_validity && base.data.fact_validity.confirmations));
   t('served payload carries kb_category on packages', base.data.systems.every(s => (s.packages || []).every(p => !!p.kb_category)));
@@ -85,7 +88,13 @@ function has(txt, s) { return String(txt || '').includes(s); }
   const urls1 = await H.reloadOnce();
   const v1 = (await H.served()).manifest.kb_version;
   t('P5-1 kb_version bumped after edit', v1 !== v0, v0 + ' -> ' + v1);
-  t('P5-1 reload fetched chunks keyed by new version', urls1.some(u => u.includes('v=' + encodeURIComponent(v1))), urls1.join(','));
+  /* part=all carries kb_version in the envelope (no chunk keys);
+     the invariant is: reload re-fetched knowledge AND the store now
+     runs the new version (no stale cache served the edit away). */
+  t('P5-1 reload fetched fresh knowledge at new version',
+    (urls1.some(u => u.includes('part=all')) || urls1.some(u => u.includes('v=' + encodeURIComponent(v1))))
+      && String(S.state.kbVersion) === String(v1),
+    urls1.join(',') + ' storeKb=' + S.state.kbVersion + ' v1=' + v1);
   const nitro = S.getPackage('nitro-29');
   t('P5-1 store price updated', S.priceBreakdown(nitro).incl === 47.77, String(S.priceBreakdown(nitro).incl));
   a = H.answer('سعر نيترو 29');

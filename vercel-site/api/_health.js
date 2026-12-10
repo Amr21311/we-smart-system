@@ -230,7 +230,11 @@ function buildHealth(ctx) {
 /* Flat CSV export: section,metric,value,detail — dated + versioned. */
 function toCsv(health) {
   function esc(v) {
-    const s = String(v == null ? '' : v);
+    let s = String(v == null ? '' : v);
+    /* M7: neutralize spreadsheet formula injection — a cell whose
+       first non-space char is = + - @ tab or CR is prefixed with a
+       single quote so Excel/Sheets never evaluate it as a formula. */
+    if (/^[=+\-@\t\r]/.test(s.replace(/^ +/, ''))) s = "'" + s;
     return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
   }
   const lines = [['section', 'metric', 'value', 'detail']];

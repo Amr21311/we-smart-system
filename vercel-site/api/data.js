@@ -12,6 +12,7 @@ const crypto = require('crypto');
 const { denyUnlessAuthed } = require('./_auth');
 const factstore = require('./_factstore');
 const audit = require('./_audit');
+const ratelimit = require('./_ratelimit');
 
 /* Phase 4: expiry materialization on the read path. Effective status
    is computed on every read, but materializing Published→Expired
@@ -97,11 +98,30 @@ async function manifest() {
 
 async function handler(req, res) {
   if (req.method !== 'GET') { res.status(405).json({ ok: false, reason: 'method' }); return; }
-  if (denyUnlessAuthed(req, res)) return;
+  if (await denyUnlessAuthed(req, res)) return;
+  if (await ratelimit.enforce(req, res, 'data', 240)) return;
   res.setHeader('Cache-Control', 'private, max-age=0');
   const part = String((req.query && req.query.part) || 'manifest');
   try {
     if (part === 'manifest') { res.status(200).json(await manifest()); return; }
+    /* Phase 9 perf P10: single-response knowledge load — manifest +
+       full served text + coach in one envelope, replacing 12 requests
+       on first load. The client verifies chars + SHA-256 before
+       accepting and falls back to the chunked path on any mismatch.
+       Same auth + rate limit + provenance scrubbing as every part. */
+    if (part === 'all') {
+      const served = await servedText();
+      const coach = JSON.parse(JSON.stringify(kb().coach || null));
+      if (coach && typeof coach === 'object') {
+        coach.kb_version = served.kb_version;
+        coach.reviewed_at = '2026-12-05';
+        coach.phase5_note = 'أي رقم سوقي/تاريخي في الدليل لا يُعرض كعرض حالي إلا لو طابق باقة حالية قابلة للترشيح في قاعدة المعرفة.';
+        const base = JSON.parse(served.text);
+        coach.fact_validity = base.fact_validity || null;
+      }
+      res.status(200).json({ ok: true, kb_version: served.kb_version, sha256: served.sha256, chars: served.text.length, text: served.text, coach: coach });
+      return;
+    }
     if (part === 'coach') {
       const served = await servedText();
       const coach = JSON.parse(JSON.stringify(kb().coach || null));

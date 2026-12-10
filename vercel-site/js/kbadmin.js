@@ -664,7 +664,7 @@
       '<button class="btn sm" id="hlReload">تحديث</button>' +
       '<button class="btn secondary sm" id="hlJson">تصدير JSON</button>' +
       '<button class="btn secondary sm" id="hlCsv">تصدير CSV</button></div>' +
-      '<div id="hlBox"><p class="muted small">⏳ جارٍ حساب صحة البيانات…</p></div></div>';
+      '<div id="hlBox"><p class="muted small" role="status">⏳ جارٍ حساب صحة البيانات…</p></div></div>';
     $('#hlReload', el).onclick = loadHealth;
     $('#hlStale', el).addEventListener('change', loadHealth);
     $('#hlJson', el).onclick = function () { exportHealth('json'); };
@@ -686,14 +686,16 @@
   function loadHealth() {
     var box = healthEl && $('#hlBox', healthEl);
     if (!box) return;
-    box.innerHTML = '<p class="muted small">⏳ جارٍ الحساب…</p>';
+    /* D10: async states are announced — loading is a status, load
+       failures are alerts, and the loaded score block is a status */
+    box.innerHTML = '<p class="muted small" role="status">⏳ جارٍ الحساب…</p>';
     var sd = $('#hlStale', healthEl) ? $('#hlStale', healthEl).value : '180';
     api('api/health?view=summary&stale_days=' + sd).then(function (out) {
-      if (!out.ok) { box.innerHTML = '<p class="muted">تعذر تحميل صحة البيانات.</p>'; return; }
+      if (!out.ok) { box.innerHTML = '<p class="muted" role="alert">تعذر تحميل صحة البيانات.</p>'; return; }
       healthData = out.j.health;
       box.innerHTML = healthHtml(healthData);
       bindHealth(box);
-    }).catch(function () { box.innerHTML = '<p class="muted">تعذر تحميل صحة البيانات (اتصال).</p>'; });
+    }).catch(function () { box.innerHTML = '<p class="muted" role="alert">تعذر تحميل صحة البيانات (اتصال).</p>'; });
   }
   function compBar(c) {
     var p = c.percent == null ? 0 : c.percent;
@@ -712,7 +714,11 @@
   function healthHtml(h) {
     var f = h.facts, p = h.packages, c = h.conflicts, q = h.queue, fb = h.feedback || {};
     var scoreCls = h.score == null ? '' : (h.score >= 85 ? 'green' : (h.score >= 60 ? 'amber' : 'red'));
-    var out = '<div class="hl-score"><div><div class="muted small">درجة صحة البيانات</div><div class="statnum hl-score-num">' + (h.score == null ? '—' : esc(h.score)) + '</div>' +
+    /* D10: the score carries a text band next to the number (never
+       color/number alone) and scoreCls is actually applied */
+    var scoreBand = h.score == null ? '' : (h.score >= 85 ? 'جيد' : (h.score >= 60 ? 'يحتاج شغل' : 'ضعيف'));
+    var out = '<div class="hl-score" role="status"><div><div class="muted small">درجة صحة البيانات</div><div class="statnum hl-score-num' + (scoreCls ? ' ' + scoreCls : '') + '">' + (h.score == null ? '—' : esc(h.score)) + '</div>' +
+      (scoreBand ? '<div class="hl-score-band ' + scoreCls + '">' + scoreBand + '</div>' : '') +
       '<div class="muted small">متوسط ' + esc(h.components.length) + ' مكونات — كل مكون بعدّاداته تحت</div></div>' +
       '<div class="muted small">اتحسبت: ' + esc(when(h.generated_at)) + '<br>إصدار المعرفة: ' + esc(h.kb_version || '—') + '<br>اليوم (القاهرة): ' + esc(h.today) + '</div></div>' +
       h.components.map(compBar).join('') +

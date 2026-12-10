@@ -228,6 +228,18 @@ async function main() {
   async function shot(name) { for (let i = 0; i < 3; i++) { try { const r = await S('Page.captureScreenshot', { format: 'png' }); fs.writeFileSync(path.join(SHOTS, name + '.png'), Buffer.from(r.data, 'base64')); return; } catch (e) { if (i === 2) throw e; await sleep(600); } } }
   async function goHash(h, waitMs) { await evaluate("location.hash=" + JSON.stringify(h) + ";"); await sleep(waitMs || 700); }
   async function clickSel(sel) { return evaluate("(()=>{var el=document.querySelector(" + JSON.stringify(sel) + "); if(!el) return false; el.click(); return true;})()"); }
+  /* Phase 9 UX/WCAG permanent checks need real key events (focus
+     traps and focus retention cannot be proven with .click()) */
+  async function key(k, code, vk, shift) {
+    /* rawKeyDown+char+keyUp with nativeVirtualKeyCode — the sequence
+       ux-retest-probe proved actually activates buttons/summaries
+       (plain keyDown/keyUp was a harness artifact, see ux-findings) */
+    const base = { key: k, code: code || k, windowsVirtualKeyCode: vk || 0, nativeVirtualKeyCode: vk || 0, modifiers: shift ? 8 : 0 };
+    await S('Input.dispatchKeyEvent', { type: 'rawKeyDown', ...base });
+    if (k === 'Enter') await S('Input.dispatchKeyEvent', { type: 'char', ...base, text: '\r' });
+    await S('Input.dispatchKeyEvent', { type: 'keyUp', ...base });
+    await sleep(110);
+  }
   const viewText = () => evaluate("document.getElementById('view').textContent.replace(/\\s+/g,' ')");
   async function chatAsk(q) {
     await goHash('#assistant', 700);
@@ -318,6 +330,93 @@ async function main() {
   const fbSent = await evaluate("(()=>{var b=document.querySelector('#chatBox .fb-sent'); var t=document.getElementById('chatBox').textContent; return {sent:!!b && t.includes('اتسجل البلاغ'), formGone:!document.querySelector('[data-fbform]')};})()");
   check('assistant feedback: submit reaches sent state', fbSent.sent && fbSent.formGone, JSON.stringify(fbSent));
 
+  /* ---- Phase 9 UX/WCAG permanent checks (D1-D13 regression gate) ----
+     Root-cause fixes from .phase9-scratch/ux-findings.md, proven with
+     real CDP key events + computed-style reads. Each check names its
+     defect so a future regression points straight at the cause. */
+  await setViewport(390);
+  /* D5/D6/D7: feedback form — label association, Esc cancel, focus restore */
+  await chatAsk('سعر جولد 600');
+  await clickSel('#chatBox [data-fb]'); await sleep(400);
+  let st = await evaluate("(()=>{var f=document.querySelector('[data-fbform]'); var lbl=f?f.querySelector('.fb-label'):null; var sel=f?f.querySelector('.fb-class'):null; var note=f?f.querySelector('.fb-note'):null; var nlbl=f?f.querySelector('label[for=\\\"'+(note?note.id:'')+'\\\"]'):null; return {form:!!f, labelFor:lbl?lbl.getAttribute('for'):null, selId:sel?sel.id:null, noteId:note?note.id:null, noteLabel:!!nlbl};})()");
+  check('ux D6: feedback labels tied via for/id (select + textarea)', st.form && st.labelFor && st.labelFor === st.selId && st.noteLabel, JSON.stringify(st));
+  await key('Escape', 'Escape', 27); await sleep(300);
+  st = await evaluate("(()=>{var a=document.activeElement; return {formGone:!document.querySelector('[data-fbform]'), focusFb:!!(a&&a.hasAttribute&&a.hasAttribute('data-fb'))};})()");
+  check('ux D7+D5: Escape cancels feedback form + focus back on «إجابة غلط؟»', st.formGone && st.focusFb, JSON.stringify(st));
+  await clickSel('#chatBox [data-fb]'); await sleep(400);
+  await clickSel('[data-fbcancel]'); await sleep(300);
+  st = await evaluate("(()=>{var a=document.activeElement; return {formGone:!document.querySelector('[data-fbform]'), focusFb:!!(a&&a.hasAttribute&&a.hasAttribute('data-fb'))};})()");
+  check('ux D5: cancel restores focus to originating feedback button', st.formGone && st.focusFb, JSON.stringify(st));
+  await clickSel('#chatBox [data-fb]'); await sleep(400);
+  await clickSel('[data-fbsend]'); await sleep(900);
+  st = await evaluate("(()=>{var a=document.activeElement; return {sent:!!document.querySelector('#chatBox .fb-sent'), focusSent:!!(a&&a.classList&&a.classList.contains('fb-sent'))};})()");
+  check('ux D5: submit success moves focus to .fb-sent status', st.sent && st.focusSent, JSON.stringify(st));
+  /* D3/D8/D12/D13: search chips focus retention, groups, cue, status line */
+  await goHash('#search', 800);
+  st = await evaluate("(()=>{var rows=[...document.querySelectorAll('.we-search-filters .chips')]; return {rows:rows.length, grouped:rows.every(g=>g.getAttribute('role')==='group'&&g.getAttribute('aria-labelledby')&&document.getElementById(g.getAttribute('aria-labelledby')))};})()");
+  check('ux D8: search filter rows are labelled groups', st.rows === 4 && st.grouped, JSON.stringify(st));
+  await evaluate("document.querySelector('[data-sfilter=\"billing\"][data-sfval=\"card\"]').focus();");
+  await key('Enter', 'Enter', 13); await sleep(400);
+  st = await evaluate("(()=>{var b=document.querySelector('[data-sfilter=\"billing\"][data-sfval=\"card\"]'); var all=document.querySelector('[data-sfilter=\"billing\"][data-sfval=\"all\"]'); var cs=getComputedStyle(b); var bf=getComputedStyle(b,'::before'); return {pressed:b.getAttribute('aria-pressed'), allPressed:all.getAttribute('aria-pressed'), focused:document.activeElement===b, underline:cs.textDecorationLine, before:bf.content, beforeVis:bf.visibility, overflow:document.documentElement.scrollWidth-window.innerWidth};})()");
+  check('ux D3: search chip keeps focus + aria-pressed toggles in place', st.pressed === 'true' && st.allPressed === 'false' && st.focused, JSON.stringify(st));
+  check('ux D12: selected chip has non-color cue (underline + ✓ slot), no 390 overflow', (st.underline.includes('underline') || (st.before.includes('✓') && st.beforeVis === 'visible')) && st.overflow === 0, JSON.stringify(st));
+  await evaluate("(()=>{var i=document.getElementById('searchInput'); i.value='ارخص نت للبيت'; document.getElementById('searchBtn').click(); return true;})()");
+  await sleep(900);
+  st = await evaluate("(()=>{var l=document.querySelector('.we-result-line'); return {role:l?l.getAttribute('role'):null, text:l?l.textContent.replace(/\\s+/g,' ').slice(0,60):''};})()");
+  check('ux D13: search results announce via role=status line', st.role === 'status' && st.text.includes('لقينا') && st.text.includes('نتيجة'), JSON.stringify(st));
+  await evaluate("(()=>{var i=document.getElementById('searchInput'); i.value='qqqqzzzz'; document.getElementById('searchBtn').click(); return true;})()");
+  await sleep(900);
+  st = await evaluate("(()=>{var l=document.querySelector('.we-result-line[role=\"status\"]'); return {text:l?l.textContent.replace(/\\s+/g,' ').slice(0,60):'', zero:document.getElementById('searchResults').textContent.includes('لا توجد نتائج')};})()");
+  check('ux D13: zero-result search announces «لقينا 0 نتيجة»', st.text.includes('0 نتيجة') && st.zero, JSON.stringify(st));
+  /* D4: system + coach toggle chips expose aria-pressed, focus retained */
+  await goHash('#sys/super-kix', 900);
+  st = await evaluate("(()=>{var cap=[...document.querySelectorAll('[data-fcapacity]')], per=[...document.querySelectorAll('[data-fperiod]')], bil=[...document.querySelectorAll('[data-fbilling]')]; return {cap:cap.length, per:per.length, bil:bil.length, pressed:[...cap,...per,...bil].every(b=>b.getAttribute('aria-pressed')!==null), oneTrue:bil.filter(b=>b.getAttribute('aria-pressed')==='true').length};})()");
+  check('ux D4: system capacity/period/billing chips carry aria-pressed', st.cap >= 4 && st.per >= 5 && st.bil === 3 && st.pressed && st.oneTrue === 1, JSON.stringify(st));
+  await evaluate("document.querySelector('[data-fbilling=\"prepaid\"]').focus();");
+  await key('Enter', 'Enter', 13); await sleep(500);
+  st = await evaluate("(()=>{var b=document.querySelector('[data-fbilling=\"prepaid\"]'); return {pressed:b.getAttribute('aria-pressed'), focused:document.activeElement===b};})()");
+  check('ux D4: system chip click updates aria-pressed + focus retained after re-render', st.pressed === 'true' && st.focused, JSON.stringify(st));
+  await goHash('#coach', 900);
+  st = await evaluate("(()=>{var bs=[...document.querySelectorAll('[data-ccat]')]; return {n:bs.length, pressed:bs.every(b=>b.getAttribute('aria-pressed')!==null), group:!!document.querySelector('[data-ccat]')&&document.querySelector('[data-ccat]').closest('[role=\"group\"]')!==null};})()");
+  check('ux D4: coach category chips carry aria-pressed in a labelled group', st.n >= 2 && st.pressed && st.group, JSON.stringify(st));
+  /* D1/D2: modal focus trap, accessible name, inert background, restore */
+  await goHash('#forms', 900);
+  await evaluate("document.querySelector('#view [data-form]').focus();");
+  await key('Enter', 'Enter', 13); await sleep(700);
+  st = await evaluate("(()=>{var dlg=document.querySelector('#modalRoot .modal'); var lb=dlg?dlg.getAttribute('aria-labelledby'):null; var h=lb?document.getElementById(lb):null; var v=document.getElementById('view'); return {open:!!dlg, named:!!(h&&h.textContent.trim()), name:h?h.textContent.trim().slice(0,40):'', inside:!!(dlg&&dlg.contains(document.activeElement)), inert:!!(v&&v.inert===true)};})()");
+  check('ux D1+D2: modal opens named, focus inside, background inert', st.open && st.named && st.inside && st.inert, JSON.stringify(st));
+  for (let i = 0; i < 12; i++) await key('Tab', 'Tab', 9);
+  st = await evaluate("(()=>{var m=document.getElementById('modalRoot'); return {inside:!!(m&&m.contains(document.activeElement))};})()");
+  check('ux D1: Tab stays trapped inside modal after 12 tabs', st.inside, JSON.stringify(st));
+  for (let i = 0; i < 4; i++) await key('Tab', 'Tab', 9, true);
+  st = await evaluate("(()=>{var m=document.getElementById('modalRoot'); return {inside:!!(m&&m.contains(document.activeElement))};})()");
+  check('ux D1: Shift+Tab stays trapped inside modal', st.inside, JSON.stringify(st));
+  await key('Escape', 'Escape', 27); await sleep(400);
+  st = await evaluate("(()=>{var m=document.getElementById('modalRoot'); var a=document.activeElement; var v=document.getElementById('view'); return {closed:!(m&&m.textContent.trim().length>20), restored:!!(a&&a.hasAttribute&&a.hasAttribute('data-form')), inertOff:!(v&&v.inert===true)};})()");
+  check('ux D1: Escape closes modal, focus restored to opener, inert lifted', st.closed && st.restored && st.inertOff, JSON.stringify(st));
+  /* D1-class follow-up: drawer (aria-modal) focus trap + restore */
+  await evaluate("(()=>{var b=document.querySelector('[data-nav=\"more\"]')||document.getElementById('menuBtn'); if(b){b.focus(); b.click();} return !!b;})()"); await sleep(600);
+  st = await evaluate("(()=>{var d=document.querySelector('#drawerRoot .drawer'); var v=document.getElementById('view'); return {open:!!d, inside:!!(d&&d.contains(document.activeElement)), inert:!!(v&&v.inert===true)};})()");
+  check('ux drawer: opens with focus inside + background inert', st.open && st.inside && st.inert, JSON.stringify(st));
+  for (let i = 0; i < 14; i++) await key('Tab', 'Tab', 9);
+  st = await evaluate("(()=>{var d=document.getElementById('drawerRoot'); return {inside:!!(d&&d.contains(document.activeElement))};})()");
+  check('ux drawer: Tab stays trapped inside drawer after 14 tabs', st.inside, JSON.stringify(st));
+  await key('Escape', 'Escape', 27); await sleep(400);
+  st = await evaluate("(()=>{var d=document.getElementById('drawerRoot'); var a=document.activeElement; var v=document.getElementById('view'); return {closed:!(d&&d.querySelector('.drawer')), restored:!!(a&&((a.dataset&&a.dataset.nav==='more')||a.id==='menuBtn'||a.id==='view')), inertOff:!(v&&v.inert===true)};})()");
+  check('ux drawer: Escape closes, focus restored, inert lifted', st.closed && st.restored && st.inertOff, JSON.stringify(st));
+  /* D9/D11: chart table scopes + pace progressbars */
+  await goHash('#targets', 900);
+  st = await evaluate("(()=>{var tbl=document.querySelector('#chartDataTable table'); var bars=[...document.querySelectorAll('.progress[role=\"progressbar\"]')]; return {th:tbl?tbl.querySelectorAll('th').length:0, scoped:tbl?[...tbl.querySelectorAll('th')].filter(x=>x.hasAttribute('scope')).length:0, rowHeads:tbl?tbl.querySelectorAll('tbody th[scope=\"row\"]').length:0, bars:bars.length, barsOk:bars.every(b=>b.getAttribute('aria-valuemin')==='0'&&b.getAttribute('aria-valuemax')==='100'&&/^\\d+$/.test(b.getAttribute('aria-valuenow')||'')&&!!b.getAttribute('aria-label'))};})()");
+  check('ux D9: chart table th scope=col + day th scope=row', st.th > 0 && st.scoped === st.th && st.rowHeads > 0, JSON.stringify(st));
+  check('ux D11: pace bars are progressbars with min/max/now + label', st.bars >= 1 && st.barsOk, JSON.stringify(st));
+  /* D10: health center status announcements + score band */
+  await goHash('#admin', 800); await clickSel('[data-admsec="health"]'); await sleep(1400);
+  st = await evaluate("(()=>{var sc=document.querySelector('.hl-score'); var num=document.querySelector('.hl-score-num'); var band=document.querySelector('.hl-score-band'); return {status:!!(sc&&sc.getAttribute('role')==='status'), band:band?band.textContent.trim():'', cls:num?num.className:''};})()");
+  check('ux D10: health score announced as status with text band + applied class', st.status && /جيد|يحتاج شغل|ضعيف/.test(st.band) && /green|amber|red/.test(st.cls), JSON.stringify(st));
+  st = await evaluate("(()=>{document.getElementById('hlReload').click(); var l=document.querySelector('#hlBox [role=\"status\"]'); return {loading:!!l&&l.textContent.includes('جارٍ')};})()");
+  check('ux D10: health loading state is role=status', st.loading, JSON.stringify(st));
+  await sleep(1200);
+
   /* ---- compare n2/n3/n4 ---- */
   await setViewport(390);
   for (const n of [2, 3, 4]) {
@@ -350,7 +449,7 @@ async function main() {
 
   /* ---- admin review queue accept -> restore ---- */
   await goHash('#admin', 800); await clickSel('[data-admsec="prices"]'); await sleep(600);
-  let st = await evaluate("(()=>{var b=document.querySelector('[data-offaccept]'); return {has:!!b, id:b?b.dataset.offaccept:null, rows:document.querySelectorAll('[data-offaccept]').length};})()");
+  st = await evaluate("(()=>{var b=document.querySelector('[data-offaccept]'); return {has:!!b, id:b?b.dataset.offaccept:null, rows:document.querySelectorAll('[data-offaccept]').length};})()");
   check('admin queue: te.eg diff rows present', st.has && st.rows > 0, JSON.stringify(st));
   if (st.has) {
     const acceptId = st.id;

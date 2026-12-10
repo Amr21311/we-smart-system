@@ -181,8 +181,34 @@
     try { if (root.WEAuth && WEAuth.authHeaders) headers = WEAuth.authHeaders({}); } catch (e) {}
     return fetch(url, { headers: headers });
   }
+  var _allInOneFailed = false;
   function loadKnowledge() {
     function fetchText(url) { return authFetch(url).then(function (r) { if (!r.ok) throw 0; return r.text(); }); }
+    /* Phase 9 perf (P10): single-response knowledge load. When the
+       server supports part=all it returns one JSON envelope
+       {ok, kb_version, sha256, chars, text, coach} — manifest + 10
+       chunks + coach in a single request. The envelope is accepted
+       only after size (and SHA-256, when crypto is available)
+       verification; anything else falls back to the chunked path
+       below, unchanged. Test harnesses that stub fetch with the full
+       KB text are accepted directly, exactly like manifestChunks. */
+    function allInOne() {
+      return fetchText('api/data?part=all').then(function (t) {
+        var j = null;
+        try { j = JSON.parse(t); } catch (e) { throw 0; }
+        if (j && Array.isArray(j.systems)) return { text: t, coach: null, hasCoach: false };
+        if (!j || !j.ok || typeof j.text !== 'string' || j.text.length !== j.chars) throw 0;
+        var out = { text: j.text, coach: ('coach' in j ? j.coach : null), hasCoach: ('coach' in j) };
+        if (j.sha256 && root.crypto && crypto.subtle && crypto.subtle.digest) {
+          return crypto.subtle.digest('SHA-256', new TextEncoder().encode(j.text)).then(function (h) {
+            var hex = Array.prototype.map.call(new Uint8Array(h), function (b) { return ('0' + b.toString(16)).slice(-2); }).join('');
+            if (hex !== j.sha256) throw 0;
+            return out;
+          });
+        }
+        return out;
+      });
+    }
     function manifestChunks() {
       return fetchText('api/data?part=manifest').then(function (mt) {
         var manifest = JSON.parse(mt);
@@ -203,7 +229,14 @@
       });
     }
     var preLocalAdmin = cloneJson(state.admin);
-    return manifestChunks().then(function (txt) {
+    var _loadP = _allInOneFailed
+      ? manifestChunks().then(function (t) { return { text: t, coach: null, hasCoach: false }; })
+      : allInOne().catch(function () {
+          _allInOneFailed = true;
+          return manifestChunks().then(function (t) { return { text: t, coach: null, hasCoach: false }; });
+        });
+    return _loadP.then(function (loaded) {
+      var txt = loaded.text;
       state.K = JSON.parse(txt);
       /* Phase 2 (H1): the payload carries the server admin layer + numeric
          overrides. The server layer replaces the local cache wholesale;
@@ -224,9 +257,10 @@
       } else {
         buildIndex(); noteServerBaseline();
       }
-      return state.K;
-    }).then(function (K) {
-      return authFetch('api/data?part=coach').then(function (r) { return r.ok ? r.json() : null; }).then(function (c) { state.coach = c; return K; }).catch(function () { return K; });
+      return { K: state.K, loaded: loaded };
+    }).then(function (o) {
+      if (o.loaded && o.loaded.hasCoach) { state.coach = o.loaded.coach; return o.K; }
+      return authFetch('api/data?part=coach').then(function (r) { return r.ok ? r.json() : null; }).then(function (c) { state.coach = c; return o.K; }).catch(function () { return o.K; });
     });
   }
 

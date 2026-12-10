@@ -8,6 +8,7 @@
 const fs = require('fs');
 const path = require('path');
 const { denyUnlessAuthed } = require('./_auth');
+const ratelimit = require('./_ratelimit');
 
 const NAME_RE = /^[^\s\/\\][^\/\\]*$/;
 
@@ -22,6 +23,18 @@ function contentTypeOf(name) {
   return 'application/octet-stream';
 }
 
+/* L6 (Phase 9): RFC 5987 Content-Disposition — ASCII fallback with
+   quotes/backslashes/non-ASCII neutralized, plus filename*=UTF-8''
+   carrying the exact (Arabic) name. */
+function contentDisposition(name) {
+  const raw = String(name || 'form');
+  const ascii = raw.replace(/[^\x20-\x7E]/g, '_').replace(/["\\]/g, '_') || 'form';
+  const encoded = encodeURIComponent(raw).replace(/['()*]/g, function (c) {
+    return '%' + c.charCodeAt(0).toString(16).toUpperCase();
+  });
+  return 'attachment; filename="' + ascii + '"; filename*=UTF-8\'\'' + encoded;
+}
+
 function safeBuiltinName(name) {
   const n = String(name || '');
   if (!n || n.indexOf('..') !== -1 || !NAME_RE.test(n)) return null;
@@ -31,7 +44,8 @@ function safeBuiltinName(name) {
 async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
   if (req.method !== 'GET') { res.status(405).json({ error: 'الطريقة غير مدعومة' }); return; }
-  if (denyUnlessAuthed(req, res)) return;
+  if (await denyUnlessAuthed(req, res)) return;
+  if (await ratelimit.enforce(req, res, 'forms-download', 120)) return;
   const q = req.query || {};
   try {
     if (q.blob) {
@@ -47,7 +61,7 @@ async function handler(req, res) {
       if (!resp.ok) { res.status(502).json({ error: 'تعذر تحميل النموذج' }); return; }
       const buf = Buffer.from(await resp.arrayBuffer());
       res.setHeader('Content-Type', contentTypeOf(pathname));
-      res.setHeader('Content-Disposition', 'attachment; filename="' + pathname.split('/').pop() + '"');
+      res.setHeader('Content-Disposition', contentDisposition(pathname.split('/').pop()));
       res.status(200).send(buf);
       return;
     }
@@ -62,7 +76,7 @@ async function handler(req, res) {
     }
     if (!buf) { res.status(404).json({ error: 'النموذج مش موجود' }); return; }
     res.setHeader('Content-Type', contentTypeOf(name));
-    res.setHeader('Content-Disposition', 'attachment; filename="' + name + '"');
+    res.setHeader('Content-Disposition', contentDisposition(name));
     res.status(200).send(buf);
   } catch (e) {
     res.status(500).json({ error: 'تعذر تحميل النموذج' });
@@ -72,3 +86,4 @@ async function handler(req, res) {
 module.exports = handler;
 module.exports.safeBuiltinName = safeBuiltinName;
 module.exports.contentTypeOf = contentTypeOf;
+module.exports.contentDisposition = contentDisposition;

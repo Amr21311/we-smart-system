@@ -46,12 +46,9 @@
     try { if (root.WEAuth && WEAuth.authHeaders) return WEAuth.authHeaders(h); } catch (e) {}
     return h;
   }
-  function auditPost(action, target) {
-    try {
-      if (typeof fetch !== 'function') return;
-      fetch('api/audit', { method: 'POST', headers: auditHeaders(), body: JSON.stringify({ action: action, target: String(target || '') }) }).catch(function () {});
-    } catch (e) {}
-  }
+  /* Phase 9 M6: client audit POST removed server-side (405) — the
+     dead auditPost() helper is deleted; all mutations log server-side
+     at their real endpoints. */
   function loadAudit(el) {
     var box = $('#admAudit', el);
     if (!box) return;

@@ -19,7 +19,9 @@
   }
 
   /* Display-only session view decoded from the signed token payload.
-     The server re-verifies the signature on every protected call. */
+     The server re-verifies the signature on every protected call.
+     Token v2 payloads are JSON {v:2, role, exp, jti}; legacy v1
+     "role.exp" payloads still parse during the grace window. */
   function getSession() {
     try {
       var t = sessionStorage.getItem('wesmart.token');
@@ -28,10 +30,18 @@
       if (parts.length !== 2) return null;
       var decoded = b64uDecode(parts[0]);
       if (!decoded) return null;
-      var dot = decoded.lastIndexOf('.');
-      if (dot === -1) return null;
-      var role = decoded.slice(0, dot);
-      var exp = parseInt(decoded.slice(dot + 1), 10);
+      var role = null, exp = 0;
+      if (decoded.charAt(0) === '{') {
+        var obj = null;
+        try { obj = JSON.parse(decoded); } catch (e) { return null; }
+        if (!obj || obj.v !== 2) return null;
+        role = obj.role; exp = parseInt(obj.exp, 10);
+      } else {
+        var dot = decoded.lastIndexOf('.');
+        if (dot === -1) return null;
+        role = decoded.slice(0, dot);
+        exp = parseInt(decoded.slice(dot + 1), 10);
+      }
       if (role !== 'admin' && role !== 'viewer') return null;
       if (!exp || exp * 1000 < Date.now()) { logout(); return null; }
       return { role: role, exp: exp };
@@ -57,10 +67,23 @@
     } catch (e) {}
   }
 
-  /* Logout: drop the token, the legacy local session/hash, and the cached
-     knowledge data. Amr's own local records (sales events, payments,
-     settings, admin overrides in localStorage) are deliberately untouched. */
+  /* Logout: revoke the session server-side (Phase 9 M4 — the token's
+     jti is denylisted so a copied token dies immediately), then drop
+     the token, the legacy local session/hash, and the cached
+     knowledge data. The revoke call is best-effort: local logout
+     always completes even offline. Amr's own local records (sales
+     events, payments, settings, admin overrides in localStorage) are
+     deliberately untouched. */
   function logout() {
+    try {
+      var t = token();
+      if (t && typeof fetch === 'function') {
+        fetch('api/login?action=logout', {
+          method: 'POST', keepalive: true,
+          headers: { 'Authorization': 'Bearer ' + t }
+        }).catch(function () {});
+      }
+    } catch (e) {}
     setToken(null);
     try { localStorage.removeItem('wesmart.adminHash'); } catch (e) {}
     try {

@@ -2,16 +2,36 @@
 (function (root) {
   'use strict';
 
+  /* Phase 9 perf (P2): normalize/tokens are pure functions of their input
+     string, and the same KB texts were re-normalized on every query
+     (~41% of assistant CPU). Memoize by input string; the per-KB index
+     below additionally caches tokenized docs per kb_version+admin stamp.
+     Outputs are byte-identical to the uncached functions. */
+  var _nCache = {}, _nCount = 0;
   function normalize(s) {
     if (s == null) return '';
     s = String(s);
-    s = s.replace(/[\u064B-\u0652\u0670]/g, '');
-    s = s.replace(/[\u0660-\u0669]/g, function (d) { return String(d.charCodeAt(0) - 0x0660); });
-    s = s.replace(/[\u06F0-\u06F9]/g, function (d) { return String(d.charCodeAt(0) - 0x06F0); });
-    s = s.replace(/[إأآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/ؤ/g, 'و').replace(/ئ/g, 'ي');
-    return s.toLowerCase().replace(/\s+/g, ' ').trim();
+    var hit = _nCache[s];
+    if (hit !== undefined) return hit;
+    var out = s.replace(/[\u064B-\u0652\u0670]/g, '');
+    out = out.replace(/[\u0660-\u0669]/g, function (d) { return String(d.charCodeAt(0) - 0x0660); });
+    out = out.replace(/[\u06F0-\u06F9]/g, function (d) { return String(d.charCodeAt(0) - 0x06F0); });
+    out = out.replace(/[إأآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/ؤ/g, 'و').replace(/ئ/g, 'ي');
+    out = out.toLowerCase().replace(/\s+/g, ' ').trim();
+    if (_nCount > 30000) { _nCache = {}; _nCount = 0; }
+    _nCache[s] = out; _nCount++;
+    return out;
   }
-  function tokens(s) { return normalize(s).replace(/[؟،؛«»“”‘’]/g, ' ').split(/[^a-z0-9\u0600-\u06FF*#]+/).filter(Boolean); }
+  var _tCache = {}, _tCount = 0;
+  function tokens(s) {
+    var key = s == null ? '' : String(s);
+    var hit = _tCache[key];
+    if (hit) return hit.slice();
+    var out = normalize(key).replace(/[؟،؛«»“”‘’]/g, ' ').split(/[^a-z0-9\u0600-\u06FF*#]+/).filter(Boolean);
+    if (_tCount > 30000) { _tCache = {}; _tCount = 0; }
+    _tCache[key] = out; _tCount++;
+    return out.slice();
+  }
 
   function levenshtein(a, b) {
     if (Math.abs(a.length - b.length) > 2) return 99;
@@ -28,7 +48,9 @@
     return dp[b.length];
   }
 
+  var _synRef = null, _synCache = null;
   function buildSynMap(synonyms) {
+    if (_synCache && _synRef === synonyms) return _synCache;
     var map = {};
     Object.keys(synonyms || {}).forEach(function (canon) {
       var c = normalize(canon);
@@ -41,6 +63,7 @@
     // V2 additions for system names
     var extra = { 'جولد': ['gold'], 'وان هوم': ['onehome'], 'ان هوم': ['onehome'], 'انديجو': ['indigo'], 'كيكس': ['kix'], 'تظبيط': ['tazbeet'], 'نيترو': ['nitro'], 'سونيك': ['sonic'], 'لايف': ['life'], 'سبيس': ['space'], 'اير': ['air'], 'ميكس': ['mix'], 'كلوب': ['club'], 'اهلاوي': ['ahlawy'] };
     Object.keys(extra).forEach(function (k) { extra[k].forEach(function (v) { (map[normalize(k)] = map[normalize(k)] || {})[v] = true; }); });
+    _synRef = synonyms; _synCache = map;
     return map;
   }
 
@@ -54,22 +77,13 @@
     return out;
   }
 
-  function tokenScore(qTok, qWeight, docTokens) {
-    var best = 0;
-    for (var i = 0; i < docTokens.length; i++) {
-      var d = docTokens[i];
-      if (d === qTok) best = Math.max(best, 3);
-      else if (d.indexOf(qTok) === 0 || qTok.indexOf(d) === 0) { if (Math.min(d.length, qTok.length) >= 3) best = Math.max(best, 2); }
-      else if (d.indexOf(qTok) !== -1 || qTok.indexOf(d) !== -1) { if (Math.min(d.length, qTok.length) >= 3) best = Math.max(best, 1.2); }
-      else if (qTok.length >= 4 && levenshtein(qTok, d) <= 1) best = Math.max(best, 1.5);
-      if (best === 3) break;
-    }
-    return best * (qWeight / 3);
+  function expandEntries(expanded) {
+    return Object.keys(expanded).map(function (t) { return [t, expanded[t]]; });
   }
-  function docScore(expanded, docTokens) {
-    var s = 0;
-    Object.keys(expanded).forEach(function (t) { s += tokenScore(t, expanded[t], docTokens); });
-    return s;
+  function tokenSet(toks) {
+    var o = {};
+    for (var i = 0; i < toks.length; i++) o[toks[i]] = 1;
+    return o;
   }
 
   function parseIntent(qRaw) {
@@ -143,15 +157,113 @@
     return sys.id === hint;
   }
 
+  /* Phase 9 perf (P2): per-KB token index. Tokenized system/package/code/
+     procedure/form/fee texts + normalized names are built ONCE per
+     (K object, kb_version, admin-layer stamp) and reused across queries;
+     scoring math, filters and ordering below are unchanged, so answers
+     stay byte-identical. Any admin edit changes the stamp (the admin
+     layer JSON) and rebuilds the index on the next query — Phase 5's
+     instant-propagation contract is preserved. Prices/validity/category
+     filtering still run per query against live store state. */
+  var _kbIdx = null;
+  function kbStamp(S) {
+    var admin = '';
+    try { admin = JSON.stringify((S.state && S.state.admin) || {}); } catch (e) { admin = ''; }
+    return ((S.state && S.state.kbVersion) || '') + '|' + admin;
+  }
+  function kbIndex(S, K, systems) {
+    var stamp = kbStamp(S);
+    if (_kbIdx && _kbIdx.K === K && _kbIdx.stamp === stamp) return _kbIdx;
+    var idx = { K: K, stamp: stamp, synMap: buildSynMap(K.synonyms), sys: {}, pkg: {}, code: {}, proc: {}, form: {}, fee: {} };
+    function entry(t) { return { toks: t, set: tokenSet(t) }; }
+    systems.forEach(function (s) {
+      var st = tokens(s.name_ar + ' ' + s.name_en + ' ' + s.description);
+      idx.sys[s.id] = { toks: st, set: tokenSet(st), normFull: normalize(s.name_ar + ' ' + s.name_en) };
+      S.visiblePackages(s).concat((s.devices || []).filter(function (p) { return !S.state.admin.hiddenPackages[p.id]; })).forEach(function (p) {
+        var text = [p.name, p.family || '', s.name_ar, s.name_en, (p.tags || []).join(' '), (p.features || []).join(' '), p.notes || '', p.code || '', p.variant || '', p.voice_variant || '', S.kbCategory ? S.categoryLabel(S.kbCategory(p, s)) : '', S.kbTags ? S.kbTags(p, s).map(function (t) { return S.categoryLabel(t); }).join(' ') : '', p.reviewed_at || ''].join(' ');
+        var t = tokens(text);
+        idx.pkg[p.id] = { toks: t, set: tokenSet(t), normName: normalize(p.name), cmpToks: tokens(p.name + ' ' + (p.family || '') + ' ' + s.name_en) };
+      });
+      (s.codes || []).forEach(function (c, i) { idx.code[s.id + '#' + i] = entry(tokens(c.code + ' ' + c.service + ' ' + s.name_ar + ' ' + s.name_en)); });
+      (s.procedures || []).forEach(function (p, i) { idx.proc[s.id + '#' + i] = entry(tokens(p.title + ' ' + (p.keywords || []).join(' ') + ' ' + (p.documents || []).join(' ') + ' ' + s.name_ar)); });
+      (s.fees || []).forEach(function (f, i) { idx.fee[s.id + '#' + i] = entry(tokens(f.name + ' ' + (f.note || f.notes || '') + ' ' + s.name_ar)); });
+    });
+    (K.general.codes || []).forEach(function (c, i) { idx.code['gen#' + i] = entry(tokens(c.code + ' ' + c.service + ' ' + (c.category || ''))); });
+    (K.general.procedures || []).forEach(function (p, i) { idx.proc['gen#' + i] = entry(tokens(p.title + ' ' + (p.keywords || []).join(' ') + ' ' + (p.documents || []).join(' ') + ' ' + (p.category || ''))); });
+    (K.general.fees || []).forEach(function (f, i) { idx.fee['gen#' + i] = entry(tokens(f.name + ' ' + (f.note || f.notes || '') + ' ' + '')); });
+    (K.general.forms || []).forEach(function (f) { idx.form[f.id] = entry(tokens(f.title + ' ' + (f.keywords || []).join(' ') + ' ' + (f.purpose || ''))); });
+    /* inverted index over the whole token vocabulary: postings token ->
+       doc keys, so a query scores only docs sharing a scoring token
+       (plus hint/substring boosts applied by the caller). Scores are
+       identical to scoring every doc: best-per-query-token over the
+       doc's tokens, summed in expanded-token order. */
+    idx.postings = {};
+    idx.vocabByLen = {};
+    function addPostings(prefix, map) {
+      Object.keys(map).forEach(function (id) {
+        var e = map[id];
+        Object.keys(e.set).forEach(function (t) {
+          (idx.postings[t] = idx.postings[t] || []).push(prefix + id);
+        });
+      });
+    }
+    addPostings('s:', idx.sys);
+    addPostings('p:', idx.pkg);
+    addPostings('c:', idx.code);
+    addPostings('r:', idx.proc);
+    addPostings('f:', idx.fee);
+    addPostings('m:', idx.form);
+    Object.keys(idx.postings).forEach(function (t) {
+      (idx.vocabByLen[t.length] = idx.vocabByLen[t.length] || []).push(t);
+    });
+    idx.vocab = Object.keys(idx.postings);
+    _kbIdx = idx;
+    return idx;
+  }
+
+  /* lexical scores for one expanded-token set: {docKey: score}.
+     pairScore over the vocabulary once per query token (Levenshtein
+     only inside the length±1 bucket, where lev<=1 is possible), then
+     postings accumulate each doc's best component per query token. */
+  function lexScores(IDX, entries) {
+    var scores = {};
+    for (var i = 0; i < entries.length; i++) {
+      var qTok = entries[i][0], w = entries[i][1] / 3;
+      var best = {};
+      var vocab = IDX.vocab;
+      for (var j = 0; j < vocab.length; j++) {
+        var t = vocab[j];
+        var c;
+        if (t === qTok) c = 3;
+        else if (t.indexOf(qTok) === 0 || qTok.indexOf(t) === 0) c = Math.min(t.length, qTok.length) >= 3 ? 2 : 0;
+        else if (t.indexOf(qTok) !== -1 || qTok.indexOf(t) !== -1) c = Math.min(t.length, qTok.length) >= 3 ? 1.2 : 0;
+        else if (qTok.length >= 4 && Math.abs(t.length - qTok.length) <= 1 && levenshtein(qTok, t) <= 1) c = 1.5;
+        else c = 0;
+        if (!c) continue;
+        var post = IDX.postings[t];
+        for (var k = 0; k < post.length; k++) {
+          if (best[post[k]] === undefined || c > best[post[k]]) best[post[k]] = c;
+        }
+      }
+      Object.keys(best).forEach(function (dk) { scores[dk] = (scores[dk] || 0) + best[dk] * w; });
+    }
+    return scores;
+  }
+
   /* S = WEStore. Returns grouped results. Phase 6: opts carries the
      same structured filters the server retrieval endpoint accepts
      (billing/category/maxPrice/minQuota/minSpeed/validity/division),
      so local (offline) and server ranking share one filter contract. */
   function searchAll(S, query, opts) {
     var K = S.state.K;
-    var synMap = buildSynMap(K.synonyms);
+    var systems0 = S.getSystems(false);
+    var IDX = kbIndex(S, K, systems0);
+    var synMap = IDX.synMap;
     var qToks = tokens(query);
     var expanded = expandTokens(qToks, synMap);
+    var entries = expandEntries(expanded);
+    var LEX = lexScores(IDX, entries);
+    var qNorm = normalize(query);
     var intent = parseIntent(query);
     opts = opts || {};
     if (opts.billing) intent.billing = opts.billing;
@@ -162,18 +274,24 @@
     intent.minQuota = opts.minQuota != null ? opts.minQuota : null;
     intent.minSpeed = opts.minSpeed != null ? opts.minSpeed : null;
     intent.validity = opts.validity === 'current' ? 'current' : 'any';
-    var systems = S.getSystems(false);
+    var systems = systems0;
 
-    function sysText(s) { return s.name_ar + ' ' + s.name_en + ' ' + s.description; }
     function pkgText(p, s) {
       return [p.name, p.family || '', s.name_ar, s.name_en, (p.tags || []).join(' '), (p.features || []).join(' '), p.notes || '', p.code || '', p.variant || '', p.voice_variant || '', S.kbCategory ? S.categoryLabel(S.kbCategory(p, s)) : '', S.kbTags ? S.kbTags(p, s).map(function (t) { return S.categoryLabel(t); }).join(' ') : '', p.reviewed_at || ''].join(' ');
+    }
+    function pkgEntry(p, s) {
+      var e = IDX.pkg[p.id];
+      if (e) return e;
+      var t = tokens(pkgText(p, s));
+      return { toks: t, set: tokenSet(t), normName: normalize(p.name), cmpToks: tokens(p.name + ' ' + (p.family || '') + ' ' + s.name_en) };
     }
 
     /* system-level matches */
     var sysResults = systems.map(function (s) {
-      var sc = docScore(expanded, tokens(sysText(s)));
+      var si = IDX.sys[s.id];
+      var sc = LEX['s:' + s.id] || 0;
       if (systemMatchesHint(s, intent.systemHint)) sc += 10;
-      if (normalize(s.name_ar + ' ' + s.name_en).indexOf(normalize(query)) !== -1 && normalize(query).length > 3) sc += 6;
+      if ((si ? si.normFull : normalize(s.name_ar + ' ' + s.name_en)).indexOf(qNorm) !== -1 && qNorm.length > 3) sc += 6;
       return { kind: 'system', system: s, score: sc };
     }).filter(function (r) { return r.score > 1.2; }).sort(function (a, b) { return b.score - a.score; });
 
@@ -181,15 +299,17 @@
     var groups = [];
     systems.forEach(function (s) {
       var sysBoost = systemMatchesHint(s, intent.systemHint) ? 8 : 0;
-      var pkgs = S.visiblePackages(s).concat((s.devices || []).filter(function (p) { return !S.state.admin.hiddenPackages[p.id]; })).map(function (p) {
-        var _b = S.priceBreakdown ? S.priceBreakdown(p) : null; var price = _b ? _b.incl : S.priceOf(p);
-        var text = pkgText(p, s);
-        var sc = docScore(expanded, tokens(text)) + sysBoost;
+      var pkgs = [];
+      S.visiblePackages(s).concat((s.devices || []).filter(function (p) { return !S.state.admin.hiddenPackages[p.id]; })).forEach(function (p) {
+        var pe = pkgEntry(p, s);
+        var sc = (LEX['p:' + p.id] || 0) + sysBoost;
         if (S.isGrandfather(p) && !sysBoost) sc -= 3; /* grandfather packages rank after current ones unless their system is named */
         if (S.validityState && S.validityState(p) !== 'current' && !sysBoost) sc -= 3; /* Phase 4: non-current offers stay findable but rank after current ones */
-        if (normalize(p.name).indexOf(normalize(query)) !== -1 && normalize(query).length > 3) sc += 6;
-        return { kind: 'package', item: p, system: s, price: price, breakdown: _b, category: S.kbCategory ? S.kbCategory(p, s) : null, validity: S.validityState ? S.validityState(p) : 'current', recommendable: S.isRecommendable ? S.isRecommendable(p) : true, source: S.sourceLine ? S.sourceLine(p, s) : 'المصدر: بيانات الشركة الرسمية', score: sc };
-      }).filter(function (r) { return r.score > 0.8; });
+        if (pe.normName.indexOf(qNorm) !== -1 && qNorm.length > 3) sc += 6;
+        if (sc <= 0.8) return; /* same >0.8 gate as before, applied before building the result object */
+        var _b = S.priceBreakdown ? S.priceBreakdown(p) : null; var price = _b ? _b.incl : S.priceOf(p);
+        pkgs.push({ kind: 'package', item: p, system: s, price: price, breakdown: _b, category: S.kbCategory ? S.kbCategory(p, s) : null, validity: S.validityState ? S.validityState(p) : 'current', recommendable: S.isRecommendable ? S.isRecommendable(p) : true, source: S.sourceLine ? S.sourceLine(p, s) : 'المصدر: بيانات الشركة الرسمية', score: sc });
+      });
       if (intent.budget) pkgs = pkgs.filter(function (r) { return r.price != null && r.price <= intent.budget; });
       if (intent.budgetMin) pkgs = pkgs.filter(function (r) { return r.price != null && r.price >= intent.budgetMin; });
       if (intent.minQuota != null) pkgs = pkgs.filter(function (r) { var qq = S.quotaGB(r.item); return qq != null && qq >= intent.minQuota; });
@@ -240,16 +360,15 @@
     });
     groups.forEach(function (g) { g.items = g.items.slice(0, 12); });
 
-    function rankList(list, textFn) {
-      return list.map(function (it) {
-        var text = textFn(it);
-        return { item: it, score: docScore(expanded, tokens(text)) };
+    function rankList(list, keys, prefix) {
+      return list.map(function (it, i) {
+        return { item: it, score: LEX[prefix + keys[i]] || 0 };
       }).filter(function (r) { return r.score > 0.8; }).sort(function (a, b) { return b.score - a.score; });
     }
 
-    var allCodes = [];
-    systems.forEach(function (s) { (s.codes || []).forEach(function (c) { allCodes.push({ code: c.code, service: c.service, system: s }); }); });
-    (K.general.codes || []).forEach(function (c) { allCodes.push({ code: c.code, service: c.service, system: null, category: c.category }); });
+    var allCodes = [], codeKeys = [];
+    systems.forEach(function (s) { (s.codes || []).forEach(function (c, i) { allCodes.push({ code: c.code, service: c.service, system: s }); codeKeys.push(s.id + '#' + i); }); });
+    (K.general.codes || []).forEach(function (c, i) { allCodes.push({ code: c.code, service: c.service, system: null, category: c.category }); codeKeys.push('gen#' + i); });
     /* Phase 6 root fix («ازاي اشترك في WE Space» → wrong-system codes):
        the brand token «we» matches every WE-branded service name, so it
        must not rank codes; and a named system owns its code list — when
@@ -260,9 +379,9 @@
     if (intent.subscribe) { expandedCodes['اشتراك'] = Math.max(expandedCodes['اشتراك'] || 0, 2); expandedCodes['تعاقد'] = Math.max(expandedCodes['تعاقد'] || 0, 2); }
     var _hintSys = intent.systemHint ? systems.filter(function (s) { return systemMatchesHint(s, intent.systemHint); })[0] : null;
     var _hintHasCodes = _hintSys ? ((_hintSys.codes || []).length > 0) : null;
-    var codes = allCodes.map(function (c) {
-      var text = c.code + ' ' + c.service + ' ' + (c.system ? c.system.name_ar + ' ' + c.system.name_en : (c.category || ''));
-      var sc = docScore(expandedCodes, tokens(text));
+    var LEXC = lexScores(IDX, expandEntries(expandedCodes));
+    var codes = allCodes.map(function (c, ci) {
+      var sc = LEXC['c:' + codeKeys[ci]] || 0;
       if (_hintSys && c.system && c.system.id === _hintSys.id) sc += 6;
       return { item: c, score: sc };
     }).filter(function (r) { return r.score > 0.8; }).sort(function (a, b) { return b.score - a.score; })
@@ -274,10 +393,10 @@
     }
     if (intent.validity === 'current') codes = codes.filter(function (r) { return r.validity === 'current'; });
 
-    var allProcs = [];
-    systems.forEach(function (s) { (s.procedures || []).forEach(function (p) { allProcs.push({ proc: p, system: s }); }); });
-    (K.general.procedures || []).forEach(function (p) { allProcs.push({ proc: p, system: null }); });
-    var procs = rankList(allProcs, function (x) { return x.proc.title + ' ' + (x.proc.keywords || []).join(' ') + ' ' + (x.proc.documents || []).join(' ') + ' ' + (x.system ? x.system.name_ar : (x.proc.category || '')); })
+    var allProcs = [], procKeys = [];
+    systems.forEach(function (s) { (s.procedures || []).forEach(function (p, i) { allProcs.push({ proc: p, system: s }); procKeys.push(s.id + '#' + i); }); });
+    (K.general.procedures || []).forEach(function (p, i) { allProcs.push({ proc: p, system: null }); procKeys.push('gen#' + i); });
+    var procs = rankList(allProcs, procKeys, 'r:')
       .map(function (r) { var _idx = r.item.system ? (r.item.system.procedures || []).indexOf(r.item.proc) : -1; var _v = _idx >= 0 && S.factValidity ? S.factValidity('proc:' + r.item.system.id + ':' + _idx) : null; var _sc = r.score - (_v && _v.state !== 'current' ? 3 : 0); if (_hintSys && r.item.system && r.item.system.id === _hintSys.id) _sc += 6; if (intent.subscribe && /(تعاقد|اشتراك)/.test(normalize(r.item.proc.title || ''))) _sc += 3; return { kind: 'procedure', item: r.item, validity: _v ? _v.state : 'current', source: S.sourceLine ? S.sourceLine(null, r.item.system) : 'المصدر: بيانات الشركة الرسمية', score: _sc }; }).sort(function (a, b) { return b.score - a.score; });
     /* a named system with a contracting procedure but no codes: its
        procedures are the subscribe answer, even at low lexical overlap */
@@ -289,13 +408,13 @@
     }
     if (intent.validity === 'current') procs = procs.filter(function (r) { return r.validity === 'current'; });
 
-    var forms = rankList(K.general.forms || [], function (f) { return f.title + ' ' + (f.keywords || []).join(' ') + ' ' + (f.purpose || ''); })
+    var forms = rankList(K.general.forms || [], (K.general.forms || []).map(function (f) { return f.id; }), 'm:')
       .map(function (r) { return { kind: 'form', item: r.item, score: r.score }; });
 
-    var allFees = [];
-    systems.forEach(function (s) { (s.fees || []).forEach(function (f) { allFees.push({ fee: f, system: s }); }); });
-    (K.general.fees || []).forEach(function (f) { allFees.push({ fee: f, system: null }); });
-    var fees = rankList(allFees, function (x) { return x.fee.name + ' ' + (x.fee.note || x.fee.notes || '') + ' ' + (x.system ? x.system.name_ar : ''); })
+    var allFees = [], feeKeys = [];
+    systems.forEach(function (s) { (s.fees || []).forEach(function (f, i) { allFees.push({ fee: f, system: s }); feeKeys.push(s.id + '#' + i); }); });
+    (K.general.fees || []).forEach(function (f, i) { allFees.push({ fee: f, system: null }); feeKeys.push('gen#' + i); });
+    var fees = rankList(allFees, feeKeys, 'f:')
       .map(function (r) { var _idx = r.item.system ? (r.item.system.fees || []).indexOf(r.item.fee) : ((K.general.fees || []).indexOf(r.item.fee)); var _v = S.factValidity ? S.factValidity(r.item.system ? 'fee:' + r.item.system.id + ':' + _idx + ':amount' : 'genfee:' + _idx + ':amount') : null; return { kind: 'fee', item: r.item, breakdown: S.feeBreakdown ? S.feeBreakdown(r.item.fee) : null, validity: _v ? _v.state : 'current', source: S.sourceLine ? S.sourceLine(null, r.item.system) : 'المصدر: بيانات الشركة الرسمية', score: r.score - (_v && _v.state !== 'current' ? 3 : 0) }; }).sort(function (a, b) { return b.score - a.score; });
 
     var direct = null;
@@ -309,7 +428,7 @@
       var byName = [];
       systems.forEach(function (s) {
         S.visiblePackages(s).forEach(function (p) {
-          var nt = tokens(p.name + ' ' + (p.family || '') + ' ' + s.name_en);
+          var nt = pkgEntry(p, s).cmpToks;
           var sc = 0;
           nameToks.forEach(function (t) { nt.forEach(function (d) { if (d === t) sc += 3; else if (d.indexOf(t) === 0 && t.length >= 2) sc += 2; }); });
           if (sc >= 4) byName.push({ kind: 'package', item: p, system: s, price: S.priceOf(p), score: sc });
@@ -330,7 +449,7 @@
       var _near = [];
       systems.forEach(function (s) {
         S.visiblePackages(s).forEach(function (p) {
-          var sc = docScore(expanded, tokens(pkgText(p, s)));
+          var sc = LEX['p:' + p.id] || 0;
           if (sc > 0.4) _near.push({ kind: 'package', item: p, system: s, price: S.priceOf(p), score: sc, nearest: true });
         });
       });

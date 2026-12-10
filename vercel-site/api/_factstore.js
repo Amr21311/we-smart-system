@@ -12,6 +12,7 @@
    published under. merged-v4.json / _kb-data.json are never mutated. */
 'use strict';
 const kv = require('./_kv');
+const storage = require('./_storage');
 
 const KV_HASH = 'we:fact-overrides';
 const KV_VERSION = 'we:kb-version';
@@ -34,11 +35,9 @@ const TRANSITIONS = {
 
 const mem = { version: 0, records: {} };
 
-function backend() {
-  if (kv.enabled()) return 'kv';
-  if (process.env.BLOB_READ_WRITE_TOKEN) return 'blob';
-  return 'memory';
-}
+/* H1 (Phase 9): backend policy lives in _storage — production without
+   KV is 'unavailable' (writes refused), never a public-Blob downgrade. */
+function backend() { return storage.backend(); }
 
 let _kbVersionBase = null;
 function kbVersionBase() {
@@ -92,26 +91,37 @@ async function readStore() {
     if (j && typeof j === 'object') return { version: j.version || 0, records: j.records || {} };
     return { version: 0, records: {} };
   }
+  if (b === 'unavailable') return { version: 0, records: {} }; /* reads degrade to base KB; writes refuse */
   return { version: mem.version, records: JSON.parse(JSON.stringify(mem.records)) };
 }
 
+/* Writes one record. When newVersion != null the kb_version counter
+   is bumped ATOMICALLY (KV INCR, L5) and the actual counter value is
+   returned so setFact can correct the record's kb_version stamp if a
+   concurrent write moved the counter first. */
 async function writeRecord(key, record, newVersion) {
+  storage.assertWritable();
   const b = backend();
   if (b === 'kv') {
     const r = await kv.cmd(['HSET', KV_HASH, key, JSON.stringify(record)]);
     if (r === null) throw new Error('kv_unavailable');
-    if (newVersion != null) await kv.cmd(['SET', KV_VERSION, String(newVersion)]);
-    return;
+    if (newVersion != null) {
+      const n = await kv.cmd(['INCR', KV_VERSION]);
+      if (typeof n !== 'number') throw new Error('kv_unavailable');
+      return n;
+    }
+    return null;
   }
   if (b === 'blob') {
     const cur = await readStore();
     cur.records[key] = record;
     if (newVersion != null) cur.version = newVersion;
     await blobWritePath(BLOB_PATH, cur);
-    return;
+    return newVersion;
   }
   mem.records[key] = JSON.parse(JSON.stringify(record));
   if (newVersion != null) mem.version = newVersion;
+  return newVersion;
 }
 
 async function readLegacy(kind) {
@@ -188,7 +198,14 @@ function todayCairo(now) {
     return new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit', day: '2-digit' }).format(now || new Date());
   } catch (e) { return new Date().toISOString().slice(0, 10); }
 }
-function dateOk(d) { return typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d); }
+function dateOk(d) {
+  if (typeof d !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(d)) return false;
+  const p = d.split('-');
+  const y = +p[0], m = +p[1], day = +p[2];
+  if (m < 1 || m > 12 || day < 1 || day > 31) return false;
+  const dt = new Date(Date.UTC(y, m - 1, day));
+  return dt.getUTCFullYear() === y && dt.getUTCMonth() === m - 1 && dt.getUTCDate() === day;
+}
 function inWindow(validFrom, validTo, today) {
   if (dateOk(validFrom) && today < validFrom) return 'future';
   if (dateOk(validTo) && today > validTo) return 'expired';
@@ -547,8 +564,20 @@ function cleanProvenance(p, prev) {
    Bumps kb_version when the served (Published) set changes. */
 async function setFact(key, opts, actor) {
   opts = opts || {};
+  /* L2: validity dates are validated at the store boundary too (the
+     main fact POST validates first for a clean 400; this is the
+     backstop for every other caller). Only explicitly-passed dates
+     are checked — inherited legacy dates never block a transition. */
+  if (opts.valid_from !== undefined && opts.valid_from !== null && !dateOk(opts.valid_from)) throw new Error('bad_date');
+  if (opts.valid_to !== undefined && opts.valid_to !== null && !dateOk(opts.valid_to)) throw new Error('bad_date');
+  const effFrom = opts.valid_from !== undefined ? opts.valid_from : null;
+  const effTo = opts.valid_to !== undefined ? opts.valid_to : null;
+  if (effFrom && effTo && effFrom > effTo) throw new Error('bad_date');
   const store = await readStore();
   const prev = store.records[key] || null;
+  const winFrom = opts.valid_from !== undefined ? opts.valid_from : (prev ? prev.valid_from : null);
+  const winTo = opts.valid_to !== undefined ? opts.valid_to : (prev ? prev.valid_to : null);
+  if (dateOk(winFrom) && dateOk(winTo) && winFrom > winTo) throw new Error('bad_date');
   const status = STATUSES.indexOf(opts.approval_status) !== -1 ? opts.approval_status : (prev ? prev.approval_status : 'Published');
   const prevPublished = prev && prev.approval_status === 'Published';
   const nowPublished = status === 'Published';
@@ -582,8 +611,16 @@ async function setFact(key, opts, actor) {
       reviewer: record.provenance.reviewer, reviewed_at: record.provenance.reviewed_at
     } : null
   });
-  await writeRecord(key, record, servedChanged ? newVersion : null);
-  return { record: record, kb_version: kbVersionString(newVersion), version: newVersion, changed: !prev || !deepEqual(prev.value, record.value) || prev.approval_status !== status };
+  const actualVersion = await writeRecord(key, record, servedChanged ? newVersion : null);
+  let finalVersion = newVersion;
+  if (servedChanged && typeof actualVersion === 'number' && actualVersion !== newVersion) {
+    /* concurrent write moved the INCR counter first — restamp */
+    finalVersion = actualVersion;
+    record.kb_version = kbVersionString(finalVersion);
+    if (record.history.length) record.history[record.history.length - 1].kb_version = record.kb_version;
+    await writeRecord(key, record, null);
+  }
+  return { record: record, kb_version: kbVersionString(finalVersion), version: finalVersion, changed: !prev || !deepEqual(prev.value, record.value) || prev.approval_status !== status };
 }
 
 async function transitionFact(key, toStatus, actor, why) {

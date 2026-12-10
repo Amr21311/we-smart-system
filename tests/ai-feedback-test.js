@@ -216,6 +216,27 @@ function t(name, cond, extra) { if (cond) pass++; else { fail++; console.log('FA
     t('audit has ' + a, entries.some(e => e.action === a));
   });
 
+  /* ---------- M10: formatting-proof PII redaction ---------- */
+  const rp = healthstore.redactPii;
+  t('spaced mobile redacted (M10)', rp('رقمي 0101 234 5678 كلمني').text.indexOf('0101') === -1 && rp('رقمي 0101 234 5678 كلمني').redacted);
+  t('dashed mobile redacted (M10)', rp('0101-234-5678').redacted && rp('0101-234-5678').text.indexOf('234') === -1);
+  t('dotted +20 mobile redacted (M10)', rp('+20 101.234.5678').redacted);
+  t('landline redacted (M10)', rp('الأرضي 02 3456 7890').redacted && rp('الأرضي 02 3456 7890').text.indexOf('3456') === -1);
+  t('email redacted (M10)', rp('ابعت على amr.test@example.com').text.indexOf('example.com') === -1 && rp('ابعت على amr.test@example.com').redacted);
+  t('Eastern Arabic digits (U+06F0) folded + redacted (M10)', rp('۰۱۰۱۲۳۴۵۶۷۸').redacted);
+  t('Arabic-Indic digits (U+0660) spaced redacted (M10)', rp('٠١٠١ ٢٣٤ ٥٦٧٨').redacted);
+  t('prices and dates survive redaction (M10)', !rp('سعر جولد 600 هو 751.86 بتاريخ 2026-12-09').redacted);
+  r = await fb({ op: 'submit', question: 'سعر جولد 600 كام؟ رقمي 0101 234 5678', answer_excerpt: 'x', note: 'بريد amr@example.com والأرضي 03 456 7890' });
+  t('submit with spaced PII flagged (M10)', r.statusCode === 200 && r.body.pii_redacted === true, JSON.stringify(r.body));
+  const idM10 = r.body.id;
+  r = await fbGet({ view: 'list' });
+  const recM10 = r.body.feedback.find(x => x.id === idM10);
+  t('stored spaced mobile/email/landline all redacted (M10)', recM10.question.indexOf('0101') === -1 && recM10.note.indexOf('example.com') === -1 && recM10.note.indexOf('456') === -1, JSON.stringify(recM10));
+  /* export-time re-redaction: a legacy-shaped record with raw PII in
+     the question must not embed it in the permanent test case */
+  const builtLegacy = fo._buildTestCase({ id: 'fb-legacy1234', question: 'رقمي 0101 234 5678 سعر جولد 600؟' }, { inc: ['751.86'] });
+  t('buildTestCase re-redacts at export (M10)', builtLegacy.gold_case.q.indexOf('0101') === -1 && builtLegacy.dialect_case.q.indexOf('234') === -1 && builtLegacy.gold_case.q.indexOf('[رقم محذوف]') !== -1, builtLegacy.gold_case.q);
+
   console.log('ai-feedback-test: ' + pass + '/' + (pass + fail) + ' passed');
   process.exit(fail ? 1 : 0);
 })().catch(e => { console.error('ai-feedback-test crashed:', e); process.exit(1); });

@@ -89,15 +89,63 @@ function buildData() {
   });
 }
 
-function stampSw() {
+function stampSw(appParts) {
   const p = path.join(ROOT, 'vercel-site/sw.js');
   let sw = fs.readFileSync(p, 'utf8');
   const now = new Date(new Date().toLocaleString('en-US', { timeZone: 'Africa/Cairo' }));
   const pad = (x) => String(x).padStart(2, '0');
   const stamp = 'wesmart-' + now.getFullYear() + pad(now.getMonth() + 1) + pad(now.getDate()) + pad(now.getHours()) + pad(now.getMinutes()) + pad(now.getSeconds());
   sw = sw.replace(/var CACHE = 'wesmart-[^']*';/, "var CACHE = '" + stamp + "';");
+  /* Phase 9 (P6): keep the precached app.js.* part list in sync with the
+     parts this build actually emitted, between the APP_PARTS markers. */
+  if (appParts && appParts.length) {
+    const list = appParts.map((f) => "'js/" + f + "'").join(', ');
+    sw = sw.replace(/\/\*APP_PARTS\*\/[\s\S]*?\/\*\/APP_PARTS\*\//, '/*APP_PARTS*/' + list + '/*/APP_PARTS*/');
+  }
   fs.writeFileSync(p, sw);
   return stamp;
+}
+
+/* Phase 9 perf (P4): minified copies of the readable js/* sources.
+   Sources stay readable (tests require them directly); the site loads
+   js/min/*.js. Terser mangles only IIFE-local names — cross-file
+   globals are window properties and are never renamed. */
+const MINIFY_FILES = ['theme-init', 'xlsx-loader', 'auth', 'store', 'parser', 'search', 'advisor', 'chat', 'forms', 'doccore', 'docengine', 'kbadmin', 'admin', 'text-registry', 'textedit', 'app-loader', 'sw-register'];
+async function buildMinified() {
+  const terser = require('terser');
+  const zlib = require('zlib');
+  const outDir = path.join(ROOT, 'vercel-site/js/min');
+  fs.mkdirSync(outDir, { recursive: true });
+  let rawTotal = 0, minTotal = 0, gzRaw = 0, gzMin = 0;
+  for (const name of MINIFY_FILES) {
+    const srcPath = path.join(ROOT, 'vercel-site/js', name + '.js');
+    const src = fs.readFileSync(srcPath, 'utf8');
+    const out = await terser.minify(src, { compress: true, mangle: true });
+    if (out.error) throw out.error;
+    fs.writeFileSync(path.join(outDir, name + '.js'), out.code, 'utf8');
+    rawTotal += Buffer.byteLength(src, 'utf8');
+    minTotal += Buffer.byteLength(out.code, 'utf8');
+    gzRaw += zlib.gzipSync(Buffer.from(src, 'utf8'), { level: 9 }).length;
+    gzMin += zlib.gzipSync(Buffer.from(out.code, 'utf8'), { level: 9 }).length;
+  }
+  return { files: MINIFY_FILES.length, rawTotal, minTotal, gzRaw, gzMin };
+}
+
+/* Phase 9 perf (P5): prebuilt server retrieval index. Generated from
+   the runtime builder over the _kb-data.json this build just wrote;
+   _retrieval.js uses it only when its kb_fingerprint matches the live
+   KB exactly (admin overrides fall back to the runtime build). */
+function buildRetrievalIndex() {
+  const zlib = require('zlib');
+  ['../vercel-site/api/_retrieval', '../vercel-site/api/_kb', '../vercel-site/api/_kb-data.json', '../vercel-site/api/_retrieval-index.json'].forEach((m) => {
+    try { delete require.cache[require.resolve(m)]; } catch (e) {}
+  });
+  const R = require('../vercel-site/api/_retrieval');
+  const ser = R._serializeIndex();
+  if (!ser) throw new Error('retrieval index serialization failed (KB unavailable)');
+  const txt = JSON.stringify(ser);
+  fs.writeFileSync(path.join(ROOT, 'vercel-site/api/_retrieval-index.json'), txt, 'utf8');
+  return { docs: ser.docs.length, bytes: Buffer.byteLength(txt, 'utf8'), gzip: zlib.gzipSync(Buffer.from(txt, 'utf8'), { level: 9 }).length };
 }
 
 /* CSP inline-script hash verification (fix2 item 2): recompute the sha256 of every
@@ -158,9 +206,13 @@ function buildKbData() {
   const app = await buildApp();
   const data = buildData();
   const kb = buildKbData();
-  const stamp = stampSw();
+  const min = await buildMinified();
+  const ridx = buildRetrievalIndex();
+  const stamp = stampSw(app.parts.map((p) => p.file));
   console.log('csp: inline-script hashes verified (' + cspScripts + ' inline script(s))');
   console.log('app: ' + app.parts.length + ' parts, ' + app.totalBytes + ' bytes');
+  console.log('min: ' + min.files + ' js files minified to js/min/ (gzip ' + min.gzRaw + ' -> ' + min.gzMin + ' bytes)');
+  console.log('retrieval-index: ' + ridx.docs + ' docs, ' + ridx.bytes + ' bytes (' + ridx.gzip + ' gzip)');
   console.log('data: api/_client-kb.json (server-only, provenance-scrubbed), ' + data.chars + ' chars, sha256 ' + data.sha256.slice(0, 8) + ', kb ' + data.kbVersionBase);
   console.log('kb: api/_kb-data.json ' + kb.bytes + ' bytes (' + kb.systems + ' systems, ' + kb.coach + ' coach scenarios)');
   console.log('kb-meta: ' + data.facts + ' facts, billing materialized ' + data.billingMaterialized + ', open conflicts ' + data.conflictsOpen + ' (registry-generated)');
