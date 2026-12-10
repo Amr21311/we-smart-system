@@ -173,8 +173,20 @@ permanent tests.
   codes) — by design the validator gates Gemini-composed text; rule
   answers are final and their derived numbers are engine-computed
   from stored values, recorded transparently in the AFTER traces.
-- Space port: see RUNTIME-INTEGRITY-SPACE-PORT-REPORT-20261210.md
-  (separate report; Space trace storage adapted to Space app DB).
+- Space port: COMPLETE and published (systm-we-ldhky; platform audit
+  PASS; durable rows 104/469; traces in Space storage via additive
+  migration 0012, admin-only read; diagnostics + Request-ID copy;
+  FE↔server compat banner). Space suites: superlative-checks 36/36,
+  query-core-checks 14/14, deterministic-checks 21/21, 583-Dev
+  408/408; full gate first run 39/50 with all 11 failing suites fixed
+  and re-run green individually. Space residues: benchmark-checks
+  36/37 (server bundle raw bytes vs stale baseline, +6.2KB from this
+  port, gzip within cap, baseline not masked); gold-standard full
+  re-run pending next gate (last run's single wording failure fixed
+  and covered by superlative suite); in-app chat/diagnostics could
+  not be driven live (login gate — Amr's credentials), mandatory
+  answers verified via engine suites. Full detail:
+  RUNTIME-INTEGRITY-SPACE-PORT-REPORT-20261210.md.
 - Gemini live search remains OFF (Google grounding quota) — answers
   are deterministic rule-engine + composer-only phrasing; no live
   web facts are claimed.
