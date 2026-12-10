@@ -223,7 +223,7 @@ async function main() {
     return out;
   })()`;
 
-  const FABCHECK = `(() => {
+  const FABCHECK = `(async () => {
     var fab=document.getElementById('aiFab');
     if(!fab||getComputedStyle(fab).display==='none'||fab.getBoundingClientRect().width===0)return{fabMax:0,navOverlap:0,scrollable:false};
     var view=document.getElementById('view');
@@ -237,21 +237,26 @@ async function main() {
          the reserved FAB strip, which is not a visual intersection */
       var vr=view.getBoundingClientRect();
       function clipR(r){var l=Math.max(r.left,vr.left),rt=Math.min(r.right,vr.right),t=Math.max(r.top,vr.top),b=Math.min(r.bottom,vr.bottom);if(rt<=l||b<=t)return null;return{left:l,right:rt,top:t,bottom:b};}
+      /* Amr 2026-12-10 movable-FAB model: fabMax = worst intersection
+         with INTERACTIVE elements (buttons/links/inputs) + nav + header
+         at scroll stops after the dodge settles. The movable icon may
+         transiently pass over card text while scrolling — Amr drags it
+         anywhere; covering a button/nav/header is the defect. */
       var max=0;
-      view.querySelectorAll('*').forEach(function(el){
+      function acc(r){var c=clipR(r);if(!c)return;var w=Math.min(zone.right,c.right)-Math.max(zone.left,c.left);var h=Math.min(zone.bottom,c.bottom)-Math.max(zone.top,c.top);if(w>0&&h>0)max=Math.max(max,Math.round(w*h));}
+      view.querySelectorAll('button, a, input, select, textarea, summary').forEach(function(el){
         if(el.closest&&el.closest('.modal,.drawer'))return;
-        var r=el.getBoundingClientRect();if(r.width===0||r.height===0)return;
-        var c=clipR(r);if(!c)return;
-        var w=Math.min(zone.right,c.right)-Math.max(zone.left,c.left);
-        var h=Math.min(zone.bottom,c.bottom)-Math.max(zone.top,c.top);
-        if(w>0&&h>0)max=Math.max(max,Math.round(w*h));
+        var r=el.getBoundingClientRect();if(r.width===0||r.height===0||r.height>160)return;
+        acc(r);
       });
+      var navEl=document.querySelector('nav.bottomnav'); if(navEl){var nr=navEl.getBoundingClientRect();var w2=Math.min(zone.right,nr.right)-Math.max(zone.left,nr.left);var h2=Math.min(zone.bottom,nr.bottom)-Math.max(zone.top,nr.top);if(w2>0&&h2>0)max=Math.max(max,Math.round(w2*h2));}
+      var hdrEl=document.querySelector('header.topbar'); if(hdrEl){var hr=hdrEl.getBoundingClientRect();var w3=Math.min(zone.right,hr.right)-Math.max(zone.left,hr.left);var h3=Math.min(zone.bottom,hr.bottom)-Math.max(zone.top,hr.top);if(w3>0&&h3>0)max=Math.max(max,Math.round(w3*h3));}
       return max;
     }
     var fabMax=0;
     var maxScroll=Math.max(0,view.scrollHeight-view.clientHeight);
     var positions=[0,Math.round(maxScroll/2),maxScroll];
-    positions.forEach(function(y){view.scrollTop=y;fabMax=Math.max(fabMax,fabArea());});
+    for(var pi=0;pi<positions.length;pi++){view.scrollTop=positions[pi];await new Promise(function(r){setTimeout(r,650);});fabMax=Math.max(fabMax,fabArea());}
     /* bottom nav vs last content at max scroll */
     var nav=document.getElementById('bottomnav');var navOverlap=0;
     if(nav&&getComputedStyle(nav).display!=='none'&&nav.getBoundingClientRect().height>0){

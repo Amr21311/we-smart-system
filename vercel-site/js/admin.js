@@ -131,6 +131,27 @@
   ];
   var MAIN_BY_KEY = {};
   EDITABLE_MAIN.forEach(function (x) { MAIN_BY_KEY[x[0]] = x; });
+  /* Editability audit: fields Amr can ADD to a package that lacks them */
+  var ADDABLE_FIELDS = [
+    ['price_egp', 'السعر (جنيه)', 'number'], ['price_incl_monthly', 'السعر الشهري شامل الضريبة', 'number'],
+    ['price_excl_monthly', 'السعر الشهري قبل الضريبة', 'number'], ['price_excl_nominal', 'السعر الاسمي قبل الضريبة', 'number'],
+    ['staff50_price_incl', 'السعر بعد خصم الموظفين 50%', 'number'], ['deposit_egp', 'مبلغ التأمين', 'number'],
+    ['quota_total_gb', 'السعة الكلية (جيجا)', 'number'], ['quota_main_gb', 'السعة الأساسية (جيجا)', 'number'],
+    ['quota_gaming_gb', 'سعة الألعاب (جيجا)', 'number'], ['quota_streaming_gb', 'سعة المشاهدة (جيجا)', 'number'],
+    ['mobile_internet_gb', 'إنترنت موبايل (جيجا)', 'number'], ['mobile_internet_mb', 'إنترنت موبايل (ميجا)', 'number'],
+    ['home_internet_gb', 'إنترنت منزلي (جيجا)', 'number'], ['home_internet_super_gb', 'إنترنت منزلي سوبر (جيجا)', 'number'],
+    ['adsl_gb', 'سعة ADSL (جيجا)', 'number'], ['minutes_other_mobile', 'دقائق الشبكات الأخرى', 'number'],
+    ['minutes_gov', 'دقائق محافظات', 'number'], ['quota_sms', 'عدد الرسائل', 'number'],
+    ['validity_days', 'الصلاحية (يوم)', 'number'], ['credit_limit_egp', 'الحد الائتماني (جنيه)', 'number'],
+    ['international_minute_egp', 'سعر الدقيقة الدولية (جنيه)', 'number'], ['roaming_internet_gb', 'إنترنت تجوال (جيجا)', 'number'],
+    ['shared_extra_lines', 'خطوط إضافية مشتركة', 'number'], ['total_lines_incl_owner', 'إجمالي الخطوط شامل المالك', 'number'],
+    ['group_members', 'أعضاء المجموعة', 'number'], ['price_per_sms_pt_excl', 'سعر الرسالة (قرش)', 'number'],
+    ['price_per_minute_piasters', 'سعر الدقيقة (قرش)', 'number'], ['annual_purchase_voucher_egp', 'قسيمة شراء سنوية (جنيه)', 'number'],
+    ['phone_installment_cap_egp', 'حد تقسيط الهاتف (جنيه)', 'number'], ['throttling_note', 'ملحوظة السرعة بعد النفاد', 'text'],
+    ['price_note', 'ملحوظة السعر', 'text'], ['content', 'المحتوى', 'text'], ['iptv', 'IPTV', 'text'],
+    ['technology', 'التقنية', 'text'], ['variant', 'النوع الفرعي', 'text'], ['voice_variant', 'نوع الصوت', 'text'],
+    ['successor', 'النظام البديل', 'text'], ['price_confirmed', 'وسم تأكيد السعر', 'text']
+  ];
 
   function groupedMainFields(fieldRow) {
     return FIELD_GROUPS.map(function (g) {
@@ -138,16 +159,34 @@
         g[1].map(function (k) { var x = MAIN_BY_KEY[k]; return fieldRow(x[0], x[1], x[2]); }).join('') + '</fieldset>';
     }).join('');
   }
-  function availSelects(e) {
+  var KB_CATEGORY_OPTIONS = [['mobile', 'باقات الموبايل'], ['home', 'الإنترنت المنزلي FBB'], ['air', 'WE Air'], ['landline', 'الخط الأرضي'], ['wallet', 'WE Cash / WE Pay'], ['gold', 'WE Gold'], ['devices', 'الأجهزة والراوترات'], ['addons', 'الإضافات'], ['international', 'الخدمات الدولية'], ['offers', 'العروض'], ['systems', 'الأنظمة والإجراءات']];
+  function kbCategorySelect(field, cur) {
+    return '<select data-f="' + esc(field) + '"><option value="">حسب النظام/البيانات</option>' + KB_CATEGORY_OPTIONS.map(function (o) {
+      return '<option value="' + esc(o[0]) + '"' + (cur === o[0] ? ' selected' : '') + '>' + esc(o[1]) + '</option>';
+    }).join('') + '</select>';
+  }
+  function availSelects(e, ov) {
     e = e || {};
-    /* Phase 2 (M1): stored billing group is correctable here; it saves
-       through the unified fact store like every other field */
-    var curGroup = e.id ? S.groupOfPackage(e) : 'card';
-    return '<fieldset class="adm-group"><legend>التوفر والفترة</legend>' +
-      '<label class="lbl">مجموعة الفوترة</label><select data-f="billing_group"><option value="card"' + (curGroup === 'card' ? ' selected' : '') + '>كارت</option><option value="bill"' + (curGroup === 'bill' ? ' selected' : '') + '>فاتورة</option><option value="corp"' + (curGroup === 'corp' ? ' selected' : '') + '>شركات</option></select>' +
+    ov = ov || {};
+    /* Manual billing (Amr, 2026-12-10): the package select is an EXCEPTION
+       over the system classification — empty means «حسب تصنيف النظام». */
+    var exception = S.BILLING_GROUPS && S.BILLING_GROUPS[ov.billing_group] ? ov.billing_group : '';
+    var sysGroup = e.id ? S.groupOfPackage(e) : 'card';
+    return '<fieldset class="adm-group"><legend>التوفر والفترة والتصنيف</legend>' +
+      '<label class="lbl">مجموعة الفوترة (استثناء للباقة دي بس — التصنيف الأساسي من النظام)</label><select data-f="billing_group"><option value=""' + (exception === '' ? ' selected' : '') + '>حسب تصنيف النظام (' + esc(S.GROUP_SHORT[sysGroup] || sysGroup) + ')</option><option value="card"' + (exception === 'card' ? ' selected' : '') + '>كارت (Prepaid)</option><option value="bill"' + (exception === 'bill' ? ' selected' : '') + '>فاتورة (Postpaid)</option><option value="corp"' + (exception === 'corp' ? ' selected' : '') + '>شركات</option></select>' +
       '<label class="lbl">نظام الدفع</label><select data-f="billing"><option value="">—</option><option value="prepaid"' + (e.billing === 'prepaid' ? ' selected' : '') + '>كارت</option><option value="postpaid"' + (e.billing === 'postpaid' ? ' selected' : '') + '>فاتورة</option><option value="cash"' + (e.billing === 'cash' ? ' selected' : '') + '>كاش</option></select>' +
       '<label class="lbl">التوفر (Grandfather)</label><select data-f="availability"><option value="">حسب النظام</option><option value="current"' + (e.availability === 'current' ? ' selected' : '') + '>متاح للبيع الجديد</option><option value="grandfather"' + (e.availability === 'grandfather' ? ' selected' : '') + '>Grandfather — عملاء حاليين فقط</option><option value="check"' + (e.availability === 'check' ? ' selected' : '') + '>قيد التأكيد</option></select>' +
-      '<label class="lbl">الفترة</label><select data-f="period"><option value="">—</option><option value="monthly"' + (e.period === 'monthly' ? ' selected' : '') + '>شهري</option><option value="quarterly"' + (e.period === 'quarterly' ? ' selected' : '') + '>ربع سنوي</option><option value="annual"' + (e.period === 'annual' ? ' selected' : '') + '>سنوي</option><option value="once"' + (e.period === 'once' ? ' selected' : '') + '>مرة واحدة</option></select></fieldset>';
+      '<label class="lbl">الفترة</label><select data-f="period"><option value="">—</option><option value="monthly"' + (e.period === 'monthly' ? ' selected' : '') + '>شهري</option><option value="quarterly"' + (e.period === 'quarterly' ? ' selected' : '') + '>ربع سنوي</option><option value="annual"' + (e.period === 'annual' ? ' selected' : '') + '>سنوي</option><option value="once"' + (e.period === 'once' ? ' selected' : '') + '>مرة واحدة</option></select>' +
+      '<label class="lbl">فئة المعرفة (KB)</label>' + kbCategorySelect('kb_category', e.kb_category || '') +
+      '<label class="lbl">العائلة (family)</label><input type="text" data-f="family" value="' + esc(e.family || '') + '">' +
+      '<label class="lbl">التصنيف الداخلي (category)</label><input type="text" data-f="category" value="' + esc(e.category || '') + '"></fieldset>';
+  }
+  /* Segmented billing control shared by the system editor + review list */
+  function billingSegmented(sysId, current) {
+    return '<div class="adm-seg" role="group" aria-label="نوع النظام">' +
+      [['card', 'كارت Prepaid'], ['bill', 'فاتورة Postpaid'], ['corp', 'شركات']].map(function (o) {
+        return '<button type="button" class="btn ' + (current === o[0] ? '' : 'ghost ') + 'sm" data-billseg="' + esc(sysId) + ':' + o[0] + '" aria-pressed="' + (current === o[0] ? 'true' : 'false') + '">' + esc(o[1]) + '</button>';
+      }).join('') + '</div>';
   }
   /* Admin numeric validation (fix 2026-12-08): numeric fields are text
      inputs (inputmode=decimal) so the RAW text is visible here. A
@@ -238,21 +277,60 @@
     var e = S.effectivePackage(base);
     var ov = S.state.admin.pkgOverrides[pkgId] || {};
     var mainKeys = EDITABLE_MAIN.map(function (x) { return x[0]; });
+    var DEDICATED = { id: 1, features: 1, notes: 1, tags: 1, kb_tags: 1, official: 1, installments: 1, source_page: 1, source_pages: 1, source_ref: 1, family: 1, category: 1, kb_category: 1, billing_group: 1, billing: 1, availability: 1, period: 1, billing_uncertain: 1, billing_basis: 1, deposit_egp: 1, quota_total_gb: 1, _edited: 1, _updated_at: 1, _hidden: 1, _adminAdded: 1, _movedFrom: 1 };
     var extraKeys = Object.keys(e).filter(function (k) {
-      return mainKeys.indexOf(k) === -1 && ['id', 'features', 'notes', 'tags', 'source_page', 'family', 'category', '_edited', '_updated_at'].indexOf(k) === -1
-        && (typeof e[k] === 'number' || typeof e[k] === 'string' || typeof e[k] === 'boolean');
+      if (mainKeys.indexOf(k) !== -1 || DEDICATED[k] || k.charAt(0) === '_') return false;
+      if (typeof e[k] === 'number' || typeof e[k] === 'string' || typeof e[k] === 'boolean') return true;
+      /* null-valued known fields stay editable (Amr may set them) */
+      return e[k] == null && !!fieldTypeOf(k);
     });
     function fieldRow(key, label, type) {
-      var v = e[key] == null ? '' : e[key];
-      var edited = ov[key] !== undefined;
+      /* deposit/quota bind to the field the display actually reads */
+      var writeKey = key;
+      if (key === 'deposit' && e.deposit_egp != null) writeKey = 'deposit_egp';
+      if (key === 'quota_gb' && e.quota_total_gb != null) writeKey = 'quota_total_gb';
+      var v = e[writeKey] == null ? '' : e[writeKey];
+      var edited = ov[writeKey] !== undefined || ov[key] !== undefined;
+      if (typeof e[writeKey] === 'boolean') {
+        return '<label class="lbl">' + esc(label) + (edited ? ' <span class="badge amber">معدّل</span>' : '') + '</label>' +
+          '<select data-f="' + esc(writeKey) + '" data-bool="1"><option value="true"' + (e[writeKey] === true ? ' selected' : '') + '>نعم</option><option value="false"' + (e[writeKey] === false ? ' selected' : '') + '>لا</option></select>';
+      }
       return '<label class="lbl">' + esc(label) + (edited ? ' <span class="badge amber">معدّل</span>' : '') + '</label>' +
         (type === 'number'
-          ? '<input type="text" inputmode="decimal" autocomplete="off" data-num="1" data-f="' + esc(key) + '" value="' + esc(v) + '">'
-          : '<input type="text" data-f="' + esc(key) + '" value="' + esc(v) + '">');
+          ? '<input type="text" inputmode="decimal" autocomplete="off" data-num="1" data-f="' + esc(writeKey) + '" value="' + esc(v) + '">'
+          : '<input type="text" data-f="' + esc(writeKey) + '" value="' + esc(v) + '">');
     }
+    var curTags = S.kbTags ? S.kbTags(e) : (e.kb_tags || []);
+    var kbTagsHtml = '<fieldset class="adm-group"><legend>وسوم الفئات والبحث</legend>' +
+      '<label class="lbl">فئات إضافية (KB tags)</label><div class="adm-checks">' + KB_CATEGORY_OPTIONS.map(function (o) {
+        return '<label class="adm-check"><input type="checkbox" data-kbtag="' + esc(o[0]) + '"' + (curTags.indexOf(o[0]) !== -1 ? ' checked' : '') + '> ' + esc(o[1]) + '</label>';
+      }).join('') + '</div>' +
+      '<label class="lbl">كلمات بحث إضافية (سطر لكل كلمة)</label><textarea data-f="tags" rows="2">' + esc((e.tags || []).join('\n')) + '</textarea></fieldset>';
+    var off = e.official || {};
+    var officialHtml = '<fieldset class="adm-group"><legend>السعر الرسمي te.eg (مرجع فقط)</legend>' +
+      '<label class="lbl">قبل الضريبة (جنيه)</label><input type="text" inputmode="decimal" autocomplete="off" data-num="1" data-f="official_excl" value="' + esc(off.excl == null ? '' : off.excl) + '">' +
+      '<label class="lbl">شامل الضريبة (جنيه)</label><input type="text" inputmode="decimal" autocomplete="off" data-num="1" data-f="official_incl" value="' + esc(off.incl == null ? '' : off.incl) + '">' +
+      '<label class="lbl">تاريخ الفحص (YYYY-MM-DD)</label><input type="text" data-f="official_checked" value="' + esc(off.checked || '') + '">' +
+      '<label class="lbl">ملحوظة</label><input type="text" data-f="official_note" value="' + esc(off.note || '') + '"></fieldset>';
+    var instRows = (e.installments || []).map(function (x, xi) {
+      return '<div class="card"><b>خطة ' + esc(xi + 1) + '</b>' + ['months', 'total_excl', 'total_incl', 'down_payment_incl', 'monthly_excl', 'monthly_count'].map(function (f) {
+        return '<label class="lbl">' + esc(S.FIELD_LABELS[f] || f) + '</label><input type="text" inputmode="decimal" autocomplete="off" data-inst="' + esc(xi) + ':' + esc(f) + '" value="' + esc(x[f] == null ? '' : x[f]) + '">';
+      }).join('') + '<label class="lbl">ملحوظة</label><input type="text" data-inst="' + esc(xi) + ':note" value="' + esc(x.note || '') + '"></div>';
+    }).join('');
+    var instHtml = (e.installments || []).length ? '<fieldset class="adm-group"><legend>خطط التقسيط</legend>' + instRows + '</fieldset>' : '';
+    var addable = ADDABLE_FIELDS.filter(function (f) { return e[f[0]] == null && mainKeys.indexOf(f[0]) === -1; });
+    var addableHtml = '<fieldset class="adm-group"><legend>إضافة حقل غير موجود</legend><div id="peAddedFields"></div>' +
+      '<label class="lbl">اختر حقلًا لإضافته للباقة</label><select id="peAddFieldSel"><option value="">—</option>' + addable.map(function (f) { return '<option value="' + esc(f[0]) + '">' + esc(f[1]) + '</option>'; }).join('') + '</select>' +
+      '<div class="actions"><button type="button" class="btn ghost sm" id="peAddFieldBtn">➕ إضافة الحقل</button></div></fieldset>';
+    var originSysId = null;
+    (S.state.K.systems || []).forEach(function (s) { (s.packages || []).concat(s.devices || []).forEach(function (p) { if (p.id === pkgId) originSysId = s.id; }); });
+    var moveHtml = '<fieldset class="adm-group"><legend>نقل الباقة لنظام آخر</legend>' +
+      '<label class="lbl">النظام الحالي: ' + esc(sys ? sys.name_ar : '') + ' — النقل بيحتفظ بمعرّف الباقة وروابطها</label>' +
+      '<select id="peMoveSys"><option value="">بدون نقل</option>' + S.getSystems(true).filter(function (s) { return !sys || s.id !== sys.id; }).map(function (s) { return '<option value="' + esc(s.id) + '">' + esc(s.name_ar) + '</option>'; }).join('') + '</select></fieldset>';
     U().openModal('<h2>✏️ تعديل باقة — ' + esc(e.name) + '</h2><p class="muted">' + esc(sys ? sys.name_ar : '') + ' — التعديلات بتتحفظ على السيرفر وبتظهر لكل الموظفين فورًا، وبتتسجل في سجل التدقيق — البيانات الأصلية نفسها مش بتتغيّر.</p><div id="admFormErr"></div>' +
-      groupedMainFields(fieldRow) + availSelects(e) +
-      (extraKeys.length ? '<fieldset class="adm-group"><legend>حقول إضافية موجودة</legend>' + extraKeys.map(function (k) { return fieldRow(k, S.FIELD_LABELS[k] || k, typeof e[k] === 'number' ? 'number' : 'text'); }).join('') + '</fieldset>' : '') +
+      groupedMainFields(fieldRow) + availSelects(e, ov) + kbTagsHtml + officialHtml + instHtml +
+      (extraKeys.length ? '<fieldset class="adm-group"><legend>حقول إضافية موجودة</legend>' + extraKeys.map(function (k) { return fieldRow(k, S.FIELD_LABELS[k] || k, fieldTypeOf(k) === 'number' ? 'number' : 'text'); }).join('') + '</fieldset>' : '') +
+      addableHtml + moveHtml +
       '<fieldset class="adm-group"><legend>المزايا والملاحظات</legend>' +
       '<label class="lbl">المزايا (سطر لكل ميزة)</label><textarea data-f="features" rows="4">' + esc((e.features || []).join('\n')) + '</textarea>' +
       '<label class="lbl">ملاحظات</label><textarea data-f="notes" rows="2">' + esc(e.notes || '') + '</textarea></fieldset>' +
@@ -261,14 +339,40 @@
       '<button class="btn ghost sm" id="peCustom">➕ حقول مخصصة</button>' +
       '<button class="btn ghost sm" id="peCancel">إلغاء</button></div>');
     $('#peCancel').onclick = function () { U().closeModal(); };
+    var addBtn = $('#peAddFieldBtn');
+    if (addBtn) addBtn.onclick = function () {
+      var sel = $('#peAddFieldSel');
+      var f = ADDABLE_FIELDS.find(function (x) { return x[0] === sel.value; });
+      if (!f) { U().toast('اختر حقلًا الأول'); return; }
+      if ($('[data-f="' + f[0] + '"]', $('#modalRoot'))) { U().toast('الحقل موجود بالفعل'); return; }
+      $('#peAddedFields').insertAdjacentHTML('beforeend', fieldRow(f[0], f[1], f[2]));
+      sel.value = '';
+    };
     $('#peSave').onclick = function () {
-      var bad = invalidNumberField($('#modalRoot'), function (k) { return rawBase[k]; });
+      var bad = invalidNumberField($('#modalRoot'), function (k) {
+        if (k === 'official_excl') return off.excl;
+        if (k === 'official_incl') return off.incl;
+        return rawBase[k];
+      });
       if (bad) { blockInvalidNumber(bad); return; }
+      var instBad = null;
+      $all('[data-inst]', $('#modalRoot')).forEach(function (inp) {
+        if (instBad) return;
+        var f = inp.dataset.inst.split(':')[1];
+        if (f === 'note') return;
+        var r = parseAdminNumber(inp.value);
+        if (!r.ok || r.value < 0) instBad = { key: f, reason: r.ok ? 'negative' : 'not-a-number', input: inp };
+      });
+      if (instBad) { blockInvalidNumber(instBad); return; }
       var out = {};
       $all('[data-f]', $('#modalRoot')).forEach(function (inp) {
         var k = inp.dataset.f, v = inp.value;
         if (k === 'features') { var arr = v.split('\n').map(function (x) { return x.trim(); }).filter(Boolean); if (JSON.stringify(arr) !== JSON.stringify(rawBase.features || [])) out.features = arr; return; }
+        if (k === 'tags') { var ta = v.split('\n').map(function (x) { return x.trim(); }).filter(Boolean); if (JSON.stringify(ta) !== JSON.stringify(rawBase.tags || [])) out.tags = ta; return; }
         if (k === 'notes') { if (v !== (rawBase.notes || '')) out.notes = v; return; }
+        if (k === 'billing_group') { if (v) out.billing_group = v; return; }
+        if (k.indexOf('official_') === 0) return;
+        if (inp.dataset.bool) { var bv = v === 'true'; if (bv !== rawBase[k]) out[k] = bv; return; }
         if (inp.dataset.num) {
           var parsed = parseAdminNumber(v);
           if (parsed.empty) { if (rawBase[k] != null && rawBase[k] !== '') out[k] = null; return; }
@@ -278,9 +382,42 @@
         if (v === '') { if (rawBase[k] != null && rawBase[k] !== '') out[k] = null; return; }
         if (String(v) !== String(rawBase[k] == null ? '' : rawBase[k])) out[k] = v;
       });
+      var newTags = $all('[data-kbtag]', $('#modalRoot')).filter(function (c) { return c.checked; }).map(function (c) { return c.dataset.kbtag; });
+      if (JSON.stringify(newTags) !== JSON.stringify(rawBase.kb_tags || [])) out.kb_tags = newTags;
+      var offNew = {};
+      var oe = parseAdminNumber($('[data-f="official_excl"]').value), oi = parseAdminNumber($('[data-f="official_incl"]').value);
+      if (!oe.empty) offNew.excl = oe.value;
+      if (!oi.empty) offNew.incl = oi.value;
+      var oc = $('[data-f="official_checked"]').value.trim(); if (oc) offNew.checked = oc;
+      var on = $('[data-f="official_note"]').value.trim(); if (on) offNew.note = on;
+      if (JSON.stringify(offNew) !== JSON.stringify(rawBase.official || {})) out.official = Object.keys(offNew).length ? offNew : null;
+      if ((e.installments || []).length) {
+        var instNew = (rawBase.installments || []).map(function (x, xi) {
+          var c = {};
+          ['months', 'total_excl', 'total_incl', 'down_payment_incl', 'monthly_excl', 'monthly_count'].forEach(function (f) {
+            var inp = $('[data-inst="' + xi + ':' + f + '"]');
+            var r = inp ? parseAdminNumber(inp.value) : { empty: true };
+            if (!r.empty) c[f] = r.value; else if (x[f] != null) c[f] = x[f];
+          });
+          var ni = $('[data-inst="' + xi + ':note"]');
+          if (ni && ni.value.trim()) c.note = ni.value.trim();
+          return c;
+        });
+        if (JSON.stringify(instNew) !== JSON.stringify(rawBase.installments || [])) out.installments = instNew;
+      }
+      var moveTarget = $('#peMoveSys') ? $('#peMoveSys').value : '';
+      var moved = false;
+      if (moveTarget) {
+        if (moveTarget === originSysId) delete S.state.admin.pkgMoves[pkgId];
+        else S.state.admin.pkgMoves[pkgId] = moveTarget;
+        moved = true;
+      }
       if (Object.keys(out).length) { out._updated_at = today(); S.state.admin.pkgOverrides[pkgId] = out; }
       else delete S.state.admin.pkgOverrides[pkgId];
-      persist('price_edit', 'اتحفظت تعديلات الباقة ✅', function () { U().closeModal(); U().rerender(); });
+      persist(moved ? 'package_move' : 'price_edit', moved ? 'اتنقلت الباقة واتحفظت تعديلاتها ✅' : 'اتحفظت تعديلات الباقة ✅', function () {
+        U().closeModal(); U().rerender();
+        if (root.WEText && WEText.clearDataTextKeys) WEText.clearDataTextKeys(['pkg:' + pkgId + ':']);
+      });
     };
     var pr = $('#peReset'); if (pr) pr.onclick = function () {
       U().confirmModal('استعادة «' + e.name + '» للأصلي هتمسح كل تعديلاتك عليها. متأكد؟', { title: 'استعادة الأصلي', okLabel: 'استعيد الأصلي', danger: true }).then(function (ok) {
@@ -342,11 +479,23 @@
     }
     U().openModal('<h2>➕ إضافة باقة — ' + esc(sys.name_ar) + '</h2><div id="admFormErr"></div>' +
       groupedMainFields(fieldRow) + availSelects({ billing: 'prepaid', period: 'monthly' }) +
+      '<fieldset class="adm-group"><legend>إضافة حقل</legend><div id="apAddedFields"></div>' +
+      '<label class="lbl">اختر حقلًا لإضافته</label><select id="apAddFieldSel"><option value="">—</option>' + ADDABLE_FIELDS.map(function (f) { return '<option value="' + esc(f[0]) + '">' + esc(f[1]) + '</option>'; }).join('') + '</select>' +
+      '<div class="actions"><button type="button" class="btn ghost sm" id="apAddFieldBtn">➕ إضافة الحقل</button></div></fieldset>' +
       '<fieldset class="adm-group"><legend>المزايا والملاحظات</legend>' +
       '<label class="lbl">المزايا (سطر لكل ميزة)</label><textarea data-f="features" rows="3"></textarea>' +
+      '<label class="lbl">كلمات بحث إضافية (سطر لكل كلمة)</label><textarea data-f="tags" rows="2"></textarea>' +
       '<label class="lbl">ملاحظات</label><textarea data-f="notes" rows="2"></textarea></fieldset>' +
       '<div class="actions"><button class="btn" id="apSave">💾 إضافة الباقة</button><button class="btn ghost sm" id="apCancel">إلغاء</button></div>');
     $('#apCancel').onclick = function () { U().closeModal(); };
+    $('#apAddFieldBtn').onclick = function () {
+      var sel = $('#apAddFieldSel');
+      var f = ADDABLE_FIELDS.find(function (x) { return x[0] === sel.value; });
+      if (!f) { U().toast('اختر حقلًا الأول'); return; }
+      if ($('[data-f="' + f[0] + '"]', $('#modalRoot'))) { U().toast('الحقل موجود بالفعل'); return; }
+      $('#apAddedFields').insertAdjacentHTML('beforeend', fieldRow(f[0], f[1], f[2]));
+      sel.value = '';
+    };
     $('#apSave').onclick = function () {
       var bad = invalidNumberField($('#modalRoot'), null);
       if (bad) { blockInvalidNumber(bad); return; }
@@ -354,7 +503,7 @@
       $all('[data-f]', $('#modalRoot')).forEach(function (inp) {
         var k = inp.dataset.f, v = inp.value.trim();
         if (!v) return;
-        if (k === 'features') { p.features = v.split('\n').map(function (x) { return x.trim(); }).filter(Boolean); return; }
+        if (k === 'features' || k === 'tags') { p[k] = v.split('\n').map(function (x) { return x.trim(); }).filter(Boolean); return; }
         p[k] = inp.dataset.num ? parseAdminNumber(v).value : v;
       });
       if (!p.name) { showFormError('اسم الباقة مطلوب — اكتبه في «البيانات الأساسية».'); return; }
@@ -363,37 +512,362 @@
     };
   }
 
+  /* Type of a package field inferred from the data (for null-valued
+     fields the editor still renders with the right input type). */
+  var _fieldTypeCache = null;
+  function fieldTypeOf(key) {
+    if (!_fieldTypeCache) {
+      _fieldTypeCache = {};
+      S.allPackages(true).forEach(function (p) {
+        Object.keys(p).forEach(function (k) {
+          if (_fieldTypeCache[k]) return;
+          var v = p[k];
+          if (typeof v === 'number') _fieldTypeCache[k] = 'number';
+          else if (typeof v === 'string') _fieldTypeCache[k] = 'text';
+          else if (typeof v === 'boolean') _fieldTypeCache[k] = 'bool';
+        });
+      });
+    }
+    return _fieldTypeCache[key] || null;
+  }
+
+  /* ---------- structural array editors (editability audit) ---------- */
+  function rowsEditorHtml(prefix, items, rowFn, addLabel) {
+    return '<div id="' + prefix + 'Rows">' + items.map(rowFn).join('') + '</div>' +
+      '<div class="actions"><button type="button" class="btn ghost sm" id="' + prefix + 'Add">➕ ' + esc(addLabel) + '</button></div>';
+  }
+  function bindRowsEditor(prefix, items, rowFn, emptyItem, collectFn) {
+    function render() {
+      var box = $('#' + prefix + 'Rows');
+      if (!box) return;
+      box.innerHTML = items.map(rowFn).join('');
+      $all('[data-rowdel]', box).forEach(function (b) {
+        b.onclick = function () { collectFn(items); items.splice(+b.dataset.rowdel, 1); render(); };
+      });
+    }
+    var add = $('#' + prefix + 'Add');
+    if (add) add.onclick = function () { collectFn(items); items.push(emptyItem()); render(); };
+    render();
+    return render;
+  }
+  function codeRow(prefix) {
+    return function (c, i) {
+      return '<div class="card"><label class="lbl">الكود</label><input data-rf="' + prefix + ':' + i + ':code" value="' + esc(c.code || '') + '" dir="ltr">' +
+        '<label class="lbl">الخدمة</label><input data-rf="' + prefix + ':' + i + ':service" value="' + esc(c.service || c.desc || '') + '">' +
+        '<label class="lbl">التصنيف</label><input data-rf="' + prefix + ':' + i + ':category" value="' + esc(c.category || '') + '">' +
+        '<div class="actions"><button type="button" class="btn danger sm" data-rowdel="' + i + '">حذف الكود</button></div></div>';
+    };
+  }
+  function collectCodes(prefix, items) {
+    var out = [];
+    items.forEach(function (c, i) {
+      var g = function (f) { var el = $('[data-rf="' + prefix + ':' + i + ':' + f + '"]'); return el ? el.value.trim() : ''; };
+      var code = g('code'), service = g('service');
+      if (!code && !service) return;
+      var cc = { code: code, service: service };
+      var cat = g('category'); if (cat) cc.category = cat;
+      if (c.reviewed_at) cc.reviewed_at = c.reviewed_at;
+      out.push(cc);
+    });
+    return out;
+  }
+  function feeRow(prefix) {
+    return function (f, i) {
+      var amt = f.amount_incl != null ? f.amount_incl : (f.amount != null ? f.amount : '');
+      return '<div class="card"><label class="lbl">اسم الرسم</label><input data-rf="' + prefix + ':' + i + ':name" value="' + esc(f.name || '') + '">' +
+        '<label class="lbl">المبلغ شامل الضريبة (جنيه)</label><input type="text" inputmode="decimal" autocomplete="off" data-rfnum="' + prefix + ':' + i + ':amount_incl" value="' + esc(amt) + '">' +
+        '<label class="lbl">المبلغ قبل الضريبة (جنيه)</label><input type="text" inputmode="decimal" autocomplete="off" data-rfnum="' + prefix + ':' + i + ':amount_excl" value="' + esc(f.amount_excl == null ? '' : f.amount_excl) + '">' +
+        '<label class="lbl">ملحوظة</label><input data-rf="' + prefix + ':' + i + ':notes" value="' + esc(f.notes || f.note || '') + '">' +
+        '<div class="actions"><button type="button" class="btn danger sm" data-rowdel="' + i + '">حذف الرسم</button></div></div>';
+    };
+  }
+  function collectFees(prefix, items) {
+    var out = [];
+    items.forEach(function (f, i) {
+      var g = function (fld) { var el = $('[data-rf="' + prefix + ':' + i + ':' + fld + '"]'); return el ? el.value.trim() : ''; };
+      var an = $('[data-rfnum="' + prefix + ':' + i + ':amount_incl"]');
+      var ae = $('[data-rfnum="' + prefix + ':' + i + ':amount_excl"]');
+      var name = g('name');
+      if (!name && !(an && an.value.trim())) return;
+      var c = { name: name };
+      if (an && an.value.trim()) c.amount_incl = parseAdminNumber(an.value).value;
+      if (ae && ae.value.trim()) c.amount_excl = parseAdminNumber(ae.value).value;
+      if (f.amount != null && c.amount_incl == null) c.amount = f.amount;
+      var notes = g('notes'); if (notes) c.notes = notes;
+      if (f.reviewed_at) c.reviewed_at = f.reviewed_at;
+      if (f.source) c.source = f.source;
+      out.push(c);
+    });
+    return out;
+  }
+  function procRow(prefix) {
+    return function (pr, i) {
+      return '<div class="card"><label class="lbl">عنوان الإجراء</label><input data-rf="' + prefix + ':' + i + ':title" value="' + esc(pr.title || '') + '">' +
+        '<label class="lbl">الخطوات (سطر لكل خطوة)</label><textarea data-rf="' + prefix + ':' + i + ':steps" rows="4">' + esc((pr.steps || []).join('\n')) + '</textarea>' +
+        '<label class="lbl">المستندات المطلوبة (سطر لكل مستند)</label><textarea data-rf="' + prefix + ':' + i + ':documents" rows="2">' + esc((pr.documents || []).join('\n')) + '</textarea>' +
+        '<label class="lbl">التصنيف</label><input data-rf="' + prefix + ':' + i + ':category" value="' + esc(pr.category || '') + '">' +
+        '<label class="lbl">ملحوظات</label><textarea data-rf="' + prefix + ':' + i + ':notes" rows="2">' + esc(pr.notes || '') + '</textarea>' +
+        '<div class="actions"><button type="button" class="btn danger sm" data-rowdel="' + i + '">حذف الإجراء</button></div></div>';
+    };
+  }
+  function collectProcs(prefix, items) {
+    var out = [];
+    items.forEach(function (pr, i) {
+      var g = function (f) { var el = $('[data-rf="' + prefix + ':' + i + ':' + f + '"]'); return el ? el.value : ''; };
+      var title = g('title').trim();
+      if (!title) return;
+      var c = { title: title, steps: g('steps').split('\n').map(function (x) { return x.trim(); }).filter(Boolean), documents: g('documents').split('\n').map(function (x) { return x.trim(); }).filter(Boolean) };
+      var cat = g('category').trim(); if (cat) c.category = cat;
+      var notes = g('notes').trim(); if (notes) c.notes = notes;
+      if (pr.wiki != null) c.wiki = pr.wiki;
+      if (pr.reviewed_at) c.reviewed_at = pr.reviewed_at;
+      out.push(c);
+    });
+    return out;
+  }
+  function faqRow(prefix) {
+    return function (fq, i) {
+      return '<div class="card"><label class="lbl">السؤال</label><textarea data-rf="' + prefix + ':' + i + ':q" rows="2">' + esc(fq.q || '') + '</textarea>' +
+        '<label class="lbl">الإجابة</label><textarea data-rf="' + prefix + ':' + i + ':a" rows="3">' + esc(fq.a || '') + '</textarea>' +
+        '<div class="actions"><button type="button" class="btn danger sm" data-rowdel="' + i + '">حذف السؤال</button></div></div>';
+    };
+  }
+  function collectFaqs(prefix, items) {
+    var out = [];
+    items.forEach(function (fq, i) {
+      var q = $('[data-rf="' + prefix + ':' + i + ':q"]'), a = $('[data-rf="' + prefix + ':' + i + ':a"]');
+      var qv = q ? q.value.trim() : '';
+      if (!qv) return;
+      out.push({ q: qv, a: a ? a.value.trim() : '' });
+    });
+    return out;
+  }
+  function instRow(prefix) {
+    return function (x, i) {
+      return '<div class="card"><label class="lbl">الجهاز</label><input data-rf="' + prefix + ':' + i + ':device" value="' + esc(x.device || '') + '">' +
+        ['cash_incl', 'down20', 'monthly12_down20', 'down50', 'monthly12_down50'].map(function (f) {
+          return '<label class="lbl">' + esc(S.FIELD_LABELS[f] || f) + '</label><input type="text" inputmode="decimal" autocomplete="off" data-rfnum="' + prefix + ':' + i + ':' + f + '" value="' + esc(x[f] == null ? '' : x[f]) + '">';
+        }).join('') +
+        '<label class="lbl">ملحوظة</label><input data-rf="' + prefix + ':' + i + ':note" value="' + esc(x.note || '') + '">' +
+        '<div class="actions"><button type="button" class="btn danger sm" data-rowdel="' + i + '">حذف الجهاز</button></div></div>';
+    };
+  }
+  function collectInsts(prefix, items) {
+    var out = [];
+    items.forEach(function (x, i) {
+      var dev = $('[data-rf="' + prefix + ':' + i + ':device"]');
+      var c = {};
+      if (dev && dev.value.trim()) c.device = dev.value.trim();
+      ['cash_incl', 'down20', 'monthly12_down20', 'down50', 'monthly12_down50'].forEach(function (f) {
+        var el = $('[data-rfnum="' + prefix + ':' + i + ':' + f + '"]');
+        if (el && el.value.trim()) c[f] = parseAdminNumber(el.value).value;
+      });
+      var n = $('[data-rf="' + prefix + ':' + i + ':note"]');
+      if (n && n.value.trim()) c.note = n.value.trim();
+      if (Object.keys(c).length) out.push(c);
+    });
+    return out;
+  }
+  function xrefRow(prefix, systems) {
+    return function (x, i) {
+      return '<div class="card"><label class="lbl">النظام المرتبط</label><select data-rf="' + prefix + ':' + i + ':system">' + systems.map(function (s) {
+        return '<option value="' + esc(s.id) + '"' + (x.system === s.id ? ' selected' : '') + '>' + esc(s.name_ar) + '</option>';
+      }).join('') + '</select>' +
+        '<label class="lbl">ملحوظة الربط</label><textarea data-rf="' + prefix + ':' + i + ':note" rows="2">' + esc(x.note || '') + '</textarea>' +
+        '<div class="actions"><button type="button" class="btn danger sm" data-rowdel="' + i + '">حذف الربط</button></div></div>';
+    };
+  }
+  function collectXrefs(prefix, items) {
+    var out = [];
+    items.forEach(function (x, i) {
+      var s = $('[data-rf="' + prefix + ':' + i + ':system"]'), n = $('[data-rf="' + prefix + ':' + i + ':note"]');
+      if (!s) return;
+      out.push({ system: s.value, note: n ? n.value.trim() : '' });
+    });
+    return out;
+  }
+  function invalidRowsNumber() {
+    var bad = null;
+    $all('[data-rfnum]', $('#modalRoot')).forEach(function (inp) {
+      if (bad) return;
+      var f = inp.dataset.rfnum.split(':')[2];
+      var r = parseAdminNumber(inp.value);
+      if (!r.ok) bad = { key: f, reason: 'not-a-number', input: inp };
+      else if (r.value != null && r.value < 0) bad = { key: f, reason: 'negative', input: inp };
+    });
+    return bad;
+  }
+  function cloneJson(x) { return x == null ? x : JSON.parse(JSON.stringify(x)); }
+
   function openSystemEditor(sysId) {
     var sys = S.getSystem(sysId); if (!sys) return;
     var ov = S.state.admin.sysOverrides[sysId] || {};
-    U().openModal('<h2>✏️ تعديل نظام — ' + esc(sys.name_ar) + '</h2><p class="muted">التعديلات بتتحفظ على السيرفر وبتظهر لكل الموظفين فورًا، وبتتسجل في سجل التدقيق — البيانات الأصلية نفسها مش بتتغيّر.</p>' +
+    var rawSys = (S.state.K.systems || []).find(function (s) { return s.id === sysId; }) || (S.state.admin.addedSystems || []).find(function (s) { return s.id === sysId; }) || sys;
+    var bs = S.systemBillingState(sys);
+    var billSel = bs.manual ? bs.group : bs.group;
+    var billConfirmed = bs.confirmed;
+    var codesW = cloneJson(sys.codes || []).filter(function (c) { return !c.id; });
+    var feesW = cloneJson(sys.fees || []).filter(function (f) { return !f.id; });
+    var procsW = cloneJson(sys.procedures || []).filter(function (pr) { return !pr.id; });
+    var faqsW = cloneJson(sys.faqs || []);
+    var instsW = cloneJson(sys.installments || []);
+    var xrefsW = cloneJson(sys.cross_refs || []);
+    var allSystems = S.getSystems(true);
+    var matrixHtml = '';
+    if (sys.matrices) {
+      matrixHtml = '<fieldset class="adm-group"><legend>جداول أسعار Gold Home (حسب سعة سوبر)</legend>' + Object.keys(sys.matrices).map(function (mn) {
+        var m = sys.matrices[mn];
+        var tiers = {};
+        Object.keys(m.rows_super_gb || {}).forEach(function (gb) { Object.keys(m.rows_super_gb[gb]).forEach(function (t) { tiers[t] = 1; }); });
+        var tierList = Object.keys(tiers).sort(function (a, b) { return +a - +b; });
+        return '<h3>' + esc(mn === 'gold_home_staff50_price_incl' ? 'بعد خصم الموظفين 50%' : 'قبل الخصم') + '</h3>' +
+          Object.keys(m.rows_super_gb || {}).sort(function (a, b) { return +a - +b; }).map(function (gb) {
+            return '<div class="card"><b>سوبر ' + esc(gb) + ' جيجا</b>' + tierList.map(function (t) {
+              var v = m.rows_super_gb[gb][t];
+              return '<label class="lbl">Gold ' + esc(t) + '</label><input type="text" inputmode="decimal" autocomplete="off" data-rfnum="mx:' + esc(mn) + ':' + esc(gb) + ':' + esc(t) + '" value="' + esc(v == null ? '' : v) + '">';
+            }).join('') + '</div>';
+          }).join('') +
+          '<label class="lbl">ملحوظة الجدول</label><textarea data-mxnote="' + esc(mn) + '" rows="2">' + esc(m.note || '') + '</textarea>';
+      }).join('') + '</fieldset>';
+    }
+    U().openModal('<h2>✏️ تعديل نظام — ' + esc(sys.name_ar) + '</h2><p class="muted">التعديلات بتتحفظ على السيرفر وبتظهر لكل الموظفين فورًا، وبتتسجل في سجل التدقيق — البيانات الأصلية نفسها مش بتتغيّر.</p><div id="admFormErr"></div>' +
+      '<fieldset class="adm-group"><legend>نوع النظام (تصنيف الفوترة)</legend>' +
+      '<p class="muted small">حدد نوع النظام بنفسك: أول ما تحدد، النظام بينتقل فورًا للقسم الصحيح (كارت/فاتورة/شركات) في كل مكان، وتصنيفك هو الحقيقة النهائية ومش بيتغير بأي تحديث.</p>' +
+      billingSegmented(sysId, billSel) +
+      '<p class="muted small" id="seBillState">' + (billConfirmed ? '✅ التصنيف مؤكد يدويًا — ' + esc(S.GROUP_SHORT[billSel] || billSel) : '⚠️ التصنيف غير مؤكد — الحالي: ' + esc(S.GROUP_SHORT[bs.group] || bs.group) + (bs.uncertainCount ? ' · ' + esc(bs.uncertainCount) + ' باقة غير مؤكدة التصنيف' : '')) + '</p>' +
+      (bs.manual ? '<div class="actions"><button type="button" class="btn ghost sm" id="seBillReset">إلغاء التصنيف اليدوي</button></div>' : '') +
+      '</fieldset>' +
       '<fieldset class="adm-group"><legend>البيانات الأساسية</legend>' +
       '<label class="lbl">الاسم بالعربي</label><input id="seNameAr" value="' + esc(sys.name_ar) + '">' +
-      '<label class="lbl">الاسم بالإنجليزي</label><input id="seNameEn" value="' + esc(sys.name_en || '') + '"></fieldset>' +
+      '<label class="lbl">الاسم بالإنجليزي</label><input id="seNameEn" value="' + esc(sys.name_en || '') + '">' +
+      '<label class="lbl">فئة المعرفة (KB)</label>' + kbCategorySelect('__se_kb_category', sys.kb_category || '').replace('data-f=', 'id="seKbCat" data-x=') +
+      '<label class="lbl">الرابط الرسمي te.eg</label><input id="seOffUrl" value="' + esc(sys.official_url || '') + '" dir="ltr">' +
+      '<label class="lbl">نوع الرابط الرسمي</label><input id="seOffUrlType" value="' + esc(sys.official_url_type || '') + '">' +
+      '<label class="lbl">النظام البديل (للموقوفات)</label><select id="seSuccessor"><option value="">—</option>' + allSystems.filter(function (s) { return s.id !== sysId; }).map(function (s) { return '<option value="' + esc(s.id) + '"' + (sys.successor === s.id ? ' selected' : '') + '>' + esc(s.name_ar) + '</option>'; }).join('') + '</select></fieldset>' +
       '<fieldset class="adm-group"><legend>محتوى النظام</legend>' +
       '<label class="lbl">نبذة النظام</label><textarea id="seDesc" rows="4">' + esc(sys.description || '') + '</textarea>' +
+      '<label class="lbl">ملحوظة التوفر</label><textarea id="seAvailNote" rows="2">' + esc(sys.availability_note || '') + '</textarea>' +
       '<label class="lbl">المزايا (سطر لكل ميزة)</label><textarea id="seFeats" rows="5">' + esc((sys.system_features || []).join('\n')) + '</textarea>' +
-      '<label class="lbl">الشروط (سطر لكل شرط)</label><textarea id="seConds" rows="5">' + esc((sys.conditions || []).join('\n')) + '</textarea></fieldset>' +
+      '<label class="lbl">الشروط (سطر لكل شرط)</label><textarea id="seConds" rows="5">' + esc((sys.conditions || []).join('\n')) + '</textarea>' +
+      '<label class="lbl">ملاحظات المصدر (سطر لكل ملاحظة)</label><textarea id="seSnotes" rows="3">' + esc((sys.source_notes || []).join('\n')) + '</textarea></fieldset>' +
       '<fieldset class="adm-group"><legend>التوفر والقسم</legend>' +
       '<label class="lbl">التوفر (Grandfather)</label><select id="seAvail"><option value="current"' + ((sys.availability || 'current') === 'current' ? ' selected' : '') + '>متاح للبيع الجديد</option><option value="grandfather"' + (sys.availability === 'grandfather' ? ' selected' : '') + '>Grandfather — عملاء حاليين فقط</option><option value="check"' + (sys.availability === 'check' ? ' selected' : '') + '>قيد التأكيد</option></select>' +
       '<label class="lbl">القسم</label><select id="seDiv">' + (S.state.K.divisions || []).map(function (d) { return '<option value="' + esc(d.id) + '"' + (sys.division === d.id ? ' selected' : '') + '>' + esc(d.name_ar) + '</option>'; }).join('') + '</select></fieldset>' +
+      '<fieldset class="adm-group"><legend>أكواد النظام</legend>' + rowsEditorHtml('seCodes', codesW, codeRow('seCodes'), 'إضافة كود') + '</fieldset>' +
+      '<fieldset class="adm-group"><legend>رسوم النظام</legend>' + rowsEditorHtml('seFees', feesW, feeRow('seFees'), 'إضافة رسم') + '</fieldset>' +
+      '<fieldset class="adm-group"><legend>إجراءات النظام</legend>' + rowsEditorHtml('seProcs', procsW, procRow('seProcs'), 'إضافة إجراء') + '</fieldset>' +
+      '<fieldset class="adm-group"><legend>أسئلة شائعة</legend>' + rowsEditorHtml('seFaqs', faqsW, faqRow('seFaqs'), 'إضافة سؤال') + '</fieldset>' +
+      (instsW.length || sysId === 'we-air' ? '<fieldset class="adm-group"><legend>تقسيط الأجهزة</legend>' + rowsEditorHtml('seInsts', instsW, instRow('seInsts'), 'إضافة جهاز') + '</fieldset>' : '') +
+      matrixHtml +
+      '<fieldset class="adm-group"><legend>روابط بأنظمة تانية</legend>' + rowsEditorHtml('seXrefs', xrefsW, xrefRow('seXrefs', allSystems), 'إضافة ربط') + '</fieldset>' +
       '<div class="actions"><button class="btn" id="seSave">💾 حفظ</button>' +
       (Object.keys(ov).length ? '<button class="btn danger sm" id="seReset">استعادة الأصلي</button>' : '') +
       '<button class="btn ghost sm" id="seCustom">➕ حقول مخصصة</button>' +
       '<button class="btn ghost sm" id="seCancel">إلغاء</button></div>');
     $('#seCancel').onclick = function () { U().closeModal(); };
-    $('#seSave').onclick = function () {
-      S.state.admin.sysOverrides[sysId] = {
-        name_ar: $('#seNameAr').value.trim() || sys.name_ar,
-        name_en: $('#seNameEn').value.trim(),
-        description: $('#seDesc').value.trim(),
-        system_features: $('#seFeats').value.split('\n').map(function (x) { return x.trim(); }).filter(Boolean),
-        conditions: $('#seConds').value.split('\n').map(function (x) { return x.trim(); }).filter(Boolean),
-        availability: $('#seAvail').value,
-        division: $('#seDiv').value,
-        _updated_at: today()
+    $all('[data-billseg]', $('#modalRoot')).forEach(function (b) {
+      b.onclick = function () {
+        billSel = b.dataset.billseg.split(':')[1];
+        billConfirmed = true;
+        $all('[data-billseg]', $('#modalRoot')).forEach(function (x) {
+          var on = x.dataset.billseg.split(':')[1] === billSel;
+          x.classList.toggle('ghost', !on);
+          x.setAttribute('aria-pressed', on ? 'true' : 'false');
+        });
+        var st = $('#seBillState');
+        if (st) st.textContent = '✅ التصنيف مؤكد يدويًا — ' + (S.GROUP_SHORT[billSel] || billSel) + ' (هيتطبق عند الحفظ)';
       };
-      persist('system_edit', 'اتحفظ تعديل النظام ✅', function () { U().closeModal(); U().rerender(); });
+    });
+    var billReset = $('#seBillReset');
+    if (billReset) billReset.onclick = function () {
+      billSel = null; billConfirmed = false;
+      var st = $('#seBillState');
+      if (st) st.textContent = '⚠️ التصنيف اليدوي هيتلغي عند الحفظ — هيرجع للتصنيف التلقائي';
+    };
+    bindRowsEditor('seCodes', codesW, codeRow('seCodes'), function () { return { code: '', service: '' }; }, function (items) { var c = collectCodes('seCodes', items); items.length = 0; c.forEach(function (x) { items.push(x); }); });
+    bindRowsEditor('seFees', feesW, feeRow('seFees'), function () { return { name: '', amount_incl: '' }; }, function (items) { var c = collectFees('seFees', items); items.length = 0; c.forEach(function (x) { items.push(x); }); });
+    bindRowsEditor('seProcs', procsW, procRow('seProcs'), function () { return { title: '', steps: [], documents: [] }; }, function (items) { var c = collectProcs('seProcs', items); items.length = 0; c.forEach(function (x) { items.push(x); }); });
+    bindRowsEditor('seFaqs', faqsW, faqRow('seFaqs'), function () { return { q: '', a: '' }; }, function (items) { var c = collectFaqs('seFaqs', items); items.length = 0; c.forEach(function (x) { items.push(x); }); });
+    if ($('#seInstsRows')) bindRowsEditor('seInsts', instsW, instRow('seInsts'), function () { return { device: '' }; }, function (items) { var c = collectInsts('seInsts', items); items.length = 0; c.forEach(function (x) { items.push(x); }); });
+    bindRowsEditor('seXrefs', xrefsW, xrefRow('seXrefs', allSystems), function () { return { system: allSystems[0] ? allSystems[0].id : '', note: '' }; }, function (items) { var c = collectXrefs('seXrefs', items); items.length = 0; c.forEach(function (x) { items.push(x); }); });
+    $('#seSave').onclick = function () {
+      var bad = invalidRowsNumber();
+      if (bad) { blockInvalidNumber(bad); return; }
+      var so = {};
+      Object.keys(ov).forEach(function (k) { if (k.charAt(0) !== '_') so[k] = ov[k]; });
+      so.name_ar = $('#seNameAr').value.trim() || sys.name_ar;
+      so.name_en = $('#seNameEn').value.trim();
+      so.description = $('#seDesc').value.trim();
+      so.availability_note = $('#seAvailNote').value.trim();
+      so.system_features = $('#seFeats').value.split('\n').map(function (x) { return x.trim(); }).filter(Boolean);
+      so.conditions = $('#seConds').value.split('\n').map(function (x) { return x.trim(); }).filter(Boolean);
+      var sn = $('#seSnotes').value.split('\n').map(function (x) { return x.trim(); }).filter(Boolean);
+      if (JSON.stringify(sn) !== JSON.stringify(rawSys.source_notes || [])) so.source_notes = sn; else delete so.source_notes;
+      so.availability = $('#seAvail').value;
+      so.division = $('#seDiv').value;
+      var kc = $('#seKbCat').value;
+      if (kc) so.kb_category = kc; else delete so.kb_category;
+      var ou = $('#seOffUrl').value.trim();
+      if (ou !== (rawSys.official_url || '')) so.official_url = ou; else delete so.official_url;
+      var out2 = $('#seOffUrlType').value.trim();
+      if (out2 !== (rawSys.official_url_type || '')) so.official_url_type = out2; else delete so.official_url_type;
+      var succ = $('#seSuccessor').value;
+      if (succ !== (rawSys.successor || '')) so.successor = succ; else delete so.successor;
+      var writtenArrays = [];
+      function setArray(field, value, baseVal) {
+        if (JSON.stringify(value) !== JSON.stringify(baseVal || [])) { so[field] = value; writtenArrays.push(field); }
+        else delete so[field];
+      }
+      setArray('codes', collectCodes('seCodes', codesW), (rawSys.codes || []).filter(function (c) { return !c.id; }));
+      setArray('fees', collectFees('seFees', feesW), (rawSys.fees || []).filter(function (f) { return !f.id; }));
+      setArray('procedures', collectProcs('seProcs', procsW), (rawSys.procedures || []).filter(function (pr) { return !pr.id; }));
+      setArray('faqs', collectFaqs('seFaqs', faqsW), rawSys.faqs || []);
+      if ($('#seInstsRows')) setArray('installments', collectInsts('seInsts', instsW), rawSys.installments || []);
+      setArray('cross_refs', collectXrefs('seXrefs', xrefsW), rawSys.cross_refs || []);
+      if (sys.matrices) {
+        var mats = {};
+        Object.keys(sys.matrices).forEach(function (mn) {
+          var m = sys.matrices[mn];
+          var rows = {};
+          Object.keys(m.rows_super_gb || {}).forEach(function (gb) {
+            rows[gb] = {};
+            Object.keys(m.rows_super_gb[gb]).forEach(function (t) {
+              var inp = $('[data-rfnum="mx:' + mn + ':' + gb + ':' + t + '"]');
+              var r = inp ? parseAdminNumber(inp.value) : { empty: true };
+              if (!r.empty) rows[gb][t] = r.value;
+            });
+          });
+          mats[mn] = { rows_super_gb: rows };
+          var noteEl = $('[data-mxnote="' + mn + '"]');
+          if (noteEl && noteEl.value.trim()) mats[mn].note = noteEl.value.trim();
+        });
+        if (JSON.stringify(mats) !== JSON.stringify(rawSys.matrices || {})) { so.matrices = mats; writtenArrays.push('matrices'); }
+        else delete so.matrices;
+      }
+      if (billSel) { so.billing_group = billSel; so.billing_confirmed = true; }
+      else { delete so.billing_group; delete so.billing_confirmed; }
+      so._updated_at = today();
+      S.state.admin.sysOverrides[sysId] = so;
+      var why = billConfirmed ? 'billing_classify' : 'system_edit';
+      persist(why, billConfirmed ? 'اتأكد تصنيف النظام واتحفظ تعديله ✅' : 'اتحفظ تعديل النظام ✅', function () {
+        U().closeModal(); U().rerender();
+        if (root.WEText) {
+          var prefixes = ['sys:' + sysId + ':'];
+          if (writtenArrays.indexOf('fees') !== -1) prefixes.push('fee:' + sysId + ':');
+          if (writtenArrays.indexOf('codes') !== -1) prefixes.push('code:' + sysId + ':');
+          if (writtenArrays.indexOf('procedures') !== -1) prefixes.push('proc:' + sysId + ':');
+          if (writtenArrays.indexOf('faqs') !== -1) prefixes.push('faq:' + sysId + ':');
+          if (writtenArrays.indexOf('installments') !== -1) prefixes.push('inst:' + sysId + ':');
+          if (writtenArrays.indexOf('cross_refs') !== -1) prefixes.push('xref:' + sysId + ':');
+          if (WEText.clearDataTextKeys) WEText.clearDataTextKeys(prefixes);
+          if (WEText.archiveNumsFor) {
+            if (writtenArrays.indexOf('fees') !== -1) WEText.archiveNumsFor('fee:' + sysId + ':');
+            if (writtenArrays.indexOf('codes') !== -1) WEText.archiveNumsFor('code:' + sysId + ':');
+            if (writtenArrays.indexOf('installments') !== -1) WEText.archiveNumsFor('inst:' + sysId + ':');
+            if (writtenArrays.indexOf('matrices') !== -1) WEText.archiveNumsFor('matrix:' + sysId + ':');
+          }
+        }
+      });
     };
     var sr = $('#seReset'); if (sr) sr.onclick = function () {
       U().confirmModal('استعادة «' + sys.name_ar + '» للأصلي هتمسح كل تعديلاتك عليه. متأكد؟', { title: 'استعادة الأصلي', okLabel: 'استعيد الأصلي', danger: true }).then(function (ok) {
@@ -481,7 +955,7 @@
   function resetAllAdmin() {
     U().confirmModal('استعادة البيانات الأصلية هتمسح كل تعديلاتك وإضافاتك (الباقات والأنظمة المضافة والتعديلات). التارجت والمبيعات مش هيتأثروا. متأكد؟', { title: 'استعادة البيانات الأصلية', okLabel: 'استعيد الأصلي', danger: true }).then(function (ok) {
       if (!ok) return;
-      S.state.admin = { pkgOverrides: {}, pkgCustomFields: {}, sysCustomFields: {}, sysOverrides: {}, addedPackages: {}, addedSystems: [], hiddenPackages: {}, hiddenSystems: {} };
+      S.state.admin = { pkgOverrides: {}, pkgCustomFields: {}, sysCustomFields: {}, sysOverrides: {}, addedPackages: {}, addedSystems: [], addedCodes: {}, addedFees: {}, addedProcedures: {}, hiddenPackages: {}, hiddenSystems: {}, generalOverrides: {}, divisionOverrides: {}, profileOverrides: {}, synonymOverrides: {}, coachOverrides: {}, kbmetaOverrides: {}, pkgMoves: {} };
       persist('reset_all', 'رجعنا للبيانات الأصلية ✅', function () { U().rerender(); });
     });
   }
@@ -508,12 +982,16 @@
     ['kbm', '🧠 إدارة المعرفة'],
     ['queue', '📥 قائمة المراجعة'],
     ['content', 'المحتوى'],
+    ['billing', '🧾 تصنيف الفوترة'],
+    ['general', '📚 المحتوى العام'],
+    ['kbsettings', '⚙️ إعدادات المعرفة'],
     ['prices', 'الأسعار'],
     ['sources', 'المصادر والتعارضات'],
     ['docs', 'المستندات والمراجعة'],
     ['forms', 'النماذج'],
     ['texts', 'النصوص والأرقام'],
     ['audit', '🛡️ سجل التدقيق'],
+    ['backup', '💾 النسخ الاحتياطي'],
     ['settings', 'الإعدادات']
   ];
 
@@ -558,7 +1036,9 @@
       '<div id="admKbKpis"></div>' +
       '<h3 class="h-sec" style="margin-top:14px">🛡️ سجل تدقيق الأدمن</h3><div id="admAudit"><p class="muted small">⏳ جارٍ تحميل سجل التدقيق…</p></div>' +
       '<p class="muted small" id="admBuildStamp">ختم إصدار الموقع: جارٍ القراءة…</p></div>';
+    var unconfirmedSystems = S.getSystems(true).filter(function (s) { return !S.systemBillingState(s).confirmed; }).length;
     h += '<div class="card"><h2 class="h-sec">روابط سريعة</h2><div class="actions">' +
+      '<button class="btn secondary sm" data-admgo="billing">🧾 تصنيف الفوترة (' + esc(unconfirmedSystems) + ' نظام غير مؤكد)</button>' +
       '<button class="btn secondary sm" data-admgo="kbm">🧠 إدارة المعرفة</button>' +
       '<button class="btn secondary sm" data-admgo="queue">📥 قائمة المراجعة</button>' +
       '<button class="btn secondary sm" data-admgo="audit">🛡️ سجل التدقيق</button>' +
@@ -597,6 +1077,265 @@
         '<div class="actions"><button class="btn secondary sm" data-addsys="' + esc(d.id) + '">➕ نظام جديد في ' + esc(d.name_ar) + '</button></div></div>';
     }).join('');
     return h;
+  }
+
+  /* ---------- billing classification review (Amr, 2026-12-10) ---------- */
+  function billingHtml() {
+    var systems = S.getSystems(true).map(function (s) { return { s: s, st: S.systemBillingState(s) }; });
+    systems.sort(function (a, b) {
+      var rank = function (x) { return x.st.confirmed ? 2 : ((x.st.uncertainCount > 0 || x.st.mixed) ? 0 : 1); };
+      var d = rank(a) - rank(b);
+      if (d) return d;
+      return (b.st.uncertainCount - a.st.uncertainCount) || String(a.s.name_ar).localeCompare(String(b.s.name_ar), 'ar');
+    });
+    var confirmed = systems.filter(function (x) { return x.st.confirmed; }).length;
+    var h = '<div class="card"><h2 class="h-sec">🧾 تصنيف الفوترة — كارت أم فاتورة أم شركات؟</h2>' +
+      '<p class="muted">حدد نوع كل نظام بنفسك: أول ما تحدد، النظام بينتقل فورًا للقسم الصحيح في كل مكان (القوائم، البحث، المقارنة، إجابات المساعد). تصنيفك هو الحقيقة النهائية ومش بيتغير بأي تحديث أو مزامنة. الأنظمة غير المؤكدة أو اللي فيها باقات مشكوك في تصنيفها ظاهرة الأول.</p>' +
+      '<p class="muted small">المؤكد يدويًا: <b>' + esc(confirmed) + '</b> من ' + esc(systems.length) + ' نظام</p></div>';
+    h += systems.map(function (x) {
+      var s = x.s, st = x.st;
+      var div = (S.state.K.divisions || []).find(function (d) { return d.id === s.division; });
+      var counts = S.GROUP_ORDER.filter(function (g) { return st.counts[g] > 0; }).map(function (g) { return S.GROUP_SHORT[g] + ' ' + st.counts[g]; }).join(' · ');
+      return '<div class="card"><div class="kv"><span><b>' + esc(s.name_ar) + '</b> <span class="muted small">' + esc(div ? div.name_ar : s.division) + ' · ' + esc((s.packages || []).length) + ' باقة' + (counts ? ' · ' + esc(counts) : '') + '</span><br>' +
+        (st.confirmed ? '<span class="badge green">✅ مؤكد يدويًا — ' + esc(S.GROUP_SHORT[st.group]) + '</span>' : '<span class="badge amber">⚠️ غير مؤكد — الحالي: ' + esc(S.GROUP_SHORT[st.group]) + (st.uncertainCount ? ' · ' + esc(st.uncertainCount) + ' باقة غير مؤكدة' : '') + (st.mixed ? ' · مختلط' : '') + '</span>') +
+        '</span></div>' +
+        billingSegmented(s.id, st.group) +
+        '<div class="actions">' +
+        (st.confirmed ? '' : '<button type="button" class="btn secondary sm" data-billconfirm="' + esc(s.id) + '">✔ تأكيد الحالي (' + esc(S.GROUP_SHORT[st.group]) + ')</button>') +
+        (st.manual ? '<button type="button" class="btn ghost sm" data-billreset="' + esc(s.id) + '">إلغاء التصنيف اليدوي</button>' : '') +
+        '<button type="button" class="btn ghost sm" data-sysopen="' + esc(s.id) + '">فتح النظام</button></div></div>';
+    }).join('');
+    return h;
+  }
+  function setSystemBilling(sysId, group) {
+    var so = S.state.admin.sysOverrides[sysId] || {};
+    so.billing_group = group;
+    so.billing_confirmed = true;
+    so._updated_at = today();
+    S.state.admin.sysOverrides[sysId] = so;
+    var sys = S.getSystem(sysId);
+    persist('billing_classify', 'اتأكد تصنيف «' + (sys ? sys.name_ar : sysId) + '» — ' + (S.GROUP_SHORT[group] || group) + ' ✅', function () { U().rerender(); });
+  }
+  function bindBilling(el) {
+    $all('[data-billseg]', el).forEach(function (b) {
+      b.onclick = function () {
+        var parts = b.dataset.billseg.split(':');
+        setSystemBilling(parts[0], parts[1]);
+      };
+    });
+    $all('[data-billconfirm]', el).forEach(function (b) {
+      b.onclick = function () {
+        var sys = S.getSystem(b.dataset.billconfirm);
+        if (sys) setSystemBilling(sys.id, S.systemBillingState(sys).group);
+      };
+    });
+    $all('[data-billreset]', el).forEach(function (b) {
+      b.onclick = function () {
+        var so = S.state.admin.sysOverrides[b.dataset.billreset];
+        if (so) { delete so.billing_group; delete so.billing_confirmed; if (!Object.keys(so).filter(function (k) { return k.charAt(0) !== '_'; }).length) delete S.state.admin.sysOverrides[b.dataset.billreset]; }
+        persist('billing_classify', 'اتلغى التصنيف اليدوي — رجع للتصنيف التلقائي', function () { U().rerender(); });
+      };
+    });
+  }
+
+  /* ---------- general content editor ---------- */
+  function generalHtml() {
+    var g = S.state.K.general || {};
+    return '<div class="card"><h2 class="h-sec">📚 المحتوى العام</h2>' +
+      '<p class="muted">الأكواد والرسوم والإجراءات والنماذج العامة اللي مش مربوطة بنظام واحد. التعديلات بتتحفظ على السيرفر وبتظهر لكل الموظفين والمساعد فورًا.</p></div>' +
+      '<div class="card"><h3>الأكواد العامة (' + esc((g.codes || []).length) + ')</h3>' + rowsEditorHtml('gnCodes', cloneJson(g.codes || []), codeRow('gnCodes'), 'إضافة كود عام') + '</div>' +
+      '<div class="card"><h3>الرسوم العامة (' + esc((g.fees || []).length) + ')</h3>' + rowsEditorHtml('gnFees', cloneJson(g.fees || []), feeRow('gnFees'), 'إضافة رسم عام') + '</div>' +
+      '<div class="card"><h3>الإجراءات العامة (' + esc((g.procedures || []).length) + ')</h3>' + rowsEditorHtml('gnProcs', cloneJson(g.procedures || []), procRow('gnProcs'), 'إضافة إجراء عام') + '</div>' +
+      '<div class="card"><h3>بيانات النماذج الرسمية (' + esc((g.forms || []).length) + ')</h3><div id="gnFormsRows"></div></div>' +
+      '<div class="actions"><button class="btn" id="gnSave">💾 حفظ المحتوى العام</button></div>';
+  }
+  function bindGeneral(el) {
+    var g = S.state.K.general || {};
+    var codesW = cloneJson(g.codes || []), feesW = cloneJson(g.fees || []), procsW = cloneJson(g.procedures || []);
+    var formsW = cloneJson(g.forms || []);
+    function formRow(fm, i) {
+      return '<div class="card"><b>' + esc(fm.id) + '</b>' +
+        '<label class="lbl">العنوان</label><input data-rf="gnForms:' + i + ':title" value="' + esc(fm.title || '') + '">' +
+        '<label class="lbl">الغرض</label><textarea data-rf="gnForms:' + i + ':purpose" rows="2">' + esc(fm.purpose || '') + '</textarea>' +
+        '<label class="lbl">المستندات (سطر لكل مستند)</label><textarea data-rf="gnForms:' + i + ':documents" rows="2">' + esc((fm.documents || []).join('\n')) + '</textarea>' +
+        '<label class="lbl">الحقول (سطر لكل حقل)</label><textarea data-rf="gnForms:' + i + ':fields" rows="2">' + esc((fm.fields || []).join('\n')) + '</textarea>' +
+        '<label class="lbl">ملحوظات</label><textarea data-rf="gnForms:' + i + ':notes" rows="2">' + esc(fm.notes || '') + '</textarea></div>';
+    }
+    var fb = $('#gnFormsRows', el);
+    if (fb) fb.innerHTML = formsW.map(formRow).join('');
+    bindRowsEditor('gnCodes', codesW, codeRow('gnCodes'), function () { return { code: '', service: '' }; }, function (items) { var c = collectCodes('gnCodes', items); items.length = 0; c.forEach(function (x) { items.push(x); }); });
+    bindRowsEditor('gnFees', feesW, feeRow('gnFees'), function () { return { name: '', amount_incl: '' }; }, function (items) { var c = collectFees('gnFees', items); items.length = 0; c.forEach(function (x) { items.push(x); }); });
+    bindRowsEditor('gnProcs', procsW, procRow('gnProcs'), function () { return { title: '', steps: [], documents: [] }; }, function (items) { var c = collectProcs('gnProcs', items); items.length = 0; c.forEach(function (x) { items.push(x); }); });
+    var save = $('#gnSave', el);
+    if (save) save.onclick = function () {
+      var bad = invalidRowsNumber();
+      if (bad) { blockInvalidNumber(bad); return; }
+      var base = S.baseGeneral();
+      var go = {};
+      var written = [];
+      function setGen(field, value) {
+        if (JSON.stringify(value) !== JSON.stringify(base[field] || [])) { go[field] = value; written.push(field); }
+      }
+      setGen('codes', collectCodes('gnCodes', codesW));
+      setGen('fees', collectFees('gnFees', feesW));
+      setGen('procedures', collectProcs('gnProcs', procsW));
+      var formsNew = formsW.map(function (fm, i) {
+        var c = cloneJson(fm);
+        var g2 = function (f) { var e2 = $('[data-rf="gnForms:' + i + ':' + f + '"]', el); return e2 ? e2.value : ''; };
+        c.title = g2('title').trim() || fm.title;
+        c.purpose = g2('purpose').trim();
+        c.documents = g2('documents').split('\n').map(function (x) { return x.trim(); }).filter(Boolean);
+        c.fields = g2('fields').split('\n').map(function (x) { return x.trim(); }).filter(Boolean);
+        c.notes = g2('notes').trim();
+        return c;
+      });
+      setGen('forms', formsNew);
+      S.state.admin.generalOverrides = go;
+      persist('general_edit', 'اتحفظ المحتوى العام ✅', function () {
+        U().rerender();
+        if (root.WEText) {
+          var prefixes = [];
+          if (written.indexOf('codes') !== -1) prefixes.push('gencode:');
+          if (written.indexOf('fees') !== -1) prefixes.push('genfee:');
+          if (written.indexOf('procedures') !== -1) prefixes.push('genproc:');
+          if (written.indexOf('forms') !== -1) prefixes.push('form:');
+          if (prefixes.length && WEText.clearDataTextKeys) WEText.clearDataTextKeys(prefixes);
+          if (WEText.archiveNumsFor) {
+            if (written.indexOf('codes') !== -1) WEText.archiveNumsFor('gencode:');
+            if (written.indexOf('fees') !== -1) WEText.archiveNumsFor('genfee:');
+          }
+        }
+      });
+    };
+  }
+
+  /* ---------- KB settings: divisions / profiles / synonyms / VAT / coach ---------- */
+  function kbSettingsHtml() {
+    var divs = S.state.K.divisions || [];
+    var profs = S.state.K.usage_profiles || [];
+    var syn = S.state.K.synonyms || {};
+    var vat = Math.round(S.vatRate() * 10000) / 100;
+    var h = '<div class="card"><h2 class="h-sec">⚙️ إعدادات المعرفة</h2><p class="muted">الأقسام وملفات الاستخدام والمرادفات ونسبة الضريبة ونصوص المدرب — كلها قابلة للتعديل وبتتحفظ على السيرفر.</p></div>';
+    h += '<div class="card"><h3>الأقسام</h3>' + divs.map(function (d) {
+      return '<div class="card"><b>' + esc(d.id) + '</b>' +
+        '<label class="lbl">الاسم بالعربي</label><input data-divf="' + esc(d.id) + ':name_ar" value="' + esc(d.name_ar || '') + '">' +
+        '<label class="lbl">الاسم بالإنجليزي</label><input data-divf="' + esc(d.id) + ':name_en" value="' + esc(d.name_en || '') + '">' +
+        '<label class="lbl">الأيقونة</label><input data-divf="' + esc(d.id) + ':icon" value="' + esc(d.icon || '') + '">' +
+        '<label class="lbl">الوصف</label><textarea data-divf="' + esc(d.id) + ':description" rows="2">' + esc(d.description || '') + '</textarea></div>';
+    }).join('') + '</div>';
+    h += '<div class="card"><h3>ملفات الاستخدام (حسابات الترشيح)</h3>' + profs.map(function (p) {
+      return '<div class="card"><b>' + esc(p.id) + '</b>' +
+        '<label class="lbl">التسمية</label><input data-proff="' + esc(p.id) + ':label" value="' + esc(p.label || '') + '">' +
+        '<label class="lbl">جيجا لكل مستخدم شهريًا</label><input type="text" inputmode="decimal" autocomplete="off" data-profnum="' + esc(p.id) + ':gb_per_user_month" value="' + esc(p.gb_per_user_month == null ? '' : p.gb_per_user_month) + '">' +
+        '<label class="lbl">السرعة المطلوبة (ميجا)</label><input type="text" inputmode="decimal" autocomplete="off" data-profnum="' + esc(p.id) + ':speed_mbps" value="' + esc(p.speed_mbps == null ? '' : p.speed_mbps) + '"></div>';
+    }).join('') + '</div>';
+    h += '<div class="card"><h3>نسبة الضريبة ونص التنبيه</h3>' +
+      '<label class="lbl">نسبة ضريبة القيمة المضافة (%)</label><input type="text" inputmode="decimal" autocomplete="off" id="kbVat" value="' + esc(vat) + '">' +
+      '<label class="lbl">نص تنبيه المصدر</label><textarea id="kbSourceNote" rows="2">' + esc((S.state.K.meta && S.state.K.meta.source_note) || '') + '</textarea></div>';
+    h += '<div class="card"><h3>مرادفات البحث</h3><div id="kbSynRows">' + Object.keys(syn).sort().map(function (term) {
+      return '<div class="card"><b>' + esc(term) + '</b><label class="lbl">مرادفات (سطر لكل مرادف — فاضي = حذف المصطلح)</label><textarea data-syn="' + esc(term) + '" rows="2">' + esc((syn[term] || []).join('\n')) + '</textarea></div>';
+    }).join('') + '</div>' +
+      '<label class="lbl">مصطلح جديد</label><input id="kbSynNewTerm" placeholder="المصطلح الأساسي">' +
+      '<label class="lbl">مرادفاته (سطر لكل مرادف)</label><textarea id="kbSynNewAliases" rows="2"></textarea></div>';
+    var co = S.coach ? S.coach() : null;
+    h += '<div class="card"><h3>🎓 نصوص مدرب المبيعات</h3>' + (co ?
+      '<label class="lbl">اختر سيناريو</label><select id="kbCoachSel">' + (co.scenarios || []).map(function (sc) { return '<option value="' + esc(sc.id) + '">' + esc(sc.title) + '</option>'; }).join('') + '</select>' +
+      '<div id="kbCoachForm"></div>' : '<p class="muted">بيانات المدرب غير متاحة حاليًا.</p>') + '</div>';
+    h += '<div class="actions"><button class="btn" id="kbSetSave">💾 حفظ إعدادات المعرفة</button></div>';
+    return h;
+  }
+  function bindKbSettings(el) {
+    var co = S.coach ? S.coach() : null;
+    var sel = $('#kbCoachSel', el);
+    function renderCoachForm() {
+      var box = $('#kbCoachForm', el);
+      if (!box || !co || !sel) return;
+      var sc = (co.scenarios || []).find(function (x) { return x.id === sel.value; });
+      if (!sc) { box.innerHTML = ''; return; }
+      box.innerHTML =
+        '<label class="lbl">العنوان</label><input data-coachf="title" value="' + esc(sc.title || '') + '">' +
+        '<label class="lbl">علامات الموقف</label><textarea data-coachf="signs" rows="2">' + esc(sc.signs || '') + '</textarea>' +
+        '<label class="lbl">الهدف</label><textarea data-coachf="goal" rows="2">' + esc(sc.goal || '') + '</textarea>' +
+        '<label class="lbl">الخطوات (سطر لكل خطوة)</label><textarea data-coachf="steps" rows="5">' + esc((sc.steps || []).join('\n')) + '</textarea>' +
+        '<label class="lbl">عبارات جاهزة (سطر لكل عبارة)</label><textarea data-coachf="say" rows="4">' + esc((sc.say || []).join('\n')) + '</textarea>' +
+        '<label class="lbl">تجنب (سطر لكل نقطة)</label><textarea data-coachf="avoid" rows="3">' + esc((sc.avoid || []).join('\n')) + '</textarea>' +
+        '<label class="lbl">المصدر</label><input data-coachf="source" value="' + esc(sc.source || '') + '">';
+    }
+    if (sel) { sel.onchange = renderCoachForm; renderCoachForm(); }
+    var save = $('#kbSetSave', el);
+    if (!save) return;
+    save.onclick = function () {
+      var bad = null;
+      $all('[data-profnum]', el).forEach(function (inp) {
+        if (bad) return;
+        var r = parseAdminNumber(inp.value);
+        if (!r.ok || (r.value != null && r.value < 0)) bad = { key: inp.dataset.profnum.split(':')[1], reason: r.ok ? 'negative' : 'not-a-number', input: inp };
+      });
+      var vatInp = $('#kbVat', el);
+      var vatR = parseAdminNumber(vatInp ? vatInp.value : '');
+      if (!bad && vatInp && (!vatR.ok || vatR.empty || vatR.value < 0 || vatR.value >= 100)) bad = { key: 'vat_rate', reason: 'not-a-number', input: vatInp };
+      if (bad) { blockInvalidNumber(bad); return; }
+      var divOv = {};
+      $all('[data-divf]', el).forEach(function (inp) {
+        var parts = inp.dataset.divf.split(':');
+        var base = (S.state.K.divisions || []).find(function (d) { return d.id === parts[0]; });
+        if (base && inp.value !== (base[parts[1]] || '')) { divOv[parts[0]] = divOv[parts[0]] || {}; divOv[parts[0]][parts[1]] = inp.value; }
+      });
+      S.state.admin.divisionOverrides = divOv;
+      var profOv = {};
+      $all('[data-proff]', el).forEach(function (inp) {
+        var parts = inp.dataset.proff.split(':');
+        var base = (S.state.K.usage_profiles || []).find(function (p) { return p.id === parts[0]; });
+        if (base && inp.value !== (base[parts[1]] || '')) { profOv[parts[0]] = profOv[parts[0]] || {}; profOv[parts[0]][parts[1]] = inp.value; }
+      });
+      $all('[data-profnum]', el).forEach(function (inp) {
+        var parts = inp.dataset.profnum.split(':');
+        var base = (S.state.K.usage_profiles || []).find(function (p) { return p.id === parts[0]; });
+        var r = parseAdminNumber(inp.value);
+        if (base && !r.empty && r.value !== base[parts[1]]) { profOv[parts[0]] = profOv[parts[0]] || {}; profOv[parts[0]][parts[1]] = r.value; }
+      });
+      S.state.admin.profileOverrides = profOv;
+      var synOv = {};
+      $all('[data-syn]', el).forEach(function (inp) {
+        var term = inp.dataset.syn;
+        var aliases = inp.value.split('\n').map(function (x) { return x.trim(); }).filter(Boolean);
+        var base = (S.state.K.synonyms || {})[term] || [];
+        if (JSON.stringify(aliases) !== JSON.stringify(base)) synOv[term] = aliases;
+      });
+      var newTerm = $('#kbSynNewTerm', el);
+      if (newTerm && newTerm.value.trim()) {
+        synOv[newTerm.value.trim()] = ($('#kbSynNewAliases', el).value || '').split('\n').map(function (x) { return x.trim(); }).filter(Boolean);
+      }
+      S.state.admin.synonymOverrides = synOv;
+      var metaOv = {};
+      var vatVal = Math.round(vatR.value * 100) / 10000;
+      var baseVat = S.state.K.meta && S.state.K.meta.vat_rate;
+      if (vatVal !== baseVat) metaOv.vat_rate = vatVal;
+      var sn = $('#kbSourceNote', el);
+      if (sn && sn.value !== ((S.state.K.meta && S.state.K.meta.source_note) || '')) metaOv.source_note = sn.value;
+      S.state.admin.kbmetaOverrides = metaOv;
+      if (co && sel) {
+        var sc = (co.scenarios || []).find(function (x) { return x.id === sel.value; });
+        if (sc) {
+          var cov = S.state.admin.coachOverrides || {};
+          ['title', 'signs', 'goal', 'source'].forEach(function (f) {
+            var inp = $('[data-coachf="' + f + '"]', el);
+            if (inp && inp.value !== (sc[f] || '')) cov[sc.id + ':' + f] = inp.value;
+          });
+          ['steps', 'say', 'avoid'].forEach(function (f) {
+            var inp = $('[data-coachf="' + f + '"]', el);
+            if (!inp) return;
+            var arr = inp.value.split('\n').map(function (x) { return x.trim(); }).filter(Boolean);
+            if (JSON.stringify(arr) !== JSON.stringify(sc[f] || [])) cov[sc.id + ':' + f] = arr;
+          });
+          S.state.admin.coachOverrides = cov;
+        }
+      }
+      persist('kb_settings_edit', 'اتحفظت إعدادات المعرفة ✅', function () {
+        U().rerender();
+        if (root.WEText && WEText.clearDataTextKeys && sel) WEText.clearDataTextKeys(['coach:' + sel.value + ':']);
+      });
+    };
   }
 
   function pricesHtml() {
@@ -758,8 +1497,8 @@
 
   function renderAdminPanel(el) {
     var sections = {
-      overview: overviewHtml(), health: '<div id="admHealth"></div>', aifeedback: '<div id="admAiFb"></div>', kbm: '<div id="admKbm"></div>', queue: '<div id="admQueue"></div>', content: contentHtml(), prices: pricesHtml(),
-      sources: sourcesHtml(), docs: '<div id="admDocs"></div>', forms: formsAdminHtml(), texts: textsHtml(), audit: '<div id="admAuditFull"></div>', settings: settingsAdminHtml()
+      overview: overviewHtml(), health: '<div id="admHealth"></div>', aifeedback: '<div id="admAiFb"></div>', kbm: '<div id="admKbm"></div>', queue: '<div id="admQueue"></div>', content: contentHtml(), billing: billingHtml(), general: generalHtml(), kbsettings: kbSettingsHtml(), prices: pricesHtml(),
+      sources: sourcesHtml(), docs: '<div id="admDocs"></div>', forms: formsAdminHtml(), texts: textsHtml(), audit: '<div id="admAuditFull"></div>', backup: '<div id="admBackup"></div>', settings: settingsAdminHtml()
     };
     el.innerHTML = '<header class="ws-head"><p class="ws-eyebrow">إدارة النظام</p><h1 class="view-title ws-title">🛠️ لوحة الإدارة</h1>' +
       '<p class="ws-sub">كل وظائف المدير الحالية في مكان واحد: حالة البيانات، تعديل المحتوى والأسعار، مراجعة المصادر، النماذج، والإعدادات. الصلاحيات زي ما هي — المشاهد مش بيشوف اللوحة دي.</p>' +
@@ -796,6 +1535,9 @@
         persist('price_accept', 'اتعمد السعر الرسمي لـ' + p.name + ' ✅', function () { U().rerender(); });
       };
     });
+    bindBilling(el);
+    bindGeneral(el);
+    bindKbSettings(el);
     var ra = $('#admResetAll', el); if (ra) ra.onclick = resetAllAdmin;
     var tb = $('#admThemeBtn', el); if (tb) tb.onclick = function () { var t = document.getElementById('themeBtn'); if (t) t.click(); };
     bindTexts(el);
@@ -814,6 +1556,7 @@
       var cfBox = $('#admConflicts', el); if (cfBox) root.WEKbAdmin.renderConflicts(cfBox, kbCtx);
       var qBox = $('#admQueue', el); if (qBox) root.WEKbAdmin.renderQueue(qBox, kbCtx);
       var auBox = $('#admAuditFull', el); if (auBox) root.WEKbAdmin.renderAudit(auBox, kbCtx);
+      var bkBox = $('#admBackup', el); if (bkBox && root.WEKbAdmin.renderBackup) root.WEKbAdmin.renderBackup(bkBox, kbCtx);
       var kpiBox = $('#admKbKpis', el); if (kpiBox) root.WEKbAdmin.renderKbKpis(kpiBox);
     }
     /* Phase 3: document intelligence panel (upload + extraction review) */
@@ -848,8 +1591,33 @@
     }
   }
 
+  /* Field-coverage surface for tests: every key the package editor can
+     render/edit for a given effective package (main + dedicated controls
+     + existing scalar extras + addable fields). */
+  function collectPackageFieldKeys(e) {
+    var mainKeys = EDITABLE_MAIN.map(function (x) { return x[0]; });
+    var dedicated = ['features', 'notes', 'tags', 'kb_tags', 'official', 'installments', 'family', 'category', 'kb_category', 'billing_group', 'billing', 'availability', 'period'];
+    var keys = {};
+    mainKeys.concat(dedicated).forEach(function (k) { keys[k] = 1; });
+    Object.keys(e || {}).forEach(function (k) {
+      if (k.charAt(0) === '_') return;
+      if (typeof e[k] === 'number' || typeof e[k] === 'string' || typeof e[k] === 'boolean') keys[k] = 1;
+      else if (e[k] == null && fieldTypeOf(k)) keys[k] = 1;
+    });
+    ADDABLE_FIELDS.forEach(function (f) { keys[f[0]] = 1; });
+    return Object.keys(keys);
+  }
+
   var api = {
     openPackageEditor: openPackageEditor, openCustomFields: openCustomFields, openAddPackage: openAddPackage,
+    collectPackageFieldKeys: collectPackageFieldKeys, ADDABLE_FIELDS: ADDABLE_FIELDS, EDITABLE_MAIN: EDITABLE_MAIN,
+    billingHtml: billingHtml, billingSegmented: billingSegmented, fieldTypeOf: fieldTypeOf,
+    /* Amr correction 2026-12-10: the SAME one-tap system-level control is
+       mounted OUTSIDE the admin panel — on the system card in the systems
+       list and in the system page header — so Amr changes the WHOLE
+       system's type (كارت/فاتورة/شركات) without opening editors. The
+       «🧾 تصنيف الفوترة» queue stays the bulk-confirmation view. */
+    setSystemBilling: setSystemBilling, bindBillingSeg: bindBilling,
     openSystemEditor: openSystemEditor, openAddSystem: openAddSystem, toggleHidePackage: toggleHidePackage,
     toggleHideSystem: toggleHideSystem, deletePackage: deletePackage, deleteSystem: deleteSystem,
     resetPackage: resetPackage, resetSystem: resetSystem, resetAllAdmin: resetAllAdmin,

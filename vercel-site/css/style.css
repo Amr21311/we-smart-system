@@ -186,8 +186,8 @@ a{color:var(--primary-text)}
 /* Layout: mobile <1024 flex column with reserved FAB strip; desktop >=1024
    grid (sidebar | header / main). #view is the scroll container at all widths. */
 html,body{height:100%}
-body{display:flex;flex-direction:column;height:100dvh;overflow:hidden;padding-bottom:calc(178px + env(safe-area-inset-bottom))}
-body.fab-greet-open{padding-bottom:calc(254px + env(safe-area-inset-bottom))}
+body{display:flex;flex-direction:column;height:100dvh;overflow:hidden;padding-bottom:calc(88px + env(safe-area-inset-bottom))}
+/* Amr 2026-12-10: no FAB reserve strip — the robot is a compact movable icon; body reserve = bottom-nav only (88px) */
 body.chat-mode{height:var(--vvh,100dvh);padding-bottom:0}
 body.login-mode{padding-bottom:0}
 #view{flex:1 1 auto;min-height:0;width:100%;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:14px}
@@ -273,12 +273,12 @@ body.login-mode nav.bottomnav,body.login-mode header.topbar,body.login-mode #sid
 #aiFab .fab-greet{position:absolute;background:var(--surface);color:var(--text);border:1px solid var(--border);font-weight:700;border-radius:14px;box-shadow:var(--shadow-pop);opacity:0;transform:translateY(6px);transition:opacity .3s,transform .3s;pointer-events:none}
 #aiFab .fab-greet.show{opacity:1;transform:translateY(0)}
 @media(max-width:1023px){
-  #aiFab{width:48px;height:48px;inset-inline-end:12px;bottom:calc(97px + env(safe-area-inset-bottom));padding:6px;border-radius:50%;background:linear-gradient(135deg,var(--primary),var(--accent));box-shadow:var(--shadow-pop)}
+  #aiFab{width:52px;height:52px;inset-inline-end:12px;bottom:calc(94px + env(safe-area-inset-bottom));padding:6px;border-radius:50%;background:linear-gradient(135deg,var(--primary),var(--accent));box-shadow:var(--shadow-pop);touch-action:none;cursor:grab}
   #aiFab svg{width:100%;height:100%}
   #aiFab .fab-ring{inset:-5px}
   #aiFab .fab-label{display:none}
   #aiFab .fab-greet{inset-inline-end:0;bottom:calc(100% + 12px);width:200px;min-width:150px;max-width:min(220px,calc(100vw - 88px));font-size:11px;line-height:1.4;padding:8px 10px;white-space:nowrap}
-  .toast{bottom:calc(190px + env(safe-area-inset-bottom))}
+  .toast{bottom:calc(96px + env(safe-area-inset-bottom))}
 }
 @media(min-width:1024px){
   #aiFab{inset-inline-start:16px;bottom:16px;width:calc(var(--sb-w) - 32px);height:56px;gap:10px;padding:8px 14px;border-radius:16px;background:var(--surface);border:1px solid var(--border-strong);box-shadow:var(--shadow-pop)}
@@ -300,17 +300,8 @@ body.login-mode nav.bottomnav,body.login-mode header.topbar,body.login-mode #sid
 .crumb-sep svg{width:14px;height:14px}
 .crumb-cur{color:var(--text);font-weight:700;padding:6px 8px}
 
-/* ----- login ----- */
-.loginwrap{min-height:100dvh;display:flex;align-items:center;justify-content:center;padding:24px 16px;background:linear-gradient(160deg,#241040 0%,var(--primary) 55%,var(--accent) 135%);position:relative;overflow:hidden}
-.login-card{width:100%;max-width:430px;background:var(--surface);color:var(--text);border-radius:24px;padding:30px 24px 22px;box-shadow:var(--shadow-pop);text-align:center;position:relative;z-index:1}
-.login-logo{display:flex;justify-content:center;margin:0 auto 12px}
-.login-logo svg{width:76px;height:76px;display:block}
-.login-card .logo.big{font-size:26px;font-weight:800;color:var(--text)}
-.login-card h1{font-size:20px;margin:4px 0 2px;color:var(--text)}
-.login-card label.lbl,.login-card input{text-align:right}
-.login-card input{background:var(--surface);border:1px solid var(--border-strong);border-radius:12px;padding:12px 14px;font-size:15px;color:var(--text)}
-.login-card #liBtn{padding:14px;font-size:16px;border-radius:12px}
-.login-card #liShow{min-width:44px;min-height:48px}
+/* ----- login ----- (full redesign 2026-12-10 lives at end of file:
+   "login redesign" block — unlayered so it wins over legacy page CSS) */
 
 /* ----- new IA landing shells (minimal; interiors are phases 3-6) ----- */
 .ia-tiles{display:grid;gap:12px;grid-template-columns:1fr}
@@ -336,8 +327,7 @@ body.login-mode nav.bottomnav,body.login-mode header.topbar,body.login-mode #sid
 /* ----- desktop layout ----- */
 @media(min-width:1024px){
   body{display:grid;grid-template-columns:var(--sb-w) minmax(0,1fr);grid-template-rows:var(--header-h) minmax(0,1fr);grid-template-areas:"sidebar header" "sidebar main";padding-bottom:0}
-  body.fab-greet-open{padding-bottom:0}
-  #sidebar{grid-area:sidebar;display:flex;flex-direction:column;background:var(--surface);border-inline-end:1px solid var(--border);overflow-y:auto;overflow-x:hidden;padding:12px 12px 96px;min-height:0}
+    #sidebar{grid-area:sidebar;display:flex;flex-direction:column;background:var(--surface);border-inline-end:1px solid var(--border);overflow-y:auto;overflow-x:hidden;padding:12px 12px 96px;min-height:0}
   body.login-mode #sidebar{display:none}
   header.topbar{grid-area:header;padding:0 24px}
   #view{grid-area:main;padding:24px}
@@ -1273,15 +1263,17 @@ html[data-theme="dark"] .we-compare th{color:#e6dbff}
 .we-compare.cmp-n4 col.cmp-label{width:19%}
 .we-compare.cmp-n4 .we-cmp-price{font-size:11px}
 }
-/* app shell (mobile): #view is the only scroll container; FAB + nav live in reserved space below it,
-   so no content rect can ever intersect the FAB or its greeting bubble.
-   Geometry: nav occupies 80px from bottom (10 offset + 70 height); FAB 54px at bottom 86px (top edge 140px);
-   body reserve 178px puts the #view bottom edge 38px above the FAB top edge (19px clear of ring+bob).
-   Greeting open: reserve grows to 254px; bubble (max 76px) tops out at 224px — 30px clear of #view. */
+/* app shell (mobile): #view is the only scroll container. Amr 2026-12-10:
+   the old 178px FAB reserve strip (a big white band) is GONE. Body reserve
+   is the bottom nav only (88px = 10 offset + ~72 nav + 6 gap). The robot
+   FAB is a compact 52px movable circle floating at a screen edge, clamped
+   above the nav and below the header, snapped to the nearest edge, and
+   dodging interactive elements on scroll-stop; #view carries 140px of
+   bottom scroll padding so the last content always scrolls clear of it. */
 @media(max-width:1023px){
 html,body{height:100%}
 body{height:100dvh;display:flex;flex-direction:column;overflow:hidden;}
-.toast{bottom:calc(190px + env(safe-area-inset-bottom))}
+.toast{bottom:calc(96px + env(safe-area-inset-bottom))}
 body.chat-mode{height:var(--vvh,100dvh);}
 body.chat-mode #view{overflow:hidden}
 body.login-mode{}
@@ -1295,9 +1287,8 @@ body{height:auto;display:block;overflow:visible;padding:0}
    stops the FAB covering content — #view (the only scroll container) ends 36px above the
    FAB top edge,so VISIBLE intersection is 0 by construction. The gutter column is removed
    and full content width restored; the strip architecture below is unchanged:
-   - FAB 48px at left 12px,bottom 97px (top edge 145px); nav top edge ~82px; body reserve
-     178px (254px while the greeting bubble is open) keeps #view's bottom edge above the
-     FAB ring+bob reach and the one-line bubble inside the strip.
+   - (Superseded 2026-12-10 by Amr: strip removed — FAB 52px movable edge
+     icon, body reserve 88px nav-only, #view bottom scroll padding 140px.)
    - Compare columns are full-width again (table 342px@390 / 312px@360; data inners
      390: n2 118 / n3 80 / n4 61; 360: n2 104 / n3 72 / n4 56). Font tiers below are sized
      from DOM-measured tabular em widths (money 9-glyph 5.35em, GB unit 5.55em,
@@ -1872,6 +1863,11 @@ input[type=file]{min-height:var(--control-h);padding:8px}
 [data-admpanel] h4{margin:var(--sp-4) 0 var(--sp-2);font-size:var(--fs-body);line-height:1.4}
 #admFormErr .alert{margin:var(--sp-2) 0}
 .modal .adm-group input,.modal .adm-group select,.modal .adm-group textarea{background:var(--surface)}
+/* editability audit: billing segmented control + category checks */
+.adm-seg{display:flex;gap:var(--sp-2);flex-wrap:wrap;margin:var(--sp-2) 0}
+.adm-seg .btn{min-height:44px;flex:1 1 30%}
+.adm-checks{display:flex;flex-wrap:wrap;gap:var(--sp-2) var(--sp-3)}
+.adm-check{display:inline-flex;align-items:center;gap:6px;font-size:var(--fs-body-sm);min-height:44px}
 
 }
 
@@ -1913,7 +1909,7 @@ body.textedit-on [data-tkey]:hover::after{content:'✏️';font-size:11px;vertic
 body.textedit-on [data-tkey-ph],body.textedit-on [data-tkey-title],body.textedit-on [data-tkey-al]{outline:1px dashed var(--accent);outline-offset:1px;cursor:pointer}
 .te-overlay{position:fixed;inset:0;z-index:400;background:rgba(10,6,24,.55);display:flex;align-items:flex-end;justify-content:center;padding:0}
 @media (min-width:700px){.te-overlay{align-items:center;padding:20px}}
-.te-sheet{width:min(560px,100%);max-height:92vh;overflow:auto;border-radius:16px 16px 0 0;padding:16px;display:flex;flex-direction:column;gap:12px}
+.te-sheet{width:min(560px,100%);max-height:92vh;overflow:auto;border-radius:16px 16px 0 0;padding:16px;display:flex;flex-direction:column;gap:10px}
 @media (min-width:700px){.te-sheet{border-radius:16px}}
 .te-head{display:flex;align-items:center;gap:8px}
 .te-head b{font-size:16px}
@@ -2016,3 +2012,379 @@ body.textedit-on [data-nkey]:hover { outline-style: solid; }
 /* D1: the dialog container receives programmatic focus on open —
    keep the indicator inside the dialog's rounded frame */
 .modal:focus-visible{outline:3px solid var(--focus);outline-offset:-3px}
+
+/* ===== Amr corrections 2026-12-10: movable robot FAB + outside billing ===== */
+@media(max-width:1023px){
+  #view{padding-bottom:140px}
+  #aiFab{transition:left .18s ease,top .18s ease,transform .18s ease,opacity .18s ease}
+  #aiFab.fab-dragging{transition:none;cursor:grabbing;transform:scale(1.06)}
+  #aiFab.fab-scrolling{transform:scale(.85);opacity:.85}
+  #aiFab.fab-right .fab-greet{left:auto;right:0}
+}
+.we-billctl{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:10px;padding-top:10px;border-top:1px dashed var(--border)}
+.we-billctl-lbl{font-size:12px;font-weight:800;color:var(--text);white-space:nowrap}
+.we-billctl .adm-seg{flex:1 1 240px;margin:0}
+.we-keystrip .we-billctl{margin-top:8px}
+
+/* ===== login redesign 2026-12-10 (Amr reference brief) =====
+   Premium enterprise authentication: deep-violet gradient backdrop with
+   abstract CSS/SVG light shapes (no external assets), white card in
+   light theme / deep-violet card in dark theme, WE purple-circle logo.
+   Amr's standing rules hold: no font <11px, touch >=44px, contrast
+   >=4.5:1 in both themes (measured by tests/login-redesign-probe.js),
+   RTL correct, zero horizontal scroll. Gradients are richer on this
+   page only, per his login brief; the rest of the app is unchanged. */
+body.login-mode #view>*{max-width:none;margin-inline:0}
+.loginwrap{min-height:100dvh;display:flex;align-items:center;justify-content:center;width:100%;flex-direction:column;padding:14px 16px calc(12px + env(safe-area-inset-bottom));position:relative;overflow:hidden;background:radial-gradient(900px 520px at 88% -12%,rgba(181,42,134,.32),transparent 60%),radial-gradient(820px 620px at 6% 112%,rgba(112,41,199,.42),transparent 60%),linear-gradient(160deg,#1B0B38 0%,#34115F 45%,#5125A8 78%,#3D2070 100%)}
+html[data-theme="dark"] .loginwrap{background:radial-gradient(900px 520px at 88% -12%,rgba(181,42,134,.26),transparent 60%),radial-gradient(820px 620px at 6% 112%,rgba(112,41,199,.34),transparent 60%),linear-gradient(160deg,#0E0620 0%,#1E0A40 45%,#34115F 78%,#241040 100%)}
+.login-decor{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.login-orb{position:absolute;border-radius:50%;filter:blur(2px)}
+.login-orb.o1{width:340px;height:340px;top:-140px;inset-inline-end:-90px;background:radial-gradient(circle at 35% 35%,rgba(255,154,213,.5),rgba(181,42,134,.12) 62%,transparent 72%)}
+.login-orb.o2{width:420px;height:420px;bottom:-190px;inset-inline-start:-130px;background:radial-gradient(circle at 40% 40%,rgba(196,176,255,.42),rgba(112,41,199,.10) 62%,transparent 72%)}
+.login-orb.o3{width:170px;height:170px;top:34%;inset-inline-start:-70px;background:radial-gradient(circle at 40% 40%,rgba(255,255,255,.20),transparent 70%)}
+.login-arcs{position:absolute;inset:0;width:100%;height:100%;fill:none;stroke:rgba(255,255,255,.09);stroke-width:1.5}
+.login-shell{position:relative;z-index:1;width:100%;max-width:430px;margin:auto;display:flex;flex-direction:column;gap:10px}
+/* brand row above the card (reference: logo + WE Sales Hub + tagline) */
+.login-brand{display:flex;align-items:center;gap:12px;padding:2px 4px}
+.login-logo{display:flex;flex:0 0 auto}
+.login-logo svg{width:56px;height:56px;display:block;filter:drop-shadow(0 6px 16px rgba(0,0,0,.35))}
+.login-brand-txt{display:flex;flex-direction:column;gap:1px;border-inline-start:2px solid rgba(255,255,255,.35);padding-inline-start:12px;min-width:0}
+.login-brand-name{font-size:20px;font-weight:800;color:#FFFFFF;line-height:1.25;white-space:nowrap}
+.login-brand-tag{font-size:12px;font-weight:600;color:#E9E2FA;line-height:1.4;white-space:nowrap}
+/* card */
+.login-card{width:100%;max-width:430px;background:#FFFFFF;color:#242331;border:1px solid #E8E6EE;border-radius:28px;padding:18px 24px 14px;box-shadow:0 24px 60px rgba(10,4,30,.45);text-align:center;position:relative}
+html[data-theme="dark"] .login-card{background:#211D33;color:#F2F0F7;border-color:#3B3750;box-shadow:0 24px 60px rgba(0,0,0,.6)}
+/* emblem: user medallion with orbiting ring + mini we badge */
+.login-emblem{position:relative;width:76px;height:76px;margin:0 auto 6px;display:flex;align-items:center;justify-content:center}
+.login-emblem-ring{position:absolute;inset:6px;border-radius:50%;background:linear-gradient(140deg,#EFE9FB,#FDEEF6);border:1px solid #E4D8FB}
+html[data-theme="dark"] .login-emblem-ring{background:linear-gradient(140deg,#2E2450,#3A1F33);border-color:#4A3A75}
+.login-emblem .we-icon{position:relative;z-index:1;color:#5125A8}
+html[data-theme="dark"] .login-emblem .we-icon{color:#C4B0FF}
+.login-emblem .we-icon svg{width:44px;height:44px}
+.login-emblem-badge{position:absolute;z-index:2;bottom:8px;inset-inline-end:6px;width:26px;height:26px;border-radius:50%;background:#5125A8;color:#FFFFFF;font-size:11px;font-weight:800;display:flex;align-items:center;justify-content:center;border:2px solid #FFFFFF}
+html[data-theme="dark"] .login-emblem-badge{border-color:#211D33}
+.login-welcome{margin:0;font-size:15px;font-weight:700;color:#5125A8;line-height:1.4}
+html[data-theme="dark"] .login-welcome{color:#C4B0FF}
+.login-title{margin:2px 0 0;font-size:30px;font-weight:800;line-height:1.25;color:#2E1858}
+html[data-theme="dark"] .login-title{color:#F2F0F7}
+.login-subtitle{margin:4px 0 0;font-size:17px;font-weight:700;color:#242331;line-height:1.5}
+html[data-theme="dark"] .login-subtitle{color:#F2F0F7}
+.login-divider{display:flex;align-items:center;gap:10px;margin:11px 6px 8px}
+.login-divider::before,.login-divider::after{content:"";flex:1;height:1px;background:#E8E6EE}
+html[data-theme="dark"] .login-divider::before,html[data-theme="dark"] .login-divider::after{background:#3B3750}
+.login-divider span{width:7px;height:7px;border-radius:50%;background:#7029C7;flex:0 0 auto}
+.login-motto{margin:0 0 2px;font-size:15px;font-weight:700;color:#5125A8;line-height:1.6}
+html[data-theme="dark"] .login-motto{color:#C4B0FF}
+/* form */
+.login-card form{text-align:start;margin-top:4px}
+.login-card label.lbl{display:flex;align-items:center;gap:6px;font-size:14px;font-weight:700;color:#242331;margin:11px 0 6px;line-height:1.5}
+html[data-theme="dark"] .login-card label.lbl{color:#F2F0F7}
+.login-lbl-ic{display:inline-flex;color:#5125A8}
+html[data-theme="dark"] .login-lbl-ic{color:#C4B0FF}
+.login-lbl-ic .we-icon svg{width:17px;height:17px}
+.login-field{position:relative;display:flex;align-items:center}
+.login-field input{flex:1;min-width:0;width:100%;min-height:52px;background:#FFFFFF;border:1.5px solid #857E9E;border-radius:14px;padding:12px 44px 12px 14px;font-size:16px;color:#242331;text-align:left;transition:border-color .15s,box-shadow .15s}
+html[data-theme="dark"] .login-field input{background:#171423;border-color:#8E87A8;color:#F2F0F7}
+.login-field input::placeholder{color:#696673}
+html[data-theme="dark"] .login-field input::placeholder{color:#A99FC4}
+.login-field input:focus{outline:none;border-color:#5125A8;box-shadow:0 0 0 3px rgba(81,37,168,.22)}
+html[data-theme="dark"] .login-field input:focus{border-color:#C4B0FF;box-shadow:0 0 0 3px rgba(196,176,255,.25)}
+.login-field-ic{position:absolute;inset-inline-start:14px;display:inline-flex;color:#5125A8;pointer-events:none}
+html[data-theme="dark"] .login-field-ic{color:#C4B0FF}
+.login-field-ic .we-icon svg{width:20px;height:20px}
+.login-field-pass input{padding:12px 14px 12px 56px}
+.login-eye{position:absolute;inset-inline-end:4px;top:50%;transform:translateY(-50%);width:48px;height:48px;border:none;background:transparent;border-radius:12px;color:#5125A8;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;font-family:inherit}
+html[data-theme="dark"] .login-eye{color:#C4B0FF}
+.login-eye:hover{background:#F1EFF6}
+html[data-theme="dark"] .login-eye:hover{background:#272436}
+.login-eye .we-icon svg{width:22px;height:22px}
+.login-hint{margin:5px 2px 0;font-size:12px;line-height:1.6;color:#696673;text-align:start}
+html[data-theme="dark"] .login-hint{color:#BDB8CC}
+/* remember + forgot row */
+.login-row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:8px}
+.login-remember{position:relative;display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:4px 2px;font-size:14px;font-weight:600;color:#242331;cursor:pointer}
+html[data-theme="dark"] .login-remember{color:#F2F0F7}
+.login-remember input{position:absolute;opacity:0;width:44px;height:44px;margin:0;cursor:pointer}
+.login-check{width:24px;height:24px;flex:0 0 auto;border-radius:7px;border:1.5px solid #857E9E;background:#FFFFFF;display:inline-flex;align-items:center;justify-content:center;color:#FFFFFF;transition:background .15s,border-color .15s}
+html[data-theme="dark"] .login-check{background:#171423;border-color:#8E87A8}
+.login-check .we-icon svg{width:15px;height:15px;opacity:0}
+.login-remember input:checked + .login-check{background:#5125A8;border-color:#5125A8}
+.login-remember input:checked + .login-check .we-icon svg{opacity:1}
+.login-remember input:focus-visible + .login-check{outline:3px solid #5125A8;outline-offset:2px}
+html[data-theme="dark"] .login-remember input:focus-visible + .login-check{outline-color:#C4B0FF}
+.login-forgot{min-height:44px;padding:6px 8px;border:none;background:none;font-family:inherit;font-size:14px;font-weight:700;color:#5125A8;cursor:pointer;border-radius:10px;white-space:nowrap}
+html[data-theme="dark"] .login-forgot{color:#C4B0FF}
+.login-forgot:hover{text-decoration:underline}
+.login-forgot-msg{margin-top:8px;background:#EFE9FB;color:#2E1858;border:1px solid #C9B8EC;border-radius:12px;padding:11px 14px;font-size:13px;line-height:1.65;text-align:start}
+html[data-theme="dark"] .login-forgot-msg{background:#2E2450;color:#F0E9FF;border-color:#5B4A8A}
+.login-err{margin-top:12px;text-align:start}
+/* submit */
+.login-btn{width:100%;min-height:54px;margin-top:12px;display:inline-flex;align-items:center;justify-content:center;gap:10px;background:linear-gradient(135deg,#5125A8,#7029C7 55%,#B52A86);color:#FFFFFF;border:none;border-radius:14px;font-family:inherit;font-size:17px;font-weight:800;cursor:pointer;box-shadow:0 10px 24px rgba(81,37,168,.35);transition:transform .12s,box-shadow .15s,opacity .15s}
+.login-btn:hover{transform:translateY(-1px);box-shadow:0 14px 30px rgba(81,37,168,.42)}
+.login-btn:active{transform:scale(.99)}
+.login-btn:disabled{opacity:.75;cursor:wait;transform:none}
+.login-btn-ic{display:inline-flex}
+.login-btn-ic .we-icon svg{width:20px;height:20px}
+.login-btn-spin{display:none;width:20px;height:20px;flex:0 0 auto;border-radius:50%;border:2.5px solid rgba(255,255,255,.4);border-top-color:#FFFFFF;animation:loginSpin .7s linear infinite}
+.login-btn.is-loading .login-btn-spin{display:block}
+.login-btn.is-loading .login-btn-ic{display:none}
+@keyframes loginSpin{to{transform:rotate(360deg)}}
+/* note + security + footer */
+.login-note{margin:12px 2px 0;font-size:12px;line-height:1.7;color:#696673}
+html[data-theme="dark"] .login-note{color:#BDB8CC}
+.login-security{display:flex;align-items:center;gap:10px;margin-top:12px;padding-top:12px;border-top:1px solid #E8E6EE;text-align:start}
+html[data-theme="dark"] .login-security{border-top-color:#3B3750}
+.login-security-ic{flex:0 0 auto;width:38px;height:38px;border-radius:12px;background:#EFE9FB;color:#5125A8;display:inline-flex;align-items:center;justify-content:center}
+html[data-theme="dark"] .login-security-ic{background:#2E2450;color:#C4B0FF}
+.login-security-ic .we-icon svg{width:20px;height:20px}
+.login-security-txt{display:flex;flex-direction:column;gap:1px;min-width:0}
+.login-security-txt b{font-size:13px;color:#242331;line-height:1.5}
+html[data-theme="dark"] .login-security-txt b{color:#F2F0F7}
+.login-security-txt span{font-size:12px;color:#696673;line-height:1.6}
+html[data-theme="dark"] .login-security-txt span{color:#BDB8CC}
+.login-footer{margin:0;text-align:center;font-size:12px;font-weight:600;color:#FFFFFF;line-height:1.5}
+@media(max-width:430px){
+  .login-card{padding:22px 18px 18px;border-radius:24px}
+  .login-title{font-size:27px}
+  .login-brand-name{font-size:18px}
+  .login-logo svg{width:50px;height:50px}
+}
+@media(min-width:1024px){
+  .login-shell{max-width:460px}
+  .login-card{max-width:460px;padding:16px 24px 14px}
+  .login-emblem{width:60px;height:60px}
+  .login-emblem .we-icon svg{width:36px;height:36px}
+  .login-title{font-size:26px}
+  .login-subtitle{font-size:16px}
+  .login-logo svg{width:48px;height:48px}
+  .login-card label.lbl{margin:9px 0 5px}
+  .login-field input{min-height:50px}
+  .login-divider{margin:8px 6px 6px}
+  .login-note{margin-top:8px}
+  .login-security{margin-top:8px;padding-top:9px}
+  .login-btn{margin-top:10px}
+}
+
+/* ===== homepage redesign 2026-12-10 (Amr master brief) =====
+   Shared design tokens for the global design-system project: the
+   homepage consumes ONLY these + the existing root tokens
+   (--primary/--secondary/--accent/--surface/--border/--text/
+   --radius-*/--shadow-*), so internal pages can adopt the same
+   variables verbatim and never look disconnected. */
+:root{
+  --brand-grad:linear-gradient(135deg,#2E0A63 0%,var(--primary) 55%,var(--secondary) 100%);
+  --brand-grad-accent:linear-gradient(120deg,#2E0A63,var(--primary) 60%,var(--accent));
+  --brand-deep:#2E0A63;
+  --on-brand-soft:#E9E2FA;
+  --brand-ring-a:#F0A6D8;
+  --brand-ring-b:#8EC5FC;
+  --gold-grad:linear-gradient(135deg,#F9D976 0%,#F5C542 55%,#E8A93D 100%);
+  --gold-border:#D99A26;
+  --gold-text:#2A1E00;
+  --gold-text-soft:#4A3800;
+  --radius-xl:22px;
+  --shadow-brand:0 10px 28px rgba(46,10,99,.28);
+}
+
+.hp-hero{position:relative;overflow:hidden;border-radius:var(--radius-xl);padding:20px 16px 16px;margin-bottom:14px;color:#fff;background:var(--brand-grad);box-shadow:var(--shadow-brand)}
+.hp-hero-decor{position:absolute;inset:0;pointer-events:none}
+.hp-orb{position:absolute;border-radius:50%;background:radial-gradient(circle,rgba(240,166,216,.5),rgba(240,166,216,0) 70%)}
+.hp-orb.o1{width:220px;height:220px;top:-90px;inset-inline-start:-60px}
+.hp-orb.o2{width:180px;height:180px;bottom:-80px;inset-inline-end:-40px;background:radial-gradient(circle,rgba(142,197,252,.45),rgba(142,197,252,0) 70%)}
+.hp-hero .dash-welcome{position:relative;margin-bottom:14px}
+.hp-hero .dash-title{color:#fff;font-size:24px}
+.hp-hero .dash-sub{color:var(--on-brand-soft)}
+.hp-hero .dash-role{background:rgba(255,255,255,.14);border-color:rgba(255,255,255,.35);color:#fff}
+.hp-hero .we-hero{position:relative;background:transparent;border:none;box-shadow:none;padding:0;margin:0}
+.hp-hero .we-search{background:#fff;border-radius:999px;padding:5px;border:1px solid rgba(255,255,255,.5)}
+.hp-hero .we-search input{color:#242331;font-size:15px}
+.hp-hero .we-search input::placeholder{color:#5B5870;font-size:14px}
+.hp-hero .we-search-ic{color:var(--primary-text)}
+.we-search-filter{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;min-width:44px;border:none;border-radius:999px;background:#F1EBFB;color:var(--primary-text);cursor:pointer}
+.we-search-filter .we-icon svg{width:20px;height:20px}
+.hp-hero .we-hero-chips .chip{background:rgba(255,255,255,.16);border-color:rgba(255,255,255,.4);color:#fff}
+.hp-hero .dash-recent-chips .chip{background:rgba(255,255,255,.16);border-color:rgba(255,255,255,.4);color:#fff}
+.hp-target{border-radius:var(--radius-xl);padding:16px;color:#fff;background:var(--brand-grad);box-shadow:var(--shadow-brand)}
+.hp-target .dash-sec-head{margin-bottom:6px}
+.hp-target-title{display:flex;align-items:center;gap:8px;color:#fff;margin:0}
+.hp-target-title .we-icon svg{width:22px;height:22px;color:var(--brand-ring-a)}
+.hp-target-btn{background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.45);color:#fff;min-height:44px}
+.hp-rings{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-top:10px}
+.hp-ring{position:relative;display:flex;flex-direction:column;align-items:center;text-align:center;gap:2px;padding:10px 4px;border:none;background:transparent;color:#fff}
+.hp-ring-svg{width:76px;height:76px}
+.hp-ring-pct{position:absolute;top:34px;inset-inline:0;font-size:17px;font-weight:800;color:#fff}
+.hp-ring-lbl{font-size:13px;font-weight:800;color:#fff;margin-top:2px}
+.hp-ring-sub{font-size:11px;color:var(--on-brand-soft);line-height:1.5}
+.hp-ring-state{font-size:11px;color:var(--brand-ring-a);font-weight:700;line-height:1.5}
+.hp-target-empty{color:var(--on-brand-soft);font-size:13px;margin:8px 0 2px}
+.hp-target-behind{color:#FFD9A8;font-size:13px;font-weight:700;margin:10px 0 2px}
+.hp-quick{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none;margin-top:0}
+.hp-quick::-webkit-scrollbar{display:none}
+.hp-quick .dash-act{flex:0 0 104px;min-height:88px;border-radius:var(--radius-lg)}
+.hp-cats{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.hp-cat{display:flex;align-items:center;gap:10px;text-align:right;background:var(--we-card);border:1px solid var(--we-border);border-radius:var(--radius-lg);box-shadow:var(--we-shadow);padding:14px 12px;font-family:inherit;cursor:pointer;color:var(--we-text);min-height:96px;width:100%}
+.hp-cat:hover{border-color:var(--purple2)}
+.hp-cat-ic{display:inline-flex;align-items:center;justify-content:center;width:48px;height:48px;min-width:48px;border-radius:14px;background:#F1EBFB;color:var(--primary-text)}
+html[data-theme="dark"] .hp-cat-ic{background:#2A1B4D;color:#C9B3F5}
+.hp-cat-ic .we-icon svg{width:26px;height:26px}
+.hp-cat-txt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.hp-cat-txt b{font-size:16px;line-height:1.4}
+.hp-cat-desc{font-size:12px;color:var(--we-muted);line-height:1.55}
+.hp-cat-meta{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;margin-top:2px}
+.hp-cat-price{font-size:13px;font-weight:800;color:var(--we-soft-text)}
+.hp-cat-chev{color:var(--we-muted);display:inline-flex}
+.hp-cat-chev .we-icon svg{width:20px;height:20px}
+.hp-cat-gold{background:var(--gold-grad);border-color:var(--gold-border);color:var(--gold-text)}
+.hp-cat-gold .hp-cat-desc{color:var(--gold-text-soft)}
+.hp-cat-gold .hp-cat-price{color:var(--gold-text)}
+.hp-cat-gold .hp-cat-ic{background:rgba(255,255,255,.55);color:#7A5200}
+.hp-cat-gold .hp-cat-chev{color:var(--gold-text-soft)}
+.hp-cat-pay .hp-cat-ic{background:var(--primary);color:var(--on-brand)}
+.hp-promo{display:flex;align-items:center;justify-content:space-between;gap:12px;border-radius:var(--radius-xl);padding:18px 16px;color:#fff;background:var(--brand-grad-accent);box-shadow:var(--shadow-brand);overflow:hidden}
+.hp-promo-txt{display:flex;flex-direction:column;gap:4px}
+.hp-promo-txt b{font-size:19px}
+.hp-promo-txt span{font-size:13px;color:var(--on-brand-soft)}
+.hp-promo-art{width:150px;max-width:42%;height:auto;flex:0 0 auto}
+.hp-skel{height:16px;border-radius:8px;background:rgba(255,255,255,.35);margin-bottom:10px}
+.hp-skel.w60{width:60%}.hp-skel.w90{width:90%}.hp-skel.w40{width:40%}.hp-skel.tall{height:48px;border-radius:999px}
+.hp-skel-ring{height:110px;border-radius:50%;background:rgba(255,255,255,.18)}
+nav.bottomnav button.active{background:var(--primary);color:var(--on-brand)}
+html[data-theme="dark"] nav.bottomnav button.active{background:var(--secondary);color:var(--on-brand)}
+@media (max-width:430px){
+  .hp-rings{grid-template-columns:repeat(5,1fr);gap:2px}
+  .hp-ring-svg{width:60px;height:60px}
+  .hp-ring-pct{top:26px;font-size:14px}
+  .hp-ring-lbl{font-size:11px}
+  .hp-ring-sub,.hp-ring-state{font-size:11px}
+  .hp-cat{padding:12px 10px;gap:8px}
+  .hp-cat-ic{width:42px;height:42px;min-width:42px}
+  .hp-cat-txt b{font-size:14.5px}
+  .hp-hero .dash-title{font-size:21px}
+}
+@media (max-width:374px){
+  .hp-rings{grid-template-columns:repeat(3,1fr)}
+  .hp-cats{grid-template-columns:1fr}
+}
+@media (min-width:768px){
+  .hp-hero{padding:26px 24px 20px}
+  .hp-hero .dash-title{font-size:28px}
+  .hp-rings{gap:14px}
+  .hp-ring-svg{width:92px;height:92px}
+  .hp-ring-pct{top:42px;font-size:19px}
+  .hp-quick{overflow-x:visible}
+  .hp-quick .dash-act{flex:1 1 0}
+  .hp-cats{gap:14px}
+}
+@media (min-width:1024px){
+  .hp-cats{grid-template-columns:repeat(3,1fr)}
+  .hp-ring-svg{width:100px;height:100px}
+  .hp-ring-pct{top:46px}
+}
+
+/* ============================================================
+   GLOBAL DESIGN SYSTEM 2026-12-10 (Amr: unified enterprise)
+   Reference language: WE purple/violet/magenta, soft lavender,
+   white premium cards, rounded 20px, soft shadows, pill controls.
+   Additive layer — restyles shared components on EVERY page;
+   homepage/login keep their dedicated designs (same tokens).
+   Contrast: white on --gd-grad stops >= 4.5:1 for text sizes used;
+   body text stays on --surface/--text pairs (already AA-verified).
+   ============================================================ */
+:root{
+  --gd-grad:linear-gradient(135deg,#3D1B7E 0%,#5125A8 45%,#7029C7 78%,#B52A86 115%);
+  --gd-grad-soft:linear-gradient(135deg,#EFE9FB,#F7F2FE 55%,#FDF0F7);
+  --gd-lav:#F3EFFC; --gd-lav-2:#EAE2FA;
+  --gd-ring-track:#E4D9F7; --gd-ring:#7029C7; --gd-ring-2:#D6339B;
+  --gd-radius:20px; --gd-radius-sm:14px;
+  --gd-shadow:0 2px 6px rgba(61,27,126,.06),0 10px 28px rgba(61,27,126,.08);
+  --gd-shadow-hover:0 4px 10px rgba(61,27,126,.08),0 16px 36px rgba(61,27,126,.13);
+  --gd-gold-grad:linear-gradient(135deg,#8A5A00,#C98F12 45%,#E8B83A 80%,#F6D87C);
+}
+[data-theme="dark"]{
+  --gd-grad-soft:linear-gradient(135deg,#241743,#2B1B52 55%,#33183F);
+  --gd-lav:#221740; --gd-lav-2:#2B1B52;
+  --gd-ring-track:#3A2A63;
+  --gd-shadow:0 2px 6px rgba(0,0,0,.35),0 10px 28px rgba(0,0,0,.4);
+  --gd-shadow-hover:0 4px 10px rgba(0,0,0,.4),0 16px 36px rgba(0,0,0,.5);
+}
+/* ---- page scaffold ---- */
+.view-title{font-size:24px;font-weight:800;letter-spacing:-.2px}
+.sec-title{font-size:18px;font-weight:800;display:flex;align-items:center;gap:8px}
+.sec-title::before{content:"";width:4px;height:20px;border-radius:4px;background:var(--gd-grad);flex:0 0 auto}
+.h-sec{font-weight:800}
+.we-sec{margin-block:20px}
+/* ---- cards ---- */
+.card{border-radius:var(--gd-radius);box-shadow:var(--gd-shadow);border:1px solid var(--border)}
+.card:hover{box-shadow:var(--gd-shadow-hover)}
+.ia-tile,.kh-item{border-radius:var(--gd-radius-sm);box-shadow:var(--gd-shadow)}
+/* ---- buttons & inputs ---- */
+.btn{border-radius:999px;font-weight:700;min-height:44px}
+.btn:not(.secondary):not(.ghost):not(.danger){background:var(--gd-grad);color:#fff;border:0}
+.btn.secondary{background:var(--gd-lav);color:var(--primary-text);border:1px solid var(--gd-lav-2)}
+.btn.ghost{background:transparent;color:var(--primary-text);border:1px solid var(--border-strong)}
+.btn.danger{background:var(--danger);color:#fff;border:0}
+input[type="text"],input[type="search"],input[type="email"],input[type="password"],input[type="number"],select,textarea{
+  border-radius:var(--gd-radius-sm);min-height:48px;border:1.5px solid var(--border-strong);background:var(--surface);color:var(--text)}
+input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--focus);outline-offset:1px;border-color:var(--primary)}
+.lbl{font-weight:700;font-size:13px}
+/* ---- badges & chips ---- */
+.badge,.v8-badge{border-radius:999px;font-weight:700;padding:3px 10px}
+.chip{border-radius:999px;min-height:44px;font-weight:700}
+.chip.on,.chip.active{background:var(--gd-grad);color:#fff;border-color:transparent}
+/* ---- tables ---- */
+.tblwrap{border-radius:var(--gd-radius-sm);overflow:auto;border:1px solid var(--border);box-shadow:var(--gd-shadow)}
+.tbl{border-collapse:separate;border-spacing:0;width:100%}
+.tbl th{background:var(--gd-lav);color:var(--text);font-weight:800;padding:10px 12px;text-align:start}
+.tbl td{padding:10px 12px;border-top:1px solid var(--border)}
+.tbl tr:hover td{background:var(--gd-grad-soft)}
+/* ---- alerts & states ---- */
+.alert{border-radius:var(--gd-radius-sm);padding:12px 16px;font-weight:600}
+.alert.err{background:#FDECEC;color:#7A1F1F;border:1px solid #E8AFAF}
+[data-theme="dark"] .alert.err{background:#3A1B1B;color:#FFC9C9}
+.gd-empty{text-align:center;padding:32px 16px;color:var(--text-secondary)}
+.gd-empty .gd-empty-ic{width:56px;height:56px;margin:0 auto 10px;border-radius:50%;background:var(--gd-lav);display:flex;align-items:center;justify-content:center;color:var(--primary-text)}
+.gd-skel{border-radius:var(--gd-radius-sm);background:linear-gradient(100deg,var(--surface-muted) 40%,var(--gd-lav) 50%,var(--surface-muted) 60%);background-size:200% 100%;animation:gdShimmer 1.4s infinite;min-height:18px}
+@keyframes gdShimmer{to{background-position:-200% 0}}
+@media (prefers-reduced-motion:reduce){.gd-skel{animation:none}}
+/* ---- progress rings (targets) ---- */
+.gd-rings{display:flex;gap:14px;flex-wrap:wrap;justify-content:space-around}
+.gd-ring-wrap{text-align:center;min-width:84px}
+.gd-ring{--p:0;width:84px;height:84px;border-radius:50%;margin:0 auto;display:flex;align-items:center;justify-content:center;
+  background:conic-gradient(var(--gd-ring) calc(var(--p)*1%),var(--gd-ring-2) calc(var(--p)*1%),var(--gd-ring-track) 0)}
+.gd-ring-in{width:66px;height:66px;border-radius:50%;background:var(--surface);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:16px;color:var(--text)}
+.gd-ring-lbl{font-size:12px;font-weight:700;margin-top:6px;color:var(--text)}
+.gd-ring-sub{font-size:11px;color:var(--text-secondary)}
+.gd-target-hero{background:var(--gd-grad);color:#fff;border-radius:var(--gd-radius);padding:18px;box-shadow:var(--gd-shadow)}
+.gd-target-hero .gd-ring-in{background:#2B1B52;color:#fff}
+.gd-target-hero .gd-ring-lbl{color:#fff}
+.gd-target-hero .gd-ring-sub{color:#E6DCFA}
+/* ---- package & offer cards ---- */
+.pkggrid{gap:14px}
+.we-price-cell{font-weight:800;color:var(--primary-text)}
+.gd-offer{border-radius:var(--gd-radius);overflow:hidden}
+.gd-offer-head{background:var(--gd-grad);color:#fff;padding:14px 16px}
+.gd-elig{display:inline-flex;gap:6px;align-items:center;background:var(--gd-lav);color:var(--primary-text);border-radius:999px;padding:3px 10px;font-size:12px;font-weight:700}
+/* ---- modal & drawer ---- */
+.modal{border-radius:24px;box-shadow:var(--gd-shadow-hover)}
+.modal-back{background:rgba(24,10,48,.55);backdrop-filter:blur(3px)}
+.drawer{border-start-end-radius:24px;border-end-end-radius:24px}
+/* ---- chat ---- */
+.chat-msg,.msg{border-radius:18px;padding:10px 14px;max-width:88%}
+.chat-msg.me,.msg.me{background:var(--gd-grad);color:#fff;border-end-end-radius:6px}
+.chat-msg.bot,.msg.bot{background:var(--surface);border:1px solid var(--border);border-end-start-radius:6px;box-shadow:var(--gd-shadow)}
+.gd-src{display:inline-flex;gap:5px;align-items:center;font-size:11px;font-weight:700;color:var(--primary-text);background:var(--gd-lav);border-radius:999px;padding:2px 8px;margin-top:6px}
+/* ---- admin ---- */
+.ws-tab{border-radius:999px;min-height:44px;font-weight:700}
+.ws-tab.active{background:var(--gd-grad);color:#fff;border-color:transparent}
+.ws-head{border-radius:var(--gd-radius);background:var(--gd-grad-soft);padding:18px;border:1px solid var(--border)}
+.statnum{font-weight:800;color:var(--primary-text)}
+/* ---- wizard / tools ---- */
+.wizopt{border-radius:var(--gd-radius-sm);min-height:48px;font-weight:700}
+.wizopt.sel,.wizopt.on{background:var(--gd-grad);color:#fff;border-color:transparent}
+.kv dt{font-weight:700;color:var(--text-secondary)}
+/* ---- gold premium ---- */
+.gd-gold{background:var(--gd-gold-grad);color:#2B1B00}
+.gd-gold .we-price-cell{color:#2B1B00}
+/* ---- focus & scrollbars ---- */
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+*{scrollbar-width:thin;scrollbar-color:var(--gd-lav-2) transparent}

@@ -130,6 +130,10 @@
     moon: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 13.5A8.5 8.5 0 1 1 10.5 4 6.8 6.8 0 0 0 20 13.5Z"></path></svg>',
     logout: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 21H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3"></path><path d="m16 17 5-5-5-5M21 12H9"></path></svg>',
     eye: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6Z"></path><circle cx="12" cy="12" r="3"></circle></svg>',
+    eyeOff: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l18 18"></path><path d="M10.6 6.1A9.8 9.8 0 0 1 12 6c6.5 0 10 6 10 6a17.6 17.6 0 0 1-2.9 3.2M6.6 6.9A16.9 16.9 0 0 0 2 12s3.5 6 10 6a9.8 9.8 0 0 0 3.4-.6"></path><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"></path></svg>',
+    mail: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"></rect><path d="m3 7 9 6 9-6"></path></svg>',
+    lock: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V7a4 4 0 0 1 8 0v4"></path><path d="M12 15.5v2"></path></svg>',
+    enter: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 3h3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-3"></path><path d="m10 17 5-5-5-5M15 12H3"></path></svg>',
     shield: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 8.5-7 10-4-1.5-7-5.5-7-10V6l7-3Z"></path><path d="m9 12 2 2 4-4"></path></svg>',
     user: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c0-4 3.5-6 8-6s8 2 8 6"></path></svg>',
     chevD: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg>',
@@ -916,22 +920,34 @@
   function fabDodge(fab) {
     if (!fabMobile() || fab.style.display === 'none') return;
     var v = viewEl(); if (!v) return;
-    for (var step = 0; step < 4; step++) {
-      var fr = fab.getBoundingClientRect();
-      var hit = null;
-      var els = v.querySelectorAll('button, a, input, select, textarea, [role="button"], summary');
-      for (var i = 0; i < els.length; i++) {
-        var r = els[i].getBoundingClientRect();
-        if (!r.width || !r.height) continue;
-        if (r.left < fr.right && r.right > fr.left && r.top < fr.bottom && r.bottom > fr.top) { hit = r; break; }
+    /* dodge real controls (buttons/inputs/links), not the big tappable
+       cards themselves — the movable icon may rest over card body
+       text (Amr drags it anywhere), but it must never cover a button
+       or input. Scan candidate tops nearest-first for a clear slot. */
+    var fr = fab.getBoundingClientRect();
+    var vr = v.getBoundingClientRect();
+    var rects = [];
+    v.querySelectorAll('button, a, input, select, textarea, summary').forEach(function (el) {
+      var r = el.getBoundingClientRect();
+      if (!r.width || !r.height || r.height > 160) return;
+      if (r.bottom < vr.top || r.top > vr.bottom) return;
+      if (r.left < fr.right + 12 && r.right > fr.left - 12) rects.push(r); /* ring reach ~11px */
+    });
+    function clearAt(top) {
+      for (var i = 0; i < rects.length; i++) {
+        if (rects[i].top < top + FAB_SIZE + 12 && rects[i].bottom > top - 12) return false;
       }
-      if (!hit) return;
-      var p = fabPosLoad() || { edge: 'left', top: fr.top };
-      var newTop = fabClampTop(hit.top - FAB_SIZE - 8);
-      if (newTop === p.top) newTop = fabClampTop(hit.bottom + 8);
-      if (newTop === p.top) return;
-      p.top = newTop; fabPosSave(p); applyFabPos(fab);
+      return true;
     }
+    if (clearAt(fr.top)) return;
+    var minTop = fabClampTop(-9999), maxTop = fabClampTop(99999);
+    var best = null, bestDist = 1e9;
+    for (var t = minTop; t <= maxTop; t += 4) {
+      if (clearAt(t) && Math.abs(t - fr.top) < bestDist) { best = t; bestDist = Math.abs(t - fr.top); }
+    }
+    if (best == null) return;
+    var p = fabPosLoad() || { edge: 'left', top: fr.top };
+    p.top = best; fabPosSave(p); applyFabPos(fab);
   }
   function initFabDrag(fab) {
     var startX = 0, startY = 0, origLeft = 0, origTop = 0, dragging = false, moved = false;
@@ -980,7 +996,7 @@
       if (!fabMobile() || !e.target || e.target.id !== 'view') return;
       fab.classList.add('fab-scrolling');
       clearTimeout(scrollTimer);
-      scrollTimer = setTimeout(function () { fab.classList.remove('fab-scrolling'); fabDodge(fab); }, 500);
+      scrollTimer = setTimeout(function () { fab.classList.remove('fab-scrolling'); fabDodge(fab); }, 400);
     }, true);
     window.addEventListener('resize', function () { applyFabPos(fab); });
   }
@@ -1003,7 +1019,12 @@
       initFabDrag(fab);
     }
     fab.style.display = (!session || view === 'advisor') ? 'none' : 'flex';
-    if (fab.style.display !== 'none') applyFabPos(fab);
+    if (fab.style.display !== 'none') {
+      applyFabPos(fab);
+      /* dodge on first paint / view change too, not only after scroll */
+      clearTimeout(fab._dodgeT);
+      fab._dodgeT = setTimeout(function () { fabDodge(fab); }, 350);
+    }
     var greetSeen = false;
     try { greetSeen = localStorage.getItem('wesmart.fabGreetSeen') === '1'; } catch (e) {}
     if (!_fabGreeted && !greetSeen && session && view !== 'advisor') {
@@ -1130,42 +1151,98 @@
     txAfterRender();
   }
 
-  /* ---------- login ---------- */
+  /* ---------- login (redesign 2026-12-10, Amr reference brief) ----------
+     Visual hierarchy rebuilt to a premium enterprise standard; ALL auth
+     behavior is preserved exactly (server-first A.login, specific error
+     text, show-password eye, English-keyboard hint, space-trim and
+     username-without-@te.eg acceptance live in WEAuth/api — untouched).
+     «تذكرني» persists the USERNAME ONLY (never the password) for prefill;
+     «نسيت كلمة المرور» shows honest guidance — no reset flow exists and
+     none is faked. Session length stays the 12h server-signed token. */
+  var REMEMBER_USER_KEY = 'wesmart.rememberUser';
+  function rememberedUser() {
+    try { var v = localStorage.getItem(REMEMBER_USER_KEY); return v ? String(v) : ''; } catch (e) { return ''; }
+  }
   function renderLogin(el) {
-    el.innerHTML = '<div class="loginwrap"><div class="login-glow g1"></div><div class="login-glow g2"></div><div class="card login-card">' +
-      '<div class="login-logo">' + weLogoMark() + '</div>' +
-      '<div class="logo big">WE <span class="logo-sub">Sales Hub</span></div>' +
-      '<h1>منصة موظفي مبيعات WE</h1><p class="muted">مبيعاتك. معرفتك. مكان واحد — سنترال أسوان الرئيسي</p>' +
-      '<label class="lbl" for="liUser">الإيميل أو اسم المستخدم</label><input id="liUser" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" inputmode="email" dir="ltr" style="text-align:left" placeholder="name@te.eg">' +
-      '<label class="lbl" for="liPass">كلمة السر</label><div style="display:flex;gap:8px"><input id="liPass" type="password" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false" dir="ltr" style="text-align:left;flex:1" placeholder="••••••••"><button type="button" class="btn ghost" id="liShow" title="إظهار كلمة السر" aria-label="إظهار كلمة السر" aria-pressed="false">' + weIcon('eye') + '</button></div>' +
-      '<p class="muted small" style="margin-top:6px">تأكد إن الكيبورد إنجليزي — كلمة السر حساسة للحروف الكبيرة والصغيرة.</p>' +
-      '<div id="liErr"></div>' +
-      '<div class="actions" style="margin-top:14px"><button class="btn" id="liBtn" style="flex:1;justify-content:center">تسجيل الدخول</button></div>' +
-      '<p class="muted small" style="margin-top:14px">الموظفون يدخلون ببيانات العرض الخاصة بهم، ومدير النظام يدخل بإيميله الرسمي وكلمة سره للتحكم الكامل في البيانات.</p></div></div>';
+    var savedUser = rememberedUser();
+    el.innerHTML = '<div class="loginwrap">' +
+      '<div class="login-decor" aria-hidden="true"><span class="login-orb o1"></span><span class="login-orb o2"></span><span class="login-orb o3"></span>' +
+      '<svg class="login-arcs" viewBox="0 0 600 600" preserveAspectRatio="xMidYMid slice"><circle cx="520" cy="60" r="180"></circle><circle cx="520" cy="60" r="260"></circle><circle cx="60" cy="560" r="150"></circle><circle cx="60" cy="560" r="230"></circle></svg></div>' +
+      '<div class="login-shell">' +
+      '<div class="login-brand"><div class="login-logo">' + weLogoMark() + '</div>' +
+      '<div class="login-brand-txt"><span class="login-brand-name">WE Sales Hub</span><span class="login-brand-tag" dir="ltr">Sales • Growth • Success</span></div></div>' +
+      '<section class="card login-card" aria-labelledby="liTitle">' +
+      '<div class="login-emblem" aria-hidden="true"><span class="login-emblem-ring"></span>' + weIcon('user') + '<span class="login-emblem-badge">we</span></div>' +
+      '<p class="login-welcome" dir="ltr">Welcome to</p>' +
+      '<h1 class="login-title" id="liTitle" dir="ltr">WE Sales Hub</h1>' +
+      '<p class="login-subtitle">منصة موظفي مبيعات WE</p>' +
+      '<div class="login-divider" aria-hidden="true"><span></span></div>' +
+      '<p class="login-motto">معًا نحقق المزيد من النجاح</p>' +
+      '<form id="liForm" novalidate>' +
+      '<label class="lbl" for="liUser"><span class="login-lbl-txt">الإيميل أو اسم المستخدم</span><span class="login-lbl-ic">' + weIcon('user') + '</span></label>' +
+      '<div class="login-field"><span class="login-field-ic" aria-hidden="true">' + weIcon('mail') + '</span><input id="liUser" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" inputmode="email" dir="ltr" placeholder="name@te.eg" value="' + esc(savedUser) + '"></div>' +
+      '<label class="lbl" for="liPass"><span class="login-lbl-txt">كلمة السر</span><span class="login-lbl-ic">' + weIcon('lock') + '</span></label>' +
+      '<div class="login-field login-field-pass"><button type="button" class="login-eye" id="liShow" title="إظهار كلمة السر" aria-label="إظهار كلمة السر" aria-pressed="false">' + weIcon('eye') + '</button><input id="liPass" type="password" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false" dir="ltr" placeholder="••••••••"></div>' +
+      '<p class="login-hint">تأكد إن الكيبورد إنجليزي — كلمة السر حساسة للحروف الكبيرة والصغيرة.</p>' +
+      '<div class="login-row"><label class="login-remember" for="liRemember"><input type="checkbox" id="liRemember"' + (savedUser ? ' checked' : '') + '><span class="login-check" aria-hidden="true">' + weIcon('check') + '</span><span>تذكرني</span></label>' +
+      '<button type="button" class="login-forgot" id="liForgot" aria-expanded="false" aria-controls="liForgotMsg">نسيت كلمة المرور؟</button></div>' +
+      '<div id="liForgotMsg" class="login-forgot-msg" role="status" hidden>لإعادة تعيين كلمة السر، تواصل مع مدير النظام.</div>' +
+      '<div id="liErr" aria-live="polite"></div>' +
+      '<button type="submit" class="btn login-btn" id="liBtn"><span class="login-btn-spin" aria-hidden="true"></span><span class="login-btn-txt">تسجيل الدخول</span><span class="login-btn-ic" aria-hidden="true">' + weIcon('enter') + '</span></button>' +
+      '</form>' +
+      '<p class="login-note">الموظفون يدخلون ببيانات العرض الخاصة بهم، ومدير النظام يدخل بإيميله الرسمي وكلمة سره للتحكم الكامل في البيانات.</p>' +
+      '<div class="login-security"><span class="login-security-ic" aria-hidden="true">' + weIcon('shield') + '</span><span class="login-security-txt"><b>بياناتك آمنة معنا</b><span>تأكد من أنك تستخدم الموقع الرسمي لشركة WE.</span></span></div>' +
+      '</section>' +
+      '<p class="login-footer" dir="ltr">WE Sales Hub <span aria-hidden="true">|</span> Internal Employee Platform</p>' +
+      '</div></div>';
     var attempting = false;
+    function setLoading(on) {
+      var btn = $('#liBtn'), form = $('#liForm');
+      if (btn) {
+        btn.disabled = on;
+        btn.classList.toggle('is-loading', on);
+        var txt = btn.querySelector('.login-btn-txt');
+        if (txt) txt.textContent = on ? 'جارٍ تسجيل الدخول…' : 'تسجيل الدخول';
+      }
+      if (form) form.setAttribute('aria-busy', on ? 'true' : 'false');
+    }
     function attempt() {
       if (attempting) return;
       attempting = true;
-      var btn = $('#liBtn');
-      if (btn) { btn.disabled = true; btn.textContent = 'جارٍ تسجيل الدخول…'; }
+      setLoading(true);
       $('#liErr').innerHTML = '';
       A.login($('#liUser').value, $('#liPass').value).then(function (r) {
         attempting = false;
-        if (btn) { btn.disabled = false; btn.textContent = 'تسجيل الدخول'; }
+        setLoading(false);
         if (r.ok) {
+          /* remember-me: persist the username ONLY — never the password */
+          try {
+            if ($('#liRemember') && $('#liRemember').checked) localStorage.setItem(REMEMBER_USER_KEY, String($('#liUser').value || '').trim());
+            else localStorage.removeItem(REMEMBER_USER_KEY);
+          } catch (e) {}
           session = A.getSession(); renderNav();
           if (window.WEText) WEText.load();
           $('#view').innerHTML = '<div class="card"><p>⏳ جارٍ تحميل قاعدة المعرفة…</p></div>';
           ensureKnowledge().then(function () { if (!applyHash()) go('dashboard'); toast(r.role === 'admin' ? 'أهلاً يا عمرو 🛠️' : 'أهلاً بيك 👁️'); })
             .catch(function (err) { $('#view').innerHTML = '<div class="alert err">حصلت مشكلة في تحميل قاعدة المعرفة: ' + esc(err.message) + '</div>'; });
         }
-        else $('#liErr').innerHTML = '<div class="alert err" style="margin-top:10px">' + esc(r.error) + '</div>';
+        else $('#liErr').innerHTML = '<div class="alert err login-err" role="alert">' + esc(r.error) + '</div>';
       });
     }
-    $('#liBtn').onclick = attempt;
-    $('#liShow').onclick = function () { var p = $('#liPass'); p.type = (p.type === 'password') ? 'text' : 'password'; var shown = p.type === 'text'; var b = $('#liShow'); if (b) { b.setAttribute('aria-label', shown ? 'إخفاء كلمة السر' : 'إظهار كلمة السر'); b.setAttribute('aria-pressed', shown ? 'true' : 'false'); } p.focus(); };
-    $('#liPass').addEventListener('keydown', function (e) { if (e.key === 'Enter') attempt(); });
-    $('#liUser').addEventListener('keydown', function (e) { if (e.key === 'Enter') $('#liPass').focus(); });
+    $('#liForm').addEventListener('submit', function (e) { e.preventDefault(); attempt(); });
+    $('#liShow').onclick = function () { var p = $('#liPass'); p.type = (p.type === 'password') ? 'text' : 'password'; var shown = p.type === 'text'; var b = $('#liShow'); if (b) { b.setAttribute('aria-label', shown ? 'إخفاء كلمة السر' : 'إظهار كلمة السر'); b.setAttribute('title', shown ? 'إخفاء كلمة السر' : 'إظهار كلمة السر'); b.setAttribute('aria-pressed', shown ? 'true' : 'false'); b.innerHTML = weIcon(shown ? 'eyeOff' : 'eye'); } p.focus(); };
+    $('#liForgot').onclick = function () {
+      var msg = $('#liForgotMsg'), btn = $('#liForgot');
+      var open = msg.hidden;
+      msg.hidden = !open;
+      btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    };
+    $('#liRemember').addEventListener('change', function () {
+      /* unchecking forgets the saved username immediately */
+      if (!this.checked) { try { localStorage.removeItem(REMEMBER_USER_KEY); } catch (e) {} }
+    });
+    $('#liPass').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); attempt(); } });
+    $('#liUser').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); $('#liPass').focus(); } });
   }
 
   /* ---------- dashboard ---------- */
@@ -1215,6 +1292,7 @@
       (opts.greeting ? '<div class="we-hero-hi">' + esc(opts.greeting) + '</div>' : '') +
       '<div class="we-search">' + (opts.suggestId ? '<div id="' + esc(opts.suggestId) + '" class="suggest-box down" style="display:none"></div>' : '') +
       '<span class="we-search-ic">' + weIcon('search') + '</span>' +
+      (opts.filterId ? '<button type="button" class="we-search-filter" id="' + esc(opts.filterId) + '" aria-label="فلاتر البحث المتقدمة" title="فلاتر البحث المتقدمة">' + weIcon('filter') + '</button>' : '') +
       '<span class="we-search-field"><input id="' + esc(opts.inputId) + '" aria-label="ابحث عن نظام، باقة، سعر، عرض، إجراء أو مستند" placeholder="' + esc(opts.placeholder || 'دور على باقة، نظام، كود…') + '" autocomplete="off">' +
       '<button type="button" class="we-clear" id="' + esc(opts.inputId) + 'Clear" aria-label="مسح البحث" style="display:none">×</button></span>' +
       '<button class="btn" id="' + esc(opts.btnId) + '">ابحث</button></div>' +
@@ -1353,7 +1431,60 @@
     return '<div class="upd-item"><span class="upd-ic">' + weIcon(it.icon) + '</span><div style="flex:1;min-width:0"><b>' + (it.titleHtml || esc(it.title)) + '</b>' + (it.date ? ' <span class="upd-date">' + esc(S.fmtDate(it.date)) + '</span>' : '') + '<p>' + (it.bodyHtml || esc(it.body)) + '</p>' +
       (it.act ? '<div class="actions"><button class="btn secondary sm" data-upd-act="' + esc(it.act) + '">' + esc(it.actLabel) + '</button></div>' : '') + '</div></div>';
   }
+  /* ---------- homepage redesign 2026-12-10 (Amr master brief) ----------
+     Real data only: the welcome name derives from the authenticated
+     session (remembered username from login, role from the verified
+     token) — nothing is hardcoded; target rings compute from pace()
+     over Amr's actual events/targets; category counts and starting
+     prices come from the KB exactly like the previous tiles did. */
+  function userDisplayName() {
+    var u = rememberedUser();
+    if (u) {
+      var local = u.split('@')[0].replace(/[._-]+/g, ' ').trim();
+      var first = local.split(/\s+/)[0].replace(/\d+$/, '');
+      if (/^amr$/i.test(first)) return 'عمرو';
+      if (first && first.toLowerCase() !== 'we') return first.charAt(0).toUpperCase() + first.slice(1);
+    }
+    return '';
+  }
+  function monthLabelAr(mk) {
+    var names = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+    var m = parseInt(String(mk).slice(5, 7), 10);
+    return (names[m - 1] || '') + ' ' + String(mk).slice(0, 4);
+  }
+  function targetRingHtml(p, c) {
+    var r = 32, circ = 2 * Math.PI * r;
+    var pct = p.target ? Math.min(1, Math.max(0, p.pct)) : 0;
+    var off = circ * (1 - pct);
+    var gid = 'hpRingGrad-' + c.id;
+    var pctTxt = p.target ? Math.round(p.pct * 100) + '%' : '—';
+    var sub = p.target
+      ? esc(p.achieved) + ' من ' + esc(p.target) + ' · المتبقي ' + esc(p.remaining)
+      : (p.achieved ? esc(p.achieved) + ' محقق — بدون تارجت' : 'بدون تارجت');
+    var stateTxt = !p.target ? 'بدون تارجت' : (p.achieved === 0 ? 'لم يبدأ التحقيق بعد' : (p.status === 'behind' ? 'متأخر عن المعدل' : (p.status === 'ahead' ? 'متقدم' : 'على المسار')));
+    return '<div class="hp-ring dash-tcat" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + Math.round(pct * 100) + '" aria-label="نسبة تحقيق تارجت ' + esc(c.label) + '" aria-valuetext="' + esc(p.achieved) + ' من ' + (p.target ? esc(p.target) : 'بدون تارجت') + '">' +
+      '<svg class="hp-ring-svg" viewBox="0 0 80 80" aria-hidden="true"><defs><linearGradient id="' + gid + '" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F0A6D8"></stop><stop offset="1" stop-color="#8EC5FC"></stop></linearGradient></defs>' +
+      '<circle cx="40" cy="40" r="' + r + '" fill="none" stroke="rgba(255,255,255,.28)" stroke-width="8"></circle>' +
+      (p.target ? '<circle cx="40" cy="40" r="' + r + '" fill="none" stroke="url(#' + gid + ')" stroke-width="8" stroke-linecap="round" stroke-dasharray="' + circ.toFixed(1) + '" stroke-dashoffset="' + off.toFixed(1) + '" transform="rotate(-90 40 40)"></circle>' : '') +
+      '</svg><span class="hp-ring-pct">' + pctTxt + '</span>' +
+      '<span class="hp-ring-lbl">' + esc(c.label) + '</span>' +
+      '<span class="hp-ring-sub">' + sub + '</span>' +
+      '<span class="hp-ring-state">' + esc(stateTxt) + (p.target && p.remaining ? ' · ' + p.perDay.toFixed(2) + '/يوم' : '') + '</span></div>';
+  }
+  function homeCatCard(opts) {
+    return '<button class="hp-cat' + (opts.cls ? ' ' + opts.cls : '') + '"' + (opts.div ? ' data-div="' + esc(opts.div) + '"' : '') + (opts.sys ? ' data-sys="' + esc(opts.sys) + '"' : '') + '>' +
+      '<span class="hp-cat-ic">' + weIcon(opts.icon) + '</span>' +
+      '<span class="hp-cat-txt"><b>' + opts.titleHtml + '</b><span class="hp-cat-desc we-div-desc">' + opts.descHtml + '</span>' +
+      '<span class="hp-cat-meta">' + opts.metaHtml + '</span></span>' +
+      '<span class="hp-cat-chev" aria-hidden="true">' + weIcon('chevL') + '</span></button>';
+  }
   function renderDashboard(el) {
+    if (!state.K) {
+      el.innerHTML = '<section class="hp-hero" aria-busy="true"><div class="hp-skel w60"></div><div class="hp-skel w90"></div><div class="hp-skel w90 tall"></div></section>' +
+        '<section class="we-sec"><div class="hp-target"><div class="hp-skel w40 light"></div><div class="hp-rings">' + [1, 2, 3, 4, 5].map(function () { return '<div class="hp-ring hp-skel-ring"></div>'; }).join('') + '</div></div></section>' +
+        '<p class="muted" role="status">جارٍ تحميل بيانات الصفحة الرئيسية…</p>';
+      return;
+    }
     var mk = monthKey(new Date());
     var main5 = TARGET_CATS.slice(0, 5);
     var behind = main5.filter(function (c) { return pace(mk, c.id).status === 'behind'; });
@@ -1368,47 +1499,64 @@
     var upd = updatesItems();
     var goldSys = S.getSystem('we-gold'), paySys = S.getSystem('we-pay');
     var recentChips = state.recentSearches.length ? '<div class="chips dash-recent-chips">' + state.recentSearches.slice(0, 4).map(function (q) { return '<button class="chip" data-q="' + esc(q) + '">🕘 ' + esc(q) + '</button>'; }).join('') + '</div>' : '';
+    var uName = userDisplayName();
+    var roleLbl = isAdmin() ? 'مدير النظام' : 'موظف مبيعات — عرض فقط';
+    var extraCats = TARGET_CATS.slice(5).filter(function (c) { return (targetsFor(mk)[c.id] || 0) > 0; });
+    var ringCats = main5.concat(extraCats);
+    var anyTarget = ringCats.some(function (c) { return (targetsFor(mk)[c.id] || 0) > 0; });
+    var targetsReady = !!(state.settings && state.settings.targets);
+    var catOrder = ['FBB', 'FV', 'Mobile', 'GEN'];
+    var catById = {}; divs.forEach(function (d) { catById[d.id] = d; });
+    var goldCheap = goldSys ? systemCheapest(goldSys) : null;
+    function divMeta(d) {
+      var list = S.getSystems(false).filter(function (x) { return x.division === d.id; });
+      var pk = list.reduce(function (a, x) { return a + S.visiblePackages(x).length; }, 0);
+      var rendered = S.GROUP_ORDER.reduce(function (a, g) { return a + list.filter(function (s) { return S.systemGroups(s).indexOf(g) !== -1; }).length; }, 0);
+      var cheap = (d.id === 'GEN') ? null : divisionCheapest(d.id);
+      return '<span class="we-div-counts">' + esc(rendered) + ' نظام • ' + esc(pk) + ' باقة</span>' +
+        (cheap ? '<span class="hp-cat-price">' + esc(cheapestLine(cheap)) + '</span>' : '');
+    }
     el.innerHTML =
-      /* 1) welcome header */
-      '<section class="dash-welcome"><div class="dash-welcome-txt"><h1 class="dash-title">أهلاً بك في WE Smart System</h1>' +
-      '<p class="dash-sub">كل أنظمة وخدمات WE ومعلومات المبيعات في مكان واحد.</p></div>' +
-      '<span class="dash-role">' + weIcon(isAdmin() ? 'shield' : 'eye') + (isAdmin() ? 'عمرو — مدير النظام' : 'عرض فقط') + '</span></section>' +
-      /* 2) global search hero */
+      /* 1) premium hero: personalized welcome + global search (existing engine) */
+      '<section class="hp-hero"><div class="hp-hero-decor" aria-hidden="true"><span class="hp-orb o1"></span><span class="hp-orb o2"></span></div>' +
+      '<div class="dash-welcome"><div class="dash-welcome-txt"><h1 class="dash-title">أهلاً بك' + (uName ? ' يا ' + esc(uName) : '') + '</h1>' +
+      '<p class="dash-sub">منصة WE الذكية في مكان واحد</p></div>' +
+      '<span class="dash-role">' + weIcon(isAdmin() ? 'shield' : 'eye') + esc(roleLbl) + '</span></div>' +
       searchHero({
-        inputId: 'dashSearch', btnId: 'dashSearchBtn', suggestId: 'dashSuggest',
-        placeholder: 'ابحث عن نظام، باقة، سعر، عرض، إجراء أو مستند...',
+        inputId: 'dashSearch', btnId: 'dashSearchBtn', suggestId: 'dashSuggest', filterId: 'dashFilterBtn',
+        placeholder: 'ابحث عن نظام، باقة، سعر أو عرض...',
         chips: [
           { q: 'أرخص باقة إنترنت للبيت', label: 'أرخص إنترنت بيت' },
           { q: 'سعر WE Gold 600', label: 'WE Gold 600' },
           { q: 'قولي باقات النيترو', label: 'باقات النيترو' }
         ],
         extra: recentChips
-      }) +
-      /* 3) quick actions */
-      '<nav class="dash-actions" aria-label="إجراءات سريعة">' +
-      '<button class="dash-act" data-act="advisor"><span class="dash-act-ic">' + weIcon('chat') + '</span><b>المساعد الذكي</b></button>' +
-      '<button class="dash-act" data-act="systems"><span class="dash-act-ic">' + weIcon('layers') + '</span><b>الأنظمة</b></button>' +
-      '<button class="dash-act" data-act="compare"><span class="dash-act-ic">' + weIcon('compare') + '</span><b>مقارنة الباقات</b></button>' +
-      '<button class="dash-act" data-act="forms"><span class="dash-act-ic">' + weIcon('doc') + '</span><b>النماذج</b></button>' +
+      }) + '</section>' +
+      /* 2) sales target dashboard — real rings from pace() over actual data */
+      '<section class="we-sec"><div class="hp-target"><div class="dash-sec-head"><h2 class="sec-title hp-target-title">' + weIcon('target') + 'حالة التارجت — ' + esc(monthLabelAr(mk)) + '</h2><button class="btn secondary sm hp-target-btn" data-act="target">عرض التفاصيل</button></div>' +
+      (!targetsReady ? '<p class="hp-target-empty">بيانات التارجت غير متاحة حاليًا.</p>' :
+        '<div class="hp-rings">' + ringCats.map(function (c) { return targetRingHtml(pace(mk, c.id), c); }).join('') + '</div>' +
+        (!anyTarget ? '<p class="hp-target-empty">لسه مفيش تارجت متسجل للشهر ده' + (isAdmin() ? ' — سجّله من مركز التارجت عشان تظهر النسب.' : '.') + '</p>' : '') +
+        (behind.length ? '<p class="hp-target-behind">⚠️ فئات متأخرة عن المعدل: ' + behind.map(function (c) { return esc(c.label); }).join('، ') + '</p>' : '')) +
+      '</div></section>' +
+      /* 3) quick access */
+      '<section class="we-sec"><h2 class="sec-title">الوصول السريع</h2><nav class="dash-actions hp-quick" aria-label="إجراءات سريعة">' +
+      '<button class="dash-act" data-act="advisor"><span class="dash-act-ic">' + weIcon('robot') + '</span><b>المساعد الذكي</b></button>' +
+      '<button class="dash-act" data-act="calculators"><span class="dash-act-ic">' + weIcon('calc') + '</span><b>أدوات المبيعات</b></button>' +
       '<button class="dash-act" data-act="offers"><span class="dash-act-ic">' + weIcon('tag') + '</span><b>العروض</b></button>' +
-      '<button class="dash-act" data-act="calculators"><span class="dash-act-ic">' + weIcon('calc') + '</span><b>أدوات المبيعات</b></button></nav>' +
-      /* target status summary (real sales data) */
-      '<section class="we-sec"><div class="card dash-target"><div class="dash-sec-head"><h2 class="sec-title">🎯 حالة التارجت — ' + esc(mk) + '</h2><button class="btn secondary sm" data-act="target">مركز التارجت</button></div>' +
-      (behind.length ? '<div class="alert warn we-target-alert"><span>⚠️ فئات متأخرة عن المعدل: ' + behind.map(function (c) { return esc(c.label); }).join('، ') + '</span></div>' : '') +
-      '<div class="dash-target-grid">' + main5.map(function (c) {
-        var p = pace(mk, c.id);
-        return '<div class="dash-tcat"><div class="dash-tcat-head"><b>' + esc(c.icon) + ' ' + esc(c.label) + '</b>' + statusBadge(p.status) + '</div>' +
-          '<div class="dash-tcat-num">' + esc(p.achieved) + ' <span class="muted">/ ' + (p.target ? esc(p.target) : 'بدون تارجت') + '</span></div>' +
-          paceBarHtml(p, c.label, String(p.achieved), p.target ? String(p.target) : 'بدون تارجت') +
-          '<div class="muted small">المتبقي ' + esc(p.remaining) + (p.target ? ' · المطلوب يوميًا ' + p.perDay.toFixed(2) : '') + '</div></div>';
-      }).join('') + '</div></div></section>' +
-      /* 4) main categories */
-      '<section class="we-sec"><h2 class="sec-title">الأقسام الرئيسية</h2><div class="we-div-grid big">' +
-      divs.map(function (d) { return divisionTile(d, { big: true }); }).join('') +
-      (goldSys ? '<button class="we-div-tile big" data-sys="we-gold"><span class="we-div-ic">' + weIcon('star') + '</span><b>WE Gold</b><span class="we-div-counts">' + esc(S.visiblePackages(goldSys).length) + ' باقة</span><span class="we-div-desc">باقات جولد الشاملة (إنترنت + دقائق) — قبل الخصم وبعد خصم الموظفين 50%</span><span class="we-div-cheap">من 383 ج/شهر</span></button>' : '') +
-      (paySys ? '<button class="we-div-tile big" data-sys="we-pay"><span class="we-div-ic">' + weIcon('wallet') + '</span><b>WE Pay — المحفظة</b><span class="we-div-counts">أكواد وإجراءات المحفظة</span><span class="we-div-desc">محفظة WE Pay: الأكواد والخدمات المتاحة في البيانات الحالية</span></button>' : '') +
+      '<button class="dash-act" data-act="systems"><span class="dash-act-ic">' + weIcon('layers') + '</span><b>الأنظمة</b></button>' +
+      '<button class="dash-act" data-act="forms"><span class="dash-act-ic">' + weIcon('doc') + '</span><b>النماذج</b></button>' +
+      '<button class="dash-act" data-act="coach"><span class="dash-act-ic">' + weIcon('book') + '</span><b>الدليل والمساعدة</b></button></nav></section>' +
+      /* 4) main service categories (real counts + starting prices) */
+      '<section class="we-sec"><h2 class="sec-title">أقسامنا الرئيسية</h2><div class="we-div-grid big hp-cats">' +
+      catOrder.filter(function (id) { return catById[id]; }).map(function (id) {
+        var d = catById[id];
+        return homeCatCard({ div: d.id, icon: divisionIcon(d.id), titleHtml: dtk('div:' + d.id + ':name_ar', d.name_ar), descHtml: dtk('div:' + d.id + ':desc', d.desc || ''), metaHtml: divMeta(d) });
+      }).join('') +
+      (goldSys ? homeCatCard({ sys: 'we-gold', cls: 'hp-cat-gold', icon: 'star', titleHtml: 'WE Gold', descHtml: 'مزايا أكثر — قيمة أكبر: باقات شاملة قبل الخصم وبعد خصم الموظفين 50%', metaHtml: '<span class="we-div-counts">' + esc(S.visiblePackages(goldSys).length) + ' باقة</span>' + (goldCheap ? '<span class="hp-cat-price">' + esc(cheapestLine(goldCheap)) + '</span>' : '') }) : '') +
+      (paySys ? homeCatCard({ sys: 'we-pay', cls: 'hp-cat-pay', icon: 'wallet', titleHtml: 'WE Pay — المحفظة', descHtml: 'ادفع بكل سهولة وأمان: أكواد وخدمات المحفظة', metaHtml: '<span class="we-div-counts">' + esc((paySys.codes || []).length) + ' كود • ' + esc(S.visiblePackages(paySys).length) + ' باقة</span>' }) : '') +
       '</div>' +
-      '<button class="we-gf-entry" data-div="GF">' + weIcon('clock') + '<span><b>الأنظمة القديمة (Grandfather)</b><span class="we-gf-sub">للعملاء الحاليين فقط — كل نظام معروض مع بديله الحالي</span></span></button></section>' +
+      '<button class="we-gf-entry" data-div="GF">' + weIcon('clock') + '<span><b>الأنظمة القديمة (Grandfather)</b><span class="we-gf-sub">موقوفة للاشتراك الجديد — للعملاء الحاليين فقط، وكل نظام معروض مع بديله الحالي</span></span></button></section>' +
       '<section class="we-sec"><button class="gold-banner" data-gold="1"><span class="gb-txt"><b>⭐ WE Gold</b><span>باقات شاملة تبدأ من 383 ج — خصم الموظفين 50% يبدأ من باقة 600: من 452.41 ج/شهر</span></span><span class="gb-cta">اعرف أكتر ‹</span></button></section>' +
       /* quick-start picks */
       (picks.pkgs.length ? '<section class="we-sec"><h2 class="sec-title">' + esc(picks.title) + '</h2><p class="muted small we-sec-sub">' + esc(picks.sub) + '</p><div class="pkggrid">' + picks.pkgs.map(function (p) { return pkgCard(p, null, { showSys: true }); }).join('') + '</div></section>' : '') +
@@ -1423,9 +1571,13 @@
       (recentSys.length ? '<h3 class="dash-sub-title">أنظمة شفتها قريبًا</h3><div class="we-sys-grid">' + recentSys.map(function (s) { return systemCard(s); }).join('') + '</div>' : '') +
       (recentPkgs.length ? '<h3 class="dash-sub-title">باقات شفتها قريبًا</h3><div class="ia-tiles">' + recentPkgs.map(function (p) { var sys = S.systemOfPackage(p.id); return '<button class="ia-tile" data-detail="' + esc(p.id) + '"><span class="ia-tile-ic">' + weIcon('tag') + '</span><span><b>' + dtk('pkg:' + p.id + ':name', S.effectivePackage(p).name) + '</b><span class="ia-tile-sub">' + (sys ? dtk('sys:' + sys.id + ':name_ar', sys.name_ar) : '') + '</span></span></button>'; }).join('') + '</div>' : '') +
       '</section>' +
+      /* promo banner — brand message (no live promo content source exists) */
+      '<section class="we-sec"><div class="hp-promo"><div class="hp-promo-txt"><b>معًا نحقق المزيد من النجاح</b><span>WE Sales Hub</span></div>' +
+      '<svg class="hp-promo-art" viewBox="0 0 160 72" aria-hidden="true"><path d="M6 62 L44 44 L74 50 L108 26 L146 10" fill="none" stroke="#F0A6D8" stroke-width="4" stroke-linecap="round"></path><path d="M134 8 h14 v14" fill="none" stroke="#F0A6D8" stroke-width="4" stroke-linecap="round"></path><rect x="18" y="48" width="10" height="18" rx="2" fill="rgba(255,255,255,.35)"></rect><rect x="52" y="40" width="10" height="26" rx="2" fill="rgba(255,255,255,.5)"></rect><rect x="86" y="30" width="10" height="36" rx="2" fill="rgba(255,255,255,.65)"></rect><rect x="120" y="20" width="10" height="46" rx="2" fill="rgba(255,255,255,.8)"></rect></svg></div></section>' +
       (S.coach() ? '<section class="we-sec"><div class="card coach-hero"><h3>🎓 مساعدة موظف المبيعات — نصيحة اليوم</h3><p>' + dtk('coach:tip:' + coachTip().idx, coachTip().text) + '</p><div class="actions"><button class="btn sm" data-act="coach">افتح الدليل</button><button class="btn secondary sm" data-act="roleplay">🎭 تدريب تمثيلي</button></div></div></section>' : '') +
       (recent.length ? '<section class="we-sec"><h2 class="sec-title">🧾 آخر المبيعات</h2><div class="card">' + recent.map(eventRow).join('') + '</div></section>' : '<section class="we-sec"><div class="card"><p class="muted">لسه مفيش مبيعات مسجلة. ' + (isAdmin() ? 'استورد شيت BSS من مركز التارجت أو ضيف بيع يدوي.' : '') + '</p></div></section>');
     function dashGoSearch(q) { pendingSearchQ = q; go('search'); }
+    var fb = $('#dashFilterBtn'); if (fb) fb.onclick = function () { dashGoSearch($('#dashSearch').value); };
     $('#dashSearchBtn').onclick = function () { hideSuggest('#dashSuggest'); dashGoSearch($('#dashSearch').value); };
     $('#dashSearch').addEventListener('keydown', function (e) { if (e.key === 'Enter') $('#dashSearchBtn').click(); if (e.key === 'Escape') hideSuggest('#dashSuggest'); });
     $('#dashSearch').addEventListener('input', function (e) { showSuggest('#dashSuggest', e.target.value, function (s) { hideSuggest('#dashSuggest'); dashGoSearch(s.send); }); });
@@ -3120,7 +3272,7 @@
       var didSearch = WEB_SEARCH_ENABLED && !!(web && j.searched);
       var srcHtml = '';
       if (didSearch && j.sources && j.sources.length) srcHtml = '<div class="muted small" style="margin-top:6px">🌐 مصادر البحث: ' + j.sources.map(function (u) { return '<a class="we-touch-link" href="' + safeUrl(u) + '" target="_blank" rel="noopener">' + esc(String(u).replace(/^https?:\/\//, '').split('/')[0]) + '</a>'; }).join('، ') + '</div>';
-      var webBlock = esc(j.text).replace(/\n/g, '<br>') + srcHtml + '<div class="muted small" style="margin-top:6px">' + (didSearch ? '🌐 رد ذكي مدعوم ببحث الإنترنت — أسعار WE من بيانات الشركة الرسمية، ومعلومات الويب تحتاج تأكيدًا قبل البيع' : '✨ رد ذكي مبني على بيانات الشركة الرسمية') + '</div>';
+      var webBlock = esc(j.text).replace(/\n/g, '<br>') + srcHtml + '<div style="margin-top:6px"><span class="gd-src">' + (didSearch ? '🌐 رد ذكي مدعوم ببحث الإنترنت — أسعار WE من بيانات الشركة الرسمية، ومعلومات الويب تحتاج تأكيدًا قبل البيع' : '✨ رد ذكي مبني على بيانات الشركة الرسمية') + '</span></div>';
       /* replace THIS question's bubble only (by id) — a late smart reply must never overwrite a newer answer */
       var myIdx = -1;
       for (var _i = 0; _i < chatMsgs.length; _i++) { if (chatMsgs[_i]._id === myId) { myIdx = _i; break; } }
@@ -3384,6 +3536,13 @@
       '<div class="we-kpi"><div class="muted small">إيراد المبيعات</div><div class="statnum we-kpi-num">' + S.fmtMoney(salesRev) + ' ج</div></div>' +
       '<div class="we-kpi"><div class="muted small">مدفوعات (شحن/سداد)</div><div class="statnum we-kpi-num">' + S.fmtMoney(preRev) + ' ج</div></div>' +
       '<div class="we-kpi"><div class="muted small">حافز تقديري (حسب معدلاتك)</div><div class="statnum we-kpi-num">' + S.fmtMoney(incentiveTotal) + ' ج</div></div></div></div>' +
+      '<div class="gd-target-hero" role="group" aria-label="حلقات تقدم التارجت"><h2 class="h-sec" style="color:#fff;margin-top:0">حالة التارجت — ' + esc(mk) + '</h2><div class="gd-rings">' +
+      TARGET_CATS.map(function (c) {
+        var p = pace(mk, c.id);
+        var pct = p.target ? Math.min(100, Math.round(p.pct * 100)) : 0;
+        var sub = !p.target ? 'بدون تارجت' : (c.id === 'revenue' ? S.fmtMoney(p.achieved) + ' / ' + S.fmtMoney(p.target) + ' ج' : p.achieved + ' / ' + p.target);
+        return '<div class="gd-ring-wrap"><div class="gd-ring" style="--p:' + pct + '" role="progressbar" aria-valuenow="' + pct + '" aria-valuemin="0" aria-valuemax="100" aria-label="' + esc(c.label) + ' ' + pct + '%"><div class="gd-ring-in">' + (p.target ? pct + '%' : '—') + '</div></div><div class="gd-ring-lbl">' + esc(c.label) + '</div><div class="gd-ring-sub">' + esc(sub) + '</div></div>';
+      }).join('') + '</div></div>' +
       '<div class="grid cols2">' + TARGET_CATS.map(function (c) {
         var p = pace(mk, c.id);
         return '<div class="card"><div style="display:flex;justify-content:space-between"><h2 class="h-sec">' + esc(c.icon) + ' ' + esc(c.label) + '</h2>' + statusBadge(p.status) + '</div>' +
@@ -4264,7 +4423,7 @@
     var shown = list.slice(0, offersFilter.shown);
     var grid = $('#offersGrid', el), cnt = $('#offersCount', el), moreBtn = $('#offersMore', el);
     if (cnt) cnt.textContent = list.length + ' باقة حالية — مرتبة من الأرخص (المكافئ الشهري شامل الضريبة)';
-    if (grid) grid.innerHTML = shown.length ? shown.map(function (p) { return pkgCard(p); }).join('') : '<div class="card"><p class="muted">لا توجد نتائج مطابقة للفلتر ده — جرّب قسم تاني أو امسح كلمة البحث.</p></div>';
+    if (grid) grid.innerHTML = shown.length ? shown.map(function (p) { return pkgCard(p); }).join('') : '<div class="card gd-empty"><div class="gd-empty-ic" aria-hidden="true">🔍</div><p>لا توجد نتائج مطابقة للفلتر ده — جرّب قسم تاني أو امسح كلمة البحث.</p></div>';
     if (moreBtn) moreBtn.style.display = list.length > shown.length ? '' : 'none';
     bindPkgCards(grid || el);
   }

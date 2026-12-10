@@ -70,7 +70,27 @@
   function measure(label) {
     var fz = fabZone();
     var greet = document.getElementById('fabGreet');
-    var out = { screen: label, fabVisible: !!fz, maxFabRaw: 0, maxFabVisible: 0, maxBubbleRaw: 0, maxBubbleVisible: 0, fabInViewport: null, fabHit: null, offenders: [] };
+    var out = { screen: label, fabVisible: !!fz, maxFabRaw: 0, maxFabVisible: 0, maxBubbleRaw: 0, maxBubbleVisible: 0, maxFabInteractive: 0, maxBubbleInteractive: 0, fabNavInter: 0, fabHeaderInter: 0, bandGap: null, fabInViewport: null, fabHit: null, offenders: [] };
+    /* Amr 2026-12-10 movable-FAB model: the robot floats at an edge and
+       dodges interactive elements; acceptance = zero intersection with
+       nav/header/interactive elements at every scroll stop + no white
+       band (view bottom edge to nav top <= 8px). Raw card-area overlap
+       while content scrolls beneath the movable icon is reported, not
+       gated — Amr can drag the icon anywhere. */
+    var navEl = document.querySelector('nav.bottomnav');
+    if (navEl) out.bandGap = Math.round(R(navEl).top - viewR.bottom);
+    if (fz) {
+      if (navEl) out.fabNavInter = inter(R(navEl), fz.zone);
+      var hdrEl = document.querySelector('header.topbar');
+      if (hdrEl) out.fabHeaderInter = inter(R(hdrEl), fz.zone);
+      view.querySelectorAll('button, a, input, select, textarea, summary').forEach(function (el) {
+        var r = R(el); if (!r.width || !r.height || r.height > 160) return;
+        var vis = clip(r, viewR); if (!vis) return;
+        var a = inter(vis, fz.zone);
+        if (a > 0) { out.maxFabInteractive = Math.max(out.maxFabInteractive, a); if (out.offenders.length < 8) out.offenders.push({ kind: 'fab-interactive', area: a, el: (el.className || el.tagName).toString().slice(0, 60), left: Math.round(r.left), top: Math.round(r.top) }); }
+        if (bubR) { var ba = inter(vis, bubR); if (ba > 0) out.maxBubbleInteractive = Math.max(out.maxBubbleInteractive, ba); }
+      });
+    }
     var viewR = R(view);
     var bubR = (greet && greet.classList.contains('show')) ? R(greet) : null;
     contentEls().forEach(function (el) {
@@ -108,7 +128,7 @@
     var stops = [0, 0.2, 0.4, 0.6, 0.8, 1].map(function (f) { return Math.round(max * f); });
     for (var i = 0; i < stops.length; i++) {
       view.scrollTop = stops[i];
-      await sleep(150);
+      await sleep(650); /* let scroll-shrink + dodge settle before measuring */
       acc.push(measure(label + ' @scroll ' + stops[i]));
     }
     view.scrollTop = 0; await sleep(80);
@@ -202,11 +222,11 @@
       var armed = greet.classList.contains('show');
       if (!armed) { for (var w = 0; w < 10 && !greet.classList.contains('show'); w++) await sleep(250); armed = greet.classList.contains('show'); }
       extra.bubbleArmedNaturally = armed;
-      if (!armed) { document.body.classList.add('fab-greet-open'); greet.classList.add('show'); await sleep(420); }
+      if (!armed) { greet.classList.add('show'); await sleep(420); }
       acc.push(measure(themeName + '/home-bubble'));
       view.scrollTop = 60; await sleep(250);
       extra.bubbleHiddenOnScroll = armed ? !greet.classList.contains('show') : null;
-      greet.classList.remove('show'); document.body.classList.remove('fab-greet-open'); view.scrollTop = 0; await sleep(300);
+      greet.classList.remove('show'); view.scrollTop = 0; await sleep(300);
     }
     click('[data-nav="more"]'); await sleep(300);
     click('[data-go="compare"]'); await sleep(400);
@@ -258,24 +278,30 @@
     await scrollSweep(themeName + '/more', acc);
     click('[data-nav="advisor"]'); await sleep(450);
     acc.push(measure(themeName + '/assistant'));
-    var maxFab = 0, maxFabV = 0, maxBubV = 0, maxBubR = 0, offenders = [], hitFail = [], vpFail = [];
+    var maxFab = 0, maxFabV = 0, maxBubV = 0, maxBubR = 0, maxFabI = 0, maxBubI = 0, maxNavI = 0, maxHdrI = 0, maxBand = -999, offenders = [], hitFail = [], vpFail = [];
     acc.forEach(function (m) {
       maxFab = Math.max(maxFab, m.maxFabRaw || 0);
       maxFabV = Math.max(maxFabV, m.maxFabVisible || 0);
       maxBubV = Math.max(maxBubV, m.maxBubbleVisible || 0);
       maxBubR = Math.max(maxBubR, m.maxBubbleRaw || 0);
+      maxFabI = Math.max(maxFabI, m.maxFabInteractive || 0);
+      maxBubI = Math.max(maxBubI, m.maxBubbleInteractive || 0);
+      maxNavI = Math.max(maxNavI, m.fabNavInter || 0);
+      maxHdrI = Math.max(maxHdrI, m.fabHeaderInter || 0);
+      if (m.bandGap != null) maxBand = Math.max(maxBand, m.bandGap);
       if (m.fabVisible && m.fabHit === false) hitFail.push(m.screen);
       if (m.fabVisible && m.fabInViewport === false) vpFail.push(m.screen);
       (m.offenders || []).forEach(function (o) { offenders.push(m.screen + ': ' + o.kind + ' ' + o.area + 'px2 ' + o.el + ' @' + o.left + ',' + o.top); });
     });
-    return { theme: themeName, maxFabVisibleIntersection: maxFabV, maxFabRawIntersection: maxFab, maxBubbleVisibleIntersection: maxBubV, maxBubbleRawIntersection: maxBubR, fabHitFailures: hitFail, fabViewportFailures: vpFail, offenders: offenders, extra: extra, screens: acc };
+    return { theme: themeName, maxFabVisibleIntersection: maxFabV, maxFabRawIntersection: maxFab, maxBubbleVisibleIntersection: maxBubV, maxBubbleRawIntersection: maxBubR, maxFabInteractiveIntersection: maxFabI, maxBubbleInteractiveIntersection: maxBubI, maxFabNavIntersection: maxNavI, maxFabHeaderIntersection: maxHdrI, maxBandGap: maxBand, fabHitFailures: hitFail, fabViewportFailures: vpFail, offenders: offenders, extra: extra, screens: acc };
   }
   var result = { width: window.innerWidth, height: window.innerHeight, runs: [] };
   result.runs.push(await runTheme(document.documentElement.dataset.theme || 'light'));
   click('#themeBtn'); await sleep(400);
   result.runs.push(await runTheme(document.documentElement.dataset.theme || 'dark'));
   result.pass = result.runs.every(function (r) {
-    return r.maxFabVisibleIntersection === 0 && r.maxBubbleVisibleIntersection === 0 &&
+    return r.maxFabInteractiveIntersection === 0 && r.maxBubbleInteractiveIntersection === 0 &&
+      r.maxFabNavIntersection === 0 && r.maxFabHeaderIntersection === 0 && r.maxBandGap <= 8 &&
       r.fabHitFailures.length === 0 && r.fabViewportFailures.length === 0 &&
       (!r.extra.header || (r.extra.header.logoLines <= 2 && r.extra.header.buttonsOneRow)) &&
       (!r.extra.chips || r.extra.chips.clippedChips === 0) &&
