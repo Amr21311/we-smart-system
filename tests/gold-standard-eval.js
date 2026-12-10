@@ -43,7 +43,7 @@ function headlineOf(r) {
 function classifyIntent(txt, r) {
   if (/مش لاقي|المعلومة دي مش موجودة/.test(txt)) return 'abstain';
   if ((r.chips && r.chips.length >= 2 && /محتاج إيه|اختار|عامل إزاي|كام واحد/.test(txt)) || /عشان أرشحلك صح/.test(txt)) return 'clarify';
-  if (/مقارنة|الفرق بين|أرخص بـ/.test(txt)) return 'compare';
+  if (/مقارنة(?! فقط)|الفرق بين|أرخص بـ|الأرخص فيهم|أوفر بـ/.test(txt)) return 'compare'; /* «للمقارنة فقط» is the Option-B annual comparison lane label, not a comparison answer */
   if (/📟|bigcode|انسخ/.test(r.html || '')) return 'code';
   if (/🧭|الأوراق|الخطوات|إجراءات النظام/.test(txt)) return 'procedure';
   if (/🏆|الأرخص|أكبر سعة|أنسب باقات|أقرب اختيارات/.test(txt)) return 'budget';

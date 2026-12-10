@@ -1,0 +1,60 @@
+{
+  "benchmark_cases": 1392,
+  "counts_by_bucket": {
+    "codes_procedures": 171,
+    "comparisons": 112,
+    "dialect_typos": 256,
+    "fixed": 348,
+    "gold_pay": 116,
+    "mobile": 226,
+    "prepaid_postpaid": 163
+  },
+  "counts_by_bucket_topical": {
+    "codes_procedures": 171,
+    "comparisons": 112,
+    "dialect_typos": 137,
+    "fixed": 348,
+    "gold_pay": 116,
+    "mobile": 226,
+    "prepaid_postpaid": 163
+  },
+  "behavioral_default_cases": 119,
+  "new_cases_by_bucket": {
+    "codes_procedures": 39,
+    "comparisons": 23,
+    "fixed": 71,
+    "gold_pay": 18,
+    "mobile": 73,
+    "prepaid_postpaid": 78
+  },
+  "meaning_groups": {
+    "M1-cheapest-mobile": 11,
+    "M10-context-switch-cheapest": 10,
+    "M11-fastest-home": 10,
+    "M12-biggest-home-quota": 11,
+    "M13-compare-super-200-250": 11,
+    "M14-budget-home-500": 11,
+    "M15-cheapest-home": 11,
+    "M16-priciest-home": 11,
+    "M17-biggest-mobile-quota": 11,
+    "M18-cheapest-per-gb-mobile": 11,
+    "M2-priciest-mobile-postpaid": 10,
+    "M3-price-gold-home-600": 10,
+    "M4-code-cancel-nitro": 10,
+    "M5-code-renew-club": 10,
+    "M6-recommend-mobile-data-100": 10,
+    "M7-no-landline-cheapest": 10,
+    "M8-gf-sell-telephonet": 10,
+    "M9-fake-name-turbo": 10
+  },
+  "numbers_tier_a_rederived": 1064,
+  "numbers_tier_b_universe": 233,
+  "codes_checked": 103,
+  "winners_rederived": 272,
+  "max_jaccard_new_vs_holdout": 0.667,
+  "near_duplicates_new_vs_dev": [],
+  "holdout_overlap_cases": 30,
+  "kb_sha256": "48efd8318ffe2d30824f9b320cb1f00f0250b4ddd67d0db0edce3e712df125d8",
+  "failures": [],
+  "verdict": "PASS"
+}

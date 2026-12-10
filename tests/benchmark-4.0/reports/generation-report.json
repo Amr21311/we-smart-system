@@ -1,0 +1,130 @@
+{
+  "benchmark_cases": 1392,
+  "counts_by_bucket": {
+    "codes_procedures": 171,
+    "comparisons": 112,
+    "dialect_typos": 256,
+    "fixed": 348,
+    "gold_pay": 116,
+    "mobile": 226,
+    "prepaid_postpaid": 163
+  },
+  "counts_by_origin": {
+    "gap_closure": 195,
+    "legacy_converted": 835,
+    "paraphrase_m11_m18": 87,
+    "rca20": 20,
+    "seed_v1": 255
+  },
+  "closure_counts_generated": {
+    "mobile": 46,
+    "prepaid_postpaid": 75,
+    "codes_procedures": 37,
+    "gold_pay": 17,
+    "comparisons": 11,
+    "fixed": 10
+  },
+  "paraphrase_cases_generated": 88,
+  "rca_cases_generated": 20,
+  "new_cases_kept": 302,
+  "new_cases_by_bucket": {
+    "codes_procedures": 39,
+    "comparisons": 23,
+    "fixed": 71,
+    "gold_pay": 18,
+    "mobile": 73,
+    "prepaid_postpaid": 78
+  },
+  "gap_minimums": {
+    "mobile": 67,
+    "prepaid_postpaid": 63,
+    "codes_procedures": 29,
+    "gold_pay": 10,
+    "comparisons": 8,
+    "fixed": 6
+  },
+  "gap_met": {
+    "mobile": true,
+    "prepaid_postpaid": true,
+    "codes_procedures": true,
+    "gold_pay": true,
+    "comparisons": true,
+    "fixed": true
+  },
+  "counts_by_bucket_topical": {
+    "codes_procedures": 171,
+    "comparisons": 112,
+    "dialect_typos": 137,
+    "fixed": 348,
+    "gold_pay": 116,
+    "mobile": 226,
+    "prepaid_postpaid": 163
+  },
+  "behavioral_default_cases": 119,
+  "bucket_targets_met": {
+    "mobile": true,
+    "fixed": true,
+    "prepaid_postpaid": true,
+    "codes_procedures": true,
+    "gold_pay": true,
+    "comparisons": true,
+    "dialect_typos": true
+  },
+  "dialect_overflow_migrated": 37,
+  "excluded_legacy": [
+    {
+      "legacy_id": "gold:O-01",
+      "reason": "gold setup-overlay case; schema has no setup field (kept in gold suite only)"
+    },
+    {
+      "legacy_id": "gold:O-02",
+      "reason": "gold setup-overlay case; schema has no setup field (kept in gold suite only)"
+    },
+    {
+      "legacy_id": "gold:O-04",
+      "reason": "gold setup-overlay case; schema has no setup field (kept in gold suite only)"
+    },
+    {
+      "legacy_id": "gold:O-05",
+      "reason": "gold setup-overlay case; schema has no setup field (kept in gold suite only)"
+    },
+    {
+      "legacy_id": "gold:O-06",
+      "reason": "gold setup-overlay case; schema has no setup field (kept in gold suite only)"
+    },
+    {
+      "legacy_id": "gold:P-02",
+      "reason": "gold setup-overlay case; schema has no setup field (kept in gold suite only)"
+    },
+    {
+      "legacy_id": "gold:P-05",
+      "reason": "gold setup-overlay case; schema has no setup field (kept in gold suite only)"
+    },
+    {
+      "legacy_id": "gold:SUP-01",
+      "reason": "normalized text shared with an RCA-20 case; RCA structured conversion supersedes in benchmark-dev (legacy expectation remains in its home suite)"
+    },
+    {
+      "legacy_id": "gold:SUP-06",
+      "reason": "normalized text shared with an RCA-20 case; RCA structured conversion supersedes in benchmark-dev (legacy expectation remains in its home suite)"
+    },
+    {
+      "legacy_id": "gold:SUP-09",
+      "reason": "normalized text shared with an RCA-20 case; RCA structured conversion supersedes in benchmark-dev (legacy expectation remains in its home suite)"
+    }
+  ],
+  "dropped": [
+    {
+      "id": "BM-MOB-0098",
+      "reason": "new case duplicate vs existing norm",
+      "kept": "BM-MOB-0047"
+    },
+    {
+      "id": "BM-FIX-0056",
+      "reason": "new case duplicate vs existing norm",
+      "kept": "BM-LEG-0149"
+    }
+  ],
+  "holdout_overlap_cases": 30,
+  "kb_sha256": "48efd8318ffe2d30824f9b320cb1f00f0250b4ddd67d0db0edce3e712df125d8"
+}

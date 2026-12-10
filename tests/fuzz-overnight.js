@@ -36,6 +36,21 @@ function buildAllowed() {
   if (gold && gold.matrices) Object.values(gold.matrices).forEach(mx => {
     Object.values(mx.rows_super_gb || {}).forEach(row => Object.values(row).forEach(v => { if (v != null) allowedPrices.add(v); }));
   });
+  /* excl-only + derived (excl×1.14) figures and period monthly
+     equivalents are legitimate «ج/شهر» prints (mirror qa-sweep2) */
+  S.getSystems(false).forEach(sys => S.visiblePackages(sys).forEach(p => {
+    const months = p.period === 'annual' ? 12 : p.period === 'quarterly' ? 3 : p.period === 'semiannual' ? 6 : 1;
+    const po = S.priceOf(p);
+    if (po != null && months > 1) allowedPrices.add(Math.round(po / months * 100) / 100);
+    const ex = S.priceExclOf(p); if (ex == null) return;
+    allowedPrices.add(ex);
+    if (sys.division !== 'Mobile') {
+      const der = Math.round(ex * 1.14 * 100) / 100;
+      allowedPrices.add(der);
+      if (months > 1) allowedPrices.add(Math.round(der / months * 100) / 100);
+      allowedPrices.add(Math.round(((S.setupOf(p) || 0) + der) * 100) / 100);
+    }
+  }));
   JSON.stringify(raw).replace(/:\s*(\d+\.\d{2})\b/g, (m, v) => { allowedPrices.add(parseFloat(v)); return m; });
 }
 function invariants(name, r) {

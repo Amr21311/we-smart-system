@@ -15,6 +15,174 @@
    analyzer and never trusts client slots (validateClientQuery). */
 var QC = null;
 try { QC = require('./_query-core'); } catch (e) { QC = null; }
+/* AI CORE 4.0 Phase ج: the ONE metric contract — server facts render the
+   same monthly-equivalent lines as js/chat.js factsMeta (parity contract). */
+var MC = null;
+try { MC = require('./_metric-core'); } catch (e) { MC = null; }
+function mEqKb(p, sys) { return MC ? MC.monthlyEquivalentIncl(p, sys, 0.14) : null; }
+function mAnnualKb(p, sys) { return MC ? MC.annualTotalIncl(p, sys, 0.14) : null; }
+function mQMKbb(p) { return MC ? MC.quotaMonthlyGB(p) : null; }
+function perOfKb(p) { return MC ? MC.periodOf(p) : (p.period || 'monthly'); }
+
+/* AI CORE 4.0 Wave 3 (Phase د wiring): dual-read consumption of the
+   unified product schema. Server facts/retrieval read typed fields
+   (capacity {value,unit,period}, speed null-safe, billing
+   explicit-or-null, aliases) from api/_product-schema-slim.json with
+   a verify-then-use gate: the typed value is consumed only when it
+   equals the live KB-derived value for that product; on any
+   divergence (admin override, manual billing classification, added
+   entity) the KB read wins and the divergence is counted. That
+   makes the switch zero-diff by construction while the typed layer
+   is genuinely consumed; tests/code-display-test.js proves the
+   per-field equality over all 433 products on the base KB, which
+   is where the fallback is retired (documented in phase-de-report).
+   WE_SCHEMA_DISABLE=1 forces the pure-KB fallback (test hook). */
+var _schema = null, _schemaTried = false;
+var _typedById = {}, _typedSysById = {}, _aliasIndex = {};
+var _typedStats = { reads: 0, typedUsed: 0, fallback: 0, divergences: {} };
+function loadSchema() {
+  if (_schemaTried) return _schema;
+  _schemaTried = true;
+  if (process.env.WE_SCHEMA_DISABLE === '1') { _schema = null; return _schema; }
+  try { _schema = require('./_product-schema-slim.json'); } catch (e) { _schema = null; }
+  if (_schema) {
+    _typedById = {}; _typedSysById = {}; _aliasIndex = (_schema.aliases || {}).index || {};
+    (_schema.products || []).forEach(function (p) { _typedById[p.product_id] = p; });
+    (_schema.systems || []).forEach(function (s) { _typedSysById[s.system_id] = s; });
+  }
+  return _schema;
+}
+function typedOf(p) { loadSchema(); return (p && _typedById[p.id]) || null; }
+function typedGate(field, typedVal, kbVal) {
+  _typedStats.reads++;
+  var eq = (typedVal == null && kbVal == null) ||
+    (typeof typedVal === 'number' && typeof kbVal === 'number' && Math.abs(typedVal - kbVal) < 1e-9) ||
+    typedVal === kbVal;
+  if (eq) { _typedStats.typedUsed++; return typedVal; }
+  _typedStats.fallback++;
+  _typedStats.divergences[field] = (_typedStats.divergences[field] || 0) + 1;
+  return kbVal;
+}
+function typedQuotaGB(p, ctx) {
+  var kbVal = quotaGB(p, ctx);
+  var t = typedOf(p);
+  if (!t || !t.capacity) return kbVal;
+  if (ctx === 'mobile') return kbVal; /* mobile-context headline stays KB-read (documented fallback) */
+  return typedGate('capacity.headline_gb', t.capacity.headline_gb, kbVal);
+}
+function typedSpeedMbps(p) {
+  var kbVal = p.speed_mbps != null ? p.speed_mbps : null;
+  var t = typedOf(p);
+  if (!t || !t.speed) return kbVal;
+  return typedGate('speed.mbps', t.speed.mbps, kbVal);
+}
+function typedCategory(p, sys) {
+  var kbVal = categoryOfKb(p, sys);
+  var t = typedOf(p);
+  if (!t) return kbVal;
+  return typedGate('category', t.category, kbVal);
+}
+function typedBillingGroup(p, sys) {
+  var kbVal = groupOfPackageKb(p, sys);
+  var t = typedOf(p);
+  if (!t || !t.billing) return kbVal;
+  return typedGate('billing.group', t.billing.group, kbVal);
+}
+function typedMonthlyEq(p, sys) {
+  var kbVal = mEqKb(p, sys);
+  var t = typedOf(p);
+  if (!t || !t.price) return kbVal;
+  return typedGate('price.monthly_equivalent', t.price.monthly_equivalent, kbVal);
+}
+function typedCapacityLabel(p, ctx) {
+  var t = typedOf(p);
+  if (t && t.capacity && ctx !== 'mobile') {
+    var cap = t.capacity;
+    /* quotaLabel semantics over the typed entries: the MB label is
+       driven by the quota_mb entry, else the mobile_internet_mb
+       entry (bundle mobile line) — verified against the KB value
+       before use, exactly like every other typed read. */
+    var kbMb = p.quota_mb != null ? p.quota_mb : p.mobile_internet_mb;
+    if (kbMb != null) {
+      var typedMb = null;
+      (cap.entries || []).forEach(function (e) {
+        if (e.raw_field === 'quota_mb' && e.value != null) typedMb = e.value;
+        else if (e.raw_field === 'mobile_internet_mb' && e.value != null && typedMb == null) typedMb = e.value;
+      });
+      _typedStats.reads++;
+      if (typedMb != null && Math.abs(typedMb - kbMb) < 1e-9) { _typedStats.typedUsed++; return fmtNum(typedMb) + ' ميجا'; }
+      _typedStats.fallback++; _typedStats.divergences['capacity-label'] = (_typedStats.divergences['capacity-label'] || 0) + 1;
+      return fmtNum(kbMb) + ' ميجا';
+    }
+    var g = typedQuotaGB(p, ctx);
+    return g != null ? fmtQuota(g) : '—';
+  }
+  return quotaLabel(p, ctx);
+}
+/* Alias registry consumption (Phase د): bare «انديجو»/«indigo»
+   resolves to the ambiguous 4-system group, never one system. */
+var INDIGO_GROUP_KB = ['indigo-open', 'indigo-cl', 'indigo-plus', 'indigo-home'];
+function aliasGroupOf(q) {
+  loadSchema();
+  var nq = normalize(q || '');
+  var hits = _aliasIndex[nq] || [];
+  var group = null;
+  hits.forEach(function (h) { if (h.target_type === 'system-group') group = h; });
+  if (group) return { group: (group.candidates || INDIGO_GROUP_KB).slice(), normalized: nq };
+  /* bare token inside a longer ask («سعر انديجو») — group only when
+     no qualifier names a single indigo system */
+  if (/(^|\s)(انديجو|indigo)(\s|$)/.test(nq) && !/(اوبن|بلس|سي ال|هوم|open|plus|home|adsl|\bcl\b)/.test(nq)) {
+    return { group: INDIGO_GROUP_KB.slice(), normalized: nq };
+  }
+  return null;
+}
+
+/* AI CORE 4.0 Wave 3 (Phase هـ wiring): code display policy on the
+   server. The canonical core (api/_code-db-core.js) + entities
+   (api/_code-db.json) decide lanes; admin codeop:* decisions enter
+   through applyDecisions on fact refresh (T0 stays locked without
+   bss_live evidence). WE_CODEDB_DISABLE=1 forces legacy behavior. */
+var CDC = null;
+try { CDC = require('./_code-db-core'); } catch (e) { CDC = null; }
+var _codeDb = null, _codeDbTried = false, _codePolicy = null, _codeDecisions = {};
+function loadCodeDb() {
+  if (_codeDbTried) return _codePolicy;
+  _codeDbTried = true;
+  if (process.env.WE_CODEDB_DISABLE === '1' || !CDC) { _codePolicy = null; return null; }
+  try { _codeDb = require('./_code-db.json'); } catch (e) { _codeDb = null; }
+  if (_codeDb) _codePolicy = CDC.create(CDC.applyDecisions(_codeDb, _codeDecisions, { currentCodeOf: currentCodeOfKb }));
+  return _codePolicy;
+}
+function currentCodeOfKb(e) {
+  if (!e || !e.num_key) return e ? e.code : null;
+  try { var v = effectiveValue(e.num_key); return v != null ? v : e.code; } catch (err) { return e.code; }
+}
+function applyCodeDecisions(records) {
+  _codeDecisions = records || {};
+  if (_codeDb && CDC) _codePolicy = CDC.create(CDC.applyDecisions(_codeDb, _codeDecisions, { currentCodeOf: currentCodeOfKb }));
+  else loadCodeDb();
+  return _codePolicy;
+}
+function codePolicyFor(sysId, c) {
+  var pol = loadCodeDb();
+  if (!pol || !c) return null;
+  return pol.entityFor(sysId || null, c.code, c.service);
+}
+/* Fact-line suffix: byte-identical wording to js/chat.js factsMeta
+   (server-facts parity contract). Approved codes carry no suffix;
+   unconfirmed/conflict/reference lanes always disclose. */
+function codePolicySuffixKb(sysId, c) {
+  var e = codePolicyFor(sysId, c);
+  if (!e) return '';
+  if (e.approval_status === 'قيد التأكيد') return ' (نوع عملية الكود قيد التأكيد — لا تعرضه كإجابة نهائية مؤكدة)';
+  if (e.approval_status === 'conflict') return ' (تعارض مسجل على الكود — أكّد من السيستم الحي قبل التنفيذ، ومفيش ترجيح آلي بين القيم)';
+  if (e.approval_status === 'reference-only') return ' (نظام موقوف — الكود مرجعي فقط للمشتركين الحاليين)';
+  return '';
+}
+function findCodesKb(query) {
+  var pol = loadCodeDb();
+  return pol ? pol.findCodes(query || {}) : null;
+}
 
 var _kb = null, _kbTried = false;
 function loadKb() {
@@ -134,7 +302,7 @@ function unitPriceLabel(p, price, ctx) {
   var eg = (q && price != null) ? price / q : null;
   return eg != null ? eg.toFixed(2) + ' ج/جيجا' : null;
 }
-function perTxt(p) { return p.period === 'annual' ? '/سنة' : p.period === 'quarterly' ? '/3 شهور' : (p.period === 'once' || p.category === 'device') ? ' مرة واحدة' : '/شهر'; }
+function perTxt(p) { return MC ? MC.periodLabel(p) : (p.period === 'annual' || p.period === 'yearly' ? '/سنة' : p.period === 'quarterly' ? '/3 شهور' : (p.period === 'once' || p.category === 'device') ? ' مرة واحدة' : '/شهر'); }
 function voiceMins(p) { return p.minutes_local_gov || p.minutes_local || p.base_minutes_total || p.local_minutes_and_sms || p.minutes_free || p.units || p.voice_minutes || null; }
 
 /* ---- facts rendering: byte-identical templates to js/chat.js factsMeta ---- */
@@ -324,41 +492,61 @@ function renderFacts(meta) {
     var _b = breakdownKb(p); var pr = _b.incl;
     /* Mission Phase 3: every fact line carries its category + billing type so
        phrasing can never present a home package as a mobile one (or كارت as فاتورة) */
-    var _catL = CAT_LABEL_KB[categoryOfKb(p, sys)];
-    var _billL = GROUP_LABELS_KB[groupOfPackageKb(p, sys)];
-    lines.push('باقة: ' + p.name + ' | نظام: ' + sys.name_ar + ' | الفئة: ' + _catL + ' | نوع الخط: ' + _billL + ' | ' + (p.staff50_price_incl ? 'السعر قبل الخصم شامل الضريبة: ' + (pr != null ? pr : 'غير محدد') + ' جنيه' + perTxt(p) + ' | السعر بعد خصم الموظفين 50%: ' + p.staff50_price_incl + ' جنيه شامل الضريبة (اعرض السعرين دايمًا بالتسمية دي؛ سعر الموظفين من جدول WE Gold الرسمي — اعرضه كما هو ولا تحسب 50% بنفسك أبدًا)' : 'السعر شامل الضريبة: ' + (pr != null ? pr : 'غير محدد') + ' جنيه' + perTxt(p)) +
-      (quotaGB(p) ? ' | السعة: ' + quotaLabel(p) : '') + (availabilityOf(p) === 'grandfather' ? ' | التوفر: Grandfather موقوف — ممنوع عرضه أو ترشيحه للبيع أو التحويل إليه لأي عميل؛ يُذكر فقط كمرجع للمشتركين فيه فعليًا مع توجيه العميل للبديل الحالي' : (availabilityOf(p) === 'check' ? ' | التوفر: قيد التأكيد — لا ترشحه قبل التأكد' : '')) + validityNoteKb(p) + (p.speed_mbps ? ' | السرعة: ' + p.speed_mbps + ' ميجا' : '') +
+    var _catL = CAT_LABEL_KB[typedCategory(p, sys)];
+    var _billL = GROUP_LABELS_KB[typedBillingGroup(p, sys)];
+    lines.push('باقة: ' + p.name + ' | نظام: ' + sys.name_ar + ' | الفئة: ' + _catL + ' | نوع الخط: ' + _billL + ' | ' + (p.staff50_price_incl ? 'السعر قبل الخصم شامل الضريبة: ' + (pr != null ? pr : 'غير محدد') + ' جنيه' + perTxt(p) + ' | السعر بعد خصم الموظفين 50%: ' + p.staff50_price_incl + ' جنيه شامل الضريبة (اعرض السعرين دايمًا بالتسمية دي؛ سعر الموظفين من جدول WE Gold الرسمي — اعرضه كما هو ولا تحسب 50% بنفسك أبدًا)' : 'السعر شامل الضريبة: ' + (pr != null ? pr : 'غير محدد') + ' جنيه' + perTxt(p)) + (perOfKb(p) !== 'monthly' && perOfKb(p) !== 'once' && typedMonthlyEq(p, sys) != null ? ' | المكافئ الشهري: ' + typedMonthlyEq(p, sys) + ' جنيه/شهر | إجمالي 12 شهرًا اشتراكًا: ' + mAnnualKb(p, sys) + ' جنيه' + (mQMKbb(p) != null ? ' | السعة الشهرية: ' + (Math.round(mQMKbb(p) * 100) / 100) + ' جيجا/شهر' : '') + ' (قارن الأسعار دايمًا بالمكافئ الشهري، ولا تعرض السعر السنوي كسعر شهري أبدًا)' : '') +
+      (typedQuotaGB(p) ? ' | السعة: ' + typedCapacityLabel(p) : '') + (availabilityOf(p) === 'grandfather' ? ' | التوفر: Grandfather موقوف — ممنوع عرضه أو ترشيحه للبيع أو التحويل إليه لأي عميل؛ يُذكر فقط كمرجع للمشتركين فيه فعليًا مع توجيه العميل للبديل الحالي' : (availabilityOf(p) === 'check' ? ' | التوفر: قيد التأكيد — لا ترشحه قبل التأكد' : '')) + validityNoteKb(p) + (typedSpeedMbps(p) ? ' | السرعة: ' + typedSpeedMbps(p) + ' ميجا' : '') +
       ' | أول فاتورة: ' + (_b.first_invoice == null ? 'غير قابلة للحساب لأن السعر الشامل غير مسجل' : _b.first_invoice + ' جنيه (اشتراك ' + _b.incl + (_b.setup ? ' + تفعيل ' + _b.setup : '') + ')') + (_b.due_at_contracting != null && (_b.deposit || _b.line_price != null) ? ' | المستحق عند التعاقد: ' + _b.due_at_contracting + ' جنيه = ' + (_b.line_price != null ? 'سعر خط ' + _b.line_price : 'اشتراك ' + _b.incl) + (_b.setup ? ' + تفعيل ' + _b.setup : '') + (_b.deposit ? ' + تأمين ' + _b.deposit : '') + ' (التأمين ليس اشتراكًا شهريًا)' : '') + (p.staff50_price_incl ? ' (على السعر قبل الخصم)' : '') + installmentTextKb(p) + sourceTextKb(p, sys) + (p.price_confirmed ? ' | سعر البيع مؤكد من ' + p.price_confirmed + ' — اعرضه كسعر نهائي ولا تحذر منه' : '') + (p.official ? ' | سعر الموقع الرسمي te.eg: ' + p.official.excl + ' جنيه قبل الضريبة (×' + vatMultTextKb() + ' ≈ ' + p.official.incl + ' حسابيًا للمراجعة فقط — مش سعر البيع، فحص ' + p.official.checked + ') — مرجع فقط ولا يعادل سعر البيع عندنا' + (p.price_confirmed ? ' — لا يلغي سعر البيع المؤكد' : '') : '') +
       (p.conflict_note ? (p.price_confirmed ? ' | تأكيد سعر (محسوم): ' : ' | تنبيه تعارض: ') + p.conflict_note : '') +
       (disclosureForKb(p, sys) ? ' | تنبيه تعارض: ' + disclosureForKb(p, sys) : ''));
   });
-  (meta.systems || []).slice(0, 3).forEach(function (id) {
+  (meta.systems || []).slice(0, meta.indigoGroup ? 4 : 3).forEach(function (id) {
     var s = _sysById[id]; if (!s) return;
-    lines.push('نظام: ' + s.name_ar + ' — ' + (s.description || '').slice(0, 160) + (s.official_url ? ' | الرابط الرسمي: ' + s.official_url : ''));
+    var _gfNote = '';
+    if (meta.indigoGroup && s.availability === 'grandfather') {
+      var _suc = s.successor ? _sysById[s.successor] : null;
+      _gfNote = ' (نظام موقوف — مرجعي فقط للمشتركين الحاليين' + (_suc ? '؛ البديل الحالي: ' + _suc.name_ar : '') + ')';
+    }
+    lines.push('نظام: ' + s.name_ar + ' — ' + (s.description || '').slice(0, 160) + _gfNote + (s.official_url ? ' | الرابط الرسمي: ' + s.official_url : ''));
   });
+  if (meta.indigoGroup && meta.indigoGroup.length) {
+    lines.push('تنبيه: «انديجو» اسم مشترك لأربعة أنظمة موقوفة مختلفة — اسأل العميل عن النظام المقصود بالظبط (اوبن/بلس/سي ال/هوم) قبل عرض أي سعر أو كود، ومتختارش نظام واحد من نفسك.');
+  }
+  /* code lines precede the system package list so the 6000-char
+     facts cap can never truncate the codes a code ask needs */
+  (meta.codes || []).slice(0, 3).forEach(function (k) { var c = _codeByKey[k] || _codeBaseByKey[k]; if (c) lines.push('كود: ' + c.service + ' = ' + c.code + factValidityTextKb(c._validity, 'كود') + codePolicySuffixKb(k.split('#')[0] === 'gen' ? null : k.split('#')[0], c) + sourceTextKb(c, _pkgSys[c.id] || null)); });
+  /* Phase هـ: deterministic code-policy fact lines — the same
+     derivation the client factsMeta runs (operation + scope from
+     the canonical typed query), so Gemini grounding carries the
+     findCodes lanes (confirmed finals, «قيد التأكيد» disclosure,
+     Nitro conflict parallel, GF reference) on every code ask. */
+  if (meta.codePolicy) {
+    var _seenC = {};
+    (meta.codes || []).slice(0, 3).forEach(function (k) { var c0 = _codeByKey[k] || _codeBaseByKey[k]; if (c0) _seenC[c0.code + '|' + c0.service] = 1; });
+    codePolicyFactLinesKb(meta.codePolicy, _seenC).forEach(function (l) { lines.push(l); });
+  }
   var fsys = meta.listSystem ? _sysById[meta.listSystem] : null;
   if (fsys) {
-    var pk = (fsys.packages || []).filter(function (p) { return breakdownKb(p).incl != null && !p._hidden && isRecommendableKb(p); }).sort(function (a, b) { return breakdownKb(a).incl - breakdownKb(b).incl; }).slice(0, 14);
-    if (pk.length) lines.push('باقات ' + fsys.name_ar + ': ' + pk.map(function (p) { var qq = quotaGB(p); var mm = voiceMins(p); return p.name + ' = ' + fmtMoney(breakdownKb(p).incl) + ' ج' + perTxt(p) + (p.staff50_price_incl ? ' قبل الخصم (بعد خصم الموظفين 50%: ' + fmtMoney(p.staff50_price_incl) + ' ج)' : '') + (qq ? ' (' + quotaLabel(p) : '') + (qq ? ')' : '') + (mm ? ' (' + fmtNum(mm) + ' دقيقة)' : ''); }).join('؛ '));
+    var pk = (fsys.packages || []).filter(function (p) { return typedMonthlyEq(p, fsys) != null && !p._hidden && isRecommendableKb(p); }).sort(function (a, b) { return typedMonthlyEq(a, fsys) - typedMonthlyEq(b, fsys); }).slice(0, 14);
+    if (pk.length) lines.push('باقات ' + fsys.name_ar + ' (مرتبة بالمكافئ الشهري): ' + pk.map(function (p) { var qq = typedQuotaGB(p); var mm = voiceMins(p); return p.name + ' = ' + fmtMoney(breakdownKb(p).incl) + ' ج' + perTxt(p) + (perOfKb(p) !== 'monthly' && perOfKb(p) !== 'once' ? ' (المكافئ الشهري ' + fmtMoney(typedMonthlyEq(p, fsys)) + ' ج/شهر' + (mQMKbb(p) != null ? '، السعة الشهرية ' + (Math.round(mQMKbb(p) * 100) / 100) + ' جيجا/شهر' : '') + ')' : '') + (p.staff50_price_incl ? ' قبل الخصم (بعد خصم الموظفين 50%: ' + fmtMoney(p.staff50_price_incl) + ' ج)' : '') + (qq ? ' (' + typedCapacityLabel(p) : '') + (qq ? ')' : '') + (mm ? ' (' + fmtNum(mm) + ' دقيقة)' : ''); }).join('؛ '));
   }
-  (meta.codes || []).slice(0, 3).forEach(function (k) { var c = _codeByKey[k] || _codeBaseByKey[k]; if (c) lines.push('كود: ' + c.service + ' = ' + c.code + factValidityTextKb(c._validity, 'كود') + sourceTextKb(c, _pkgSys[c.id] || null)); });
   (meta.procedures || []).slice(0, 2).forEach(function (k) { var pr = _procByKey[k] || _procBaseByKey[k]; if (pr) lines.push('إجراء: ' + pr.title + factValidityTextKb(pr._validity, 'إجراء') + ((pr.documents || []).length ? ' | الأوراق: ' + pr.documents.join('، ') : '') + sourceTextKb(pr, null)); });
   (meta.fees || []).slice(0, 3).forEach(function (k) { var f = _feeByKey[k] || _feeBaseByKey[k]; if (f) lines.push('رسم: ' + f.name + ' = ' + feeTextKb(f) + ((f.notes || f.note) ? ' | تفصيل: ' + (f.notes || f.note) : '') + factValidityTextKb(f._validity, 'رسم') + sourceTextKb(f, null)); });
   if (meta.usage) {
     var all = [];
     (K.systems || []).forEach(function (sys) {
       if (sys.division !== 'FBB' || /addon/.test(sys.id)) return;
-      (sys.packages || []).forEach(function (p) { var g = quotaGB(p), pr = breakdownKb(p).incl; if (g && pr && isRecommendableKb(p) && categoryOfKb(p, sys) === 'home') all.push({ p: p, sys: sys, g: g, pr: pr }); });
+      (sys.packages || []).forEach(function (p) { var g = mQMKbb(p), pr = mEqKb(p, sys), raw = breakdownKb(p).incl; if (g && pr && isRecommendableKb(p) && typedCategory(p, sys) === 'home' && MC && MC.kindOf(p, sys) === 'package') all.push({ p: p, sys: sys, g: g, pr: pr, raw: raw }); });
     });
     all.sort(function (a, b) { return b.g - a.g; });
-    lines.push('معلومة استخدام: مشاهدة الفيديو واليوتيوب تستهلك سعة كبيرة، فكلما زادت السعة كانت الباقة أنسب للمشاهدة الكثيفة، والسعر لكل جيجا يوضح القيمة مقابل السعر.');
+    lines.push('معلومة استخدام: مشاهدة الفيديو واليوتيوب تستهلك سعة كبيرة، فكلما زادت السعة الشهرية كانت الباقة أنسب للمشاهدة الكثيفة، والسعر لكل جيجا (المكافئ الشهري ÷ السعة الشهرية) يوضح القيمة مقابل السعر.');
     var seen = {};
     all.forEach(function (x) {
       if (seen[x.sys.id] || Object.keys(seen).length >= 4) return; seen[x.sys.id] = 1;
-      lines.push('أكبر سعة في ' + x.sys.name_ar + ': ' + x.p.name + ' | السعة: ' + quotaLabel(x.p) + ' | السعر شامل الضريبة: ' + x.pr + ' جنيه' + perTxt(x.p) + ' | سعر الوحدة: ' + (unitPriceLabel(x.p, x.pr) || '—'));
+      lines.push('أكبر سعة شهرية في ' + x.sys.name_ar + ': ' + x.p.name + ' | السعة: ' + typedCapacityLabel(x.p) + ' (' + (Math.round(x.g * 100) / 100) + ' جيجا/شهر) | السعر شامل الضريبة: ' + x.raw + ' جنيه' + perTxt(x.p) + ' | المكافئ الشهري: ' + x.pr + ' جنيه/شهر | سعر الوحدة: ' + (unitPriceLabel(x.p, x.raw) || '—'));
     });
-    var mid = all.filter(function (x) { return x.g >= 250 && x.g <= 600; }).sort(function (a, b) { return (a.pr / a.g) - (b.pr / b.g); })[0];
-    if (mid) lines.push('خيار متوازن (أفضل سعر للجيجا في سعات 250-600): ' + mid.p.name + ' | السعة: ' + quotaLabel(mid.p) + ' | السعر شامل الضريبة: ' + mid.pr + ' جنيه' + perTxt(mid.p));
+    var mid = all.filter(function (x) { return x.g >= 250 && x.g <= 600; }).sort(function (a, b) { return MC.pricePerGB(a.p, a.sys) - MC.pricePerGB(b.p, b.sys); })[0];
+    if (mid) lines.push('خيار متوازن (أفضل سعر للجيجا في سعات شهرية 250-600): ' + mid.p.name + ' | السعة: ' + typedCapacityLabel(mid.p) + ' (' + (Math.round(mid.g * 100) / 100) + ' جيجا/شهر) | السعر شامل الضريبة: ' + mid.raw + ' جنيه' + perTxt(mid.p) + ' | المكافئ الشهري: ' + mid.pr + ' جنيه/شهر');
   }
   var out = lines.join('\n');
   if (out.length > 6000) out = out.slice(0, 6000).split('\n').slice(0, -1).join('\n');
@@ -500,7 +688,7 @@ function retrieveMeta(q, qo) {
       if (!p || !sys) return false;
       if (qo.system_id && qo.system_id !== 'mnp' && sys.id !== qo.system_id && sys.id.indexOf(qo.system_id) !== 0) return false;
       if (qo.division && sys.division !== qo.division) return false;
-      if (qo.payment_type && groupOfPackageKb(p, sys) !== qo.payment_type) return false;
+      if (qo.payment_type && typedBillingGroup(p, sys) !== qo.payment_type) return false;
       return true;
     });
   }
@@ -508,6 +696,15 @@ function retrieveMeta(q, qo) {
   var sysHits = (K.systems || []).filter(function (s) { return !s._hidden; }).map(function (s) { return { id: s.id, score: docScore(expanded, tokens(s.name_ar + ' ' + s.name_en + ' ' + (s.description || ''))) }; })
     .filter(function (x) { return x.score >= 6; }).sort(function (a, b) { return b.score - a.score; });
   meta.systems = sysHits.slice(0, 3).map(function (x) { return x.id; });
+  /* Phase د alias registry: bare «انديجو» is the ambiguous 4-system
+     group — facts carry all four systems (reference-only) and no
+     single listSystem is ever chosen for it. */
+  var _ag = aliasGroupOf(q);
+  if (_ag) {
+    meta.indigoGroup = _ag.group.filter(function (id) { return !!_sysById[id]; });
+    meta.systems = meta.indigoGroup.slice();
+    meta.listSystem = null;
+  }
   if (pkgHits.length && pkgHits[0].score >= 12) meta.listSystem = pkgHits[0].sysId;
   else if (sysHits.length) meta.listSystem = sysHits[0].id;
   function rank(items, textOf, min, cap, keyOf) {
@@ -534,13 +731,50 @@ function sanitizeMeta(meta) {
   loadKb();
   if (!meta || typeof meta !== 'object') return null;
   var arr = function (v, cap) { return Array.isArray(v) ? v.filter(function (x) { return typeof x === 'string' && x.length <= 120; }).slice(0, cap) : []; };
+  var _grp = arr(meta.indigoGroup, 4).filter(function (id) { return INDIGO_GROUP_KB.indexOf(id) !== -1 && _sysById[id]; });
+  /* Phase هـ: the client-proposed code policy is validated, never
+     trusted for numbers — operation must be a known enum and the
+     scope a real system; every rendered code still comes from the
+     server KB/code-db. factsForRequest re-derives it server-side. */
+  var _cp = null;
+  if (meta.codePolicy && typeof meta.codePolicy === 'object') {
+    var _OPS = ['activation', 'cancellation', 'renewal', 'inquiry', 'modification', 'migration', 'other'];
+    var _op = _OPS.indexOf(meta.codePolicy.operation) !== -1 ? meta.codePolicy.operation : null;
+    var _sc = (typeof meta.codePolicy.system_id === 'string' && _sysById[meta.codePolicy.system_id]) ? meta.codePolicy.system_id : null;
+    if (_op || _sc) _cp = { operation: _op, system_id: _sc };
+  }
   return {
     coach: (typeof meta.coach === 'string' && _coachById[meta.coach]) ? meta.coach : null,
-    packages: arr(meta.packages, 5), systems: arr(meta.systems, 3),
-    listSystem: (typeof meta.listSystem === 'string' && _sysById[meta.listSystem]) ? meta.listSystem : null,
+    packages: arr(meta.packages, 5), systems: _grp.length ? _grp : arr(meta.systems, 3),
+    indigoGroup: _grp.length ? _grp : null,
+    listSystem: _grp.length ? null : ((typeof meta.listSystem === 'string' && _sysById[meta.listSystem]) ? meta.listSystem : null),
     codes: arr(meta.codes, 3), procedures: arr(meta.procedures, 2), fees: arr(meta.fees, 3),
-    usage: !!meta.usage
+    usage: !!meta.usage, codePolicy: _cp
   };
+}
+function codePolicyFactLinesKb(cp, seen) {
+  var out = [];
+  function sysName(e) { var sy = e.system_id ? _sysById[e.system_id] : null; return sy ? sy.name_ar : (e.general_category || 'عام'); }
+  if (cp.operation) {
+    var pl = findCodesKb({ system_id: cp.system_id || null, operation: cp.operation, product_id: null });
+    if (pl) {
+      if (pl.disclosure_ar) out.push('تنبيه أكواد: ' + pl.disclosure_ar);
+      pl.conflicts.forEach(function (e) { if (!seen[e.code + '|' + e.usage]) out.push('كود متعارض: ' + e.usage + ' = ' + e.code + ' | نظام: ' + sysName(e) + ' (تعارض مسجل — أكّد من السيستم الحي قبل التنفيذ، ومفيش ترجيح آلي بين القيم)'); });
+      pl.confirmed.slice(0, 8).forEach(function (e) { if (!seen[e.code + '|' + e.usage]) out.push('كود مؤكد: ' + e.usage + ' = ' + e.code + ' | نظام: ' + sysName(e)); });
+      pl.unconfirmed.slice(0, 4).forEach(function (e) { if (!seen[e.code + '|' + e.usage]) out.push('كود قيد التأكيد: ' + e.usage + ' = ' + e.code + ' | نظام: ' + sysName(e) + ' (نوع العملية غير مؤكد — لا تعرضه كإجابة نهائية)'); });
+      pl.reference_only.slice(0, 4).forEach(function (e) { if (!seen[e.code + '|' + e.usage]) out.push('كود مرجعي (نظام موقوف): ' + e.usage + ' = ' + e.code + ' | نظام: ' + sysName(e)); });
+    }
+  } else if (cp.system_id) {
+    var sys = _sysById[cp.system_id];
+    if (sys) (sys.codes || []).slice(0, 8).forEach(function (c) { if (!seen[c.code + '|' + c.service]) out.push('كود: ' + c.service + ' = ' + c.code + codePolicySuffixKb(cp.system_id, c) + sourceTextKb(c, sys)); });
+  }
+  return out;
+}
+function deriveCodePolicyKb(qo) {
+  if (!qo || !(qo.operation || qo.intent === 'code')) return null;
+  var scope = null;
+  if (qo.system_id && qo.system_id !== 'indigo' && qo.system_id !== 'nitro' && qo.system_id !== 'mnp' && _sysById[qo.system_id]) scope = qo.system_id;
+  return { operation: qo.operation || null, system_id: scope };
 }
 function factsForRequest(q, meta, ctx) {
   var K = loadKb(); if (!K) return '';
@@ -554,12 +788,13 @@ function factsForRequest(q, meta, ctx) {
   if (qo && qo.action === 'clarify' && qo.ambiguity.some(function (a) { return a.slot === 'referent'; }) && !(ctx && ctx.lastPackages && ctx.lastPackages.length)) return '';
   var m = sanitizeMeta(meta);
   if (!m) m = retrieveMeta(q, qo);
+  m.codePolicy = deriveCodePolicyKb(qo);
   if (qo && (qo.division || qo.payment_type)) {
     m.packages = m.packages.filter(function (id) {
       var p = _pkgById[id]; var sys = _pkgSys[id];
       if (!p || !sys) return false;
       if (qo.division && sys.division !== qo.division) return false;
-      if (qo.payment_type && groupOfPackageKb(p, sys) !== qo.payment_type) return false;
+      if (qo.payment_type && typedBillingGroup(p, sys) !== qo.payment_type) return false;
       return true;
     });
     if (m.listSystem && qo.division && _sysById[m.listSystem] && _sysById[m.listSystem].division !== qo.division) m.listSystem = null;
@@ -1091,6 +1326,15 @@ async function refreshFactOverrides(force) {
   try {
     var bundle = await _factstore.getBundle();
     applyFactOverrides(bundle);
+    /* Phase هـ: admin codeop:* decisions refresh the code display
+       policy (approved overrides «قيد التأكيد» only via decision;
+       T0 conflict rows stay locked without bss_live evidence). */
+    try {
+      var _recs = await _factstore.getAllRecords();
+      var _cd = {};
+      Object.keys(_recs || {}).forEach(function (k) { if (k.indexOf('codeop:') === 0) _cd[k] = _recs[k]; });
+      applyCodeDecisions(_cd);
+    } catch (e2) {}
     return true;
   } catch (e) { return false; }
 }
@@ -1120,4 +1364,4 @@ function listTeegDiffs(dismissals) {
   return out;
 }
 
-module.exports = { factsForRequest: factsForRequest, _queryFor: function (q, meta) { return QC ? QC.validateClientQuery(meta && meta.query, q) : null; }, renderFacts: renderFacts, retrieveMeta: retrieveMeta, sanitizeMeta: sanitizeMeta, _priceOf: priceOf, _loadKb: loadKb, refreshNumOverrides: refreshNumOverrides, refreshFactOverrides: refreshFactOverrides, _applyNumOverrides: applyNumOverrides, _applyFactOverrides: applyFactOverrides, _resolveNumTarget: resolveNumTarget, _resolveFactTarget: resolveFactTarget, _baseValue: baseValue, _factBaseValue: factBaseValue, _effectiveValue: effectiveValue, _factEffectiveValue: factEffectiveValue, _sameNameFeeKeys: sameNameFeeKeys, _feeNameForKey: feeNameForKey, _disclosureFor: disclosureForKb, _groupOfPackage: groupOfPackageKb, _systemGroupKb: systemGroupKb, _vatRateKb: vatRateKb, _listTeegDiffs: listTeegDiffs, _validityNote: validityNoteKb, _isCurrent: isCurrentKb, _categoryOf: categoryOfKb, _breakdown: breakdownKb, _isRecommendable: isRecommendableKb };
+module.exports = { factsForRequest: factsForRequest, _queryFor: function (q, meta) { return QC ? QC.validateClientQuery(meta && meta.query, q) : null; }, renderFacts: renderFacts, retrieveMeta: retrieveMeta, sanitizeMeta: sanitizeMeta, _priceOf: priceOf, _loadKb: loadKb, refreshNumOverrides: refreshNumOverrides, refreshFactOverrides: refreshFactOverrides, _applyNumOverrides: applyNumOverrides, _applyFactOverrides: applyFactOverrides, _resolveNumTarget: resolveNumTarget, _resolveFactTarget: resolveFactTarget, _baseValue: baseValue, _factBaseValue: factBaseValue, _effectiveValue: effectiveValue, _factEffectiveValue: factEffectiveValue, _sameNameFeeKeys: sameNameFeeKeys, _feeNameForKey: feeNameForKey, _disclosureFor: disclosureForKb, _groupOfPackage: groupOfPackageKb, _systemGroupKb: systemGroupKb, _vatRateKb: vatRateKb, _listTeegDiffs: listTeegDiffs, _validityNote: validityNoteKb, _isCurrent: isCurrentKb, _categoryOf: categoryOfKb, _breakdown: breakdownKb, _isRecommendable: isRecommendableKb, _typedOf: typedOf, _typedQuotaGB: typedQuotaGB, _typedSpeedMbps: typedSpeedMbps, _typedCategory: typedCategory, _typedBillingGroup: typedBillingGroup, _typedMonthlyEq: typedMonthlyEq, _typedStats: function () { return _typedStats; }, _aliasGroupOf: aliasGroupOf, _findCodes: findCodesKb, _codePolicyFor: codePolicyFor, _applyCodeDecisions: applyCodeDecisions, _loadSchema: loadSchema };

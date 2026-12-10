@@ -1,0 +1,280 @@
+[
+  {
+    "at": "2026-12-10T12:25:59.575012+00:00",
+    "tool": "generate_benchmark.py",
+    "purpose": "compute Holdout normalized-text overlap set for exclusion flagging only",
+    "counts": {
+      "holdout_cases": 175,
+      "holdout_unique_norms": 175
+    },
+    "policy": "overlap-exclusion/similarity-gate only; no case or expectation designed from Holdout"
+  },
+  {
+    "at": "2026-12-10T12:26:03.677180+00:00",
+    "tool": "generate_benchmark.py",
+    "purpose": "compute Holdout normalized-text overlap set for exclusion flagging only",
+    "counts": {
+      "holdout_cases": 175,
+      "holdout_unique_norms": 175
+    },
+    "policy": "overlap-exclusion/similarity-gate only; no case or expectation designed from Holdout"
+  },
+  {
+    "at": "2026-12-10T12:26:45.381784+00:00",
+    "tool": "generate_benchmark.py",
+    "purpose": "compute Holdout normalized-text overlap set for exclusion flagging only",
+    "counts": {
+      "holdout_cases": 175,
+      "holdout_unique_norms": 175
+    },
+    "policy": "overlap-exclusion/similarity-gate only; no case or expectation designed from Holdout"
+  },
+  {
+    "at": "2026-12-10T12:27:49.801211+00:00",
+    "tool": "validate_benchmark.py",
+    "purpose": "compute Holdout overlap/similarity gates for new cases only",
+    "counts": {
+      "holdout_cases": 175
+    },
+    "policy": "overlap-exclusion/similarity-gate only; no case or expectation designed from Holdout"
+  },
+  {
+    "at": "2026-12-10T12:29:31.569014+00:00",
+    "tool": "generate_benchmark.py",
+    "purpose": "compute Holdout normalized-text overlap set for exclusion flagging only",
+    "counts": {
+      "holdout_cases": 175,
+      "holdout_unique_norms": 175
+    },
+    "policy": "overlap-exclusion/similarity-gate only; no case or expectation designed from Holdout"
+  },
+  {
+    "at": "2026-12-10T12:29:33.576889+00:00",
+    "tool": "validate_benchmark.py",
+    "purpose": "compute Holdout overlap/similarity gates for new cases only",
+    "counts": {
+      "holdout_cases": 175
+    },
+    "policy": "overlap-exclusion/similarity-gate only; no case or expectation designed from Holdout"
+  },
+  {
+    "at": "2026-12-10T12:39:28.205641+00:00",
+    "tool": "generate_benchmark.py",
+    "purpose": "compute Holdout normalized-text overlap set for exclusion flagging only",
+    "counts": {
+      "holdout_cases": 175,
+      "holdout_unique_norms": 175
+    },
+    "policy": "overlap-exclusion/similarity-gate only; no case or expectation designed from Holdout"
+  },
+  {
+    "at": "2026-12-10T12:39:29.994699+00:00",
+    "tool": "validate_benchmark.py",
+    "purpose": "compute Holdout overlap/similarity gates for new cases only",
+    "counts": {
+      "holdout_cases": 175
+    },
+    "policy": "overlap-exclusion/similarity-gate only; no case or expectation designed from Holdout"
+  },
+  {
+    "at": "2026-12-10T12:50:57.231246+00:00",
+    "tool": "validate_benchmark.py",
+    "purpose": "compute Holdout overlap/similarity gates for new cases only",
+    "counts": {
+      "holdout_cases": 175
+    },
+    "policy": "overlap-exclusion/similarity-gate only; no case or expectation designed from Holdout"
+  },
+  {
+    "at": "2026-12-10T15:46:59.977Z",
+    "tool": "run-benchmark.js",
+    "purpose": "verify precomputed Holdout overlap exclusion flags (normalized texts only)",
+    "counts": {
+      "holdout_cases": 175,
+      "overlap_cases": 30,
+      "flags_match": true
+    },
+    "policy": "overlap-exclusion only; no case or expectation designed from Holdout"
+  },
+  {
+    "at": "2026-12-10T15:54:02.012Z",
+    "tool": "run-benchmark.js",
+    "purpose": "verify precomputed Holdout overlap exclusion flags (normalized texts only)",
+    "counts": {
+      "holdout_cases": 175,
+      "overlap_cases": 30,
+      "flags_match": true
+    },
+    "policy": "overlap-exclusion only; no case or expectation designed from Holdout"
+  },
+  {
+    "at": "2026-12-10T16:01:01.120Z",
+    "tool": "run-benchmark.js",
+    "purpose": "verify precomputed Holdout overlap exclusion flags (normalized texts only)",
+    "counts": {
+      "holdout_cases": 175,
+      "overlap_cases": 30,
+      "flags_match": true
+    },
+    "policy": "overlap-exclusion only; no case or expectation designed from Holdout"
+  },
+  {
+    "at": "2026-12-10T16:05:20.164Z",
+    "tool": "run-benchmark.js",
+    "purpose": "verify precomputed Holdout overlap exclusion flags (normalized texts only)",
+    "counts": {
+      "holdout_cases": 175,
+      "overlap_cases": 30,
+      "flags_match": true
+    },
+    "policy": "overlap-exclusion only; no case or expectation designed from Holdout"
+  },
+  {
+    "at": "2026-12-10T16:30:36.821Z",
+    "tool": "run-benchmark.js",
+    "purpose": "verify precomputed Holdout overlap exclusion flags (normalized texts only)",
+    "counts": {
+      "holdout_cases": 175,
+      "overlap_cases": 30,
+      "flags_match": true
+    },
+    "policy": "overlap-exclusion only; no case or expectation designed from Holdout"
+  },
+  {
+    "at": "2026-12-10T16:40:05.934Z",
+    "tool": "run-benchmark.js",
+    "purpose": "verify precomputed Holdout overlap exclusion flags (normalized texts only)",
+    "counts": {
+      "holdout_cases": 175,
+      "overlap_cases": 30,
+      "flags_match": true
+    },
+    "policy": "overlap-exclusion only; no case or expectation designed from Holdout"
+  },
+  {
+    "at": "2026-12-10T17:01:29.209Z",
+    "tool": "run-benchmark.js",
+    "purpose": "verify precomputed Holdout overlap exclusion flags (normalized texts only)",
+    "counts": {
+      "holdout_cases": 175,
+      "overlap_cases": 30,
+      "flags_match": true
+    },
+    "policy": "overlap-exclusion only; no case or expectation designed from Holdout"
+  },
+  {
+    "at": "2026-12-10T18:37:23.832Z",
+    "tool": "run-benchmark.js",
+    "purpose": "verify precomputed Holdout overlap exclusion flags (normalized texts only)",
+    "counts": {
+      "holdout_cases": 175,
+      "overlap_cases": 30,
+      "flags_match": true
+    },
+    "policy": "overlap-exclusion only; no case or expectation designed from Holdout"
+  },
+  {
+    "at": "2026-12-10T18:41:33.232Z",
+    "tool": "run-benchmark.js",
+    "purpose": "verify precomputed Holdout overlap exclusion flags (normalized texts only)",
+    "counts": {
+      "holdout_cases": 175,
+      "overlap_cases": 30,
+      "flags_match": true
+    },
+    "policy": "overlap-exclusion only; no case or expectation designed from Holdout"
+  },
+  {
+    "at": "2026-12-10T19:43:06.591083+00:00",
+    "tool": "generate_benchmark.py",
+    "purpose": "compute Holdout normalized-text overlap set for exclusion flagging only",
+    "counts": {
+      "holdout_cases": 175,
+      "holdout_unique_norms": 175
+    },
+    "policy": "overlap-exclusion/similarity-gate only; no case or expectation designed from Holdout"
+  },
+  {
+    "at": "2026-12-10T19:43:09.387874+00:00",
+    "tool": "validate_benchmark.py",
+    "purpose": "compute Holdout overlap/similarity gates for new cases only",
+    "counts": {
+      "holdout_cases": 175
+    },
+    "policy": "overlap-exclusion/similarity-gate only; no case or expectation designed from Holdout"
+  },
+  {
+    "at": "2026-12-10T19:43:31.017315+00:00",
+    "tool": "generate_benchmark.py",
+    "purpose": "compute Holdout normalized-text overlap set for exclusion flagging only",
+    "counts": {
+      "holdout_cases": 175,
+      "holdout_unique_norms": 175
+    },
+    "policy": "overlap-exclusion/similarity-gate only; no case or expectation designed from Holdout"
+  },
+  {
+    "at": "2026-12-10T19:43:33.896394+00:00",
+    "tool": "validate_benchmark.py",
+    "purpose": "compute Holdout overlap/similarity gates for new cases only",
+    "counts": {
+      "holdout_cases": 175
+    },
+    "policy": "overlap-exclusion/similarity-gate only; no case or expectation designed from Holdout"
+  },
+  {
+    "at": "2026-12-10T19:43:38.596Z",
+    "tool": "run-benchmark.js",
+    "purpose": "verify precomputed Holdout overlap exclusion flags (normalized texts only)",
+    "counts": {
+      "holdout_cases": 175,
+      "overlap_cases": 30,
+      "flags_match": true
+    },
+    "policy": "overlap-exclusion only; no case or expectation designed from Holdout"
+  },
+  {
+    "at": "2026-12-10T20:07:10.745Z",
+    "tool": "run-benchmark.js",
+    "purpose": "verify precomputed Holdout overlap exclusion flags (normalized texts only)",
+    "counts": {
+      "holdout_cases": 175,
+      "overlap_cases": 30,
+      "flags_match": true
+    },
+    "policy": "overlap-exclusion only; no case or expectation designed from Holdout"
+  },
+  {
+    "at": "2026-12-10T20:13:29.099Z",
+    "tool": "run-benchmark.js",
+    "purpose": "verify precomputed Holdout overlap exclusion flags (normalized texts only)",
+    "counts": {
+      "holdout_cases": 175,
+      "overlap_cases": 30,
+      "flags_match": true
+    },
+    "policy": "overlap-exclusion only; no case or expectation designed from Holdout"
+  },
+  {
+    "at": "2026-12-10T20:39:42.519Z",
+    "tool": "run-benchmark.js",
+    "purpose": "verify precomputed Holdout overlap exclusion flags (normalized texts only)",
+    "counts": {
+      "holdout_cases": 175,
+      "overlap_cases": 30,
+      "flags_match": true
+    },
+    "policy": "overlap-exclusion only; no case or expectation designed from Holdout"
+  },
+  {
+    "at": "2026-12-10T20:59:15.530Z",
+    "tool": "run-benchmark.js",
+    "purpose": "verify precomputed Holdout overlap exclusion flags (normalized texts only)",
+    "counts": {
+      "holdout_cases": 175,
+      "overlap_cases": 30,
+      "flags_match": true
+    },
+    "policy": "overlap-exclusion only; no case or expectation designed from Holdout"
+  }
+]

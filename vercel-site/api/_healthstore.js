@@ -22,7 +22,7 @@ const KV_HASH = 'we:ai-feedback';
 const BLOB_PATH = 'ai-feedback/store.json';
 const MAX_FEEDBACK = 2000;
 const MAX_EVENTS = 2000;
-const mem = { feedback: {}, events: {} };
+const mem = { feedback: {}, events: {}, snapshots: {}, bmCounter: 0 };
 
 const DEFECT_CLASSES = ['wrong-price', 'wrong-category', 'missing-info', 'bad-phrasing', 'other'];
 const FEEDBACK_STATUSES = ['new', 'confirmed', 'rejected', 'resolved'];
@@ -60,18 +60,21 @@ async function readAll() {
   const b = backend();
   if (b === 'kv') {
     const all = await kvHashAll();
-    const feedback = {}, events = {};
+    const feedback = {}, events = {}, snapshots = {};
+    let bmCounter = 0;
     Object.keys(all).forEach(function (k) {
       if (k.indexOf('fb:') === 0) feedback[k.slice(3)] = all[k];
       else if (k.indexOf('evt:') === 0) events[k.slice(4)] = all[k];
+      else if (k.indexOf('snap:') === 0) snapshots[k.slice(5)] = all[k];
+      else if (k === 'bm:counter') bmCounter = parseInt(all[k] && all[k].n, 10) || 0;
     });
-    return { feedback: feedback, events: events };
+    return { feedback: feedback, events: events, snapshots: snapshots, bmCounter: bmCounter };
   }
   if (b === 'blob') {
     const j = await blobRead();
-    return { feedback: (j && j.feedback) || {}, events: (j && j.events) || {} };
+    return { feedback: (j && j.feedback) || {}, events: (j && j.events) || {}, snapshots: (j && j.snapshots) || {}, bmCounter: (j && j.bmCounter) || 0 };
   }
-  if (b === 'unavailable') return { feedback: {}, events: {} };
+  if (b === 'unavailable') return { feedback: {}, events: {}, snapshots: {}, bmCounter: 0 };
   return clone(mem);
 }
 async function writeField(field, value) {
@@ -85,11 +88,15 @@ async function writeField(field, value) {
   if (b === 'blob') {
     const cur = await readAll();
     if (field.indexOf('fb:') === 0) cur.feedback[field.slice(3)] = value;
+    else if (field.indexOf('snap:') === 0) cur.snapshots[field.slice(5)] = value;
+    else if (field === 'bm:counter') cur.bmCounter = (value && value.n) || 0;
     else cur.events[field.slice(4)] = value;
     await blobWrite(cur);
     return;
   }
   if (field.indexOf('fb:') === 0) mem.feedback[field.slice(3)] = clone(value);
+  else if (field.indexOf('snap:') === 0) mem.snapshots[field.slice(5)] = clone(value);
+  else if (field === 'bm:counter') mem.bmCounter = (value && value.n) || 0;
   else mem.events[field.slice(4)] = clone(value);
 }
 async function deleteField(field) {
@@ -370,12 +377,43 @@ async function summary() {
   };
 }
 
-function _reset() { mem.feedback = {}; mem.events = {}; }
+/* ---------- Phase ط: benchmark ids + impact snapshots ----------
+   BM-FBK-#### ids come from a sequential counter in the same hash
+   (field bm:counter); metric snapshots from the benchmark harness
+   live as snap:<id>. Both are additive: old readers ignore them. */
+async function nextBmId() {
+  const all = await readAll();
+  let n = (all.bmCounter || 0) + 1;
+  /* never reuse an id already present on a record (counter loss guard) */
+  Object.keys(all.feedback).forEach(function (k) {
+    const m = /^BM-FBK-(\d{4})$/.exec(String(all.feedback[k].benchmark_case_id || ''));
+    if (m && parseInt(m[1], 10) >= n) n = parseInt(m[1], 10) + 1;
+  });
+  await writeField('bm:counter', { n: n });
+  return 'BM-FBK-' + String(n).padStart(4, '0');
+}
+async function putSnapshot(snap) {
+  await writeField('snap:' + snap.snapshot_id, snap);
+  return snap;
+}
+async function listSnapshots(limit) {
+  const all = await readAll();
+  const items = Object.keys(all.snapshots || {}).map(function (k) { return all.snapshots[k]; })
+    .sort(function (a, b) { return String(b.taken_at || b.stored_at || '').localeCompare(String(a.taken_at || a.stored_at || '')); });
+  return items.slice(0, Math.min(Math.max(limit || 20, 1), 50));
+}
+async function getSnapshot(id) {
+  const all = await readAll();
+  return (all.snapshots || {})[id] || null;
+}
+
+function _reset() { mem.feedback = {}; mem.events = {}; mem.snapshots = {}; mem.bmCounter = 0; }
 
 module.exports = {
   backend: backend, DEFECT_CLASSES: DEFECT_CLASSES, FEEDBACK_STATUSES: FEEDBACK_STATUSES, EVENT_TYPES: EVENT_TYPES,
   sanitizeFeedback: sanitizeFeedback, sanitizeEvent: sanitizeEvent, redactPii: redactPii, cleanText: cleanText, qhashOf: qhashOf,
   putFeedback: putFeedback, putEvent: putEvent, getFeedback: getFeedback, updateFeedback: updateFeedback,
   listFeedback: listFeedback, listEvents: listEvents, findDuplicate: findDuplicate, findEventDuplicate: findEventDuplicate,
-  digest: digest, summary: summary, _reset: _reset
+  digest: digest, summary: summary, _reset: _reset,
+  nextBmId: nextBmId, putSnapshot: putSnapshot, listSnapshots: listSnapshots, getSnapshot: getSnapshot
 };

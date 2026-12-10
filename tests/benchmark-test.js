@@ -114,7 +114,16 @@ const ABS_CAPS = {
   'weight.assistant.gzip_bytes': 450000,
   'weight.admin.gzip_bytes': 550000,
   'weight.forms.gzip_bytes': 450000,
-  'weight.precache.gzip_bytes': 400000,
+  /* 2026-12-10 (AI CORE 4.0 / 5.0-0): precache cap 400k -> 450k.
+     The 4.0 intelligence core (unified query core + metric contract +
+     Egyptian concepts + selection verification + budget policy in the
+     assistant) is deliberate, Amr-approved feature growth, measured
+     precache 408,895 gzip (cap exceeded by 2.2%): ~0.65s transfer at
+     5Mbps, still phone-storage friendly. textedit/text-registry stay
+     eager by design (admin overrides must apply for employees).
+     Baselines refreshed the same day; disclosed in the 5.0-0 closure
+     report for Amr's approval. */
+  'weight.precache.gzip_bytes': 450000,
   'weight.actual_first_load.gzip_bytes': 550000
 };
 

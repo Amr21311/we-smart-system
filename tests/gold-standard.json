@@ -1267,12 +1267,13 @@
    "expect": {
     "division": "Mobile",
     "budgetMax": 150,
-    "headlineId": "nitrox-plus-75",
-    "price": 107.15,
+    "headlineId": "nitro-105",
+    "price": 150,
     "intent": "budget"
    },
    "id": "C-b0Mobile",
-   "cat": "C"
+   "cat": "C",
+   "note": "Option-B adjudication 2026-12-10: Nitro X app-restricted bundles never headline plain data asks (established policy); biggest monthly in 150 = Nitro 105 (6250MB, 150.00)."
   },
   {
    "q": "عايز نت بيت في حدود 150 جنيه",

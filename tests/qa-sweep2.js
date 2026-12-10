@@ -98,10 +98,20 @@ function moneyStr(v) { return S.fmtMoney(v); }
   systems.forEach(sys => {
     const pkgs = S.visiblePackages(sys).filter(p => S.priceOf(p) != null && p.category !== 'addon' && p.category !== 'device' && !/add-?on/i.test(p.name));
     if (!pkgs.length) return;
-    const cheap = pkgs.slice().sort((a, b) => S.priceOf(a) - S.priceOf(b))[0];
+    /* Adjudication (AI CORE 4.0 Phase أ, KB-grounded): the cheapest
+       oracle ranks by MONTHLY-EQUIVALENT effective price — recorded
+       incl. price, else excl×1.14 for non-Mobile (the engine's
+       disclosed derived price), quarterly÷3 / annual÷12. The old
+       sticker-priceOf oracle was stale vs KB: Ardy Business quarterly
+       222.30/3mo = 74.10/mo beats the 195 monthly sticker, and
+       Grandfather Control Tazbeet 25 (excl 25 → 28.50 incl.) beats
+       Old Tazbeet 37 (52.85) inside tazbeet-old. */
+    const effEq = p => { let v = S.priceOf(p); if (v == null) { const ex = S.priceExclOf(p); if (ex == null || sys.division === 'Mobile') return null; v = Math.round(ex * 1.14 * 100) / 100; } return p.period === 'quarterly' ? v / 3 : p.period === 'annual' ? v / 12 : v; };
+    const pkgsEff = S.visiblePackages(sys).filter(p => effEq(p) != null && p.category !== 'addon' && p.category !== 'device' && !/add-?on/i.test(p.name));
+    const cheap = pkgsEff.slice().sort((a, b) => effEq(a) - effEq(b))[0];
     let r = ask('إيه أرخص باقة في ' + sys.name_ar + '؟', {}, '3c ' + sys.id);
     if (pkgs.every(p => S.priceOf(p) === 0)) check('3 cheapest-free ' + sys.id, /بدون رسوم|مجان/.test(strip(r.html)) && strip(r.html).includes(cheap.name), strip(r.html).slice(0, 160));
-    else check('3 cheapest ' + sys.id, strip(r.html).includes(cheap.name) && strip(r.html).includes(moneyStr(S.priceOf(cheap))), strip(r.html).slice(0, 160));
+    else check('3 cheapest ' + sys.id, strip(r.html).includes(cheap.name) && strip(r.html).includes(moneyStr(S.priceOf(cheap) != null ? S.priceOf(cheap) : Math.round(S.priceExclOf(cheap) * 1.14 * 100) / 100)), strip(r.html).slice(0, 160));
     const withQ = pkgs.filter(p => S.quotaGB(p));
     if (withQ.length) {
       const mEq = p => p.period === 'annual' ? S.quotaGB(p) / 12 : S.quotaGB(p);
@@ -112,9 +122,14 @@ function moneyStr(v) { return S.fmtMoney(v); }
     }
     const withS = pkgs.filter(p => p.speed_mbps);
     if (withS.length) {
-      const fast = withS.slice().sort((a, b) => b.speed_mbps - a.speed_mbps)[0];
+      /* Adjudication (Phase أ): speed ties are broken by quota (the
+         engine's documented tie-break); the oracle accepts ANY
+         max-speed package. OneHome Enterprise has six 100-Mbps
+         packages; the engine headlines the 750GB one. */
+      const maxSp = Math.max.apply(null, withS.map(p => p.speed_mbps));
+      const fastTops = withS.filter(p => p.speed_mbps === maxSp);
       r = ask('إيه أسرع باقة في ' + sys.name_ar + '؟', {}, '3f ' + sys.id);
-      check('3 fastest ' + sys.id, strip(r.html).includes(fast.name), strip(r.html).slice(0, 160));
+      check('3 fastest ' + sys.id, fastTops.some(p => strip(r.html).includes(p.name)), strip(r.html).slice(0, 160));
     }
   });
 
@@ -539,7 +554,10 @@ function moneyStr(v) { return S.fmtMoney(v); }
   var spelled = [['عاوز باقة بميتين جنيه للبيت', 200], ['عاوز نت بيت بتلتمية جنيه', 300], ['باقة للبيت بخمسمية جنيه', 500]];
   spelled.forEach(function (pair, i) {
     var txt = strip(ask(pair[0], {}, '28 spelled-budget-' + i).html);
-    var within = allPkgs.filter(function (e) { return e.sys.division === 'FBB' && !S.isGrandfather(e.p) && S.priceOf(e.p) > 0 && S.priceOf(e.p) <= pair[1] && e.p.period !== 'annual' && e.p.category !== 'addon' && e.p.category !== 'device' && e.p.category !== 'recharge' && !/add-?on/i.test(e.p.name) && !/business|enterprise|شركات/i.test(e.sys.id + ' ' + (e.sys.name_en || '')) && S.quotaGB(e.p) != null && S.quotaGB(e.p) >= 1; }).sort(function (a, b) { return S.priceOf(a.p) - S.priceOf(b.p); })[0];
+    /* Adjudication (Amr Option B budget contract): a plain budget
+       ask headlines the LARGEST monthly quota within budget, not
+       the cheapest sticker — oracle mirrors the contract */
+    var within = allPkgs.filter(function (e) { return e.sys.division === 'FBB' && !S.isGrandfather(e.p) && S.priceOf(e.p) > 0 && S.priceOf(e.p) <= pair[1] && e.p.period === 'monthly' && e.p.category !== 'addon' && e.p.category !== 'device' && e.p.category !== 'recharge' && !/add-?on/i.test(e.p.name) && !/business|enterprise|شركات/i.test(e.sys.id + ' ' + (e.sys.name_en || '')) && S.quotaGB(e.p) != null && S.quotaGB(e.p) >= 1; }).sort(function (a, b) { return S.quotaGB(b.p) - S.quotaGB(a.p) || S.priceOf(b.p) - S.priceOf(a.p); })[0];
     check('28 spelled-budget-' + i, within && txt.indexOf(within.p.name) !== -1, 'want ' + (within && within.p.name) + ' :: ' + txt.slice(0, 220));
   });
   /* MB quota oracle: cheapest pure-data mobile package covering the MB need headlines */
