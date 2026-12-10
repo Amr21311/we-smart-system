@@ -31,7 +31,7 @@
       "headers": [
         {
           "key": "Content-Security-Policy",
-          "value": "default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; script-src-attr 'none'; style-src 'self' https://fonts.googleapis.com; style-src-elem 'self' https://fonts.googleapis.com; style-src-attr 'unsafe-inline'; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://*.public.blob.vercel-storage.com https://blob.vercel-storage.com https://cdn.jsdelivr.net; worker-src 'self' blob: https://cdn.jsdelivr.net; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+          "value": "default-src 'self'; script-src 'self' blob: https://cdn.jsdelivr.net; script-src-attr 'none'; style-src 'self' https://fonts.googleapis.com; style-src-elem 'self' https://fonts.googleapis.com; style-src-attr 'unsafe-inline'; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://*.public.blob.vercel-storage.com https://blob.vercel-storage.com https://cdn.jsdelivr.net; worker-src 'self' blob: https://cdn.jsdelivr.net; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
         },
         {
           "key": "Cross-Origin-Opener-Policy",
@@ -150,6 +150,20 @@
     {
       "source": "/api/feedback",
       "destination": "/api/fact-overrides?action=feedback"
+    },
+    {
+      "source": "/api/backup",
+      "destination": "/api/fact-overrides?action=backup"
+    },
+    {
+      "source": "/api/backup-cron",
+      "destination": "/api/fact-overrides?action=backup-cron"
+    }
+  ],
+  "crons": [
+    {
+      "path": "/api/backup-cron",
+      "schedule": "0 3 * * *"
     }
   ]
 }

@@ -17,13 +17,71 @@
      point in the app is already admin-gated. textedit.js stays eager:
      it is the employee-side override-apply runtime, not admin UI. */
 (function () {
-  function fail() {
-    document.body.insertAdjacentHTML('beforeend', '<div style="padding:16px;color:#b00">حصلت مشكلة في تحميل السيستم، حدّث الصفحة</div>');
+  /* ---------- boot watchdog + self-heal (2026-12-10 boot-fix) ----------
+     The app must ALWAYS resolve to login or app within a bounded time.
+     If window.__wesmartBooted is not set by the app within 9s (blocked
+     script, mixed SW chunks, hung fetch), self-heal ONCE: drop the
+     stored session + SW caches and reload. If it still fails, show a
+     recovery card with manual actions — never infinite loading. */
+  var HEAL_KEY = 'wesmart.bootHeal';
+  function healFlag() { try { return sessionStorage.getItem(HEAL_KEY) === '1'; } catch (e) { return false; } }
+  function setHealFlag(v) { try { if (v) sessionStorage.setItem(HEAL_KEY, '1'); else sessionStorage.removeItem(HEAL_KEY); } catch (e) {} }
+  function purgeStaleState() {
+    try { sessionStorage.removeItem('wesmart.token'); sessionStorage.removeItem('wesmart.session'); } catch (e) {}
+    var jobs = [];
+    try {
+      if (window.caches && caches.keys) jobs.push(caches.keys().then(function (ks) {
+        return Promise.all(ks.map(function (k) { return caches.delete(k); }));
+      }).catch(function () {}));
+    } catch (e) {}
+    try {
+      if (navigator.serviceWorker && navigator.serviceWorker.getRegistrations) {
+        jobs.push(navigator.serviceWorker.getRegistrations().then(function (rs) {
+          return Promise.all(rs.map(function (r) { return r.unregister(); }));
+        }).catch(function () {}));
+      }
+    } catch (e) {}
+    return Promise.all(jobs);
   }
+  function selfHeal(reason) {
+    if (healFlag()) { showRecovery(reason); return; }
+    setHealFlag(true);
+    purgeStaleState().then(function () { location.reload(); });
+  }
+  function showRecovery(reason) {
+    try {
+      var view = document.getElementById('view');
+      if (!view) return;
+      view.innerHTML = '<div class="card" role="alert"><h2>حصلت مشكلة في تحميل السيستم</h2>' +
+        '<p>الصفحة ما كملتش تحميل. جرّب إعادة المحاولة، ولو المشكلة فضلت موجودة امسح الجلسة والكاش وسجل الدخول من جديد — بياناتك المحلية (المبيعات والمدفوعات) مش هتتمسح.</p>' +
+        '<div class="actions" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">' +
+        '<button class="btn" id="bootRetry" type="button">إعادة المحاولة</button>' +
+        '<button class="btn ghost" id="bootReset" type="button">مسح الجلسة والكاش</button></div></div>';
+      var retry = document.getElementById('bootRetry');
+      if (retry) retry.onclick = function () { setHealFlag(false); location.reload(); };
+      var reset = document.getElementById('bootReset');
+      if (reset) reset.onclick = function () { setHealFlag(false); purgeStaleState().then(function () { location.reload(); }); };
+    } catch (e) {}
+  }
+  var _bootWatch = setInterval(function () {
+    if (window.__wesmartBooted) { clearInterval(_bootWatch); setHealFlag(false); }
+  }, 250);
+  setTimeout(function () {
+    clearInterval(_bootWatch);
+    if (!window.__wesmartBooted) selfHeal('watchdog');
+  }, 9000);
+  function fetchT(url, ms) {
+    if (typeof AbortController === 'undefined') return fetch(url);
+    var ctl = new AbortController();
+    var t = setTimeout(function () { try { ctl.abort(); } catch (e) {} }, ms || 8000);
+    return fetch(url, { signal: ctl.signal }).then(function (r) { clearTimeout(t); return r; }, function (e) { clearTimeout(t); throw e; });
+  }
+  function fail() { selfHeal('load_failed'); }
   function run(bufs) {
     var blob = new Blob(bufs, { type: 'text/javascript' });
     var s = document.createElement('script');
     s.src = URL.createObjectURL(blob);
+    s.onerror = function () { selfHeal('app_script_blocked'); };
     document.body.appendChild(s);
   }
   function hex(buf) {
@@ -32,7 +90,7 @@
   function legacy() {
     var bufs = [];
     (function next(i) {
-      fetch('js/app.js.' + i).then(function (r) {
+      fetchT('js/app.js.' + i).then(function (r) {
         if (!r.ok) { if (i === 0) throw 0; boot(bufs); return null; }
         return r.arrayBuffer();
       }).then(function (b) { if (b) { bufs.push(b); next(i + 1); } })
@@ -44,7 +102,7 @@
     if (!parts.length || !(window.crypto && crypto.subtle)) { legacy(); return; }
     var bufs = new Array(parts.length);
     var jobs = parts.map(function (p, i) {
-      return fetch('js/' + p.file).then(function (r) {
+      return fetchT('js/' + p.file).then(function (r) {
         if (!r.ok) throw new Error('part ' + p.file);
         return r.arrayBuffer();
       }).then(function (b) {
@@ -55,7 +113,13 @@
         });
       });
     });
-    Promise.all(jobs).then(function () { boot(bufs); }).catch(function () { legacy(); });
+    Promise.all(jobs).then(function () { boot(bufs); }).catch(function (err) {
+      /* Chunk/manifest mismatch = mixed SW generations. Self-heal once
+         (purge caches + reload) instead of booting mismatched chunks;
+         after one heal attempt, fall back to legacy sequential load. */
+      if (err && /^(sha|size) /.test(String(err.message || '')) && !healFlag()) { selfHeal('chunk_mismatch'); return; }
+      legacy();
+    });
   }
 
   /* ---------- lazy script injection ---------- */
@@ -64,10 +128,15 @@
     if (_scriptPromises[src]) return _scriptPromises[src];
     _scriptPromises[src] = new Promise(function (resolve, reject) {
       var s = document.createElement('script');
+      var settled = false;
+      var timer = setTimeout(function () {
+        if (settled) return; settled = true;
+        delete _scriptPromises[src]; reject(new Error('load_timeout:' + src));
+      }, 10000);
       s.src = src;
       if (sri) { s.integrity = sri; s.crossOrigin = 'anonymous'; s.referrerPolicy = 'no-referrer'; }
-      s.onload = function () { resolve(true); };
-      s.onerror = function () { delete _scriptPromises[src]; reject(new Error('load_failed:' + src)); };
+      s.onload = function () { if (settled) return; settled = true; clearTimeout(timer); resolve(true); };
+      s.onerror = function () { if (settled) return; settled = true; clearTimeout(timer); delete _scriptPromises[src]; reject(new Error('load_failed:' + src)); };
       document.head.appendChild(s);
     });
     return _scriptPromises[src];
@@ -191,13 +260,19 @@
     watchCharts();
     watchAdminSession();
     if (isAdminSession()) {
-      loadAdmin().then(function () { run(bufs); });
+      /* never let the admin bundle hang boot: race it with a 4s cap —
+         the employee stub covers the gap and the bundle re-renders
+         when it lands */
+      var raced = false;
+      var go = function () { if (!raced) { raced = true; run(bufs); } };
+      setTimeout(go, 4000);
+      loadAdmin().then(go);
     } else {
       run(bufs);
     }
   }
 
-  fetch('js/app.manifest.json').then(function (r) {
+  fetchT('js/app.manifest.json').then(function (r) {
     if (!r.ok) throw 0;
     return r.json();
   }).then(verified).catch(function () { legacy(); });

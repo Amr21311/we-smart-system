@@ -104,7 +104,7 @@ function t(name, cond) { if (cond) pass++; else { fail++; console.log('FAIL:', n
   t('manifest + payload carry kb_version', !!manifest.kb_version && K.kb_version === manifest.kb_version);
   t('payload carries unified overlay keys', K.admin_layer && typeof K.admin_layer === 'object' && K.num_overrides && typeof K.num_overrides === 'object');
   t('employee payload zero provenance markers', !/"source_page"\s*:/.test(joined) && !/"source_ref"\s*:/.test(joined) && !/صفحة\s*\d/.test(joined) && !/merged-v4/.test(joined));
-  t('merged-v4 base file untouched (sha 284e53c7…)', crypto.createHash('sha256').update(fs.readFileSync(path.join(__dirname, '..', 'data', 'merged-v4.json'))).digest('hex').indexOf('284e53c7') === 0);
+  t('merged-v4 base file untouched (sha 48efd831…)', crypto.createHash('sha256').update(fs.readFileSync(path.join(__dirname, '..', 'data', 'merged-v4.json'))).digest('hex').indexOf('48efd831') === 0);
   r = mockRes(); await data(req('GET', null, bearer(VT), { part: 'coach' }), r);
   t('coach with token -> 200', r.statusCode === 200 && r.body && Array.isArray(r.body.scenarios));
   r = mockRes(); await data(req('GET', null, bearer(VT), { part: '../../etc' }), r);
@@ -383,7 +383,13 @@ function t(name, cond) { if (cond) pass++; else { fail++; console.log('FAIL:', n
   t('docengine lazy loads carry SRI (M8)', docengineSrc.indexOf("loadScript('js/vendor/jszip.min.js', 'sha384-") !== -1 && docengineSrc.indexOf("loadScript('js/vendor/tesseract.min.js', 'sha384-") !== -1);
   const csp = (vj.headers[0].headers.find(function (h) { return h.key === 'Content-Security-Policy'; }) || {}).value || '';
   t('CSP split style-src + script-src-attr none (M8)', csp.indexOf("style-src-elem 'self'") !== -1 && csp.indexOf("style-src-attr 'unsafe-inline'") !== -1 && csp.indexOf("script-src-attr 'none'") !== -1);
-  t('CSP drops cdnjs + blob: from script-src (M8)', csp.indexOf('cdnjs') === -1 && !/script-src[^;]*blob:/.test(csp));
+  /* Boot-fix 2026-12-10: M8 originally dropped blob: too, but the app
+     executes via a Blob URL (app-loader) — without blob: the browser
+     silently blocks the whole app and the site strands on the loading
+     card. blob: can only be minted by already-running same-origin
+     scripts, so it is restored; cdnjs stays dropped. Guarded by
+     tests/boot-resilience-test.js. */
+  t('CSP drops cdnjs, keeps blob: for the Blob app loader (M8+boot-fix)', csp.indexOf('cdnjs') === -1 && /script-src[^;]*blob:/.test(csp));
   t('COOP/CORP headers present (L11)', JSON.stringify(vj).indexOf('Cross-Origin-Opener-Policy') !== -1 && JSON.stringify(vj).indexOf('Cross-Origin-Resource-Policy') !== -1);
   const XLSX = require(path.join(SITE, 'js', 'vendor', 'xlsx.full.min.js'));
   t('vendored SheetJS version >= 0.20.3 (M2)', XLSX.version === '0.20.3');

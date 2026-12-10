@@ -1,1 +1,1 @@
-"serviceWorker"in navigator&&navigator.serviceWorker.register("sw.js").catch(function(){});
+!function(){if("serviceWorker"in navigator){var e=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener("controllerchange",function(){if(e){try{if("1"===sessionStorage.getItem("wesmart.swReload"))return;sessionStorage.setItem("wesmart.swReload","1")}catch(e){return}location.reload()}}),navigator.serviceWorker.register("sw.js").catch(function(){})}}();

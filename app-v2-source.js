@@ -658,6 +658,7 @@
       iaGroupHtml('tools', 'calc', 'أدوات البيع', toolSubs, ['sales-tools', 'compare', 'calculators', 'targets', 'support']) +
       iaItemHtml('forms', 'doc', 'النماذج والمستندات') +
       iaItemHtml('academy', 'book', 'أكاديمية المبيعات', { go: 'coach' }) +
+      iaItemHtml('quickstart', 'book', 'دليل البدء السريع') +
       iaItemHtml('updates', 'bell', 'آخر تحديثات البيانات', { badge: diffs > 0 ? String(diffs) : '' }) +
       iaItemHtml('favorites', 'star', 'المفضلة') +
       (isAdmin() ? iaItemHtml('admin', 'edit', 'لوحة الأدمن') : '') +
@@ -1001,7 +1002,10 @@
     if (!state.K) { /* knowledge still loading — never render views against empty data */
       el.innerHTML = '<div class="card"><p>⏳ جارٍ تحميل قاعدة المعرفة…</p></div>';
       knowledgeReady.then(function () { render(); applyHash(); })
-        .catch(function (err) { el.innerHTML = '<div class="alert err">حصلت مشكلة في تحميل قاعدة المعرفة: ' + esc(err.message) + '</div>'; });
+        .catch(function (err) {
+          if ((err && err.auth) || !A.getSession()) { session = null; renderNav(); render(); toast('انتهت الجلسة — سجل الدخول من جديد'); return; }
+          el.innerHTML = '<div class="alert err">حصلت مشكلة في تحميل قاعدة المعرفة: ' + esc(err && err.message ? err.message : 'خطأ غير معروف') + '</div>';
+        });
       return;
     }
     if (view === 'dashboard') renderDashboard(el);
@@ -1024,6 +1028,7 @@
     else if (view === 'knowledge') renderKnowledge(el);
     else if (view === 'updates') renderUpdates(el);
     else if (view === 'favorites') renderFavorites(el);
+    else if (view === 'quickstart') renderQuickStart(el);
     txAfterRender();
   }
 
@@ -4521,6 +4526,33 @@
     $all('[data-favsearch]', el).forEach(function (b) { b.onclick = function () { pendingSearchQ = b.dataset.favsearch; go('search'); }; });
   }
 
+  /* ---------- Phase 10: employee quick-start guide ---------- */
+  function renderQuickStart(el) {
+    el.innerHTML = '<h1 class="view-title">📘 دليل البدء السريع</h1>' +
+      '<p class="muted">كل اللي محتاجه عشان تستخدم النظام من أول يوم. الأسعار والأكواد هنا من بيانات الشركة الرسمية المدققة — ولو معلومة مش موجودة، المساعد هيقولك بصراحة بدل ما يخترع.</p>' +
+      '<div class="card"><h2 class="h-sec">1) اسأل المساعد الذكي</h2>' +
+      '<p>افتح «المساعد الذكي» واسأل بلغتك: «سعر جولد 600»، «عايز نت للبيت من غير خط أرضي»، «عميل ميزانيته 500 وبيستهلك 480 جيجا». المساعد بيجاوب من البيانات المدققة بس، ولو الباقة أغلى من ميزانية العميل هيقولك كده صراحة مع الفرق بالجنيه. جرّب كمان: «قارن سوبر 250 وميجا 250»، «كود إلغاء نيترو»، «ازاي اشترك في WE Space».</p>' +
+      '<div class="actions"><button class="btn sm" data-qsgo="advisor">افتح المساعد</button></div></div>' +
+      '<div class="card"><h2 class="h-sec">2) رشّح باقة للعميل</h2>' +
+      '<p>من «مساحة المبيعات» → مرشّح الباقات: اسأل العميل عن استخدامه (فيديو، ألعاب، شغل من البيت، عدد الأفراد) وميزانيته، والنظام يحسب احتياجه بالجيجا والسرعة ويرشح الأنسب — ولو مفيش باقة في الميزانية هيعرض أكبر باقة جواها ويحذّرك من النقص.</p>' +
+      '<div class="actions"><button class="btn sm" data-qsgo="sales-tools">مساحة المبيعات</button></div></div>' +
+      '<div class="card"><h2 class="h-sec">3) قارن واحسب</h2>' +
+      '<p>المقارنة بتجمع لحد 4 باقات جنب بعض (السعر شامل، أول فاتورة، السعة، السرعة). الحاسبات بتحسب التقسيط وأول فاتورة والتأمين منفصل — التأمين مش داخل في تكلفة السنة.</p>' +
+      '<div class="actions"><button class="btn sm" data-qsgo="compare">المقارنة</button><button class="btn secondary sm" data-qsgo="calculators">الحاسبات</button></div></div>' +
+      '<div class="card"><h2 class="h-sec">4) تابع التارجت</h2>' +
+      '<p>ارفع ملف BSS من «متابعة التارجت» والنظام هيعدّ مبيعاتك (Mobile / WE Gold / FBB / FV / Wallet) بالعدد والتاريخ. المبيعات المعكوسة بتتعلم «عكسية» وتقدر تستبعدها من العد الصافي.</p>' +
+      '<div class="actions"><button class="btn sm" data-qsgo="target">متابعة التارجت</button></div></div>' +
+      '<div class="card"><h2 class="h-sec">5) النماذج والأكواد</h2>' +
+      '<p>كل النماذج قابلة للتنزيل من «النماذج والمستندات» — النظام بيتأكد إن الملف كامل قبل ما يحفظه، ولو التنزيل اتقطع هيطلب إعادة المحاولة بدل ما يحفظ ملف ناقص. الأكواد موجودة في صفحة كل نظام مع زر نسخ.</p>' +
+      '<div class="actions"><button class="btn sm" data-qsgo="forms">النماذج</button></div></div>' +
+      '<div class="card"><h2 class="h-sec">6) لقيت إجابة غلط؟</h2>' +
+      '<p>دوس «إجابة غلط؟» تحت أي إجابة من المساعد واكتب ملحوظة مختصرة — من غير أي بيانات عملاء. البلاغ بيروح للإدارة للمراجعة، ولو طلع عيب حقيقي بيتحول لاختبار دائم عشان ما يتكررش. البلاغ مش بيغير الأسعار لوحده أبدًا.</p></div>' +
+      '<div class="card"><h2 class="h-sec">قواعد مهمة</h2>' +
+      '<p>الأنظمة القديمة (Grandfather) موقوفة — ما تبيعهاش ولا تنقل عميل ليها؛ النظام هيعرض البديل الحالي. أسعار WE Gold بتظهر قبل الخصم وبعد خصم الموظفين 50% (من باقة 600). ولو سألت عن سعر وظهر تنبيه تعارض، ده معناه الرقم لسه قيد التأكيد — ما تأكدوش للعميل قبل ما يتحسم.</p>' +
+      '<p class="muted small">' + esc(S.SOURCE_NOTE) + '</p></div>';
+    $all('[data-qsgo]', el).forEach(function (b) { b.onclick = function () { go(b.dataset.qsgo); }; });
+  }
+
   /* ---------- more (full IA page; mobile uses the drawer sheet) ---------- */
   function renderMore(el) {
     el.innerHTML = '<h1 class="view-title">المزيد</h1><p class="muted">كل أقسام المنصة في مكان واحد.</p>' +
@@ -4590,6 +4622,9 @@
     renderNav(); render();
   }
   function init() {
+    /* boot signal for the app-loader watchdog: the app is alive and
+       about to render login or the shell */
+    window.__wesmartBooted = true;
     initTheme();
     session = A.getSession();
     var lb = $('#logoutBtn');
@@ -4598,7 +4633,16 @@
     if (!session) { render(); return; }
     $('#view').innerHTML = '<div class="card"><p>⏳ جارٍ تحميل قاعدة المعرفة…</p></div>';
     ensureKnowledge().then(function () { render(); applyHash(); })
-      .catch(function (err) { $('#view').innerHTML = '<div class="alert err">حصلت مشكلة في تحميل قاعدة المعرفة: ' + esc(err.message) + '</div>'; });
+      .catch(function (err) {
+        /* stale/revoked session: token already dropped by the store —
+           land on the login screen, never on a dead error card */
+        if ((err && err.auth) || !A.getSession()) {
+          session = null; renderNav(); render();
+          toast('انتهت الجلسة — سجل الدخول من جديد');
+          return;
+        }
+        $('#view').innerHTML = '<div class="alert err">حصلت مشكلة في تحميل قاعدة المعرفة: ' + esc(err && err.message ? err.message : 'خطأ غير معروف') + '</div>';
+      });
   }
   init();
 })();

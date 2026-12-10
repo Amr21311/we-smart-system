@@ -48,13 +48,18 @@
      Publishing happens exclusively through persistAdmin() below. */
   function saveAdmin() { LS.set('admin', state.admin); if (state.kbVersion != null) LS.set('kbVersion', state.kbVersion); }
 
+  /* Editability audit (2026-12-10): the layer also carries general-content,
+     division, usage-profile, synonym, coach, KB-meta (VAT) overrides and
+     package moves, so every surface Amr audits is editable through the
+     same server-persisted, audited fact layer. */
+  var LAYER_OBJ_KEYS = ['pkgOverrides', 'pkgCustomFields', 'sysCustomFields', 'sysOverrides', 'addedPackages', 'addedCodes', 'addedFees', 'addedProcedures', 'hiddenPackages', 'hiddenSystems', 'generalOverrides', 'divisionOverrides', 'profileOverrides', 'synonymOverrides', 'coachOverrides', 'kbmetaOverrides', 'pkgMoves'];
   function emptyAdminLayer() {
-    return { pkgOverrides: {}, pkgCustomFields: {}, sysCustomFields: {}, sysOverrides: {}, addedPackages: {}, addedSystems: [], addedCodes: {}, addedFees: {}, addedProcedures: {}, hiddenPackages: {}, hiddenSystems: {} };
+    return { pkgOverrides: {}, pkgCustomFields: {}, sysCustomFields: {}, sysOverrides: {}, addedPackages: {}, addedSystems: [], addedCodes: {}, addedFees: {}, addedProcedures: {}, hiddenPackages: {}, hiddenSystems: {}, generalOverrides: {}, divisionOverrides: {}, profileOverrides: {}, synonymOverrides: {}, coachOverrides: {}, kbmetaOverrides: {}, pkgMoves: {} };
   }
   function normalizeLayer(l) {
     var out = emptyAdminLayer();
     if (!l || typeof l !== 'object') return out;
-    ['pkgOverrides', 'pkgCustomFields', 'sysCustomFields', 'sysOverrides', 'addedPackages', 'addedCodes', 'addedFees', 'addedProcedures', 'hiddenPackages', 'hiddenSystems'].forEach(function (k) {
+    LAYER_OBJ_KEYS.forEach(function (k) {
       if (l[k] && typeof l[k] === 'object' && !Array.isArray(l[k])) out[k] = l[k];
     });
     if (Array.isArray(l.addedSystems)) out.addedSystems = l.addedSystems;
@@ -62,11 +67,7 @@
   }
   function layerNonEmpty(l) {
     if (!l) return false;
-    return Object.keys(l.pkgOverrides || {}).length > 0 || Object.keys(l.sysOverrides || {}).length > 0 ||
-      Object.keys(l.pkgCustomFields || {}).length > 0 || Object.keys(l.sysCustomFields || {}).length > 0 ||
-      Object.keys(l.addedPackages || {}).length > 0 || (l.addedSystems || []).length > 0 ||
-      Object.keys(l.addedCodes || {}).length > 0 || Object.keys(l.addedFees || {}).length > 0 || Object.keys(l.addedProcedures || {}).length > 0 ||
-      Object.keys(l.hiddenPackages || {}).length > 0 || Object.keys(l.hiddenSystems || {}).length > 0;
+    return LAYER_OBJ_KEYS.some(function (k) { return Object.keys(l[k] || {}).length > 0; }) || (l.addedSystems || []).length > 0;
   }
   function layersEqual(a, b) {
     try { return JSON.stringify(normalizeLayer(a)) === JSON.stringify(normalizeLayer(b)); } catch (e) { return false; }
@@ -85,6 +86,205 @@
     state.admin = normalizeLayer(layer);
     if (kbVersion != null) state.kbVersion = kbVersion;
     saveAdmin(); refreshIndex(); noteServerBaseline();
+  }
+
+  /* ---------- editability layer extras (2026-12-10) ----------
+     Division/profile/synonym/general/meta/coach overrides are applied
+     onto the in-memory KB from pristine base snapshots captured at
+     load, so every application is fully revertible and re-imports of
+     base data can never clobber Amr's manual settings. */
+  var _baseDivisions = null, _baseProfiles = null, _baseSynonyms = null, _baseGeneral = null, _baseCoach = null;
+  function captureBaseSnapshots() {
+    if (!state.K) return;
+    _baseDivisions = cloneJson(state.K.divisions || []);
+    _baseProfiles = cloneJson(state.K.usage_profiles || []);
+    _baseSynonyms = cloneJson(state.K.synonyms || {});
+    _baseGeneral = cloneJson(state.K.general || {});
+  }
+  function baseGeneral() { return _baseGeneral ? cloneJson(_baseGeneral) : cloneJson((state.K && state.K.general) || {}); }
+  function applyLayerExtras() {
+    if (!state.K) return;
+    var L = state.admin || {};
+    if (_baseDivisions) {
+      state.K.divisions = cloneJson(_baseDivisions).map(function (d) {
+        var ov = (L.divisionOverrides || {})[d.id];
+        return ov ? Object.assign({}, d, ov) : d;
+      });
+    }
+    if (_baseProfiles) {
+      state.K.usage_profiles = cloneJson(_baseProfiles).map(function (p) {
+        var ov = (L.profileOverrides || {})[p.id];
+        return ov ? Object.assign({}, p, ov) : p;
+      });
+    }
+    if (_baseSynonyms) {
+      var syn = cloneJson(_baseSynonyms);
+      Object.keys(L.synonymOverrides || {}).forEach(function (term) {
+        var v = L.synonymOverrides[term];
+        if (Array.isArray(v) && v.length) syn[term] = v.slice(); else delete syn[term];
+      });
+      state.K.synonyms = syn;
+    }
+    if (_baseGeneral) {
+      var g = cloneJson(_baseGeneral);
+      ['codes', 'fees', 'procedures', 'forms'].forEach(function (f) {
+        if (L.generalOverrides && Array.isArray(L.generalOverrides[f])) g[f] = cloneJson(L.generalOverrides[f]);
+      });
+      state.K.general = g;
+      /* numeric genfee/gencode edits overlay the rebuilt general arrays */
+      try { if (root.WEText && WEText.applyGeneralNums) WEText.applyGeneralNums(); } catch (e) {}
+    }
+    applyCoachOverrides();
+    reapplyTextOverlay();
+  }
+  function applyCoachOverrides() {
+    if (!state.coach) return;
+    if (!_baseCoach) _baseCoach = cloneJson(state.coach);
+    var co = cloneJson(_baseCoach);
+    var ov = (state.admin && state.admin.coachOverrides) || {};
+    Object.keys(ov).forEach(function (key) {
+      var parts = key.split(':');
+      var v = ov[key];
+      if (parts[0] === 'tip' && parts.length === 2) {
+        var ti = Number(parts[1]); if (co.daily_tips && co.daily_tips[ti] != null) co.daily_tips[ti] = v;
+      } else if (parts[0] === 'daily_tips' && parts.length === 1) {
+        if (Array.isArray(v)) co.daily_tips = v.slice();
+      } else if (parts[0] === 'cat' && parts.length === 3) {
+        var c = (co.categories || []).find(function (x) { return x.id === parts[1]; });
+        if (c) c[parts[2]] = v;
+      } else if (parts[0] === 'book' && parts.length === 3) {
+        var b = (co.books || [])[Number(parts[1])]; if (b) b[parts[2]] = v;
+      } else if (parts[0] === 'intro') {
+        co.intro = v;
+      } else {
+        var sc = (co.scenarios || []).find(function (x) { return x.id === parts[0]; });
+        if (!sc) return;
+        if (parts.length === 2) sc[parts[1]] = v;
+        else if (parts.length === 3 && Array.isArray(sc[parts[1]])) sc[parts[1]][Number(parts[2])] = v;
+      }
+    });
+    state.coach = co;
+  }
+
+  /* ---------- text data overlay (2026-12-10) ----------
+     In-place data-text edits (text: records) overlay the effective data
+     itself — base objects AND admin-layer arrays — so cards, search,
+     comparisons and the assistant all read the edited text, exactly
+     like the server overlay in api/_kb.js. Fully revertible: every
+     application first restores the previous bases. */
+  var _textMap = {};
+  var _textApplied = [];
+  function revertTextOverlay() {
+    for (var i = _textApplied.length - 1; i >= 0; i--) {
+      var a = _textApplied[i];
+      if (a.base === undefined) delete a.obj[a.field]; else a.obj[a.field] = a.base;
+    }
+    _textApplied = [];
+  }
+  function textSet(obj, field, value) {
+    if (!obj || typeof obj !== 'object') return;
+    _textApplied.push({ obj: obj, field: field, base: obj[field] });
+    obj[field] = value;
+  }
+  function baseSysById(id) { return state.K ? (state.K.systems || []).find(function (s) { return s.id === id; }) : null; }
+  function basePkgById(id) {
+    var found = null;
+    if (!state.K) return null;
+    (state.K.systems || []).forEach(function (s) {
+      (s.packages || []).concat(s.devices || []).forEach(function (p) { if (p.id === id) found = p; });
+    });
+    if (!found) Object.keys(state.admin.addedPackages || {}).forEach(function (sid) {
+      (state.admin.addedPackages[sid] || []).forEach(function (p) { if (p.id === id) found = p; });
+    });
+    return found;
+  }
+  function effSysArray(sysId, field) {
+    var so = state.admin.sysOverrides[sysId];
+    if (so && Array.isArray(so[field])) return so[field];
+    var bs = baseSysById(sysId);
+    return bs ? bs[field] : null;
+  }
+  function effPkgFeatures(pkgId) {
+    var ov = state.admin.pkgOverrides[pkgId];
+    if (ov && Array.isArray(ov.features)) return ov.features;
+    var bp = basePkgById(pkgId);
+    return bp ? bp.features : null;
+  }
+  function applyTextDataOverrides(map) {
+    _textMap = map || {};
+    reapplyTextOverlay();
+    refreshIndex();
+  }
+  function reapplyTextOverlay() {
+    revertTextOverlay();
+    if (!state.K) return;
+    var map = _textMap || {};
+    Object.keys(map).forEach(function (key) {
+      var ov = map[key]; if (!ov || ov.text == null) return;
+      var t = String(ov.text);
+      var parts = key.split(':');
+      var kind = parts[0];
+      if (kind === 'sys' && parts.length >= 3) {
+        var bs = baseSysById(parts[1]); if (!bs) return;
+        if (parts.length === 3 && (parts[2] === 'name_ar' || parts[2] === 'name_en' || parts[2] === 'description' || parts[2] === 'availability_note')) textSet(bs, parts[2], t);
+        else if (parts.length === 4 && parts[2] === 'feat') { var fa = effSysArray(parts[1], 'system_features'); if (fa && fa[Number(parts[3])] != null) textSet(fa, Number(parts[3]), t); }
+        else if (parts.length === 4 && parts[2] === 'cond') { var ca = effSysArray(parts[1], 'conditions'); if (ca && ca[Number(parts[3])] != null) textSet(ca, Number(parts[3]), t); }
+        else if (parts.length === 4 && parts[2] === 'snote') { if (bs.source_notes && bs.source_notes[Number(parts[3])] != null) textSet(bs.source_notes, Number(parts[3]), t); }
+        return;
+      }
+      if (kind === 'pkg' && parts.length >= 3) {
+        var bp = basePkgById(parts[1]); if (!bp) return;
+        if (parts.length === 3 && (parts[2] === 'name' || parts[2] === 'notes')) textSet(bp, parts[2], t);
+        else if (parts.length === 4 && parts[2] === 'feat') { var pf = effPkgFeatures(parts[1]); if (pf && pf[Number(parts[3])] != null) textSet(pf, Number(parts[3]), t); }
+        else if (parts.length === 4 && parts[2] === 'spec') { if (typeof bp[parts[3]] === 'string') textSet(bp, parts[3], t); }
+        return;
+      }
+      if (kind === 'fee' && parts.length === 4) { var fees = effSysArray(parts[1], 'fees'); var f = fees && fees[Number(parts[2])]; if (f && (parts[3] === 'name' || parts[3] === 'notes')) textSet(f, parts[3], t); return; }
+      if (kind === 'genfee' && parts.length === 3) { var gf = state.K.general && (state.K.general.fees || [])[Number(parts[1])]; if (gf && (parts[2] === 'name' || parts[2] === 'notes')) textSet(gf, parts[2], t); return; }
+      if (kind === 'code' && parts.length === 4 && parts[3] === 'service') { var codes = effSysArray(parts[1], 'codes'); var c = codes && codes[Number(parts[2])]; if (c) textSet(c, 'service', t); return; }
+      if (kind === 'gencode' && parts.length === 3) { var gc = state.K.general && (state.K.general.codes || [])[Number(parts[1])]; if (gc && (parts[2] === 'service' || parts[2] === 'category')) textSet(gc, parts[2], t); return; }
+      if (kind === 'proc' || kind === 'genproc') {
+        var procs = kind === 'proc' ? effSysArray(parts[1], 'procedures') : (state.K.general && state.K.general.procedures);
+        var pi = kind === 'proc' ? Number(parts[2]) : Number(parts[1]);
+        var rest = kind === 'proc' ? parts.slice(3) : parts.slice(2);
+        var pr = procs && procs[pi]; if (!pr) return;
+        if (rest.length === 1 && (rest[0] === 'title' || rest[0] === 'notes' || rest[0] === 'category')) textSet(pr, rest[0], t);
+        else if (rest.length === 2 && rest[0] === 'step' && pr.steps && pr.steps[Number(rest[1])] != null) textSet(pr.steps, Number(rest[1]), t);
+        else if (rest.length === 2 && rest[0] === 'doc' && pr.documents && pr.documents[Number(rest[1])] != null) textSet(pr.documents, Number(rest[1]), t);
+        return;
+      }
+      if (kind === 'faq' && parts.length === 4) { var faqs = effSysArray(parts[1], 'faqs'); var fq = faqs && faqs[Number(parts[2])]; if (fq && (parts[3] === 'q' || parts[3] === 'a')) textSet(fq, parts[3], t); return; }
+      if (kind === 'form' && parts.length >= 3) {
+        var fm = state.K.general && (state.K.general.forms || []).find(function (x) { return x.id === parts[1]; });
+        if (!fm) return;
+        if (parts.length === 3 && (parts[2] === 'title' || parts[2] === 'purpose' || parts[2] === 'notes')) textSet(fm, parts[2], t);
+        else if (parts.length === 4 && parts[2] === 'doc' && fm.documents && fm.documents[Number(parts[3])] != null) textSet(fm.documents, Number(parts[3]), t);
+        else if (parts.length === 4 && parts[2] === 'field' && fm.fields && fm.fields[Number(parts[3])] != null) textSet(fm.fields, Number(parts[3]), t);
+        return;
+      }
+      if (kind === 'div' && parts.length === 3) {
+        var dv = (state.K.divisions || []).find(function (x) { return x.id === parts[1]; });
+        if (dv) textSet(dv, parts[2] === 'desc' ? 'description' : parts[2], t);
+        return;
+      }
+      if (kind === 'inst' && parts.length === 4) { var insts = effSysArray(parts[1], 'installments'); var ix = insts && insts[Number(parts[2])]; if (ix && (parts[3] === 'device' || parts[3] === 'note')) textSet(ix, parts[3], t); return; }
+      if (kind === 'xref' && parts.length === 4 && parts[3] === 'note') { var xs = baseSysById(parts[1]); var xr = xs && (xs.cross_refs || [])[Number(parts[2])]; if (xr) textSet(xr, 'note', t); return; }
+      if (kind === 'wiz' && parts.length === 3 && parts[2] === 'label') { var wp = (state.K.usage_profiles || []).find(function (x) { return x.id === parts[1]; }); if (wp) textSet(wp, 'label', t); return; }
+      if (kind === 'coach' && state.coach) {
+        var co = state.coach;
+        if (parts[1] === 'tip' && parts.length === 3) { if (co.daily_tips && co.daily_tips[Number(parts[2])] != null) textSet(co.daily_tips, Number(parts[2]), t); }
+        else if (parts[1] === 'cat' && parts.length === 4) { var cc = (co.categories || []).find(function (x) { return x.id === parts[2]; }); if (cc) textSet(cc, parts[3], t); }
+        else if (parts[1] === 'book' && parts.length === 4) { var bk = (co.books || [])[Number(parts[2])]; if (bk) textSet(bk, parts[3], t); }
+        else if (parts[1] === 'intro') textSet(co, 'intro', t);
+        else {
+          var sc = (co.scenarios || []).find(function (x) { return x.id === parts[1]; });
+          if (!sc) return;
+          if (parts.length === 3) textSet(sc, parts[2], t);
+          else if (parts.length === 4 && Array.isArray(sc[parts[2]]) && sc[parts[2]][Number(parts[3])] != null) textSet(sc[parts[2]], Number(parts[3]), t);
+        }
+        return;
+      }
+    });
   }
 
   /* Publish the current admin layer to the unified server fact store.
@@ -179,11 +379,30 @@
   function authFetch(url) {
     var headers = {};
     try { if (root.WEAuth && WEAuth.authHeaders) headers = WEAuth.authHeaders({}); } catch (e) {}
-    return fetch(url, { headers: headers });
+    var opts = { headers: headers };
+    var timer = null;
+    if (typeof AbortController !== 'undefined') {
+      var ctl = new AbortController();
+      opts.signal = ctl.signal;
+      timer = setTimeout(function () { try { ctl.abort(); } catch (e) {} }, 12000);
+    }
+    return fetch(url, opts).then(function (r) {
+      if (timer) clearTimeout(timer);
+      /* Stale/revoked session (e.g. a v1 token the server no longer
+         accepts): drop the stored token immediately so boot falls
+         back to the login screen instead of hanging or erroring. */
+      if (r && r.status === 401) {
+        try { if (root.WEAuth && WEAuth.logout) WEAuth.logout(); } catch (e) {}
+        var err = new Error('انتهت الجلسة — سجل الدخول من جديد');
+        err.auth = true; err.status = 401;
+        throw err;
+      }
+      return r;
+    }, function (e) { if (timer) clearTimeout(timer); throw e; });
   }
   var _allInOneFailed = false;
   function loadKnowledge() {
-    function fetchText(url) { return authFetch(url).then(function (r) { if (!r.ok) throw 0; return r.text(); }); }
+    function fetchText(url) { return authFetch(url).then(function (r) { if (!r.ok) { var e = new Error('data ' + r.status); e.status = r.status; throw e; } return r.text(); }); }
     /* Phase 9 perf (P10): single-response knowledge load. When the
        server supports part=all it returns one JSON envelope
        {ok, kb_version, sha256, chars, text, coach} — manifest + 10
@@ -238,6 +457,8 @@
     return _loadP.then(function (loaded) {
       var txt = loaded.text;
       state.K = JSON.parse(txt);
+      _baseCoach = null; _textMap = {}; _textApplied = [];
+      captureBaseSnapshots();
       /* Phase 2 (H1): the payload carries the server admin layer + numeric
          overrides. The server layer replaces the local cache wholesale;
          pre-existing local-only edits are migrated (admin only), never
@@ -259,8 +480,8 @@
       }
       return { K: state.K, loaded: loaded };
     }).then(function (o) {
-      if (o.loaded && o.loaded.hasCoach) { state.coach = o.loaded.coach; return o.K; }
-      return authFetch('api/data?part=coach').then(function (r) { return r.ok ? r.json() : null; }).then(function (c) { state.coach = c; return o.K; }).catch(function () { return o.K; });
+      if (o.loaded && o.loaded.hasCoach) { state.coach = o.loaded.coach; applyCoachOverrides(); reapplyTextOverlay(); return o.K; }
+      return authFetch('api/data?part=coach').then(function (r) { return r.ok ? r.json() : null; }).then(function (c) { state.coach = c; applyCoachOverrides(); reapplyTextOverlay(); return o.K; }).catch(function () { return o.K; });
     });
   }
 
@@ -295,10 +516,12 @@
       m.packages = (s.packages || []).map(effectivePackage)
         .concat((state.admin.addedPackages[s.id] || []).map(effectivePackage));
       if (s.devices) m.devices = s.devices.map(effectivePackage);
-      /* Phase 3: approved extracted codes/fees/procedures */
-      if (((state.admin.addedCodes || {})[s.id] || []).length) m.codes = (s.codes || []).concat(state.admin.addedCodes[s.id]);
-      if (((state.admin.addedFees || {})[s.id] || []).length) m.fees = (s.fees || []).concat(state.admin.addedFees[s.id]);
-      if (((state.admin.addedProcedures || {})[s.id] || []).length) m.procedures = (s.procedures || []).concat(state.admin.addedProcedures[s.id]);
+      /* Phase 3: approved extracted codes/fees/procedures. The concat base
+         is the override-aware array (m.*) so admin-edited full arrays are
+         never clobbered by the base copy (editability audit fix). */
+      if (((state.admin.addedCodes || {})[s.id] || []).length) m.codes = (m.codes || []).concat(state.admin.addedCodes[s.id]);
+      if (((state.admin.addedFees || {})[s.id] || []).length) m.fees = (m.fees || []).concat(state.admin.addedFees[s.id]);
+      if (((state.admin.addedProcedures || {})[s.id] || []).length) m.procedures = (m.procedures || []).concat(state.admin.addedProcedures[s.id]);
       m._hidden = !!state.admin.hiddenSystems[s.id];
       m._edited = !!so;
       return m;
@@ -307,11 +530,30 @@
       var so = state.admin.sysOverrides[s.id];
       var m = so ? Object.assign({}, s, so) : Object.assign({}, s);
       m.packages = (state.admin.addedPackages[s.id] || []).map(effectivePackage);
+      if (((state.admin.addedCodes || {})[s.id] || []).length) m.codes = (m.codes || []).concat(state.admin.addedCodes[s.id]);
+      if (((state.admin.addedFees || {})[s.id] || []).length) m.fees = (m.fees || []).concat(state.admin.addedFees[s.id]);
+      if (((state.admin.addedProcedures || {})[s.id] || []).length) m.procedures = (m.procedures || []).concat(state.admin.addedProcedures[s.id]);
       m._hidden = !!state.admin.hiddenSystems[s.id];
       m._adminAdded = true;
       return m;
     });
     var all = base.concat(added);
+    /* Editability audit: package moves — the package keeps its id (deep
+       links survive) and appears under the target system everywhere. */
+    var moves = state.admin.pkgMoves || {};
+    Object.keys(moves).forEach(function (pkgId) {
+      var target = all.find(function (s) { return s.id === moves[pkgId]; });
+      if (!target) return;
+      var moved = null;
+      all.forEach(function (s) {
+        ['packages', 'devices'].forEach(function (arrName) {
+          var arr = s[arrName]; if (!arr) return;
+          var ix = arr.findIndex(function (p) { return p.id === pkgId; });
+          if (ix !== -1 && s !== target) { moved = arr[ix]; arr.splice(ix, 1); }
+        });
+      });
+      if (moved) { moved = Object.assign({}, moved, { _movedFrom: moved._movedFrom || '' }); target.packages = (target.packages || []).concat([moved]); }
+    });
     return includeHidden ? all : all.filter(function (s) { return !s._hidden; });
   }
 
@@ -329,10 +571,12 @@
       Object.keys(state.admin.addedFees || {}).reduce(function (a, k) { return a + state.admin.addedFees[k].length; }, 0),
       Object.keys(state.admin.addedProcedures || {}).reduce(function (a, k) { return a + state.admin.addedProcedures[k].length; }, 0),
       Object.keys(state.admin.hiddenSystems).length, Object.keys(state.admin.hiddenPackages).length,
-      Object.keys(state.admin.sysOverrides).length]);
+      Object.keys(state.admin.sysOverrides).length, Object.keys(state.admin.pkgMoves || {}).length,
+      JSON.stringify(state.admin.pkgMoves || {}), JSON.stringify(state.admin.kbmetaOverrides || {})]);
     if (stamp !== _idxStamp) { _idxStamp = stamp; buildIndex(); }
   }
   function refreshIndex() {
+    applyLayerExtras();
     _idxStamp = '';
     buildIndexLight();
     try { if (root.WEChat && root.WEChat.invalidateIndex) root.WEChat.invalidateIndex(); } catch (e) {}
@@ -427,7 +671,11 @@
     if (sys.id === 'we-pay') return 'wallet'; if (sys.id === 'we-gold') return 'gold'; if (sys.id === 'we-air' || sys.id === 'we-business-air') return 'air';
     return sys.division === 'Mobile' ? 'mobile' : sys.division === 'FBB' ? 'home' : sys.division === 'FV' ? 'landline' : 'systems';
   }
-  function vatRate() { var v = state.K && state.K.meta && state.K.meta.vat_rate; return typeof v === 'number' && v > 0 ? v : 0.14; }
+  function vatRate() {
+    var ov = state.admin && state.admin.kbmetaOverrides && state.admin.kbmetaOverrides.vat_rate;
+    if (typeof ov === 'number' && ov >= 0 && ov < 1) return ov;
+    var v = state.K && state.K.meta && state.K.meta.vat_rate; return typeof v === 'number' && v > 0 ? v : 0.14;
+  }
   function round2(n) { return Math.round(n * 100) / 100; }
   function depositOf(p) { var e = effectivePackage(p); return e.deposit_egp != null ? e.deposit_egp : (e.deposit != null ? e.deposit : 0); }
   function linePriceOf(p) { var e = effectivePackage(p); return e.line_price_incl != null ? e.line_price_incl : null; }
@@ -691,16 +939,50 @@
     if (billing === 'cash' || billing === 'cash/installment') return 'bill';
     return null;
   }
+  /* Manual billing classification (Amr, 2026-12-10): precedence is
+     (1) per-package exception set by Amr, (2) his raw-billing correction,
+     (3) his SYSTEM-level classification («تصنيف يدوي — عمرو», ground truth
+     that re-imports and te.eg sync can never overwrite), (4) the stored
+     materialized group, (5) the suggestion classifier. */
+  function manualSystemGroup(sys) {
+    if (!sys) return null;
+    var so = state.admin && state.admin.sysOverrides && state.admin.sysOverrides[sys.id];
+    var g = (so && so.billing_group) || sys.billing_group;
+    return BILLING_GROUPS[g] ? g : null;
+  }
   function groupBasis(p, sys) {
     var e = effectivePackage(p);
+    sys = sys || systemOfPackage(p.id);
     var ov = (state.admin && state.admin.pkgOverrides && state.admin.pkgOverrides[p.id]) || {};
-    if (BILLING_GROUPS[ov.billing_group]) return { group: ov.billing_group, basis: 'تصحيح أدمن مخزن في قاعدة المعرفة', stored: true };
+    if (BILLING_GROUPS[ov.billing_group]) return { group: ov.billing_group, basis: 'استثناء باقة يدوي — عمرو', stored: true, manual: true };
     if (ov.billing) {
       var og = billingGroupFromRaw(ov.billing);
       if (og) return { group: og, basis: 'billing=' + ov.billing + ' (تصحيح أدمن مخزن)', stored: true };
     }
+    var mg = manualSystemGroup(sys);
+    if (mg) return { group: mg, basis: 'تصنيف يدوي — عمرو', stored: true, manual: true };
     if (BILLING_GROUPS[e.billing_group]) return { group: e.billing_group, basis: e.billing_basis || 'تصنيف فوترة مخزن في قاعدة المعرفة', stored: true, uncertain: !!e.billing_uncertain };
     return suggestGroupBasis(p, sys);
+  }
+  /* Confirmation state for the billing review list: a system is confirmed
+     only when Amr set/confirmed its type himself. Uncertain = carries
+     uncertain packages or spans more than one group without a manual set. */
+  function systemBillingState(sys) {
+    var so = (state.admin && state.admin.sysOverrides && state.admin.sysOverrides[sys.id]) || {};
+    var manual = manualSystemGroup(sys);
+    var counts = systemGroupCounts(sys);
+    var groups = GROUP_ORDER.filter(function (g) { return counts[g] > 0; });
+    var uncertainCount = 0;
+    visiblePackages(sys).forEach(function (p) { if (groupBasis(p, sys).uncertain) uncertainCount++; });
+    return {
+      group: manual || groups[0] || systemGroupOf(sys),
+      groups: groups.length ? groups : [systemGroupOf(sys)],
+      counts: counts,
+      manual: !!manual,
+      confirmed: so.billing_confirmed === true || sys.billing_confirmed === true,
+      uncertainCount: uncertainCount,
+      mixed: groups.length > 1
+    };
   }
   function suggestGroupBasis(p, sys) {
     var e = effectivePackage(p);
@@ -785,6 +1067,8 @@
     return c;
   }
   function systemGroupOf(sys) {
+    var mg = manualSystemGroup(sys);
+    if (mg) return mg;
     /* group for a system with no visible packages: corporate evidence, else division default */
     if (systemCorporate(sys)) return 'corp';
     if (/nitro|mifi|recharge/i.test(sys.id)) return 'card';
@@ -884,15 +1168,16 @@
     }
     if (sys.id === 'we-mix-plus' && e.price_excl != null && e.price_incl != null) {
       if (conflictResolved('conflict-10')) return null;
-      var calc = Math.round(e.price_excl * 1.14 * 100) / 100;
+      var _mult = 1 + vatRate();
+      var calc = Math.round(e.price_excl * _mult * 100) / 100;
       if (Math.abs(e.price_incl - calc) > 1) {
         var sibOk = 0;
         (sys.packages || []).forEach(function (q) {
           var qe = effectivePackage(q);
-          if (qe.price_excl != null && qe.price_incl != null && Math.abs(qe.price_incl - Math.round(qe.price_excl * 1.14 * 100) / 100) <= 1) sibOk++;
+          if (qe.price_excl != null && qe.price_incl != null && Math.abs(qe.price_incl - Math.round(qe.price_excl * _mult * 100) / 100) <= 1) sibOk++;
         });
         if (sibOk >= 2) {
-          return 'السعر الشامل المعروض ' + fmtMoney(e.price_incl) + ' ج لا يساوي ' + fmtMoney(e.price_excl) + '×1.14 = ' + fmtMoney(calc) + ' ج — تعارض في بيانات الشركة، أكّد السعر من السيستم الحي قبل البيع.';
+          return 'السعر الشامل المعروض ' + fmtMoney(e.price_incl) + ' ج لا يساوي ' + fmtMoney(e.price_excl) + '×' + (Math.round(_mult * 10000) / 10000) + ' = ' + fmtMoney(calc) + ' ج — تعارض في بيانات الشركة، أكّد السعر من السيستم الحي قبل البيع.';
         }
       }
     }
@@ -903,6 +1188,8 @@
     LS: LS, state: state, saveAll: saveAll, saveAdmin: saveAdmin, loadKnowledge: loadKnowledge, clearKnowledge: clearKnowledge,
     GROUP_LABELS: GROUP_LABELS, GROUP_SHORT: GROUP_SHORT, GROUP_ORDER: GROUP_ORDER,
     groupOfPackage: groupOfPackage, groupBasis: groupBasis, suggestGroupBasis: suggestGroupBasis, disclosureFor: disclosureFor, systemCorporate: systemCorporate,
+    BILLING_GROUPS: BILLING_GROUPS, manualSystemGroup: manualSystemGroup, systemBillingState: systemBillingState,
+    applyTextDataOverrides: applyTextDataOverrides, applyLayerExtras: applyLayerExtras, baseGeneral: baseGeneral, captureBaseSnapshots: captureBaseSnapshots, vatRate: vatRate,
     validityOf: validityOf, validityState: validityState, isSellable: isSellable, factValidity: factValidity, validityNote: validityNote, conflictResolved: conflictResolved,
     systemGroupCounts: systemGroupCounts, systemGroups: systemGroups, systemGroupOf: systemGroupOf,
     divisionGroupCounts: divisionGroupCounts,
@@ -918,6 +1205,15 @@
     normalizeLayer: normalizeLayer, isAdminSession: isAdminSession,
     SOURCE_NOTE: 'المعلومات المعروضة قد لا تكون دقيقة بالكامل — يُرجى مراجعة المواقع الرسمية للشركة مثل WE Wiki للتأكد من المعلومة قبل التعاقد.'
   };
+  /* Editability audit: the disclaimer is admin-editable (kbmeta source_note) */
+  Object.defineProperty(api, 'SOURCE_NOTE', {
+    get: function () {
+      var ov = state.admin && state.admin.kbmetaOverrides && state.admin.kbmetaOverrides.source_note;
+      if (typeof ov === 'string' && ov) return ov;
+      if (state.K && state.K.meta && state.K.meta.source_note) return state.K.meta.source_note;
+      return 'المعلومات المعروضة قد لا تكون دقيقة بالكامل — يُرجى مراجعة المواقع الرسمية للشركة مثل WE Wiki للتأكد من المعلومة قبل التعاقد.';
+    }
+  });
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.WEStore = api;
 })(typeof window !== 'undefined' ? window : globalThis);
