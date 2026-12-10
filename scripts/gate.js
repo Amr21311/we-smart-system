@@ -11,6 +11,8 @@
      5. retrieval-quality  explicitly counted step
      6. probe fixtures   PROBE_FIXTURES_ONLY=1 node tests/phase9-acceptance-probe.js
                          (the full 117-check probe still needs headless Chrome)
+     6b. headless boot   boot-fresh-test + boot-sw-heal-test (real Chrome,
+                         real CSP/headers; fresh login <=5s, old-SW heal)
      7. flake detection  timing-sensitive suites run 3x in total
                          (feat-merge-test, retrieval-quality-test,
                          benchmark-test, security-test — security carries
@@ -39,7 +41,7 @@ const crypto = require('crypto');
 const { spawnSync } = require('child_process');
 const ROOT = path.join(__dirname, '..');
 const SITE = path.join(ROOT, 'vercel-site');
-const EXPECTED_DATA_SHA = '284e53c74633e35fa3787acad2073eb8a13e3a4d86934b4d86ede5da9abc8a30';
+const EXPECTED_DATA_SHA = '48efd8318ffe2d30824f9b320cb1f00f0250b4ddd67d0db0edce3e712df125d8';
 const FLAKE_SUITES = ['feat-merge-test', 'retrieval-quality-test', 'benchmark-test', 'security-test'];
 
 function cairoStamp() {
@@ -203,6 +205,15 @@ if (!buildRun.ok) {
 
   /* 6. probe fixtures (no Chrome) */
   runOnce('probe-fixtures', 'node', ['tests/phase9-acceptance-probe.js'], { label: 'fixtures-only', env: { PROBE_FIXTURES_ONLY: '1' }, timeoutMs: 180000 });
+
+  /* 6b. headless boot tests (boot-fix round 2, PERMANENT): real
+     Chrome + real vercel.json CSP/headers. boot-fresh proves a fresh
+     profile reaches login in 5s with zero CSP/console errors;
+     boot-sw-heal proves an old SW + poisoned caches self-heal to
+     login within one reload. These exist because the Phase 9 probe
+     server never sent CSP, letting the blob: boot regression ship. */
+  runOnce('boot-fresh-test', 'node', ['tests/boot-fresh-test.js'], { label: 'headless-boot', timeoutMs: 300000 });
+  runOnce('boot-sw-heal-test', 'node', ['tests/boot-sw-heal-test.js'], { label: 'headless-boot', timeoutMs: 300000 });
 
   /* 7. flake detection: top every timing-sensitive suite up to 3 runs */
   FLAKE_SUITES.forEach(name => {

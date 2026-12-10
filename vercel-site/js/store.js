@@ -3,7 +3,26 @@
   'use strict';
 
   var LS = {
-    get: function (k, d) { try { var v = localStorage.getItem('wesmart.' + k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
+    /* typed read (boot-fix round 2): a stored value whose shape no
+       longer matches the default's shape (array vs object vs scalar)
+       must not crash boot on a real device — fall back to the
+       default and preserve the raw value under a backup key so no
+       user data is silently destroyed */
+    get: function (k, d) {
+      try {
+        var v = localStorage.getItem('wesmart.' + k);
+        if (!v) return d;
+        var parsed = JSON.parse(v);
+        var shapeOk = Array.isArray(d) ? Array.isArray(parsed)
+          : (d && typeof d === 'object') ? (parsed && typeof parsed === 'object' && !Array.isArray(parsed))
+          : true;
+        if (!shapeOk) {
+          try { localStorage.setItem('wesmart.' + k + '.shape-backup', v); } catch (e) {}
+          return d;
+        }
+        return parsed;
+      } catch (e) { return d; }
+    },
     set: function (k, v) { try { localStorage.setItem('wesmart.' + k, JSON.stringify(v)); } catch (e) { if (root.WEUI) root.WEUI.toast('مساحة التخزين ممتلئة — اعمل نسخة احتياطية من الإعدادات'); } },
     raw: function (k) { try { return localStorage.getItem('wesmart.' + k); } catch (e) { return null; } }
   };

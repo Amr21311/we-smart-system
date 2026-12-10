@@ -17,13 +17,47 @@
      point in the app is already admin-gated. textedit.js stays eager:
      it is the employee-side override-apply runtime, not admin UI. */
 (function () {
-  /* ---------- boot watchdog + self-heal (2026-12-10 boot-fix) ----------
+  /* ---------- boot watchdog + self-heal (2026-12-10 boot-fix round 2) ----------
      The app must ALWAYS resolve to login or app within a bounded time.
-     If window.__wesmartBooted is not set by the app within 9s (blocked
-     script, mixed SW chunks, hung fetch), self-heal ONCE: drop the
-     stored session + SW caches and reload. If it still fails, show a
-     recovery card with manual actions — never infinite loading. */
+     Round-1 lesson (Amr's phone): a mixed-generation chunk set failed
+     SHA verification, the heal purged Cache Storage, but the legacy
+     fallback then booted the SAME unverified mixed chunks (SyntaxError)
+     and the HTTP cache (max-age=3600 on unversioned /js/*) re-poisoned
+     every purge. Round 2 rules:
+       1. NEVER boot chunks that fail SHA/size verification — refetch
+          them with cache:'no-store' (bypasses SW stale hits AND the
+          HTTP cache) and re-verify; legacy sequential load is only for
+          a missing manifest / missing crypto, never for a mismatch.
+       2. Every boot fetch is cache:'no-store', so one boot always reads
+          one server generation.
+       3. Self-heal evicts everything evictable (session token, ALL
+          Cache Storage, ALL SW registrations) and then navigates with
+          a cache-busting query so even a controlling old SW / HTTP
+          cache cannot re-serve the poisoned shell.
+       4. The watchdog is progress-aware (slow networks get time) and
+          app-script crashes (window error before boot signal) heal
+          immediately instead of waiting for the watchdog. */
   var HEAL_KEY = 'wesmart.bootHeal';
+  var _bootT0 = Date.now();
+  var _bootProgress = Date.now();
+  var _bootError = '';
+  function progress() { _bootProgress = Date.now(); }
+  function noteBootError(msg) {
+    if (_bootError) return;
+    _bootError = String(msg || 'error').slice(0, 160);
+    try { sessionStorage.setItem('wesmart.bootError', _bootError); } catch (e) {}
+  }
+  window.addEventListener('error', function (ev) {
+    if (window.__wesmartBooted) return;
+    var m = (ev && ev.message) || (ev && ev.error && ev.error.message) || 'script_error';
+    noteBootError(m);
+    /* a crash before the boot signal will never recover on its own */
+    setTimeout(function () { if (!window.__wesmartBooted) selfHeal('app_crash'); }, 400);
+  });
+  window.addEventListener('unhandledrejection', function (ev) {
+    if (window.__wesmartBooted) return;
+    noteBootError((ev && ev.reason && ev.reason.message) || 'unhandled_rejection');
+  });
   function healFlag() { try { return sessionStorage.getItem(HEAL_KEY) === '1'; } catch (e) { return false; } }
   function setHealFlag(v) { try { if (v) sessionStorage.setItem(HEAL_KEY, '1'); else sessionStorage.removeItem(HEAL_KEY); } catch (e) {} }
   function purgeStaleState() {
@@ -43,45 +77,74 @@
     } catch (e) {}
     return Promise.all(jobs);
   }
+  function hardReload() {
+    /* cache-busting navigation: a fresh URL cannot be answered from
+       the HTTP cache or a stale SW shell cache */
+    try {
+      var u = location.pathname + '?wesmart-heal=' + Date.now() + (location.hash || '');
+      location.replace(u);
+    } catch (e) { location.reload(); }
+  }
   function selfHeal(reason) {
+    if (window.__wesmartBooted) return;
     if (healFlag()) { showRecovery(reason); return; }
     setHealFlag(true);
-    purgeStaleState().then(function () { location.reload(); });
+    purgeStaleState().then(hardReload);
   }
   function showRecovery(reason) {
     try {
       var view = document.getElementById('view');
       if (!view) return;
+      var reasonTxt = '';
+      try { reasonTxt = sessionStorage.getItem('wesmart.bootError') || _bootError || reason || ''; } catch (e) { reasonTxt = _bootError || reason || ''; }
       view.innerHTML = '<div class="card" role="alert"><h2>حصلت مشكلة في تحميل السيستم</h2>' +
         '<p>الصفحة ما كملتش تحميل. جرّب إعادة المحاولة، ولو المشكلة فضلت موجودة امسح الجلسة والكاش وسجل الدخول من جديد — بياناتك المحلية (المبيعات والمدفوعات) مش هتتمسح.</p>' +
+        (reasonTxt ? '<p class="muted small" dir="ltr" style="text-align:left">boot: ' + String(reasonTxt).replace(/[<>&"]/g, '') + '</p>' : '') +
         '<div class="actions" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">' +
         '<button class="btn" id="bootRetry" type="button">إعادة المحاولة</button>' +
         '<button class="btn ghost" id="bootReset" type="button">مسح الجلسة والكاش</button></div></div>';
       var retry = document.getElementById('bootRetry');
-      if (retry) retry.onclick = function () { setHealFlag(false); location.reload(); };
+      if (retry) retry.onclick = function () { setHealFlag(false); hardReload(); };
       var reset = document.getElementById('bootReset');
-      if (reset) reset.onclick = function () { setHealFlag(false); purgeStaleState().then(function () { location.reload(); }); };
+      if (reset) reset.onclick = function () { setHealFlag(false); purgeStaleState().then(hardReload); };
     } catch (e) {}
   }
   var _bootWatch = setInterval(function () {
-    if (window.__wesmartBooted) { clearInterval(_bootWatch); setHealFlag(false); }
+    if (window.__wesmartBooted) {
+      clearInterval(_bootWatch); setHealFlag(false);
+      try { sessionStorage.removeItem('wesmart.bootError'); } catch (e) {}
+      return;
+    }
+    /* progress-aware watchdog: heal only when boot has made NO
+       progress for 12s, with a 30s absolute cap — a slow mobile
+       network downloading verified chunks is not a failure */
+    var now = Date.now();
+    if (now - _bootProgress > 12000 || now - _bootT0 > 30000) {
+      clearInterval(_bootWatch);
+      selfHeal('watchdog');
+    }
   }, 250);
-  setTimeout(function () {
-    clearInterval(_bootWatch);
-    if (!window.__wesmartBooted) selfHeal('watchdog');
-  }, 9000);
   function fetchT(url, ms) {
-    if (typeof AbortController === 'undefined') return fetch(url);
+    progress();
+    /* cache:'no-store' on every boot fetch: one boot = one server
+       generation, immune to SW stale hits and HTTP-cache poisoning */
+    if (typeof AbortController === 'undefined') return fetch(url, { cache: 'no-store' });
     var ctl = new AbortController();
-    var t = setTimeout(function () { try { ctl.abort(); } catch (e) {} }, ms || 8000);
-    return fetch(url, { signal: ctl.signal }).then(function (r) { clearTimeout(t); return r; }, function (e) { clearTimeout(t); throw e; });
+    var t = setTimeout(function () { try { ctl.abort(); } catch (e) {} }, ms || 10000);
+    return fetch(url, { signal: ctl.signal, cache: 'no-store' }).then(function (r) { clearTimeout(t); progress(); return r; }, function (e) { clearTimeout(t); throw e; });
   }
   function fail() { selfHeal('load_failed'); }
   function run(bufs) {
+    progress();
     var blob = new Blob(bufs, { type: 'text/javascript' });
     var s = document.createElement('script');
     s.src = URL.createObjectURL(blob);
-    s.onerror = function () { selfHeal('app_script_blocked'); };
+    s.onerror = function () { noteBootError('app_script_blocked'); selfHeal('app_script_blocked'); };
+    s.onload = function () {
+      progress();
+      /* loaded but never signalled boot = crashed during init */
+      setTimeout(function () { if (!window.__wesmartBooted) selfHeal('app_no_boot_signal'); }, 3000);
+    };
     document.body.appendChild(s);
   }
   function hex(buf) {
@@ -94,14 +157,14 @@
         if (!r.ok) { if (i === 0) throw 0; boot(bufs); return null; }
         return r.arrayBuffer();
       }).then(function (b) { if (b) { bufs.push(b); next(i + 1); } })
-        .catch(function () { if (i === 0) fail(); else boot(bufs); });
+        .catch(function () { /* a mid-sequence network failure must never boot a partial chunk set */ fail(); });
     })(0);
   }
   function verified(manifest) {
     var parts = manifest.parts || [];
     if (!parts.length || !(window.crypto && crypto.subtle)) { legacy(); return; }
-    var bufs = new Array(parts.length);
-    var jobs = parts.map(function (p, i) {
+    progress();
+    function fetchPart(p) {
       return fetchT('js/' + p.file).then(function (r) {
         if (!r.ok) throw new Error('part ' + p.file);
         return r.arrayBuffer();
@@ -109,17 +172,27 @@
         if (b.byteLength !== p.bytes) throw new Error('size ' + p.file);
         return crypto.subtle.digest('SHA-256', b).then(function (h) {
           if (hex(h) !== p.sha256) throw new Error('sha ' + p.file);
-          bufs[i] = b;
+          progress();
+          return b;
         });
       });
-    });
-    Promise.all(jobs).then(function () { boot(bufs); }).catch(function (err) {
-      /* Chunk/manifest mismatch = mixed SW generations. Self-heal once
-         (purge caches + reload) instead of booting mismatched chunks;
-         after one heal attempt, fall back to legacy sequential load. */
-      if (err && /^(sha|size) /.test(String(err.message || '')) && !healFlag()) { selfHeal('chunk_mismatch'); return; }
-      legacy();
-    });
+    }
+    function attempt(round) {
+      return Promise.all(parts.map(fetchPart)).then(function (bufs) { boot(bufs); }).catch(function (err) {
+        var msg = String((err && err.message) || err || '');
+        if (/^(sha|size|part) /.test(msg) && round < 2) {
+          /* Mixed generations (stale SW/HTTP cache): refetch the whole
+             set no-store and re-verify. NEVER boot a mismatched set —
+             round 1's legacy fallback did exactly that and stranded
+             Amr's phone on the recovery card. */
+          noteBootError('chunk_mismatch_refetch');
+          return attempt(round + 1);
+        }
+        noteBootError(msg || 'chunk_load_failed');
+        selfHeal(/^(sha|size) /.test(msg) ? 'chunk_mismatch' : 'load_failed');
+      });
+    }
+    attempt(0);
   }
 
   /* ---------- lazy script injection ---------- */

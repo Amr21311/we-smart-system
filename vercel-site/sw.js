@@ -18,15 +18,19 @@
      the CACHE name bump on every build), HTML stays network-first.
    - Shell assets are cached ONLY on r.ok responses — an error page can
      never poison the offline shell. */
-var CACHE = 'wesmart-20261210035859';
+var CACHE = 'wesmart-20261210045146';
 var DATA_CACHE = CACHE + '-data';
 var CORE = ['./', 'index.html', 'css/style.css', 'manifest.json', 'api/icon?s=192', 'api/icon?s=512',
   'js/min/theme-init.js', 'js/min/xlsx-loader.js', 'js/min/auth.js', 'js/min/store.js', 'js/min/parser.js', 'js/min/search.js', 'js/min/advisor.js', 'js/min/chat.js', 'js/min/forms.js', 'js/min/text-registry.js', 'js/min/textedit.js', 'js/min/app-loader.js', 'js/min/sw-register.js',
   'js/app.manifest.json', /*APP_PARTS*/'js/app.js.0', 'js/app.js.1', 'js/app.js.2', 'js/app.js.3', 'js/app.js.4', 'js/app.js.5', 'js/app.js.6'/*/APP_PARTS*/];
 self.addEventListener('install', function (e) {
-  /* cache CORE items one by one: a single 404 (e.g. a missing icon) must not abort the whole SW install */
+  /* cache CORE items one by one: a single 404 (e.g. a missing icon) must not abort the whole SW install.
+     Boot-fix round 2: precache with cache:'reload' — a plain c.add(u)
+     can be answered by the HTTP cache (unversioned /js/* carried
+     max-age=3600), precaching a stale generation under the new
+     CACHE name and re-poisoning every self-heal. */
   e.waitUntil(caches.open(CACHE).then(function (c) {
-    return Promise.all(CORE.map(function (u) { return c.add(u).catch(function () {}); }));
+    return Promise.all(CORE.map(function (u) { return c.add(new Request(u, { cache: 'reload' })).catch(function () {}); }));
   }).then(function () { return self.skipWaiting(); }));
 });
 self.addEventListener('activate', function (e) {
@@ -72,19 +76,25 @@ self.addEventListener('fetch', function (e) {
   /* Cross-origin requests (CDN scripts) go straight to the network:
      the SW must not proxy them (SRI/CORS belong to the page load). */
   if (url.origin !== self.location.origin) return;
-  /* Phase 9 (P8): js/css stale-while-revalidate — repeat visits paint
-     from cache immediately while the network copy refreshes the cache
-     for next time; a build bump (new CACHE name) drops stale assets.
-     Only r.ok responses are stored. */
+  /* Boot-fix round 2: js/css are NETWORK-FIRST with revalidation.
+     Stale-while-revalidate served the previous generation's chunks
+     while the new index/manifest were already live, and its
+     background fetch respected the HTTP cache (max-age=3600), so the
+     "refresh" re-stored the same stale bytes — mixed generations
+     that no purge could evict. Network-first with cache:'no-cache'
+     revalidates (cheap 304s) and only falls back to Cache Storage
+     offline. A page fetch with cache:'no-store'/'reload' (every
+     app-loader boot fetch) is honored network-only. */
   if (url.pathname.indexOf('/js/') !== -1 || url.pathname.indexOf('/css/') !== -1) {
     e.respondWith(caches.open(CACHE).then(function (c) {
-      return c.match(e.request).then(function (hit) {
-        var net = fetch(e.request).then(function (r) {
-          if (r && r.ok) c.put(e.request, r.clone());
-          return r;
-        }).catch(function () { return hit; });
-        return hit || net;
-      });
+      var mode = e.request.cache;
+      var netReq = (mode === 'no-store' || mode === 'reload')
+        ? fetch(e.request.url, { cache: 'no-store' })
+        : fetch(e.request.url, { cache: 'no-cache' });
+      return netReq.then(function (r) {
+        if (r && r.ok) c.put(e.request, r.clone());
+        return r;
+      }).catch(function () { return c.match(e.request); });
     }));
     return;
   }

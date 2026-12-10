@@ -27,8 +27,11 @@ function t(name, cond, extra) { if (cond) pass++; else { fail++; console.log('FA
   t('CSP keeps script-src-attr none', /script-src-attr 'none'/.test(csp));
   const loader = fs.readFileSync(path.join(ROOT, 'vercel-site/js/app-loader.js'), 'utf8');
   t('app-loader still executes via Blob (CSP need is real)', loader.includes('new Blob(') && loader.includes('createObjectURL'));
-  t('boot watchdog present (9s bound)', loader.includes('__wesmartBooted') && loader.includes('9000'));
-  t('self-heal present (purge + guarded reload)', loader.includes('wesmart.bootHeal') && loader.includes('purgeStaleState'));
+  t('boot watchdog present (progress-aware bound)', loader.includes('__wesmartBooted') && loader.includes('12000') && loader.includes('30000'));
+  t('boot fetches bypass caches (no-store)', loader.includes("cache: 'no-store'"));
+  t('chunk mismatch refetches + re-verifies (never legacy-boots mixed chunks)', loader.includes('chunk_mismatch_refetch') && !loader.includes('after one heal attempt, fall back to legacy'));
+  t('app crash before boot signal heals immediately', loader.includes('app_crash') && loader.includes('app_no_boot_signal'));
+  t('self-heal present (purge + cache-busting navigation)', loader.includes('wesmart.bootHeal') && loader.includes('purgeStaleState') && loader.includes('wesmart-heal='));
   t('recovery card present (never infinite loading)', loader.includes('bootRetry') && loader.includes('bootReset'));
   t('loadScript has a timeout', loader.includes('load_timeout'));
   t('admin bundle raced with a cap', loader.includes('setTimeout(go, 4000)'));
@@ -36,7 +39,20 @@ function t(name, cond, extra) { if (cond) pass++; else { fail++; console.log('FA
   t('SW controllerchange one-time reload guard', swr.includes('controllerchange') && swr.includes('wesmart.swReload'));
   const app = fs.readFileSync(path.join(ROOT, 'app-v2-source.js'), 'utf8');
   t('app signals boot to watchdog', app.includes('window.__wesmartBooted = true'));
+  t('app boot signal only after successful render', app.includes('boot signal only AFTER a successful render'));
+  t('app init failure falls back to login render', app.includes('__wesmartBootError') && app.includes("renderLogin($('#view'))"));
   t('app auth-error path lands on login', app.includes('err.auth') && app.includes('انتهت الجلسة'));
+  /* round 2: eviction-proof caching */
+  const cc = src => { const h = (vj.headers || []).find(x => x.source === src); const c = h && (h.headers || []).find(x => x.key === 'Cache-Control'); return c ? c.value : ''; };
+  t('unversioned /js/min/* served no-cache', cc('/js/min/(.*)') === 'no-cache', cc('/js/min/(.*)'));
+  t('unversioned /js/app.js.* served no-cache', cc('/js/app.js.(.*)') === 'no-cache', cc('/js/app.js.(.*)'));
+  t('app manifest served no-cache', cc('/js/app.manifest.json') === 'no-cache', cc('/js/app.manifest.json'));
+  const sw = fs.readFileSync(path.join(ROOT, 'vercel-site/sw.js'), 'utf8');
+  t('SW precache bypasses HTTP cache (reload requests)', sw.includes("cache: 'reload'"));
+  t('SW js/css network-first with revalidation', sw.includes("cache: 'no-cache'") && sw.includes("cache: 'no-store'"));
+  t('SW activate evicts non-current caches + claims clients', sw.includes('caches.delete(k)') && sw.includes('clients.claim()'));
+  const storeSrc = fs.readFileSync(path.join(ROOT, 'vercel-site/js/store.js'), 'utf8');
+  t('store typed LS guard preserves corrupt shapes under backup key', storeSrc.includes('shape-backup'));
 })();
 
 /* ---------- 2) stored-token resolution ---------- */
@@ -103,7 +119,8 @@ function loaderRun(healPreset) {
       console, setTimeout, clearTimeout, setInterval, clearInterval, Promise,
       sessionStorage: { getItem: k => (k in ssMap ? ssMap[k] : null), setItem: (k, v) => { ssMap[k] = String(v); }, removeItem: k => { delete ssMap[k]; } },
       localStorage: { getItem: () => null, setItem: () => {}, removeItem: () => {} },
-      location: { reload: () => { reloads++; } },
+      addEventListener: () => {},
+      location: { reload: () => { reloads++; }, replace: () => { reloads++; }, pathname: '/', hash: '' },
       navigator: {},
       Blob: class { constructor(parts) { this.parts = parts; } },
       URL: { createObjectURL: () => 'blob:fake' },
@@ -141,7 +158,7 @@ function loaderRun(healPreset) {
   t('self-heal sets the loop guard', r1.ssMap['wesmart.bootHeal'] === '1');
   const r2 = await loaderRun(true);
   t('after one heal, mismatch does NOT reload again (no loop)', r2.reloads === 0, 'reloads=' + r2.reloads);
-  t('after one heal, legacy path is attempted instead', r2.fetched.filter(u => u.includes('app.js.')).length >= 2, r2.fetched.join(','));
+  t('mismatch refetches the set no-store before giving up (never legacy-boots)', r2.fetched.filter(u => u.includes('app.js.0')).length >= 3, r2.fetched.join(','));
   console.log('boot-resilience-test: ' + pass + '/' + (pass + fail) + ' passed');
   process.exit(fail ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });

@@ -885,6 +885,105 @@
   window.addEventListener('popstate', function () { if (session) applyHash(); });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeDrawer(); });
   var _fabGreeted = false;
+  /* Amr 2026-12-10: the robot is ONLY a compact movable icon — 52px
+     circle, draggable anywhere along the screen edges, snap-to-edge on
+     release, position persisted, clamped below the header and above
+     the bottom nav, and dodging interactive elements when scrolling
+     stops. No reserve strip / white band anywhere. Mobile only;
+     desktop keeps its sidebar assistant button. */
+  var FAB_SIZE = 52, FAB_EDGE = 12, FAB_NAV_RESERVE = 88;
+  function fabMobile() { return window.matchMedia && window.matchMedia('(max-width:1023px)').matches; }
+  function fabPosLoad() {
+    try { var p = JSON.parse(localStorage.getItem('wesmart.fabPos') || 'null'); if (p && (p.edge === 'left' || p.edge === 'right') && isFinite(p.top)) return p; } catch (e) {}
+    return null;
+  }
+  function fabPosSave(p) { try { localStorage.setItem('wesmart.fabPos', JSON.stringify(p)); } catch (e) {} }
+  function fabClampTop(top) {
+    var hdr = document.querySelector('header.topbar');
+    var min = (hdr ? hdr.getBoundingClientRect().height : 56) + 8;
+    var max = window.innerHeight - FAB_NAV_RESERVE - FAB_SIZE - 8;
+    return Math.max(min, Math.min(max, top));
+  }
+  function applyFabPos(fab) {
+    if (!fabMobile()) { fab.style.left = ''; fab.style.top = ''; fab.style.bottom = ''; fab.classList.remove('fab-right'); return; }
+    var p = fabPosLoad() || { edge: 'left', top: window.innerHeight - FAB_NAV_RESERVE - FAB_SIZE - 6 };
+    p.top = fabClampTop(p.top);
+    fab.style.left = (p.edge === 'left' ? FAB_EDGE : window.innerWidth - FAB_EDGE - FAB_SIZE) + 'px';
+    fab.style.top = p.top + 'px';
+    fab.style.bottom = 'auto';
+    fab.classList.toggle('fab-right', p.edge === 'right');
+  }
+  function fabDodge(fab) {
+    if (!fabMobile() || fab.style.display === 'none') return;
+    var v = viewEl(); if (!v) return;
+    for (var step = 0; step < 4; step++) {
+      var fr = fab.getBoundingClientRect();
+      var hit = null;
+      var els = v.querySelectorAll('button, a, input, select, textarea, [role="button"], summary');
+      for (var i = 0; i < els.length; i++) {
+        var r = els[i].getBoundingClientRect();
+        if (!r.width || !r.height) continue;
+        if (r.left < fr.right && r.right > fr.left && r.top < fr.bottom && r.bottom > fr.top) { hit = r; break; }
+      }
+      if (!hit) return;
+      var p = fabPosLoad() || { edge: 'left', top: fr.top };
+      var newTop = fabClampTop(hit.top - FAB_SIZE - 8);
+      if (newTop === p.top) newTop = fabClampTop(hit.bottom + 8);
+      if (newTop === p.top) return;
+      p.top = newTop; fabPosSave(p); applyFabPos(fab);
+    }
+  }
+  function initFabDrag(fab) {
+    var startX = 0, startY = 0, origLeft = 0, origTop = 0, dragging = false, moved = false;
+    fab.addEventListener('pointerdown', function (e) {
+      if (!fabMobile()) return;
+      var r = fab.getBoundingClientRect();
+      startX = e.clientX; startY = e.clientY; origLeft = r.left; origTop = r.top; dragging = true; moved = false;
+      try { fab.setPointerCapture(e.pointerId); } catch (err) {}
+    });
+    fab.addEventListener('pointermove', function (e) {
+      if (!dragging) return;
+      var dx = e.clientX - startX, dy = e.clientY - startY;
+      if (!moved && Math.abs(dx) + Math.abs(dy) < 6) return;
+      moved = true; fab.classList.add('fab-dragging');
+      fab.style.left = Math.max(4, Math.min(window.innerWidth - FAB_SIZE - 4, origLeft + dx)) + 'px';
+      fab.style.top = fabClampTop(origTop + dy) + 'px';
+      fab.style.bottom = 'auto';
+      e.preventDefault();
+    });
+    function endDrag(e) {
+      if (!dragging) return;
+      dragging = false; fab.classList.remove('fab-dragging');
+      if (moved) {
+        fab._dragged = true;
+        var r = fab.getBoundingClientRect();
+        var edge = (r.left + FAB_SIZE / 2 < window.innerWidth / 2) ? 'left' : 'right';
+        fabPosSave({ edge: edge, top: fabClampTop(r.top) });
+        applyFabPos(fab); fabDodge(fab);
+      }
+    }
+    fab.addEventListener('pointerup', endDrag);
+    fab.addEventListener('pointercancel', endDrag);
+    fab.addEventListener('keydown', function (e) {
+      if (!fabMobile()) return;
+      var p = fabPosLoad() || { edge: 'left', top: fab.getBoundingClientRect().top };
+      var used = true;
+      if (e.key === 'ArrowUp') p.top = fabClampTop(p.top - 16);
+      else if (e.key === 'ArrowDown') p.top = fabClampTop(p.top + 16);
+      else if (e.key === 'ArrowLeft') p.edge = 'left';
+      else if (e.key === 'ArrowRight') p.edge = 'right';
+      else used = false;
+      if (used) { e.preventDefault(); fabPosSave(p); applyFabPos(fab); fabDodge(fab); }
+    });
+    var scrollTimer = null;
+    document.addEventListener('scroll', function (e) {
+      if (!fabMobile() || !e.target || e.target.id !== 'view') return;
+      fab.classList.add('fab-scrolling');
+      clearTimeout(scrollTimer);
+      scrollTimer = setTimeout(function () { fab.classList.remove('fab-scrolling'); fabDodge(fab); }, 500);
+    }, true);
+    window.addEventListener('resize', function () { applyFabPos(fab); });
+  }
   function ensureFab() {
     var fab = document.getElementById('aiFab');
     if (!fab) {
@@ -899,18 +998,18 @@
         '<path d="M25 36 q7 4 14 0" stroke="#7df0ff" stroke-width="2.4" fill="none" stroke-linecap="round"/>' +
         '<rect x="6" y="26" width="5" height="10" rx="2.5" fill="#7b2d8b"/><rect x="53" y="26" width="5" height="10" rx="2.5" fill="#7b2d8b"/></svg>' +
         '<span class="fab-label">المساعد الذكي</span><span class="fab-greet" id="fabGreet">أهلًا! اسألني عن أي باقة أو كود 👋</span>';
-      fab.onclick = function () { advMode = 'chat'; go('advisor'); };
+      fab.onclick = function () { if (fab._dragged) { fab._dragged = false; return; } advMode = 'chat'; go('advisor'); };
       document.body.appendChild(fab);
+      initFabDrag(fab);
     }
     fab.style.display = (!session || view === 'advisor') ? 'none' : 'flex';
-    if (!session || view === 'advisor') document.body.classList.remove('fab-greet-open');
+    if (fab.style.display !== 'none') applyFabPos(fab);
     var greetSeen = false;
     try { greetSeen = localStorage.getItem('wesmart.fabGreetSeen') === '1'; } catch (e) {}
     if (!_fabGreeted && !greetSeen && session && view !== 'advisor') {
       _fabGreeted = true;
       var hideGreet = function () {
         var g = document.getElementById('fabGreet'); if (g) g.classList.remove('show');
-        document.body.classList.remove('fab-greet-open');
         try { localStorage.setItem('wesmart.fabGreetSeen', '1'); } catch (e) {}
         document.removeEventListener('pointerdown', hideGreet);
         document.removeEventListener('keydown', hideGreet);
@@ -919,7 +1018,6 @@
       };
       setTimeout(function () {
         var g = document.getElementById('fabGreet'); if (!g) return;
-        document.body.classList.add('fab-greet-open');
         g.classList.add('show');
         document.addEventListener('pointerdown', hideGreet);
         document.addEventListener('keydown', hideGreet);
@@ -1163,6 +1261,30 @@
       (cheap ? '<span class="we-div-cheap' + ((S.effectivePackage(cheap).period === 'annual' || S.effectivePackage(cheap).period === 'yearly' || S.effectivePackage(cheap).period === 'quarterly') ? ' long' : '') + '">' + esc(cheapestLine(cheap)) + '</span><span class="we-div-cheapname">' + dtk('pkg:' + cheap.id + ':name', S.effectivePackage(cheap).name) + '</span>' : (opts.big ? '' : '<span class="we-div-cheapname">' + dtk('div:' + d.id + ':desc', d.desc || '') + '</span>')) +
       '</button>';
   }
+  /* Amr correction 2026-12-10: change the WHOLE system's billing type
+     from OUTSIDE — one tap on the card / page header, the system moves
+     to its correct section everywhere immediately. Admin-only; the
+     per-package exception stays a secondary option in the package
+     editor. GF systems are unsubdivided, so no control there. */
+  function billingOutsideHtml(sys) {
+    if (!isAdmin() || sys.division === 'GF' || !window.WEAdmin) return '';
+    var st = S.systemBillingState(sys);
+    return '<div class="we-billctl" data-billctl="' + esc(sys.id) + '">' +
+      '<span class="we-billctl-lbl">🧾 نوع النظام:</span>' +
+      window.WEAdmin.billingSegmented(sys.id, st.group) +
+      (st.confirmed
+        ? '<span class="badge green">✅ مؤكد يدويًا — ' + esc(S.GROUP_SHORT[st.group]) + '</span>'
+        : '<span class="badge amber">⚠️ غير مؤكد — الحالي: ' + esc(S.GROUP_SHORT[st.group]) + '</span>') +
+      '</div>';
+  }
+  function bindBillingOutside(root) {
+    if (!isAdmin() || !window.WEAdmin) return;
+    window.WEAdmin.bindBillingSeg(root);
+    $all('[data-billctl]', root).forEach(function (c) {
+      c.addEventListener('click', function (e) { e.stopPropagation(); });
+      c.addEventListener('keydown', function (e) { e.stopPropagation(); });
+    });
+  }
   function systemCard(sys, group) {
     var n = S.visiblePackages(sys).length;
     var gc = group ? S.systemGroupCounts(sys) : null;
@@ -1184,11 +1306,12 @@
       (sys.availability === 'grandfather' ? '<span class="badge amber">🕰️ Grandfather</span>' : '') +
       (succ ? '<span class="we-sys-succ">البديل الحالي: ' + dtk('sys:' + succ.id + ':name_ar', succ.name_ar) + '</span>' : '') +
       (sys._adminAdded ? '<span class="badge green">مضاف</span>' : '') + (sys._hidden ? '<span class="badge red">مخفي</span>' : '') + (sys._edited ? '<span class="badge amber">معدّل</span>' : '') +
-      '</div></div>';
+      '</div>' + billingOutsideHtml(sys) + '</div>';
   }
   function bindSysCards(root) {
+    bindBillingOutside(root);
     $all('[data-sys]', root).forEach(function (b) {
-      b.onclick = function () { goSystem(b.dataset.sys); };
+      b.onclick = function (e) { if (e && e.target && e.target.closest && e.target.closest('[data-billctl]')) return; goSystem(b.dataset.sys); };
       /* real <button> elements activate natively on Enter/Space — adding keydown there would double-fire */
       if (b.tagName !== 'BUTTON') b.onkeydown = function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); goSystem(b.dataset.sys); } };
     });
@@ -1841,7 +1964,7 @@
     return '<div class="we-keystrip"><div class="we-keystrip-row">' +
       '<span class="we-keystrip-div">' + weIcon(divisionIcon(d.id)) + dtk('div:' + d.id + ':name_ar', d.name_ar) + '</span>' +
       '<span class="we-keystrip-count">' + esc(filteredCount) + ' باقة' + (filteredCount !== totalCount ? ' من ' + esc(totalCount) : '') + '</span></div>' +
-      trustSummaryHtml(sys) + '</div>';
+      trustSummaryHtml(sys) + billingOutsideHtml(sys) + '</div>';
   }
   function sysSourceLinks(sys) {
     return '<div class="we-srclinks">' + officialLink(sys) +
@@ -4622,15 +4745,29 @@
     renderNav(); render();
   }
   function init() {
-    /* boot signal for the app-loader watchdog: the app is alive and
-       about to render login or the shell */
-    window.__wesmartBooted = true;
-    initTheme();
-    session = A.getSession();
-    var lb = $('#logoutBtn');
-    if (lb) lb.onclick = doLogout;
-    renderNav();
-    if (!session) { render(); return; }
+    try {
+      initTheme();
+      session = A.getSession();
+      var lb = $('#logoutBtn');
+      if (lb) lb.onclick = doLogout;
+      renderNav();
+      if (!session) {
+        render();
+        /* boot signal only AFTER a successful render (round 2): a
+           throw during render must not disarm the watchdog */
+        window.__wesmartBooted = true;
+        return;
+      }
+      window.__wesmartBooted = true;
+    } catch (err) {
+      /* boot must still land somewhere usable: fall back to a bare
+         login render; if even that throws, surface the error to the
+         app-loader watchdog/recovery card instead of stranding the
+         page on the loading placeholder */
+      try { window.__wesmartBootError = String((err && err.message) || err || 'init_error').slice(0, 160); } catch (e) {}
+      try { session = null; renderLogin($('#view')); window.__wesmartBooted = true; return; } catch (e2) {}
+      throw err;
+    }
     $('#view').innerHTML = '<div class="card"><p>⏳ جارٍ تحميل قاعدة المعرفة…</p></div>';
     ensureKnowledge().then(function () { render(); applyHash(); })
       .catch(function (err) {
