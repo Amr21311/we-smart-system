@@ -2539,10 +2539,19 @@
        ميزانيتك 500» on a fresh mobile ask, live 5.0-2 turn 8) */
     var _qNoQuota = q.replace(/\d[\d.,]*\s*(جيجا|ميجا|gb|mb)/gi, ' ');
     var _budgetPhrase = /(ميزانيه|ميزانيتي|معايا|معاه|في حدود|لحد|جنيه|egp)/.test(q) || /\d{2,6}/.test(_qNoQuota);
-    if (profile.budget && profile.budget.source === 'context' && !_budgetPhrase) profile.budget = null;
+    /* 5.0-3 live-fix-2: a set-reference follow-up («الأرخص من
+       دول؟» / «tab wel ar5as?» / «tab wel badil?») resolves
+       against the LIVE typed frame — its inherited slots ARE the
+       frame, so the fresh-ask hygiene must not strip them (it
+       nulled customer_type=business and silently switched the
+       alternatives pool to home SUPER, live step 10). Hygiene
+       still applies to fresh/topic-switch asks. */
+    var _fuKind = (ctx && ctx._wz && ctx._wz.followUp && ctx._wz.followUp.kind) || null;
+    var _frameBound = !!(U && U._setReference) || ['alternatives', 'cheapest_of_set', 'compare_set', 'deictic_attr'].indexOf(_fuKind) !== -1;
+    if (!_frameBound && profile.budget && profile.budget.source === 'context' && !_budgetPhrase) profile.budget = null;
     var peopleAsk0 = /(اشخاص|افراد|عيله|عيلت|عائله|اسره|احنا|شخصين|اتنين|لاتنين|لوحدي|لوحده|والدتي|اطفال|ابني|بنتي|طالب|طلاب|محاضرات|زوم|اجتماعات|بيشتغل|بيشتغلوا|بيذاكر|شغل من البيت)/.test(q);
-    if (profile.customer_type && profile.customer_type.source === 'context' && !/(محل|شركه|شركة|مكتب|كافيه|مطعم|بيزنس|تجاري|نشاط)/.test(q)) profile.customer_type = null;
-    if (profile.payment_type && profile.payment_type.source === 'context' && !/(فاتوره|فاتورة|كارت|اخر الشهر|آخر الشهر|مقدم|مسبق|يدفع|ادفع)/.test(q)) profile.payment_type = null;
+    if (!_frameBound && profile.customer_type && profile.customer_type.source === 'context' && !/(محل|شركه|شركة|مكتب|كافيه|مطعم|بيزنس|تجاري|نشاط)/.test(q)) profile.customer_type = null;
+    if (!_frameBound && profile.payment_type && profile.payment_type.source === 'context' && !/(فاتوره|فاتورة|كارت|اخر الشهر|آخر الشهر|مقدم|مسبق|يدفع|ادفع)/.test(q)) profile.payment_type = null;
     var qo = U.query || {};
     var hasRef = !!((ctx && ctx.lastPackages && ctx.lastPackages.length) || (ctx && ctx.lastSystem));
     var det = RC.detectMode(raw, Object.assign({}, qo, { _hasReference: hasRef }), profile);
@@ -2803,7 +2812,7 @@
     var xs = cr.setIds.map(function (id) { var p = S.getPackage(id); var sys = p ? S.systemOfPackage(id) : null; return (p && sys) ? { p: p, sys: sys, score: 20 } : null; }).filter(Boolean);
     if (!xs.length) return null;
     if (cr.metric === 'alternatives') {
-      var alt = recoAnswer(S, 'عايز بديل أرخص', N('عايز بديل أرخص'), ctx, { needs: (ctx && ctx.needs) || null, query: {}, intent: 'recommend' }, null);
+      var alt = recoAnswer(S, 'عايز بديل أرخص', N('عايز بديل أرخص'), ctx, { needs: (ctx && ctx.needs) || null, query: {}, intent: 'recommend', _setReference: true }, null);
       return alt;
     }
     if (xs.length < 2) return null;
