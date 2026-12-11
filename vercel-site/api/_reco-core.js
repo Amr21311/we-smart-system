@@ -223,6 +223,16 @@
       pick = vp[0] || null;
       if (pick && needGB != null && pick.quotaGB < needGB) shortfallNote = 'أحسن قيمة للجيجا، بس سعتها أقل من الاحتياج المحسوب (' + pct(pick.quotaGB, needGB) + '%)';
       alts = vp.slice(1, 3);
+      /* no package reaches even half the stated need (mobile 300GB):
+         the honest value answer is the largest recorded quota with
+         its coverage stated — never a silent no-pick abstention */
+      if (!pick && needGB != null) {
+        pick = largestQuota(monthlyPool.filter(function (c) { return c.quotaGB != null && c.quotaGB > 0 && (budget == null || c.monthlyEq <= budget); }));
+        if (pick) {
+          shortfallNote = 'مفيش باقة بتغطي الاحتياج المحسوب (' + needGB + ' جيجا) — دي أكبر سعة متاحة وبتغطي ' + pct(pick.quotaGB, needGB) + '% بس منه';
+          alts = monthlyPool.filter(function (c) { return c.id !== pick.id && c.quotaGB != null && c.quotaGB > 0; }).sort(function (a, b) { return (a.monthlyEq / a.quotaGB) - (b.monthlyEq / b.quotaGB) || a.monthlyEq - b.monthlyEq; }).slice(0, 2);
+        }
+      }
     } else if (mode === 'within_budget') {
       var budgetMin = profile.budget && profile.budget.min != null ? profile.budget.min : null;
       var inB = monthlyPool.filter(function (c) { return c.monthlyEq <= budget; });

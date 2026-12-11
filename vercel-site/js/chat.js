@@ -2522,7 +2522,11 @@
        lesson) — inherited slots count only when this question still
        speaks about money/business */
     var profile = JSON.parse(JSON.stringify(U.needs));
-    var _budgetPhrase = /(ميزانيه|ميزانيتي|معايا|معاه|في حدود|لحد|جنيه|egp)/.test(q) || /\d{2,6}/.test(q);
+    /* quota digits («300 جيجا») are a need, never a budget phrase —
+       counting them kept a stale context budget alive («جوه
+       ميزانيتك 500» on a fresh mobile ask, live 5.0-2 turn 8) */
+    var _qNoQuota = q.replace(/\d[\d.,]*\s*(جيجا|ميجا|gb|mb)/gi, ' ');
+    var _budgetPhrase = /(ميزانيه|ميزانيتي|معايا|معاه|في حدود|لحد|جنيه|egp)/.test(q) || /\d{2,6}/.test(_qNoQuota);
     if (profile.budget && profile.budget.source === 'context' && !_budgetPhrase) profile.budget = null;
     var peopleAsk0 = /(اشخاص|افراد|عيله|عيلت|عائله|اسره|احنا|شخصين|اتنين|لاتنين|لوحدي|لوحده|والدتي|اطفال|ابني|بنتي|طالب|طلاب|محاضرات|زوم|اجتماعات|بيشتغل|بيشتغلوا|بيذاكر|شغل من البيت)/.test(q);
     if (profile.customer_type && profile.customer_type.source === 'context' && !/(محل|شركه|شركة|مكتب|كافيه|مطعم|بيزنس|تجاري|نشاط)/.test(q)) profile.customer_type = null;
@@ -2552,7 +2556,12 @@
     var _namedSysR = findSystem(S, raw);
     if (_namedSysR && _namedSysR.score >= 20) return null;
     if (qo.system_id) return null;
-    if (['price', 'list', 'compare', 'code', 'procedure', 'fee'].indexOf(U.intent) !== -1) return null;
+    /* a 'price' intent carrying a stated quota need («أحسن قيمة
+       مقابل سعر لموبايل يكفيني 300 جيجا») is a need-stated
+       recommendation misread by the word سعر — reco owns it (named
+       price asks already returned above); plain price/list/compare/
+       code/procedure/fee asks keep their routes */
+    if (['price', 'list', 'compare', 'code', 'procedure', 'fee'].indexOf(U.intent) !== -1 && !(U.intent === 'price' && needGB != null)) return null;
     if (qo.voice_units || (/(مكالمات|دقايق|دقائق|وحدات)/.test(q) && !/(جيجا|داتا)/.test(q))) return null;
     if (/(مكالمات|دقايق|دقائق)/.test(q) && /(نت|جيجا|داتا)/.test(q) && needGB == null && budget == null) return null; /* voice+data bundle asks stay with the Mix/bundled route */
     if (/(من غير|بدون)\s*(مكالمات|دقايق|صوت)/.test(q)) return null; /* data-only asks stay with their route */
@@ -2565,7 +2574,11 @@
     if (mode === 'within_budget' && needGB == null && !biz && !profile.capacity_evidence) return null; /* plain budget ranking stays with budgetAnswer */
     if (mode === 'best_fit' && !profile.capacity_evidence && !biz && needGB == null) return null;
     if (mode === 'best_fit' && biz && budget == null && needGB == null) return null;
-    if (mode === 'best_fit' && det.signal === 'intent' && !biz && budget == null && !profile.arabizi) return null;
+    if (mode === 'best_fit' && det.signal === 'intent' && !biz && budget == null && needGB == null && !profile.arabizi) return null;
+    /* MB-stated asks («باقة موبايل 10000 ميجا بالظبط») belong to the
+       MB-exact oracle (MB-native tiers match exactly) — reco's
+       GB-adequate pick would headline a voice bundle instead */
+    if (U.quotaMB != null) return null;
     if (mode === 'cheapest' && needGB == null && !biz) return null;
     if (mode === 'cheapest' && U.superlative === 'cheapest' && needGB == null) return null; /* superlative owns plain cheapest rankings, corp pool included */
     if (mode === 'best_value' && U.perGB && needGB == null && budget == null && !biz && !profile.arabizi) return null; /* superlative perGB owns the plain value ranking */
@@ -4012,7 +4025,12 @@
        the discussed pair, it does not name a new scope */
     var systemStated = signals.some(function (s) { return s.indexOf('system:') === 0; }) && !signals.some(function (s) { return s.indexOf('inherited:system=') === 0; });
     var metricFlip = explicitMetric && !prev.scenario && !newCategory && !newDivision && !systemStated && !namedProduct && (prev.superScope || prev.metric || prev.system_id || prev.category || prev.referents.length >= 2);
-    var categorySwitch = (newCategory || newDivision) && !explicitMetric && prev.metric && toksLen <= 8 && (U.intent === 'general' || U.intent === 'recommend');
+    /* a category switch that states its own need/budget («عايز نت
+       موبايل يكفيني 300 جيجا» after value turns) is self-contained:
+       inheriting the previous metric ('best') would contract it as
+       a ranking and abstain when no package reaches the stated
+       quota — the recommendation engine owns need-stated asks */
+    var categorySwitch = (newCategory || newDivision) && !explicitMetric && prev.metric && toksLen <= 8 && (U.intent === 'general' || U.intent === 'recommend') && !U.quotaGB && !U.quotaMB && !U.budget;
     if (categorySwitch) {
       inherited.comparison_metric = prev.metric;
       eff.metric = prev.metric;
@@ -4235,7 +4253,7 @@
       if (U.voice && /(نت|جيجا|انترنت)/.test((U.query && U.query.normalized) || '') && !(mQM(S, x.p, slFor(x)) > 0)) return false;
       /* stated minimum quota («5000 ميجا أو أكتر») filters the pool
          (mQM is monthly GB) */
-      var qMinGB = U.quotaGB || (U.quotaMB ? U.quotaMB / 1000 : 0);
+      var qMinGB = U._quotaFilterOff ? 0 : (U.quotaGB || (U.quotaMB ? U.quotaMB / 1000 : 0));
       if (qMinGB && !addonQuotaC && !(mQM(S, x.p, slFor(x)) >= qMinGB)) return false;
       /* annual asks contract within the annual pool */
       if (/(سنوي|سنوية|بالسنة|سنه كامله)/.test((U.query && U.query.normalized) || '') && !isAnnualP(x.p)) return false;
@@ -4282,7 +4300,7 @@
       if (!(qo.category === 'gold' && x.sys.id === 'we-gold')) return false;
     }
     if (!qo.category) return true;
-    if (qo.category === 'mobile') return kc === 'mobile' || (kc === 'gold' && !/(نت الموبايل|نت موبايل|انترنت موبايل|انترنت الموبايل|داتا|mobile internet|mobile data|نت للموبايل)/.test(qo.normalized || ''));
+    if (qo.category === 'mobile') return kc === 'mobile' || (kc === 'gold' && !(qo.quota && (qo.intent !== 'price' || qo.comparison_metric)) && !/(نت الموبايل|نت موبايل|انترنت موبايل|انترنت الموبايل|داتا|mobile internet|mobile data|نت للموبايل)/.test(qo.normalized || ''));
     if (qo.category === 'gold') return kc === 'gold';
     if (qo.category === 'home') return kc === 'home' || kc === 'air';
     if (qo.category === 'air') return kc === 'air';
@@ -4502,6 +4520,12 @@
          the closest over-budget option is disclosed) are owned by
          the budget oracle, not the ranking contract */
       if ((!rc.rank || rc.rank.abstain || !rc.rank.winner) && U.budget) chk('metric_contract', 'pass', 'budget-honesty answer (no within-budget package)');
+      /* shortfall-honesty: the stated quota exceeds every package in
+         the category (mobile 300GB — max recorded 50GB), so the
+         quota-filtered contract pool is empty by construction; the
+         largest-quota pick with a stated shortfall is the honest
+         answer, never an abstention */
+      else if ((!rc.rank || rc.rank.abstain || !rc.rank.winner) && (U.quotaGB || U.quotaMB) && xs.length && (function () { var _qNeed = U.quotaGB || (U.quotaMB / 1000); var _U2 = Object.assign({}, U, { _quotaFilterOff: true }); var _poolQ = correctedPool(S, _U2, state); var _maxQ = _poolQ.reduce(function (m, y) { var v = mQM(S, y.p, slFor(y)); return v != null && v > m ? v : m; }, 0); if (!(_maxQ > 0 && _maxQ < _qNeed)) return false; var _pickQ = mQM(S, xs[0].p, slFor(xs[0])); if (_pickQ != null && _pickQ >= _maxQ - 0.01) return true; var _rcQ = rankCorrected(S, _U2, state); return !!(_rcQ.rank && _rcQ.rank.winner && _rcQ.rank.winner.p.id === xs[0].p.id); })()) chk('metric_contract', 'pass', 'shortfall-honesty answer (no package reaches stated quota; largest/metric winner disclosed)');
       else if ((!rc.rank || rc.rank.abstain || !rc.rank.winner) && metric === 'cheapest' && xs.length && mEq(S, xs[0].p, xs[0].sys) === 0) chk('metric_contract', 'pass', 'zero-price service is the contract minimum');
       else if (!rc.rank || rc.rank.abstain || !rc.rank.winner) chk('metric_contract', 'fail', 'metric_missing:' + (metricField || 'price'));
       else {
@@ -4699,6 +4723,10 @@
          شاملة) never headlines it — priciest mobile-data is Nitro
          675, not Gold Standalone 2300 (benchmark BM-MOB-0047) */
       if (U.category === 'mobile' && kc === 'gold' && /(نت الموبايل|نت موبايل|انترنت موبايل|انترنت الموبايل|داتا|mobile internet|mobile data|نت للموبايل)/.test((U.query && U.query.normalized) || '')) return false;
+      /* a quota-stated mobile ask («لموبايل يكفيني 300 جيجا») is a
+         mobile-DATA need: the Gold bundle never headlines it — the
+         honest answer is the largest mobile quota + shortfall */
+      if (U.category === 'mobile' && kc === 'gold' && (U.quotaGB || U.quotaMB) && (U.intent !== 'price' || U.superlative)) return false;
       if (U.category === 'gold' && kc !== 'gold') return false;
       if (U.category === 'landline' && kc !== 'landline') return false;
     } else if (kc === 'devices' || kc === 'addons') return false;
@@ -4913,13 +4941,13 @@
     var DIVB = { Mobile: '📱 شركات — موبايل', FBB: '🏢 شركات — إنترنت ثابت/هوائي', FV: '☎️ شركات — خط أرضي' };
     if (div) {
       var one = section(div, DIVB[div]);
-      if (!one) return { html: '💼 مفيش باقات شركات بسعر مسجل في الفئة دي في البيانات الحالية — قولي فئة تانية (موبايل/نت ثابت/خط أرضي) أو اسم نظام شركات بعينه.', ctx: ctx, chips: [{ label: '💼 شركات موبايل', send: 'باقات الشركات للموبايل' }, { label: '🏠 نت بيت للأفراد', send: 'ارخص باقة نت للبيت' }] };
+      if (!one) return { html: '💼 مفيش باقات شركات بسعر مسجل في الفئة دي في البيانات الحالية — قولي فئة تانية (موبايل/نت ثابت/خط أرضي) أو اسم نظام شركات بعينه.<br>📌 التعاقد التجاري بيحتاج مستندات النشاط (سجل تجاري/بطاقة ضريبية حسب الحالة) — أكّد الأوراق من الفرع قبل التعاقد.', ctx: ctx, chips: [{ label: '💼 شركات موبايل', send: 'باقات الشركات للموبايل' }, { label: '🏠 نت بيت للأفراد', send: 'ارخص باقة نت للبيت' }] };
       var h1 = '💼 دي باقات <b>الشركات</b> (نشاط تجاري — مش باقات منزلية للأفراد):<br>' + one.html + '📌 التعاقد التجاري بيحتاج مستندات النشاط (سجل تجاري/بطاقة ضريبية حسب الحالة) — أكّد الأوراق من الفرع قبل التعاقد.';
       return { html: h1 + srcLine(S, one.head.sys), ctx: { lastPackages: [one.head.p.id], lastSystem: one.head.sys.id }, chips: [{ label: '💼 كل باقات الشركات', send: 'باقات الشركات' }, { label: '🏠 نت بيت للأفراد', send: 'ارخص باقة نت للبيت' }] };
     }
     var secs = ['FBB', 'Mobile', 'FV'].map(function (d) { return section(d, DIVB[d]); }).filter(Boolean);
     if (!secs.length) return null;
-    var h2 = '💼 باقات <b>الشركات</b> بتختلف حسب الخدمة، فهعرضلك كل فئة لوحدها:<br>' + secs.map(function (s) { return s.html; }).join('') + 'قولي الخدمة اللي النشاط محتاجها وأكملك الترشيح النهائي فيها.';
+    var h2 = '💼 باقات <b>الشركات</b> بتختلف حسب الخدمة، فهعرضلك كل فئة لوحدها:<br>' + secs.map(function (s) { return s.html; }).join('') + 'قولي الخدمة اللي النشاط محتاجها وأكملك الترشيح النهائي فيها.<br>📌 التعاقد التجاري بيحتاج مستندات النشاط (سجل تجاري/بطاقة ضريبية حسب الحالة) — أكّد الأوراق من الفرع قبل التعاقد.';
     return { html: h2 + srcLine(S, secs[0].head.sys), ctx: { lastPackages: secs.map(function (s) { return s.head.p.id; }), lastSystem: secs[0].head.sys.id }, chips: [{ label: '🏢 نت ثابت للشركة', send: 'عايز نت ثابت للشركة' }, { label: '💼 شركات موبايل', send: 'باقات الشركات للموبايل' }] };
   }
   /* budget with no category («العميل معاه 250 جنيه، إيه أقرب اختيار؟»):
@@ -5137,7 +5165,7 @@
     function runnerOf(pool) { var r = rankOf(pool); return r.runnerUp || (r.ranked.length > 1 ? r.ranked[1] : null); }
     function buildPool(divOverride, billOverride) {
       var sc = { billing: billOverride !== undefined ? billOverride : scope.billing, division: divOverride !== undefined ? divOverride : scope.division, category: scope.category, system: scope.system };
-      var sU = { category: sc.category, billing: sc.billing, noLandline: U.noLandline, customerType: U.customerType };
+      var sU = { category: sc.category, billing: sc.billing, noLandline: U.noLandline, customerType: U.customerType, quotaGB: U.quotaGB, quotaMB: U.quotaMB };
       return allPackages(S).filter(function (x) {
         /* a NAMED system ranks its own packages: division/category/
            voice/quota gates derived from words inside the system name
@@ -6463,6 +6491,9 @@
       if (_monthlyOnly && !_budgetAnnual) pool = pool.filter(function (x) { return isMonthlyP(x.p); });
       if (intent.budget) pool = pool.filter(function (x) { var v = _bVal(x); return v != null && v <= intent.budget; });
       if (intent.budgetMin) pool = pool.filter(function (x) { var v = _bVal(x); return v != null && v >= intent.budgetMin; });
+      /* a quota-stated mobile ask is a mobile-data need: the Gold
+         bundle never enters its pool (verification category contract) */
+      if (quotaNeed && intent.divisionHint === 'Mobile' && U.category !== 'gold' && (U.intent !== 'price' || U.superlative)) pool = pool.filter(function (x) { return (S.kbCategory ? S.kbCategory(x.p, x.sys) : null) !== 'gold'; });
       if (quotaNeed) pool = pool.filter(function (x) { var qq = mQM(S, x.p, intent.divisionHint === 'Mobile' && U.category !== 'gold' ? 'mobile' : slFor(x)); return qq != null && qq >= quotaNeed; });
       else if ((intent.type === 'cheapest' || intent.budget) && !intent.systemHint && _wantKindO !== 'recharge') {
         /* quota-less services (line extenders, roaming add-ons, VAS) are not
