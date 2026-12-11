@@ -6316,7 +6316,19 @@
       if (S.isGrandfather(found[0].p)) {
         var _gfFbToks = WS.tokens(found[0].sys.name_ar + ' ' + (found[0].sys.name_en || '') + ' ' + found[0].p.name).filter(function (t) { return t.length >= 3 && !/^\d+$/.test(t); });
         var _gfFbOk = WS.tokens(raw).some(function (t) { return _gfFbToks.indexOf(t) !== -1 || _gfFbToks.indexOf(stripAl(t)) !== -1 || boundaryParts(t).some(function (bp) { return _gfFbToks.indexOf(bp) !== -1 || _gfFbToks.indexOf(stripAl(bp)) !== -1; }); }) || /(قديم|القديم|موقوف|grandfather|جراند)/.test(q);
-        if (!_gfFbOk) return scopeAdmission();
+        if (!_gfFbOk) {
+          /* a scoped ask («هوم انترنت») ranks its category's current
+             packages — abstention is only for scopeless asks */
+          if (U.category || U.division) {
+            var _rcFb = rankCorrected(S, U, stateOf(ctx));
+            if (_rcFb.rank && !_rcFb.rank.abstain && _rcFb.rank.winner) {
+              var _wFb = _rcFb.rank.winner, _rFb = _rcFb.rank.runnerUp || (_rcFb.rank.ranked.length > 1 ? _rcFb.rank.ranked[1] : null);
+              var _hFb = '💰 الأرخص بالمكافئ الشهري:<br>' + pkgLine(S, _wFb) + (_rFb ? '<br>واللي بعدها في الترتيب: ' + pkgLine(S, _rFb) : '');
+              return { html: _hFb + srcLine(S, _wFb.sys), ctx: { lastPackages: [_wFb.p.id].concat(_rFb ? [_rFb.p.id] : []), lastSystem: _wFb.sys.id } };
+            }
+          }
+          return scopeAdmission();
+        }
       }
       return priceAnswerFlagged(S, found[0], raw);
     }
