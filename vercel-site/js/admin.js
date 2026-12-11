@@ -1021,7 +1021,7 @@
       h += '<div class="card"><h2 class="h-sec">🧭 تتبع طلبات المساعد</h2>';
       if (tr && tr.ok && tr.traces && tr.traces.length) {
         h += tr.traces.map(function (t) {
-          return '<div class="row-between" style="gap:8px;flex-wrap:wrap"><span><b>' + esc(t.requestId) + '</b> — ' + esc(t.question || '') + '</span><span class="muted small">' + esc(t.storedAt || '') + '</span><button class="btn ghost sm" data-trace="' + esc(t.requestId) + '">عرض التتبع</button></div>';
+          return '<div class="trace-row"><span class="trace-q"><b dir="ltr">' + esc(t.requestId) + '</b> — ' + esc(t.question || '') + '</span><span class="muted small trace-ts" dir="ltr">' + esc(t.storedAt || '') + '</span><button class="btn ghost sm trace-btn" data-trace="' + esc(t.requestId) + '">عرض التتبع</button></div>';
         }).join('');
       } else h += '<p class="muted">لا توجد آثار مسجلة بعد — اسأل المساعد أي سؤال وارجع هنا.</p>';
       h += '<div id="admTraceDetail"></div></div>';
@@ -1063,7 +1063,7 @@
       kpi('النماذج الرسمية', dc.forms, 'نموذج أساسي + سحابي') +
       kpi('فروقات te.eg بانتظار المراجعة', diffs.length, last ? 'آخر فحص ' + S.fmtDate(last) : 'لا يوجد تاريخ فحص مسجل') +
       kpi('تعارضات قيد التأكيد', openCf, 'من ' + cf.length + ' ملاحظة مسجلة') +
-      kpi('عمليات البيع المسجلة', (S.state.events || []).length, (S.state.payments || []).length + ' مدفوعة · ' + imports.length + ' استيراد') +
+      kpi('عمليات البيع المسجلة (كل الشهور)', (S.state.events || []).length, (S.state.payments || []).length + ' مدفوعة · ' + imports.length + ' استيراد · إجمالي كل الشهور على هذا الجهاز') +
       kpi('تعديلاتك على المحتوى', st.editedPkgs + st.editedSystems, st.addedPkgs + ' باقة مضافة · ' + st.addedSystems + ' نظام مضاف') +
       kpi('مخفي حاليًا', st.hiddenPkgs + st.hiddenSystems, st.hiddenPkgs + ' باقة · ' + st.hiddenSystems + ' نظام') +
       '</div>';

@@ -2417,3 +2417,45 @@ body.dash-mode .hp-hero{border-radius:0 0 var(--radius-xl) var(--radius-xl);marg
 .hp-quick-more{position:absolute;inset-inline-end:0;top:50%;transform:translateY(-50%);width:44px;height:44px;border-radius:999px;border:1px solid var(--we-border);background:var(--we-card);color:var(--primary-text);display:inline-flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:var(--we-shadow)}
 .hp-quick-more .we-icon svg{width:20px;height:20px}
 @media (min-width:768px){.hp-quick-more{display:none}.hp-quick{padding-inline-end:0}}
+
+/* ===== Gate defect fixes 2026-12-11 (P2 mobile + P0 visibility) ===== */
+/* (i) home welcome subtitle clipped: text block must shrink inside the flex row */
+.dash-welcome-txt{flex:1 1 auto;min-width:0}
+.dash-sub{overflow-wrap:break-word}
+.dash-role{flex:none}
+/* (ii) target rings: fixed 76px svg overflowed ~59px grid cells at 390px (Wallet cut) */
+.hp-ring{min-width:0}
+.hp-ring-svg{width:min(76px,100%);height:auto;aspect-ratio:1}
+.hp-ring-lbl,.hp-ring-sub,.hp-ring-state{max-width:100%;overflow-wrap:break-word}
+.hp-ring-vis{position:relative;display:block;width:min(76px,100%)}
+.hp-ring-vis .hp-ring-svg{width:100%}
+.hp-ring-pct{top:50%;transform:translateY(-50%)}
+.hp-ring{padding:10px 2px}
+@media (max-width:430px){.hp-rings{gap:4px}.hp-ring-pct{font-size:15px}}
+.hp-datanote{color:#FFE9C4;font-size:12.5px;font-weight:700;margin:8px 2px 2px;line-height:1.7}
+/* P0: targets all-time strip + month-jump chips */
+.tgt-alltime{margin-top:12px;padding:12px;border:1px solid var(--border);border-radius:var(--radius-lg,14px);background:var(--surface-muted,var(--bg));font-size:13.5px;line-height:1.8}
+.tgt-monthchips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.tgt-monthchip{min-height:40px}
+.tgt-monthchip.on{background:var(--purple);color:#fff;border-color:var(--purple)}
+/* (iii) chat: wider column, bottom clearance, header subtitle one line */
+.chat-head-txt{min-width:0}
+.chat-head-sub{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12px;font-weight:600;color:var(--muted)}
+@media (max-width:1023px){
+  body.chat-mode .chat-box{padding:14px 10px 20px}
+  body.chat-mode .msg{max-width:97%}
+  body.chat-mode .msg-body{max-width:100%}
+  .chat-head-sub{max-width:52vw}
+}
+/* (iv) diagnostics trace rows: timestamp never wraps around the button */
+.trace-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:6px 0}
+.trace-q{flex:1 1 180px;min-width:0;overflow-wrap:anywhere}
+.trace-ts{white-space:nowrap;flex:none}
+.trace-btn{flex:none;min-height:40px}
+/* (v) code-review badge: never shrink into vertical letter stacking; batch titles wrap */
+.badge{white-space:nowrap;flex:none}
+.kv>span:first-child{min-width:0}
+#fbBox .card .kv{align-items:flex-start}
+[data-codebatch]{white-space:normal;text-align:right;line-height:1.6}
+.kv>span.badge,.kv>.badge{white-space:nowrap;overflow-wrap:normal;flex:0 0 auto;min-width:max-content}
+.kv>.badge{align-self:flex-start}

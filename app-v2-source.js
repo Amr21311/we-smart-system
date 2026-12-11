@@ -928,7 +928,7 @@
     var fr = fab.getBoundingClientRect();
     var vr = v.getBoundingClientRect();
     var rects = [];
-    v.querySelectorAll('button, a, input, select, textarea, summary').forEach(function (el) {
+    v.querySelectorAll('button, a, input, select, textarea, summary, .hp-ring, .trace-row').forEach(function (el) {
       var r = el.getBoundingClientRect();
       if (!r.width || !r.height || r.height > 160) return;
       if (r.bottom < vr.top || r.top > vr.bottom) return;
@@ -946,8 +946,25 @@
     for (var t = minTop; t <= maxTop; t += 4) {
       if (clearAt(t) && Math.abs(t - fr.top) < bestDist) { best = t; bestDist = Math.abs(t - fr.top); }
     }
-    if (best == null) return;
     var p = fabPosLoad() || { edge: 'left', top: fr.top };
+    if (best == null) {
+      /* gate fix 2026-12-11: dense screens (home rings) can leave no clear slot on the
+         current edge — try the opposite edge before giving up overlapped. */
+      var otherLeft = p.edge === 'left' ? window.innerWidth - FAB_EDGE - FAB_SIZE : FAB_EDGE;
+      var rects2 = [];
+      v.querySelectorAll('button, a, input, select, textarea, summary').forEach(function (el) {
+        var r = el.getBoundingClientRect();
+        if (!r.width || !r.height || r.height > 160) return;
+        if (r.bottom < vr.top || r.top > vr.bottom) return;
+        if (r.left < otherLeft + FAB_SIZE + 12 && r.right > otherLeft - 12) rects2.push(r);
+      });
+      var clear2 = function (top) { for (var i = 0; i < rects2.length; i++) { if (rects2[i].top < top + FAB_SIZE + 12 && rects2[i].bottom > top - 12) return false; } return true; };
+      for (var t2 = minTop; t2 <= maxTop; t2 += 4) {
+        if (clear2(t2) && Math.abs(t2 - fr.top) < bestDist) { best = t2; bestDist = Math.abs(t2 - fr.top); }
+      }
+      if (best == null) return;
+      p.edge = p.edge === 'left' ? 'right' : 'left';
+    }
     p.top = best; fabPosSave(p); applyFabPos(fab);
   }
   function initFabDrag(fab) {
@@ -1460,15 +1477,16 @@
     var off = circ * (1 - pct);
     var gid = 'hpRingGrad-' + c.id;
     var pctTxt = p.target ? Math.round(p.pct * 100) + '%' : '—';
+    /* dedupe (2026-12-11): «بدون تارجت» appears once (state line); sub carries the achieved count */
     var sub = p.target
       ? esc(p.achieved) + ' من ' + esc(p.target) + ' · المتبقي ' + esc(p.remaining)
-      : (p.achieved ? esc(p.achieved) + ' محقق — بدون تارجت' : 'بدون تارجت');
+      : (p.achieved ? esc(p.achieved) + ' محقق' : 'لا مبيعات بعد');
     var stateTxt = !p.target ? 'بدون تارجت' : (p.achieved === 0 ? 'لم يبدأ التحقيق بعد' : (p.status === 'behind' ? 'متأخر عن المعدل' : (p.status === 'ahead' ? 'متقدم' : 'على المسار')));
     return '<div class="hp-ring dash-tcat" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + Math.round(pct * 100) + '" aria-label="نسبة تحقيق تارجت ' + esc(c.label) + '" aria-valuetext="' + esc(p.achieved) + ' من ' + (p.target ? esc(p.target) : 'بدون تارجت') + '">' +
-      '<svg class="hp-ring-svg" viewBox="0 0 80 80" aria-hidden="true"><defs><linearGradient id="' + gid + '" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F0A6D8"></stop><stop offset="1" stop-color="#8EC5FC"></stop></linearGradient></defs>' +
+      '<span class="hp-ring-vis"><svg class="hp-ring-svg" viewBox="0 0 80 80" aria-hidden="true"><defs><linearGradient id="' + gid + '" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F0A6D8"></stop><stop offset="1" stop-color="#8EC5FC"></stop></linearGradient></defs>' +
       '<circle cx="40" cy="40" r="' + r + '" fill="none" stroke="rgba(255,255,255,.28)" stroke-width="8"></circle>' +
       (p.target ? '<circle cx="40" cy="40" r="' + r + '" fill="none" stroke="url(#' + gid + ')" stroke-width="8" stroke-linecap="round" stroke-dasharray="' + circ.toFixed(1) + '" stroke-dashoffset="' + off.toFixed(1) + '" transform="rotate(-90 40 40)"></circle>' : '') +
-      '</svg><span class="hp-ring-pct">' + pctTxt + '</span>' +
+      '</svg><span class="hp-ring-pct">' + pctTxt + '</span></span>' +
       '<span class="hp-ring-lbl">' + esc(c.label) + '</span>' +
       '<span class="hp-ring-sub">' + sub + '</span>' +
       '<span class="hp-ring-state">' + esc(stateTxt) + (p.target && p.remaining ? ' · ' + p.perDay.toFixed(2) + '/يوم' : '') + '</span></div>';
@@ -1538,6 +1556,13 @@
       '<section class="we-sec"><div class="hp-target"><div class="dash-sec-head"><h2 class="sec-title hp-target-title">' + weIcon('target') + 'حالة التارجت — ' + esc(monthLabelAr(mk)) + '</h2><button class="btn secondary sm hp-target-btn" data-act="target">عرض التفاصيل</button></div>' +
       (!targetsReady ? '<p class="hp-target-empty">بيانات التارجت غير متاحة حاليًا.</p>' :
         '<div class="hp-rings">' + ringCats.map(function (c) { return targetRingHtml(pace(mk, c.id), c); }).join('') + '</div>' +
+        (function () { /* P0 honest home state: recorded sales exist but not this month */
+          if (state.events.length > 0 && monthEvents(mk).length === 0) {
+            var lastM = state.events.map(function (e) { return e.date ? e.date.slice(0, 7) : ''; }).filter(Boolean).sort().pop();
+            if (lastM) return '<p class="hp-datanote">لا مبيعات مسجلة في ' + esc(monthLabelAr(mk)) + ' — آخر شهر فيه مبيعات: ' + esc(monthLabelAr(lastM)) + ' (' + monthEvents(lastM).length + ' عملية) · الإجمالي المسجل: ' + state.events.length + ' عملية بيع و' + state.payments.length + ' مدفوعة</p>';
+          }
+          return '';
+        })() +
         (!anyTarget ? '<p class="hp-target-empty">لسه مفيش تارجت متسجل للشهر ده' + (isAdmin() ? ' — سجّله من مركز التارجت عشان تظهر النسب.' : '.') + '</p>' : '') +
         (behind.length ? '<p class="hp-target-behind">⚠️ فئات متأخرة عن المعدل: ' + behind.map(function (c) { return esc(c.label); }).join('، ') + '</p>' : '')) +
       '</div></section>' +
@@ -2931,7 +2956,7 @@
   }
   function syncVvh() {
     setVvh();
-    var b = $('#chatBox'); if (b) b.scrollTop = b.scrollHeight;
+    var b = $('#chatBox'); if (b) { b.scrollTop = b.scrollHeight; requestAnimationFrame(function () { b.scrollTop = b.scrollHeight; }); }
   }
   /* resize (keyboard open/close) pins chat to bottom; visualViewport scroll (pan/pinch) must not fight the user's own scrolling */
   if (window.visualViewport) { window.visualViewport.addEventListener('resize', syncVvh); window.visualViewport.addEventListener('scroll', setVvh); }
@@ -3588,12 +3613,24 @@
     var incentiveTotal = TARGET_CATS.reduce(function (a, c) { return a + (state.settings.incentives[c.id] || 0) * (c.id === 'revenue' ? 0 : achieved(mk, c.id)); }, 0);
     var prevMk = prevTargetMonth(mk);
     var needCarry = prevMk && !Object.keys(tg).length;
+    /* P0 data-visibility (2026-12-11): all-time totals + month-jump chips so recorded
+       sales in other months are discoverable instead of reading as "0 / no data". */
+    var allEv = state.events.length, allPay = state.payments.length;
+    var monthsWithData = {};
+    state.events.forEach(function (e) { if (e.date) monthsWithData[e.date.slice(0, 7)] = (monthsWithData[e.date.slice(0, 7)] || 0) + 1; });
+    var dataMonths = Object.keys(monthsWithData).sort().reverse();
+    var monthJumpHtml = '';
+    if (allEv > 0) {
+      monthJumpHtml = '<div class="tgt-alltime" role="status">📦 إجمالي المسجل على هذا الجهاز: <b>' + allEv + ' عملية بيع</b> · ' + allPay + ' مدفوعة (كل الشهور)' +
+        (evs.length === 0 ? ' — شهر ' + esc(mk) + ' مفيهوش مبيعات مسجلة، والبيانات موجودة في شهور تانية:' : ' — الشهور اللي فيها مبيعات:') +
+        '<div class="tgt-monthchips">' + dataMonths.map(function (m) { return '<button class="chip tgt-monthchip' + (m === mk ? ' on' : '') + '" data-monthjump="' + esc(m) + '">' + esc(m) + ' (' + monthsWithData[m] + ')</button>'; }).join('') + '</div></div>';
+    }
     el.innerHTML = salesWsHead('targets', '🎯 مركز التارجت', 'تقدم الشهر لكل فئة من مبيعاتك المسجلة — استورد شيت BSS أو ضيف بيع يدوي، والأرقام بتتحسب بالوحدات.') + (isAdmin() ? '' : '<p class="ws-viewonly"><span class="badge">عرض فقط</span></p>') +
       '<div class="card"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><button class="btn ghost sm" id="mPrev">الشهر اللي فات</button><input type="month" id="mPick" value="' + esc(mk) + '" style="max-width:190px"><button class="btn ghost sm" id="mNext">الشهر الجاي</button></div>' +
       (needCarry ? '<div class="alert warn" style="margin-top:10px">📋 الشهر ده (' + esc(mk) + ') لسه مفيهوش تارجت محدد. ' + (isAdmin() ? 'انسخ تارجت ' + esc(prevMk) + ' وعدّله لو حبيت: <button class="btn secondary sm" id="mCarry">انسخ تارجت ' + esc(prevMk) + '</button>' : 'اطلب من مدير النظام تحديد التارجت.') + '</div>' : '') +
       (isAdmin() ? '<ol class="imp-steps" aria-label="خطوات استيراد شيت BSS"><li class="on" aria-current="step"><span class="imp-n">1</span>اختيار الشيت</li><li><span class="imp-n">2</span>معاينة ومراجعة</li><li><span class="imp-n">3</span>تأكيد الحفظ</li></ol><div class="fab-row" style="margin-top:10px"><label class="btn" style="cursor:pointer">📥 استيراد شيت BSS<input type="file" id="importFile" accept=".xls,.xlsx,.csv" style="display:none"></label>' +
         '<button class="btn secondary" id="manualAdd">➕ إضافة بيع يدوي</button><button class="btn ghost" id="editTargets">✏️ تعديل التارجت والحوافز</button></div>' : '') +
-      '<div id="importProgress" role="status" aria-live="polite"></div>' +
+      '<div id="importProgress" role="status" aria-live="polite"></div>' + monthJumpHtml +
       '<div class="we-kpi-grid">' +
       '<div class="we-kpi"><div class="muted small">إيراد المبيعات</div><div class="statnum we-kpi-num">' + S.fmtMoney(salesRev) + ' ج</div></div>' +
       '<div class="we-kpi"><div class="muted small">مدفوعات (شحن/سداد)</div><div class="statnum we-kpi-num">' + S.fmtMoney(preRev) + ' ج</div></div>' +
@@ -3628,6 +3665,7 @@
     $('#logCat').value = logFilter.cat;
     renderLog();
     drawTargetCharts(mk);
+    $all('[data-monthjump]', el).forEach(function (b) { b.onclick = function () { targetMonth = b.dataset.monthjump; renderTarget(el); }; });
     $('#mPrev').onclick = function () { targetMonth = shiftMonth(mk, -1); renderTarget(el); };
     $('#mNext').onclick = function () { targetMonth = shiftMonth(mk, 1); renderTarget(el); };
     $('#mPick').onchange = function (e) { if (e.target.value) { targetMonth = e.target.value; renderTarget(el); } };

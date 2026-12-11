@@ -131,6 +131,19 @@
   function perOf(p) { var M = MC(); return M ? M.periodOf(p) : (p.period || 'monthly'); }
   function isAnnualP(p) { var M = MC(); return M ? M.periodOf(p) === 'annual' : p.period === 'annual'; }
   function isMonthlyP(p) { var M = MC(); return M ? M.periodOf(p) === 'monthly' : (p.period || 'monthly') === 'monthly'; }
+  /* 5.0-0 gate (Amr 2026-12-11): ONE successor exemplar for every
+     grandfather refusal/reference card, identical on Main and Space.
+     Monthly-first (Amr's budget contract: monthly entry is the honest
+     «يبدأ من»); annual only when the successor has no monthly package.
+     Seasonal Sa7el excluded (not a year-round entry). Cheapest monthly
+     equivalent wins within the chosen period class. */
+  function successorExemplar(S, suc) {
+    if (!suc) return null;
+    var pool = S.visiblePackages(suc).filter(function (x) { return sellable(S, x) && mEq(S, x, suc) > 0 && kindFor(S, { p: x, sys: suc }) === 'package' && !/sa7el|ساحل/i.test(x.name); });
+    if (!pool.length) return null;
+    var mon = pool.filter(function (x) { return isMonthlyP(x); });
+    return (mon.length ? mon : pool).slice().sort(function (a, b) { return mEq(S, a, suc) - mEq(S, b, suc); })[0];
+  }
   /* upfront-payment disclosure for an annual winner inside a monthly
      budget/comparison: the monthly equivalent is only honest with
      the one-time annual amount stated beside it */
@@ -389,11 +402,8 @@
     var h = '<div class="chat-warn">🕰️ <b>' + (a === 'grandfather' ? 'باقة Grandfather موقوفة — مش متاحة للبيع للعملاء الجدد ولا للتحويل إليها للعملاء الحاليين. المعلومات دي مرجع للعملاء المشتركين فيها فعليًا بس.' : 'توفر الباقة دي قيد التأكيد — اتأكد من BSS قبل البيع.') + '</b>';
     if (sys && sys.availability_note) h += '<br>الدليل: ' + esc(sys.availability_note) + '.';
     if (suc) {
-      /* successor entry = the standard monthly entry, never the
-         seasonal Sa7el (its 188.17 monthly equivalent is not a
-         year-round starting price) */
-      var _sucPool = S.visiblePackages(suc).filter(function (x) { return sellable(S, x) && mEq(S, x, suc) > 0 && kindFor(S, { p: x, sys: suc }) === 'package' && !/sa7el|ساحل/i.test(x.name); });
-      var sp = _sucPool.filter(function (x) { return isMonthlyP(x); }).sort(function (x, y) { return mEq(S, x, suc) - mEq(S, y, suc); })[0] || _sucPool.sort(function (x, y) { return mEq(S, x, suc) - mEq(S, y, suc); })[0];
+      /* successor entry = the unified monthly-first exemplar */
+      var sp = successorExemplar(S, suc);
       h += '<br>البديل الحالي: <b>' + esc(suc.name_ar) + '</b>' + (sp ? ' (يبدأ من ' + esc(sp.name) + ' بـ' + money(S, mEq(S, sp, suc)) + '/شهر بالمكافئ الشهري)' : '') + ' — اسألني «سعر ' + esc(sp ? sp.name : suc.name_ar) + '» أو افتح صفحة النظام.';
     }
     return h + '</div>' + vh;
@@ -1292,6 +1302,24 @@
     return { html: h, ctx: {} };
   }
   /* intro is HTML by contract: callers pass literals or esc()'d text only */
+  /* 5.0-1: bundled-services answer («أجمع خدماتي في فاتورة واحدة») —
+     the two current bundled systems with their cheapest sellable
+     monthly entry, computed from data (never a mobile-only pick). */
+  function bundledAnswer(S, ctx) {
+    var rows = [];
+    ['we-gold', 'we-onehome'].forEach(function (sid) {
+      var sys = S.getSystem(sid); if (!sys) return;
+      var pool = S.visiblePackages(sys).filter(function (p) { return sellable(S, p) && mEq(S, p, sys) > 0 && isMonthlyP(p); })
+        .sort(function (a, b) { return mEq(S, a, sys) - mEq(S, b, sys); });
+      if (pool.length) rows.push({ p: pool[0], sys: sys });
+    });
+    if (!rows.length) return { html: WZ_ADMISSION + '<br>' + HELP, ctx: ctx || {}, weak: true };
+    rows.sort(function (a, b) { return mEq(S, a.p, a.sys) - mEq(S, b.p, b.sys); });
+    var h = '🧾 تجميع الخدمات في فاتورة واحدة عند WE بيكون من الأنظمة المجمعة دي — دي أرخص بداية شهرية في كل نظام:<br>' +
+      rows.map(function (x) { return '<div class="chat-item"><b>' + esc(x.sys.name_ar) + '</b> — ' + pkgLine(S, x) + '</div>'; }).join('') +
+      '<div class="muted small">WE Gold بيجمع الموبايل مع الإنترنت المنزلي في فاتورة شاملة، وOneHome بيجمع الإنترنت المنزلي مع الخط الأرضي والمكالمات. قولي استخدامك (موبايل أكتر ولا بيت أكتر) وميزانيتك وأرشحلك الفئة الصح.</div>';
+    return { html: h, ctx: { needs: (ctx && ctx.needs) || null, lastSystem: rows[0].sys.id, lastPackages: rows.map(function (x) { return x.p.id; }) }, chips: [{ label: '⭐ باقات جولد', send: 'قولي باقات جولد' }, { label: '🏠 باقات وان هوم', send: 'قولي باقات وان هوم' }], selection: { kind: 'answer', productIds: rows.map(function (x) { return x.p.id; }), systemId: rows[0].sys.id, names: rows.map(function (x) { return x.p.name; }), numbers: {} } };
+  }
   function listSystemPackages(S, sys, intro) {
     var pkgs = S.visiblePackages(sys).map(function (p) { return { p: p, sys: sys }; });
     if (!pkgs.length) return systemAnswer(S, sys);
@@ -1304,7 +1332,9 @@
       var _mins = x.p.minutes_local_gov || x.p.minutes_local || x.p.units || x.p.local_minutes_and_sms || x.p.voice_minutes;
       var priceBit = pr != null ? '<b>' + money(S, pr) + perTxt(x.p) + '</b>' + (perOf(x.p) === 'annual' ? ' (≈' + money(S, mEq(S, x.p, sys)) + '/شهر بالمكافئ الشهري)' : perOf(x.p) === 'quarterly' ? ' (≈' + money(S, mEq(S, x.p, sys)) + '/شهر)' : '') + ' شامل الضريبة'
         : (ex != null ? '<b>' + money(S, ex) + (perOf(x.p) === 'annual' ? '/سنة' : '') + '</b> قبل الضريبة (الشامل غير مسجل)' : 'السعر غير مسجل');
-      return '<div class="chat-item"><b>' + esc(x.p.name) + '</b> — ' + (q ? S.quotaLabel(x.p) : '') + (x.p.speed_mbps ? ' — ' + esc(x.p.speed_mbps) + ' ميجا' : '') + (_mins ? ' — 📞 ' + S.fmtNum(_mins) + ' دقيقة/وحدة' : '') + ' — ' + priceBit + (S.isGrandfather(x.p) ? ' 🕰️ موقوفة' : (S.validityState && S.validityState(x.p) === 'expired' ? ' ⌛ منتهية' : (S.validityState && S.validityState(x.p) === 'future' ? ' 🗓️ مستقبلية' : (S.validityState && S.validityState(x.p) === 'withdrawn' ? ' ⏸️ قيد المراجعة' : '')))) + '</div>';
+      var _cfSt = S.confirmationOf ? S.confirmationOf(x.p) : null;
+      var _cfBit = _cfSt ? (_cfSt.state === 'confirmed' ? ' · ✅ سعر مؤكد' : (_cfSt.state === 'conflicted' || _cfSt.state === 'staff-conflicted' ? ' · ⚠️ قيد التأكيد' : (_cfSt.state === 'billing-uncertain' ? ' · ⚠️ نوع الدفع قيد التأكيد' : ' · مدقق'))) : '';
+      return '<div class="chat-item"><b>' + esc(x.p.name) + '</b> — ' + (q ? S.quotaLabel(x.p) : '') + (x.p.speed_mbps ? ' — ' + esc(x.p.speed_mbps) + ' ميجا' : '') + (_mins ? ' — 📞 ' + S.fmtNum(_mins) + ' دقيقة/وحدة' : '') + ' — ' + priceBit + _cfBit + (S.isGrandfather(x.p) ? ' 🕰️ موقوفة' : (S.validityState && S.validityState(x.p) === 'expired' ? ' ⌛ منتهية' : (S.validityState && S.validityState(x.p) === 'future' ? ' 🗓️ مستقبلية' : (S.validityState && S.validityState(x.p) === 'withdrawn' ? ' ⏸️ قيد المراجعة' : '')))) + '</div>';
     }
     var prices = pkgs.map(function (x) { return mEq(S, x.p, sys); }).filter(function (v) { return v != null; });
     var h = '🗂️ <b>باقات ' + esc(sys.name_ar) + '</b> — ' + pkgs.length + ' باقة' + (prices.length ? '، من ' + money(S, Math.min.apply(null, prices)) + ' لحد ' + money(S, Math.max.apply(null, prices)) + '/شهر بالمكافئ الشهري شامل الضريبة' : '') + ':';
@@ -3351,9 +3381,22 @@
       last_packages: (ctx && ctx.lastPackages) || (refs ? refs.map(function (r) { return r.product_id; }) : [])
     };
   }
+  var _ncChat = null;
+  function needsCoreChat() {
+    if (_ncChat) return _ncChat;
+    _ncChat = root.WENeedsCore || null;
+    if (!_ncChat && typeof module !== 'undefined' && module.exports) { try { _ncChat = require('./needs-core.js'); } catch (e) { _ncChat = null; } }
+    return _ncChat;
+  }
   function understand(S, raw, q, ctx) {
     var QC = queryCoreChat();
-    var qo = QC ? QC.analyze(raw, { context: queryContextOf(ctx) }) : null;
+    var NC = needsCoreChat();
+    /* 5.0-1 Arabizi pre-pass: analyze the mapped Arabic variant;
+       the original text stays the evidence source (never rewritten) */
+    var _analysisRaw = raw;
+    if (NC && NC.isArabizi(raw)) _analysisRaw = NC.arabiziToArabic(raw);
+    var qo = QC ? QC.analyze(_analysisRaw, { context: queryContextOf(ctx) }) : null;
+    if (qo && _analysisRaw !== raw) qo.signals.push('arabizi');
     /* Phase ز: the state machine (applyStateTransition) decides
        inheritance before routing; the adapter applies it to the
        typed object so every consumer sees one inherited{} truth.
@@ -3488,6 +3531,11 @@
     /* negation «من غير مكالمات» is a data-only ask — the voice
        slot must not fire on the negated word */
     if (/(من غير|بدون|مش عاوز|مش عايز|مش محتاج)\s*(مكالمات|دقايق|دقيقه|صوت)/.test(q)) { U.voice = false; if (qo) { qo.voice_units = null; qo.signals.push('negation:no-voice'); } }
+    /* 5.0-1 Needs Engine: profile from the FINAL typed object (after
+       every adapter refinement above) + prior needs state */
+    if (NC && qo) {
+      try { U.needs = NC.profile(raw, qo, { needs: ctx && ctx.needs }); } catch (e) { U.needs = null; }
+    }
     return U;
   }
   /* Mission Phase 6: stateful follow-ups answered from the conversation
@@ -3978,7 +4026,12 @@
     var sysAllNonPkg = sysScope ? allPackages(S).filter(function (x) { return x.sys.id === sysScope; }).every(function (x) { return kindFor(S, x) !== 'package'; }) : false;
     var Up = (sysScope && wantPayC && !sysHasPayC) || addonQuotaC ? Object.assign({}, U, { billing: null }) : U;
     var stp = Up === U ? st : { billing: null };
+    /* 5.0-1: a bundled-services need scopes the contract pool to the
+       bundled systems (Gold + OneHome) — the bundled answer's winner
+       is verified inside that pool, never against global cheapest */
+    var _bundledPool = !!(U.needs && U.needs.constraints && U.needs.constraints.some(function (c) { return c.type === 'bundled_services'; }));
     return allPackages(S).filter(function (x) {
+      if (_bundledPool && (x.sys.id !== 'we-gold' && x.sys.id !== 'we-onehome' || !isMonthlyP(x.p))) return false;
       if (gfSys) {
         /* explicitly named grandfather system: reference ranking
            inside that system only */
@@ -4159,6 +4212,14 @@
       var sysScopeP = distinctiveSystemId(S, U);
       var sysHasPay = sysScopeP ? allPackages(S).some(function (x) { return x.sys.id === sysScopeP && S.groupOfPackage(x.p, x.sys) === wantPay; }) : true;
       if (qo.category === 'addons' && selection.kind === 'list') chk('payment', 'pass', 'add-on family display spans billing types (labeled per package)');
+      /* 5.0-1 bundled display: «فاتورة واحدة» names the one-invoice
+         outcome across the two bundled systems; a bundled row whose
+         KB billing group differs is disclosed, never silently
+         dropped or substituted */
+      else if (badPay.length && U.needs && U.needs.constraints && U.needs.constraints.some(function (c) { return c.type === 'bundled_services'; }) && xs.every(function (x) { return x.sys.id === 'we-gold' || x.sys.id === 'we-onehome'; })) {
+        chk('payment', 'uncertain_disclosed', 'bundled display spans billing groups: ' + badPay.map(function (x) { return x.p.id; }).join(','));
+        badPay.forEach(function (x) { disclosures.push({ type: 'payment-uncertain', product_id: x.p.id }); });
+      }
       else if (badPay.length && sysScopeP && !sysHasPay && xs.every(function (x) { return x.sys.id === sysScopeP; })) {
         chk('payment', 'pass', 'named system has no ' + wantPay + ' packages (disclosed)');
         disclosures.push({ type: 'payment-system-none', system_id: sysScopeP, want: wantPay });
@@ -4439,7 +4500,7 @@
   }
   function gfSellRefusal(S, sys) {
     var suc = sys.successor ? S.getSystem(sys.successor) : null;
-    var sucPkg = suc ? S.visiblePackages(suc).filter(function (p) { return mEq(S, p, suc) > 0 && kindFor(S, { p: p, sys: suc }) === 'package' && sellable(S, p) && !/sa7el|ساحل/i.test(p.name); }).sort(function (a, b) { return mEq(S, a, suc) - mEq(S, b, suc); })[0] : null;
+    var sucPkg = successorExemplar(S, suc);
     return {
       html: '<div class="chat-warn">🕰️ نظام <b>' + esc(sys.name_ar) + '</b> من باقات Grandfather <b>الموقوفة</b> — مش متاح للبيع للعملاء الجدد ولا للاشتراك أو التحويل إليه للعملاء الحاليين، فمش هقدر أبيعه لعميل جديد. المعلومات عنه مرجع للمشتركين فيه فعليًا بس.</div>' + (suc ? '✅ البديل الحالي للبيع: <b>' + esc(suc.name_ar) + '</b>' + (sucPkg ? ' — يبدأ من ' + pkgLine(S, { p: sucPkg, sys: suc }) : '') + ' اسألني «قولي باقات ' + esc(suc.name_ar) + '» وأعرضلك المتاح كله.' : ''),
       ctx: { lastSystem: suc ? suc.id : sys.id, lastPackages: sucPkg ? [sucPkg.id] : [] }
@@ -4998,7 +5059,7 @@
       var gh = '🕰️ ' + METRIC_LBL[metric] + ' باقة قديمة (مرجع للمشتركين فيها فعليًا بس):<br>' + winnerBlock(gw, gr);
       gh += '<br>⚠️ الباقات القديمة دي <b>موقوفة</b> — مش متاحة للبيع للعملاء الجدد ولا للتحويل إليها، فالمعلومات دي مرجع بس.';
       var gsuc = gw.sys.successor ? S.getSystem(gw.sys.successor) : null;
-      if (gsuc) { var gsp = S.visiblePackages(gsuc).filter(function (p) { return sellable(S, p) && mEq(S, p, gsuc) > 0; }).sort(function (a, b) { return mEq(S, a, gsuc) - mEq(S, b, gsuc); })[0]; gh += '<br>✅ البديل الحالي للبيع: <b>' + esc(gsuc.name_ar) + '</b>' + (gsp ? ' — يبدأ من ' + pkgLine(S, { p: gsp, sys: gsuc }) : ''); }
+      if (gsuc) { var gsp = successorExemplar(S, gsuc); gh += '<br>✅ البديل الحالي للبيع: <b>' + esc(gsuc.name_ar) + '</b>' + (gsp ? ' — يبدأ من ' + pkgLine(S, { p: gsp, sys: gsuc }) : ''); }
       return { html: gh + srcLine(S, gw.sys), ctx: { lastPackages: [gw.p.id].concat(gr ? [gr.p.id] : []), lastSystem: gsuc ? gsuc.id : gw.sys.id, superScope: scope }, chips: [{ label: 'قولي الباقات القديمة', send: 'ايه هي الباقات القديمة' }, { label: 'رشحلي بديل حالي', send: 'رشحلي باقة' }] };
     }
     /* ---- named system / scoped division / scoped category ---- */
@@ -5114,6 +5175,38 @@
     function scopeAdmission() {
       return { weak: true, html: 'المعلومة دي مش موجودة عندي في المصادر المتاحة حاليًا، ومش هقدر أأكدها لك.<br>' + HELP, chips: [{ label: '💰 أسعار الباقات', send: 'أرخص باقة إنترنت للبيت' }, { label: '🧭 رشحلي باقة', send: 'رشحلي باقة' }], ctx: ctx };
     }
+    /* out-of-scope domain gate (5.0-0 gate Q14): a non-telecom request
+       («سعر رحلة للقمر», flights, food, weather…) with ZERO WE-domain
+       resolution must get the exact admission — never the package
+       not-found lead, which is reserved for fake names INSIDE the
+       telecom domain («النمر 200», «WE Ultra Mega 9999»). The price
+       word alone is not domain evidence, so this gate runs before the
+       price path and regardless of intent. */
+    var _oosLex = /(رحله|رحلة|قمر|طيران|تذكره طيران|تذاكر طيران|احجز تذكره|حجز فندق|فندق|فنادق|سياحه|سياحة|اكل|أكل|مطعم|مطاعم|دليفري|طقس|الجو عامل|الجو النهارده|الجو بكره|حاله الجو|حالة الجو|مباراه|مباراة|كوره|كورة|كره قدم|كرة قدم|فيلم|افلام|أفلام|مسلسل|اغنيه|أغنية|اغاني|وصفه|وصفة|طبخ|تمارين|الجيم|دكتور|علاج|دواء|ادويه|أدوية|مدرسه|مدرسة|جامعه|جامعة|وظيفه|وظيفة|عربيه|عربية|سياره|سيارة|شقه|شقة|عقار|بورصه|بورصة|اسهم|أسهم|بيتكوين|عملات رقميه|flight|flights|hotel|weather|movie|song|recipe|doctor|restaurant|food delivery)/;
+    /* scenario/household usage signals are telecom-domain evidence even when
+       the concept layer stays silent («٣ اشخاص بنلعب اونلاين وبنتفرج على
+       افلام» is a needs scenario, not a movie ask — qa-sweep2 find) */
+    var _scenarioSignal = /(اشخاص|أشخاص|افراد|أفراد|عيله|عيلة|اسره|أسرة|بنلعب|بلعب|العاب|ألعاب|جيمنج|اونلاين|أونلاين|بنتفرج|نتفرج|يوتيوب|نتفليكس|زووم|مذاكره|مذاكرة|بنذاكر|اطفال|أطفال|تحميلات|سوشيال|اجتماعات|شغل من البيت|اشتغل من البيت|بشتغل من البيت)/.test(q);
+    if (_oosLex.test(q) && !_scenarioSignal && !U.system && !U.category && !U.division && !U.budget && !U.quotaGB && !U.quotaMB && !_conceptDomain && !ctx.lastPackages && !ctx.lastSystem && !ctx.scenario && !ctx.usage) {
+      var _oosTop = findPackages(S, raw, 1)[0];
+      if (!_oosTop || _oosTop.score < 14) return scopeAdmission();
+    }
+    /* 5.0-1 Needs Engine routes: bundled-services asks and the
+       needs-clarify policy. Both fire only on explicit needs
+       evidence; named-product/code/procedure routes below keep
+       precedence for their own intents. */
+    if (U.needs && U.intent !== 'code' && U.intent !== 'procedure' && U.intent !== 'fee') {
+      var _bundled = U.needs.constraints.some(function (c) { return c.type === 'bundled_services'; });
+      if (_bundled && !U.system) return bundledAnswer(S, ctx);
+      var _ncl = U.needs.completeness && U.needs.completeness.clarify;
+      if (_ncl && !ctx.lastPackages && !ctx.lastSystem) {
+        var _topForClarify = findPackages(S, raw, 1)[0];
+        if (!_topForClarify || _topForClarify.score < 20) {
+          var _suff = U.needs.constraints.some(function (c) { return c.type === 'monthly_sufficiency'; });
+          return { html: (_suff ? 'تمام — هرشحلك سعة تكفي الشهر كله من غير تخمين رقم. ' : '') + esc(_ncl.question_ar), ctx: { needs: U.needs }, chips: _ncl.options.map(function (o) { return { label: o.label, send: o.send }; }), selection: { kind: 'clarify', productIds: [], systemId: null, names: [], numbers: {} } };
+        }
+      }
+    }
     /* Phase ز: resolve the deictic referent once, before routing —
        every follow-up/code/procedure path below reads this verdict */
     var _wzState = typedStateOf(S, ctx);
@@ -5133,7 +5226,7 @@
       var _gfSell0 = (U.system && S.getSystem(U.system) && S.getSystem(U.system).availability === 'grandfather') ? { sys: S.getSystem(U.system), score: 25 } : findSystem(S, raw);
       if (_gfSell0 && _gfSell0.score >= 12 && _gfSell0.sys.availability === 'grandfather') {
         var _sucS0 = _gfSell0.sys.successor ? S.getSystem(_gfSell0.sys.successor) : null;
-        var _sucPkg0 = _sucS0 ? S.visiblePackages(_sucS0).filter(function (p) { return mEq(S, p, _sucS0) > 0 && kindFor(S, { p: p, sys: _sucS0 }) === 'package' && sellable(S, p); }).sort(function (a, b) { return mEq(S, a, _sucS0) - mEq(S, b, _sucS0); })[0] : null;
+        var _sucPkg0 = successorExemplar(S, _sucS0);
         return { html: '<div class="chat-warn">🕰️ نظام <b>' + esc(_gfSell0.sys.name_ar) + '</b> من باقات Grandfather <b>الموقوفة</b> — مش متاح للبيع للعملاء الجدد ولا للاشتراك أو التحويل إليه للعملاء الحاليين، فمش هقدر أشترك العميل فيه. المعلومات عنه مرجع للمشتركين فيه فعليًا بس.</div>' + (_sucS0 ? '✅ البديل الحالي للبيع: <b>' + esc(_sucS0.name_ar) + '</b>' + (_sucPkg0 ? ' — يبدأ من ' + pkgLine(S, { p: _sucPkg0, sys: _sucS0 }) : '') + ' اسألني «قولي باقات ' + esc(_sucS0.name_ar) + '» وأعرضلك المتاح كله.' : ''), ctx: { lastSystem: _sucS0 ? _sucS0.id : _gfSell0.sys.id } };
       }
     }
@@ -5458,6 +5551,44 @@
         return listSystemPackages(S, _listSys, _intro);
       }
       return { html: 'باقات أنهي نظام؟ اختار أو اكتب اسم النظام:', ctx: ctx, chips: [{ label: '📱 نت الموبايل (Nitro)', send: 'قولي كل باقات النت الموبايل وأسعارها' }, { label: '🌐 نت البيت (Space)', send: 'قولي كل باقات نت البيت وأسعارها' }, { label: '⭐ WE Gold', send: 'قولي كل باقات جولد وأسعارها' }, { label: '🏠 OneHome', send: 'قولي كل باقات وان هوم وأسعارها' }] };
+    }
+    /* named-system price ask (5.0-0 gate Q11): «سعر اجدع» names a SYSTEM,
+       not a tier — answer with ALL its priced tiers in-answer, never a
+       single silently-chosen tier. A named tier digit («سعر جولد 600»)
+       or a distinctive package token («نيترو اكس سوشيال») keeps the
+       single-package price path; grandfather systems keep their
+       reference-only route below. */
+    if (!_xCmp && _listSys && _listSys.availability !== 'grandfather' && !_namedTier && U.superlative !== 'best' && /(سعر|اسعار|بكام|تمن|ثمن|price|cost|how much)/.test(q) && !/(كود|اكواد|اوراق|خطوات|رسوم|اجراءات|مستندات|قارن|الفرق|مقارنه|ارخص|اغلى|اغلي|اكبر|اسرع|اوفر|اشتراك|الغاء|الغي|تحويل|ترقيه|موظف|خصم|تقسيط|قسط|تامين|تأمين|اول فاتوره|دفعه اولى|قارنلي)/.test(q) && !unknownNameAsk(S, q, _topPkg || null, U)) {
+      var _sysTiers = S.visiblePackages(_listSys).filter(function (p) { return effPrice(S, p) != null || (S.priceExclOf && S.priceExclOf(p) != null); });
+      var _sysNameToks = WS.tokens(_listSys.name_ar + ' ' + (_listSys.name_en || ''));
+      var _distinctPkgTok = !!(_topPkg && _topPkg.score >= 14 && _topPkg.sys.id === _listSys.id && WS.tokens(_topPkg.p.name).some(function (t) { return t.length >= 3 && !/^\d+$/.test(t) && _sysNameToks.indexOf(t) === -1 && q.indexOf(t) !== -1; }));
+      /* gate-regression guards (2026-12-11): fake tier numbers («جولد 9999»,
+         «WE Air 120») must reach tier-honesty; price-by-amount (U.budget)
+         and strong specific-package matches («ايليت», «جيمرز») keep their
+         own routes; feature asks never become a price list. */
+      var _tierDigits = {};
+      _sysTiers.forEach(function (p) { (String(p.name).match(/\d+/g) || []).forEach(function (d) { _tierDigits[d] = 1; }); if (p.quota_gb) _tierDigits[String(p.quota_gb)] = 1; if (p.quota_mb) _tierDigits[String(p.quota_mb)] = 1; });
+      var _fakeTierNum = _qDigits.some(function (d) { return !_tierDigits[d]; });
+      /* a specifically-named package in ANY system («غير منزلي — تتبع»,
+         «الباقة الفضية», «ايليت» under Life context, «سونيك جيمرز»)
+         keeps its single price path — listing the resolved/context
+         system instead made selection verification fall back to a
+         wrong superlative. Signal: query content tokens the system
+         name cannot explain (transliteration-proof: «ايليت»/«جيمرز»
+         need no Latin match, they are simply unexplained). */
+      var _fillerToks = { 'وي': 1, 'we': 1, 'الجديده': 1, 'الجديدة': 1, 'جديد': 1, 'جديده': 1, 'لو': 1, 'سمحت': 1, 'عايز': 1, 'عاوز': 1, 'اعرف': 1, 'قولي': 1, 'ايه': 1, 'هي': 1, 'الباقه': 1, 'الباقة': 1, 'باقه': 1, 'باقة': 1, 'نظام': 1, 'بتاع': 1, 'بتاعه': 1, 'دي': 1, 'ده': 1, 'جيجا': 1, 'ميجا': 1, 'دقيقه': 1, 'دقيقة': 1, 'سعر': 1, 'اسعار': 1, 'بكام': 1, 'تمن': 1, 'ثمن': 1, 'كام': 1 };
+      var _translit = { 'nitro': ['نيترو'], 'gold': ['جولد'], 'space': ['سبيس', 'اسبيس'], 'sonic': ['سونيك'], 'mix': ['ميكس'], 'life': ['لايف'], 'ardy': ['ارضي', 'أرضي'], 'kix': ['كيكس'], 'onehome': ['وان', 'هوم', 'ون'], 'air': ['اير', 'آير'], 'super': ['سوبر'], 'elite': ['ايليت'], 'ultra': ['الترا'], 'mega': ['ميجا'], 'home': ['هوم'] };
+      var _unexplained = WS.tokens(q).some(function (t) {
+        if (t.length < 3 || /^\d+$/.test(t) || _fillerToks[t]) return false;
+        if (_sysNameToks.indexOf(t) !== -1) return false;
+        var bare = t.replace(/^ال/, '');
+        return !_sysNameToks.some(function (st) { return st.replace(/^ال/, '') === bare || lev(st, t) <= 1 || (_translit[st] && _translit[st].indexOf(t) !== -1) || (_translit[st] && _translit[st].indexOf(bare) !== -1); });
+      });
+      var _strongPkg = _unexplained;
+      var _featureAsk = U.intent === 'feature' || /(خاصيه|خاصية|ميزه|ميزة|اظهار|إظهار|اخفاء|إخفاء|حظر المكالمات|تحويل المكالمات|بريد صوتي|انتظار المكالمات|مكالمات تسويقيه|مكالمات تسويقية)/.test(q);
+      if (_sysTiers.length >= 2 && !_distinctPkgTok && !_fakeTierNum && U.budget == null && !_strongPkg && !_featureAsk) {
+        return listSystemPackages(S, _listSys, '💰 دي أسعار كل فئات <b>' + esc(_listSys.name_ar) + '</b> — قولي الفئة اللي تقصدها وأكملك تفاصيلها (أول فاتورة، أكواد، شروط):');
+      }
     }
     /* explain a system/category -> structured answer with its packages (exact numbers, no prose guessing) */
     var _fsStrong = (function () { var _f = findSystem(S, raw); return _f && _f.score >= 20; })();
@@ -6703,6 +6834,16 @@
       r.weak = true;
       r.ctx = { state: prevState };
     }
+    /* 5.0-1: carry the NeedsProfile forward (labelled inheritance on
+       the next turn) + expose it for diagnostics/quality layers */
+    if (U1 && U1.needs) {
+      r.needsProfile = U1.needs;
+      /* persist only a non-empty profile — an empty one must never
+         resurrect context the rule engine deliberately cleared
+         (unknown-name ctx-clear contract) */
+      var _needsFilled = (U1.needs.completeness && U1.needs.completeness.filled.length) || (U1.needs.constraints && U1.needs.constraints.length);
+      if (_needsFilled) r.ctx = Object.assign({}, r.ctx, { needs: U1.needs });
+    }
     /* disclosures: uncertain payment basis + GF reference labeling */
     if (vres && vres.disclosures && vres.disclosures.length && r.html) {
       vres.disclosures.forEach(function (d) {
@@ -6744,7 +6885,9 @@
     }
     /* ---- typed state rebuild (Phase ز) ---- */
     var newState;
-    var explicitEmptyCtx = r.ctx && Object.keys(r.ctx).length === 0;
+    /* 5.0-1: ctx.needs is profile bookkeeping, not conversational
+       state — an otherwise-empty ctx still resets the state */
+    var explicitEmptyCtx = r.ctx && Object.keys(r.ctx).every(function (k) { return k === 'needs'; });
     if (tInfo && tInfo.transition === 'reset') {
       newState = emptyTypedState();
     } else if (explicitEmptyCtx) {

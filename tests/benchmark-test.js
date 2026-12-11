@@ -122,7 +122,31 @@ const ABS_CAPS = {
      5Mbps, still phone-storage friendly. textedit/text-registry stay
      eager by design (admin overrides must apply for employees).
      Baselines refreshed the same day; disclosed in the 5.0-0 closure
-     report for Amr's approval. */
+     report for Amr's approval.
+     2026-12-11 (5.0-0 gate, Amr conditional approval on measurement):
+     real-browser throttled measurement, 3 profiles x 3 runs
+     (GATE-VERIFICATION-PERF-EXEMPLAR-20261211.md). Growth itemized:
+     precache gzip 341,781 (pre-4.0 build 154415) -> 411,283
+     (+69,502): js/min/query-core.js +29,612 (new), js/min/metric-
+     core.js +3,534 (new), js/min/chat.js +30,424 (concepts/selection/
+     budget/context), js/min/text-registry.js +4,371, store +368,
+     app parts ~+1,200. Code-DB core+data (16,491 gzip) are NOT
+     precached (lazy via search loader). Weak profile (6x CPU,
+     400kbps), LIVE build 20041: cold login-interactive 12.3s,
+     LCP 8.8s (network-bound; the +69.5KB 4.0 delta costs ~1.4s of
+     that, first load only — repeat boots are SW-cached:
+     boot-to-home 5.7s), JS heap 19-31MB across boot/assistant/
+     navigation, in-app navigation <=307ms, assistant full answer
+     4.5s (CPU-bound, pre-existing render path). Mid Android (4x
+     CPU, Fast 3G) live: cold 3.5s, LCP 2.6s, boot-to-home 2.2s,
+     heap <=27MB, nav <=84ms. Desktop live: cold 1.6s, LCP 2.3s.
+     Verdict: no weak-device harm attributable to the cap
+     raise; the 4.0 delta is a one-time ~1.4s on a 400kbps first
+     load. Monitoring: this cap is asserted on every gate run
+     (weight.precache.gzip_bytes vs measured precache; regression
+     >10% vs baseline also fails), and live load behaviour is
+     visible in admin Runtime Diagnostics. Any future raise needs
+     the same measured-evidence treatment. */
   'weight.precache.gzip_bytes': 450000,
   'weight.actual_first_load.gzip_bytes': 550000
 };
