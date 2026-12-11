@@ -402,9 +402,12 @@
     var h = '<div class="chat-warn">🕰️ <b>' + (a === 'grandfather' ? 'باقة Grandfather موقوفة — مش متاحة للبيع للعملاء الجدد ولا للتحويل إليها للعملاء الحاليين. المعلومات دي مرجع للعملاء المشتركين فيها فعليًا بس.' : 'توفر الباقة دي قيد التأكيد — اتأكد من BSS قبل البيع.') + '</b>';
     if (sys && sys.availability_note) h += '<br>الدليل: ' + esc(sys.availability_note) + '.';
     if (suc) {
-      /* successor entry = the unified monthly-first exemplar */
+      /* reference-only answers name the successor + its unified
+         monthly exemplar as information (Amr GF rule + exemplar
+         lock Q6b) — but NO «اسألني سعر…» sell CTA and no purchase
+         framing on a grandfather answer (live P3 Q15, 2026-12-11) */
       var sp = successorExemplar(S, suc);
-      h += '<br>البديل الحالي: <b>' + esc(suc.name_ar) + '</b>' + (sp ? ' (يبدأ من ' + esc(sp.name) + ' بـ' + money(S, mEq(S, sp, suc)) + '/شهر بالمكافئ الشهري)' : '') + ' — اسألني «سعر ' + esc(sp ? sp.name : suc.name_ar) + '» أو افتح صفحة النظام.';
+      h += '<br>البديل الحالي: <b>' + esc(suc.name_ar) + '</b>' + (sp ? ' — يبدأ من ' + esc(sp.name) + ' بـ' + money(S, mEq(S, sp, suc)) + '/شهر بالمكافئ الشهري' : '') + '.';
     }
     return h + '</div>' + vh;
   }
@@ -566,13 +569,18 @@
     var _fp = effFirstPay(S, p);
     var _gold = x.sys && x.sys.id === 'we-gold';
     var _b = breakdown(S, p);
+    /* grandfather reference answers carry NO purchase framing (first
+       bill / due-at-contracting / 12-month totals) — the package is
+       not sellable; price is reference for existing subscribers */
+    var _gfRef = S.isGrandfather ? S.isGrandfather(p) : (x.sys && x.sys.availability === 'grandfather');
+    if (_gfRef) { _fp = null; }
     if (_fp != null) {
       h += '🧾 أول فاتورة: <b>' + money(S, _fp) + '</b>' + (p.staff50_price_incl ? ' — على السعر قبل الخصم' : '') + ' (اشتراك شامل ' + money(S, _b.incl) + (_b.setup ? ' + تفعيل/تعاقد ' + money(S, _b.setup) : '') + ')';
     } else if (pr == null && ex != null) h += '🧾 أول فاتورة شاملة غير قابلة للحساب عندي لأن السعر الشامل غير مسجل — مش هجمع رسوم شاملة على سعر قبل الضريبة.';
-    if (_b && _b.due_at_contracting != null && (_b.deposit || _b.line_price != null)) h += '<br>💵 المستحق عند التعاقد: <b>' + money(S, _b.due_at_contracting) + '</b> = ' + (_b.line_price != null ? 'سعر خط ' + money(S, _b.line_price) : 'اشتراك ' + money(S, _b.incl)) + (_b.setup ? ' + تفعيل ' + money(S, _b.setup) : '') + (_b.deposit ? ' + تأمين ' + money(S, _b.deposit) : '') + ' (التأمين مبلغ مسترد/محتجز حسب الشروط، مش جزء من الاشتراك الشهري).';
-    if (S.installmentPlans) { var _plans = S.installmentPlans(p); if (_plans.length) h += '<br>🧮 التقسيط من بيانات الشركة: ' + _plans.map(function (pl) { return esc(pl.label || 'خطة') + ': مقدم ' + money(S, pl.down_incl) + ' + ' + esc(pl.monthly_count) + '×' + money(S, pl.monthly_incl) + ' = إجمالي ' + money(S, pl.total_incl); }).join(' | ') + ' — سعر الجهاز النقدي منفصل عن القسط الشهري.'; }
+    if (!_gfRef && _b && _b.due_at_contracting != null && (_b.deposit || _b.line_price != null)) h += '<br>💵 المستحق عند التعاقد: <b>' + money(S, _b.due_at_contracting) + '</b> = ' + (_b.line_price != null ? 'سعر خط ' + money(S, _b.line_price) : 'اشتراك ' + money(S, _b.incl)) + (_b.setup ? ' + تفعيل ' + money(S, _b.setup) : '') + (_b.deposit ? ' + تأمين ' + money(S, _b.deposit) : '') + ' (التأمين مبلغ مسترد/محتجز حسب الشروط، مش جزء من الاشتراك الشهري).';
+    if (!_gfRef && S.installmentPlans) { var _plans = S.installmentPlans(p); if (_plans.length) h += '<br>🧮 التقسيط من بيانات الشركة: ' + _plans.map(function (pl) { return esc(pl.label || 'خطة') + ': مقدم ' + money(S, pl.down_incl) + ' + ' + esc(pl.monthly_count) + '×' + money(S, pl.monthly_incl) + ' = إجمالي ' + money(S, pl.total_incl); }).join(' | ') + ' — سعر الجهاز النقدي منفصل عن القسط الشهري.'; }
     if (p.period === 'once' || p.category === 'device') h += '<br>📅 ده سعر مرة واحدة (جهاز/رسوم) مش اشتراك شهري.';
-    else if (effTwelve(S, p) != null) h += '<br>📅 إجمالي 12 شهر: ' + money(S, effTwelve(S, p)) + (p.staff50_price_incl ? ' (على السعر قبل الخصم)' : '');
+    else if (!_gfRef && effTwelve(S, p) != null) h += '<br>📅 إجمالي 12 شهر: ' + money(S, effTwelve(S, p)) + (p.staff50_price_incl ? ' (على السعر قبل الخصم)' : '');
     if (isAnnualP(p) && pr != null) h += '<br>📅 تعادل ≈' + money(S, mEq(S, p, x.sys)) + '/شهر بالمكافئ الشهري لو وزعتها على السنة (الدفع مرة واحدة سنويًا).';
     if (p.staff50_price_incl) {
       var _staffFirst = _b && _b.staff_incl != null ? Math.round((_b.staff_incl + _b.setup) * 100) / 100 : Math.round((p.staff50_price_incl + (S.setupOf(p) || 0)) * 100) / 100;
@@ -581,7 +589,7 @@
     var dep = (x.sys.fees || []).filter(function (f) { return /تأمين|deposit/i.test(f.name || ''); })[0];
     if (p.deposit_egp) h += '<br>🔒 المبلغ التأميني: ' + money(S, p.deposit_egp) + (dep && dep.note ? ' (' + esc(dep.note) + ')' : '') + (_b && _b.due_at_contracting != null ? ' — يضاف عند التعاقد، فيكون المستحق ' + money(S, _b.due_at_contracting) + (p.staff50_price_incl ? ' على السعر قبل الخصم' : '') : ' — يضاف عند التعاقد');
     else if (dep) h += '<br>🔒 ' + esc(dep.name) + ': ' + (dep.amount_incl != null ? money(S, dep.amount_incl) : 'حسب الشروط') + (dep.note ? ' (' + esc(dep.note) + ')' : '') + (dep.amount_incl != null && _fp != null ? ' — يضاف عند التعاقد حسب تقييم ATP، فيكون المستحق تقريبًا ' + money(S, _fp + dep.amount_incl) : '');
-    h += conflictHtml(p) + gfHtml(S, p) + srcLine(S, x.sys, p) + pkgActions(x);
+    h += conflictHtml(p) + gfHtml(S, p) + srcLine(S, x.sys, p) + (_gfRef ? '<div class="chat-actions"><button class="btn sm" data-detail="' + esc(x.p.id) + '">التفاصيل الكاملة</button><button class="btn ghost sm" data-sys="' + esc(x.sys.id) + '">صفحة النظام</button></div>' : pkgActions(x));
     return { html: h, ctx: { lastPackages: [x.p.id], lastSystem: x.sys.id } };
   }
   function tierHonesty(S, raw, found) {
@@ -1367,9 +1375,23 @@
     if (/(وان هوم|ون هوم|onehome)/.test(q)) return S.getSystem('we-onehome');
     if (/(نيترو|nitro)/.test(q)) return S.getSystem('nitro');
     if (/(مكالمات|مكالمه|دقايق|دقيقه|صوت)/.test(q) && !/(من غير|بدون|مش عاوز|مش عايز|مش محتاج)\s*(مكالمات|دقايق|دقيقه|صوت)/.test(q) && !(fs && fs.score >= 12)) return S.getSystem('super-kix');
+    /* a system NAMED in the current question beats conversation
+       context (live P3 Q11: «سعر اجدع» after a home-internet turn
+       resolved to ctx we-space and lost its tier list) — ctx is only
+       the fallback for nameless follow-ups («قولي باقاتها»). The beat
+       requires a DISTINCTIVE name token in the question: a generic
+       word («قولي كل الباقات» weakly matching «باقات إكسترا») must
+       never steal a Gold/Space chain list from ctx (fuzz fz-chA4). */
+    if (fs && fs.score >= 6) {
+      var _genTok = { 'باقات': 1, 'باقة': 1, 'نظام': 1, 'الانظمة': 1, 'أنظمة': 1, 'سعر': 1, 'اسعار': 1, 'كل': 1, 'we': 1, 'وي': 1 };
+      var _qToks = WS.tokens(q);
+      var _bare = function (t) { return t.replace(/^ال/, ''); };
+      var _qBare = _qToks.map(_bare);
+      var _distinctive = fs.alias || fs.score >= 12 || WS.tokens(fs.sys.name_ar + ' ' + (fs.sys.name_en || '')).some(function (t) { return t.length >= 3 && !_genTok[t] && !_genTok[_bare(t)] && _qBare.indexOf(_bare(t)) !== -1; });
+      if (_distinctive) return fs.sys;
+    }
     if (ctx && ctx.lastSystem) return S.getSystem(ctx.lastSystem);
     if (ctx && ctx.lastPackages && ctx.lastPackages.length) { var _lp = S.getPackage(ctx.lastPackages[0]); if (_lp) return S.systemOfPackage(_lp.id); }
-    if (fs && fs.score >= 6) return fs.sys;
     return null;
   }
   function systemAnswer(S, sys) {
@@ -5172,8 +5194,10 @@
        (price words on out-of-scope asks) never create a domain */
     var _conceptDomain = !!(U.query && (U.query.payment_type || U.query.usage || U.query.voice_units || U.query.customer_type || U.query.category || U.query.operation));
     var _noDomain = !U.system && !U.category && !U.division && !U.budget && !U.quotaGB && !U.quotaMB && U.intent === 'general' && !_conceptDomain && !ctx.lastPackages && !ctx.lastSystem && !ctx.scenario && !ctx.usage;
-    function scopeAdmission() {
-      return { weak: true, html: 'المعلومة دي مش موجودة عندي في المصادر المتاحة حاليًا، ومش هقدر أأكدها لك.<br>' + HELP, chips: [{ label: '💰 أسعار الباقات', send: 'أرخص باقة إنترنت للبيت' }, { label: '🧭 رشحلي باقة', send: 'رشحلي باقة' }], ctx: ctx };
+    function scopeAdmission(resetCtx) {
+      /* out-of-scope = a decisive new topic: reset conversational
+         state so stale referents never leak into the next answer */
+      return { weak: true, html: 'المعلومة دي مش موجودة عندي في المصادر المتاحة حاليًا، ومش هقدر أأكدها لك.<br>' + HELP, chips: [{ label: '💰 أسعار الباقات', send: 'أرخص باقة إنترنت للبيت' }, { label: '🧭 رشحلي باقة', send: 'رشحلي باقة' }], ctx: resetCtx ? {} : ctx };
     }
     /* out-of-scope domain gate (5.0-0 gate Q14): a non-telecom request
        («سعر رحلة للقمر», flights, food, weather…) with ZERO WE-domain
@@ -5187,9 +5211,21 @@
        the concept layer stays silent («٣ اشخاص بنلعب اونلاين وبنتفرج على
        افلام» is a needs scenario, not a movie ask — qa-sweep2 find) */
     var _scenarioSignal = /(اشخاص|أشخاص|افراد|أفراد|عيله|عيلة|اسره|أسرة|بنلعب|بلعب|العاب|ألعاب|جيمنج|اونلاين|أونلاين|بنتفرج|نتفرج|يوتيوب|نتفليكس|زووم|مذاكره|مذاكرة|بنذاكر|اطفال|أطفال|تحميلات|سوشيال|اجتماعات|شغل من البيت|اشتغل من البيت|بشتغل من البيت)/.test(q);
-    if (_oosLex.test(q) && !_scenarioSignal && !U.system && !U.category && !U.division && !U.budget && !U.quotaGB && !U.quotaMB && !_conceptDomain && !ctx.lastPackages && !ctx.lastSystem && !ctx.scenario && !ctx.usage) {
+    /* live P3 Q14 (2026-12-11): the gate must NOT require an empty
+       conversation — in a real sequential chat ctx always carries
+       referents, so «سعر رحلة للقمر» after Q13 fell through to the
+       package not-found lead. Zero domain evidence in THIS question
+       + OOS lexicon + weak top match is decisive on its own; only a
+       deictic reference back to the live topic («طب والفيلم ده؟»)
+       keeps the contextual routes. */
+    var _oosDeictic = /(^|\s)(ده|دي|دول|اللي قلت|اللي قلته|كده|نفسه|نفسها)(\s|$|؟|\?)/.test(q);
+    /* elliptical follow-ups on a live fee/procedure topic («طب وداخل
+       العقار» after a landline-transfer fee) are telecom asks even
+       when an OOS-lexicon word (عقار) appears — dialect d135/CONT-005 */
+    var _oosFollowUp = !!(ctx.state && (ctx.state.intent === 'fee' || ctx.state.intent === 'procedure')) || /^طب\s*و/.test(q);
+    if (_oosLex.test(q) && !_scenarioSignal && !_oosDeictic && !_oosFollowUp && !U.system && !U.category && !U.division && !U.budget && !U.quotaGB && !U.quotaMB && !_conceptDomain) {
       var _oosTop = findPackages(S, raw, 1)[0];
-      if (!_oosTop || _oosTop.score < 14) return scopeAdmission();
+      if (!_oosTop || _oosTop.score < 14) return scopeAdmission(true);
     }
     /* 5.0-1 Needs Engine routes: bundled-services asks and the
        needs-clarify policy. Both fire only on explicit needs

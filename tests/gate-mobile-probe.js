@@ -129,13 +129,22 @@ async function main() {
     }
   }
 
-  /* chat checks at 390 light */
+  /* chat checks at 390 light — LIVE sequence (2026-12-11): home ctx
+     first, then Q11, then Q14, exactly like the phone verification */
   await evaluate("localStorage.setItem('wesmart.theme', JSON.stringify('light')); document.documentElement.dataset.theme='light';");
   await setViewport(390, 844);
   await evaluate("location.hash='#assistant';");
   await sleep(700);
+  await evaluate("(function(){var i=document.getElementById('chatInput');i.value='هوم انترنت';document.getElementById('chatSend').click();})();");
+  await sleep(2000);
   await evaluate("(function(){var i=document.getElementById('chatInput');i.value='سعر اجدع';document.getElementById('chatSend').click();})();");
   await sleep(2500);
+  const q11ui = await evaluate("(function(){var b=document.getElementById('chatBox');var t=b?b.textContent:'';return ['15.00','19.00','22.50','30.00','44.00'].every(function(x){return t.includes(x);});})()");
+  check('chat Q11 after home ctx (UI): five tiers', q11ui);
+  await evaluate("(function(){var i=document.getElementById('chatInput');i.value='سعر رحلة للقمر';document.getElementById('chatSend').click();})();");
+  await sleep(2500);
+  const q14ui = await evaluate("(function(){var b=document.getElementById('chatBox');var t=b?b.textContent:'';var i=t.lastIndexOf('رحلة للقمر');var tail=i>=0?t.slice(i):'';return tail.includes('المعلومة دي مش موجودة عندي في المصادر المتاحة')&&!tail.includes('مش لاقي باقة بالاسم ده');})()");
+  check('chat Q14 after ctx (UI): exact admission', q14ui);
   const cm = JSON.parse(await evaluate(`(function(){
     var box=document.getElementById('chatBox'); var out={};
     var msgs=[...box.querySelectorAll('.msg')]; var last=msgs[msgs.length-1];
@@ -148,6 +157,8 @@ async function main() {
     return JSON.stringify(out);
   })()`));
   check('chat last bubble fully visible after send', cm.lastVisible, 'lastBottom=' + cm.lastBottom + ' boxBottom=' + cm.boxBottom);
+  const actVis = await evaluate("(function(){var b=document.getElementById('chatBox');var fbs=b?[...b.querySelectorAll('[data-fb]')]:[];var last=fbs[fbs.length-1];if(!last)return false;var r=last.getBoundingClientRect();var br=b.getBoundingClientRect();return r.bottom<=br.bottom+2&&r.top>=br.top-2;})()");
+  check('chat newest «إجابة غلط؟» action row fully visible', actVis);
   check('chat bot column wide (≥85% of box)', cm.botRatio >= 0.85, String(cm.botRatio));
   check('chat header sub one line (≤22px)', cm.subH > 0 && cm.subH <= 22, String(cm.subH));
   check('chat Q11 live in UI: Agda3 44.00 present', cm.answerHas44);
@@ -173,6 +184,26 @@ async function main() {
   })()`));
   check('targets month jump lands on 2026-02', tm2.month === '2026-02', tm2.month);
 
+  /* live P3: strip must render at ZERO events too (empty device store) */
+  await evaluate("(function(){localStorage.setItem('wesmart.events','[]');localStorage.setItem('wesmart.payments','[]');location.hash='#dashboard';location.reload();})();");
+  await sleep(900);
+  check('ready after zero-seed reload', await waitReady());
+  await evaluate("location.hash='#targets';");
+  await sleep(800);
+  const zm = JSON.parse(await evaluate(`(function(){
+    var strip=document.querySelector('.tgt-alltime'); var out={};
+    out.strip = strip?strip.textContent:'';
+    out.chips = document.querySelectorAll('[data-monthjump]').length;
+    return JSON.stringify(out);
+  })()`));
+  check('targets strip visible at 0 events (0/0 + guidance)', zm.strip.includes('0 عملية بيع') && zm.strip.includes('0 مدفوعة'), zm.strip.slice(0, 110));
+  check('targets no month chips at 0 events', zm.chips === 0, String(zm.chips));
+  /* robot at rest AFTER async home paint settles (live overlap repro) */
+  await evaluate("location.hash='#dashboard';");
+  await sleep(1900);
+  const fabRest = await evaluate("(function(){var fab=document.getElementById('aiFab');if(!fab||fab.style.display==='none')return false;var fr=fab.getBoundingClientRect();var hit=false;document.querySelectorAll('.hp-ring,.hp-ring-sub,.hp-ring-lbl,.hp-ring-state').forEach(function(r){var rr=r.getBoundingClientRect();if(fr.left<rr.right&&fr.right>rr.left&&fr.top<rr.bottom&&fr.bottom>rr.top)hit=true;});return hit;})()");
+  check('FAB zero-overlap with ring labels at rest (post-paint)', !fabRest);
+
   /* badge + trace-row CSS samples (admin surfaces; real classes, measured) */
   await setViewport(360, 800);
   const bm = JSON.parse(await evaluate(`(function(){
@@ -187,6 +218,18 @@ async function main() {
     return JSON.stringify(out);
   })()`));
   check('badge «قيد التأكيد» single line (h≤30, text rects=1)', bm.badgeH <= 30 && bm.rects === 1, 'h=' + bm.badgeH + ' w=' + bm.badgeW + ' rects=' + bm.rects);
+  /* live P3: conflict-list context («المصادر والتعارضات») — real kbadmin markup */
+  const cf = JSON.parse(await evaluate(`(function(){
+    var host=document.createElement('div'); host.style.width='328px';
+    host.innerHTML='<div class="card" style="margin-bottom:10px"><div class="kv"><span><b>سعر WE Gold 600 للموظفين</b><br><span class="muted small">تعارض بين جدول WE وسعر البيع المعروض في النظام الحالي للموظفين</span></span><span class="badge cf-status amber">⏳ قيد التأكيد</span></div></div>';
+    document.body.appendChild(host);
+    var badge=host.querySelector('.cf-status'); var br=badge.getBoundingClientRect();
+    var r=document.createRange(); r.selectNodeContents(badge);
+    var out={h:Math.round(br.height), w:Math.round(br.width), rects:r.getClientRects().length, inCard: br.right<=host.getBoundingClientRect().right+1};
+    host.remove();
+    return JSON.stringify(out);
+  })()`));
+  check('conflict-list badge one line (h≤30, rects=1, inside card)', cf.h <= 30 && cf.rects === 1 && cf.inCard, 'h=' + cf.h + ' w=' + cf.w + ' rects=' + cf.rects);
   check('trace timestamp single line (h≤24)', bm.tsH <= 24, String(bm.tsH));
   check('trace button inside row', bm.btnVisible);
 

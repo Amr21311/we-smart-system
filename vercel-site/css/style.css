@@ -2459,3 +2459,8 @@ body.dash-mode .hp-hero{border-radius:0 0 var(--radius-xl) var(--radius-xl);marg
 [data-codebatch]{white-space:normal;text-align:right;line-height:1.6}
 .kv>span.badge,.kv>.badge{white-space:nowrap;overflow-wrap:normal;flex:0 0 auto;min-width:max-content}
 .kv>.badge{align-self:flex-start}
+/* live P3: conflict-list status badge one line in its own context too */
+.kv>.cf-status{white-space:nowrap;flex:0 0 auto;min-width:max-content;align-self:flex-start}
+/* live P3: newest bubble action row clears the composer edge */
+.chat-box{padding-bottom:34px;scroll-padding-bottom:34px}
+body.chat-mode .chat-box{padding-bottom:34px}

@@ -389,7 +389,7 @@
           (g.items.length ? g.items.map(function (c) {
             var resolved = c.status === 'resolved';
             return '<div class="card" style="margin-bottom:10px"><div class="kv"><span><b>' + esc(c.topic) + '</b><br><span class="muted small">' + esc(c.detail) + '</span></span>' +
-              '<b>' + (resolved ? '✅ محسوم' : '⏳ قيد التأكيد') + '</b></div>' + conflictValuesHtml(c) +
+              '<span class="badge cf-status ' + (resolved ? 'green' : 'amber') + '">' + (resolved ? '✅ محسوم' : '⏳ قيد التأكيد') + '</span></div>' + conflictValuesHtml(c) +
               (resolved
                 ? '<p class="muted small">المعتمد: ' + esc(c.adopted || '') + '<br>' + esc(c.resolution || '') + '<br>حسمه: ' + esc(c.resolved_by || '') + ' · ' + esc(when(c.resolved_at)) + (c.evidence ? '<br>الدليل: ' + esc(c.evidence) : '') + '</p>' +
                   '<div class="actions"><button class="btn ghost sm" data-cfreopen="' + esc(c.id) + '">إعادة فتح</button></div>'

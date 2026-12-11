@@ -928,7 +928,7 @@
     var fr = fab.getBoundingClientRect();
     var vr = v.getBoundingClientRect();
     var rects = [];
-    v.querySelectorAll('button, a, input, select, textarea, summary, .hp-ring, .trace-row').forEach(function (el) {
+    v.querySelectorAll('button, a, input, select, textarea, summary, .hp-ring, .gd-ring-wrap, .hp-target, .trace-row').forEach(function (el) {
       var r = el.getBoundingClientRect();
       if (!r.width || !r.height || r.height > 160) return;
       if (r.bottom < vr.top || r.top > vr.bottom) return;
@@ -1039,9 +1039,13 @@
     fab.style.display = (!session || view === 'advisor') ? 'none' : 'flex';
     if (fab.style.display !== 'none') {
       applyFabPos(fab);
-      /* dodge on first paint / view change too, not only after scroll */
-      clearTimeout(fab._dodgeT);
+      /* dodge on first paint / view change too, not only after scroll.
+         Live P3: home rings paint async (skeleton → data), so a single
+         350ms dodge measured pre-data layout and rested overlapped —
+         re-dodge after data paint settles. */
+      clearTimeout(fab._dodgeT); clearTimeout(fab._dodgeT2);
       fab._dodgeT = setTimeout(function () { fabDodge(fab); }, 350);
+      fab._dodgeT2 = setTimeout(function () { fabDodge(fab); }, 1200);
     }
     var greetSeen = false;
     try { greetSeen = localStorage.getItem('wesmart.fabGreetSeen') === '1'; } catch (e) {}
@@ -2954,9 +2958,18 @@
     var h = window.visualViewport ? window.visualViewport.height : window.innerHeight;
     document.documentElement.style.setProperty('--vvh', h + 'px');
   }
+  /* live P3: one scroll pin that survives late layout (fonts, action
+     rows) — immediate + double-rAF + settle timeout, so the newest
+     bubble INCLUDING its «إجابة غلط؟» action row ends fully visible */
+  function scrollChatBottom() {
+    var b = $('#chatBox'); if (!b) return;
+    b.scrollTop = b.scrollHeight;
+    requestAnimationFrame(function () { requestAnimationFrame(function () { b.scrollTop = b.scrollHeight; }); });
+    setTimeout(function () { var b2 = $('#chatBox'); if (b2) b2.scrollTop = b2.scrollHeight; }, 160);
+  }
   function syncVvh() {
     setVvh();
-    var b = $('#chatBox'); if (b) { b.scrollTop = b.scrollHeight; requestAnimationFrame(function () { b.scrollTop = b.scrollHeight; }); }
+    scrollChatBottom();
   }
   /* resize (keyboard open/close) pins chat to bottom; visualViewport scroll (pan/pinch) must not fight the user's own scrolling */
   if (window.visualViewport) { window.visualViewport.addEventListener('resize', syncVvh); window.visualViewport.addEventListener('scroll', setVvh); }
@@ -3330,7 +3343,7 @@
       chatMsgs[myIdx] = { role: 'bot', _id: myId, ts: chatMsgs[myIdx].ts, html: (r.webAppend && didSearch) ? (r.html + '<hr style="border:none;border-top:1px dashed #cbb8e8;margin:10px 0"><b>🌐 أحدث المعلومات من الإنترنت:</b><br>' + webBlock) : webBlock };
       saveChat();
       var b3 = $('#chatBox'); if (!b3) return true;
-      b3.innerHTML = chatMsgs.map(chatBubble).join(''); b3.scrollTop = b3.scrollHeight; bindChatActions(b3);
+      b3.innerHTML = chatMsgs.map(chatBubble).join(''); bindChatActions(b3); scrollChatBottom();
       return true;
     };
     var llmCall = function (mode) {
@@ -3347,7 +3360,7 @@
       chatMsgs[idx].html += '<div class="muted small" style="margin-top:6px">ℹ️ البحث الحي غير متاح حاليًا — الإجابة دي من بيانات الشركة الرسمية بس.</div>';
       saveChat();
       var b3 = $('#chatBox'); if (!b3) return;
-      b3.innerHTML = chatMsgs.map(chatBubble).join(''); b3.scrollTop = b3.scrollHeight; bindChatActions(b3);
+      b3.innerHTML = chatMsgs.map(chatBubble).join(''); bindChatActions(b3); scrollChatBottom();
     };
     var wantsLive = !!(r.webAppend || factsTxt.length < 513);
     if (!WEB_SEARCH_ENABLED) {
@@ -3446,13 +3459,12 @@
             chatMsgs[idx].html = r2.html; saveChat();
             if (r2._signals && r2._signals.abstained) logAiEvent('abstention', effText);
             var b3 = $('#chatBox'); if (!b3) return;
-            b3.innerHTML = chatMsgs.map(chatBubble).join(''); b3.scrollTop = b3.scrollHeight;
-            bindChatActions(b3); renderChatChips(r2.chips); updateChatPanel();
+            b3.innerHTML = chatMsgs.map(chatBubble).join(''); bindChatActions(b3); renderChatChips(r2.chips); updateChatPanel(); scrollChatBottom();
             if (r2.llm) enhanceWithLLM(myId, effText, r2, r2.ctx || chatCtx);
           }).catch(function () { if (_sig.abstained) logAiEvent('abstention', text); });
       }
       var b2 = $('#chatBox'); if (!b2) return;
-      b2.innerHTML = chatMsgs.map(chatBubble).join(''); b2.scrollTop = b2.scrollHeight;
+      b2.innerHTML = chatMsgs.map(chatBubble).join(''); scrollChatBottom();
       bindChatActions(b2); renderChatChips(r.chips); updateChatPanel();
       if (r.llm) enhanceWithLLM(myId, text, r, r.ctx || chatCtx);
     }, 450);
@@ -3619,12 +3631,12 @@
     var monthsWithData = {};
     state.events.forEach(function (e) { if (e.date) monthsWithData[e.date.slice(0, 7)] = (monthsWithData[e.date.slice(0, 7)] || 0) + 1; });
     var dataMonths = Object.keys(monthsWithData).sort().reverse();
-    var monthJumpHtml = '';
-    if (allEv > 0) {
-      monthJumpHtml = '<div class="tgt-alltime" role="status">📦 إجمالي المسجل على هذا الجهاز: <b>' + allEv + ' عملية بيع</b> · ' + allPay + ' مدفوعة (كل الشهور)' +
-        (evs.length === 0 ? ' — شهر ' + esc(mk) + ' مفيهوش مبيعات مسجلة، والبيانات موجودة في شهور تانية:' : ' — الشهور اللي فيها مبيعات:') +
-        '<div class="tgt-monthchips">' + dataMonths.map(function (m) { return '<button class="chip tgt-monthchip' + (m === mk ? ' on' : '') + '" data-monthjump="' + esc(m) + '">' + esc(m) + ' (' + monthsWithData[m] + ')</button>'; }).join('') + '</div></div>';
-    }
+    /* live P3 (2026-12-11): the strip is ALWAYS visible — hiding it at
+       0 events made an empty device store read as missing data */
+    var monthJumpHtml = '<div class="tgt-alltime" role="status">📦 إجمالي المسجل على هذا الجهاز: <b>' + allEv + ' عملية بيع</b> · ' + allPay + ' مدفوعة (كل الشهور)' +
+      (allEv === 0 ? ' — لسه مفيش مبيعات مسجلة على الجهاز ده؛ استورد شيت BSS أو ضيف بيع يدوي وهيظهر هنا.' :
+        (evs.length === 0 ? ' — شهر ' + esc(mk) + ' مفيهوش مبيعات مسجلة، والبيانات موجودة في شهور تانية:' : ' — الشهور اللي فيها مبيعات:')) +
+      (dataMonths.length ? '<div class="tgt-monthchips">' + dataMonths.map(function (m) { return '<button class="chip tgt-monthchip' + (m === mk ? ' on' : '') + '" data-monthjump="' + esc(m) + '">' + esc(m) + ' (' + monthsWithData[m] + ')</button>'; }).join('') + '</div>' : '') + '</div>';
     el.innerHTML = salesWsHead('targets', '🎯 مركز التارجت', 'تقدم الشهر لكل فئة من مبيعاتك المسجلة — استورد شيت BSS أو ضيف بيع يدوي، والأرقام بتتحسب بالوحدات.') + (isAdmin() ? '' : '<p class="ws-viewonly"><span class="badge">عرض فقط</span></p>') +
       '<div class="card"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><button class="btn ghost sm" id="mPrev">الشهر اللي فات</button><input type="month" id="mPick" value="' + esc(mk) + '" style="max-width:190px"><button class="btn ghost sm" id="mNext">الشهر الجاي</button></div>' +
       (needCarry ? '<div class="alert warn" style="margin-top:10px">📋 الشهر ده (' + esc(mk) + ') لسه مفيهوش تارجت محدد. ' + (isAdmin() ? 'انسخ تارجت ' + esc(prevMk) + ' وعدّله لو حبيت: <button class="btn secondary sm" id="mCarry">انسخ تارجت ' + esc(prevMk) + '</button>' : 'اطلب من مدير النظام تحديد التارجت.') + '</div>' : '') +
