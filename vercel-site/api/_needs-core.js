@@ -55,7 +55,15 @@
     'telephonet': 'تليفونت', 'gold': 'جولد', 'space': 'سبيس', 'nitro': 'نيترو', 'life': 'لايف',
     'mix': 'ميكس', 'sonic': 'سونيك', 'kix': 'كيكس', 'air': 'اير', 'onehome': 'وان هوم',
     'kod': 'كود', 'code': 'كود', 'elgha2': 'الغاء', 'el8a2': 'الغاء', 'ishtrak': 'اشتراك',
-    'e7na': 'احنا', 'ana': 'انا', 'ma3aya': 'معايا', 'ma3ay': 'معايا', 'genih': 'جنيه', 'geneh': 'جنيه', 'le': 'ل'
+    'e7na': 'احنا', 'ana': 'انا', 'ma3aya': 'معايا', 'ma3ay': 'معايا', 'genih': 'جنيه', 'geneh': 'جنيه', 'le': 'ل',
+    /* 5.0-3 Franco follow-ups: «tab wel ar5as?» / «de bkam?» /
+       «2arenhom bel sor3a» classify exactly like their Arabic forms */
+    'tab': 'طب', 'tib': 'طب', 'wel': 'وال', 'w': 'و', 'de': 'دي', 'da': 'ده', 'dol': 'دول',
+    'elbadeel': 'البديل', 'badeel': 'بديل', '2arenhom': 'قارنهم', 'arenhom': 'قارنهم', '2aren': 'قارن', 'aren': 'قارن',
+    'bel': 'بال', 'felsor3a': 'بالسرعة', 'mezanety': 'ميزانيتي', 'mezaneti': 'ميزانيتي', 'mezaneya': 'ميزانية',
+    'zadet': 'زادت', 'b2et': 'بقت', 'ba2et': 'بقت', 'lo': 'لو', 'law': 'لو', 'a7san': 'احسن',
+    'akbar': 'اكبر', 'a3la': 'اعلي', 'asra3': 'اسرع', 'sare3': 'سريع', 'sor3a': 'سرعه', 'fihom': 'فيهم',
+    'menhom': 'منهم', 'nerga3': 'نرجع', 'erga3': 'ارجع', 'mawdo3': 'موضوع', 'elmawdo3': 'الموضوع'
   };
   var ARABIZI_DIGIT = { '2': 'ا', '3': 'ع', '5': 'خ', '6': 'ط', '7': 'ح', '8': 'غ' };
   function isArabizi(raw) {
