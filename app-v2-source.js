@@ -928,15 +928,18 @@
     var fr = fab.getBoundingClientRect();
     var vr = v.getBoundingClientRect();
     var rects = [];
-    v.querySelectorAll('button, a, input, select, textarea, summary, .hp-ring, .gd-ring-wrap, .hp-target, .trace-row').forEach(function (el) {
+    /* ring LABELS are protected explicitly (live P3-2: robot rested
+       over Wallet «لا مبيعات بعد / بدون تارجت» sub-labels) */
+    v.querySelectorAll('button, a, input, select, textarea, summary, .hp-ring, .hp-ring-lbl, .hp-ring-sub, .hp-ring-state, .gd-ring-wrap, .gd-ring-lbl, .gd-ring-sub, .hp-target, .trace-row').forEach(function (el) {
       var r = el.getBoundingClientRect();
       if (!r.width || !r.height || r.height > 160) return;
       if (r.bottom < vr.top || r.top > vr.bottom) return;
       if (r.left < fr.right + 12 && r.right > fr.left - 12) rects.push(r); /* ring reach ~11px */
     });
+    var fabH = Math.max(FAB_SIZE, fr.height || FAB_SIZE);
     function clearAt(top) {
       for (var i = 0; i < rects.length; i++) {
-        if (rects[i].top < top + FAB_SIZE + 12 && rects[i].bottom > top - 12) return false;
+        if (rects[i].top < top + fabH + 12 && rects[i].bottom > top - 12) return false;
       }
       return true;
     }
@@ -1016,7 +1019,20 @@
       clearTimeout(scrollTimer);
       scrollTimer = setTimeout(function () { fab.classList.remove('fab-scrolling'); fabDodge(fab); }, 400);
     }, true);
-    window.addEventListener('resize', function () { applyFabPos(fab); });
+    window.addEventListener('resize', function () { applyFabPos(fab); fabDodge(fab); });
+    /* live P3-2: dashboard rings paint async (skeleton → data) and
+       can settle after the fixed 350/1200ms dodges — re-dodge on
+       view mutations (debounced) so rest position is measured
+       against the painted layout, incl. fresh #dashboard entry. */
+    var _moT = null;
+    try {
+      var _mo = new MutationObserver(function () {
+        if (!fabMobile() || fab.style.display === 'none' || dragging) return;
+        clearTimeout(_moT);
+        _moT = setTimeout(function () { fabDodge(fab); }, 150);
+      });
+      var _vEl = viewEl(); if (_vEl) _mo.observe(_vEl, { childList: true, subtree: true });
+    } catch (e) {}
   }
   function ensureFab() {
     var fab = document.getElementById('aiFab');
@@ -1043,9 +1059,11 @@
          Live P3: home rings paint async (skeleton → data), so a single
          350ms dodge measured pre-data layout and rested overlapped —
          re-dodge after data paint settles. */
-      clearTimeout(fab._dodgeT); clearTimeout(fab._dodgeT2);
+      clearTimeout(fab._dodgeT); clearTimeout(fab._dodgeT2); clearTimeout(fab._dodgeT3);
       fab._dodgeT = setTimeout(function () { fabDodge(fab); }, 350);
       fab._dodgeT2 = setTimeout(function () { fabDodge(fab); }, 1200);
+      fab._dodgeT3 = setTimeout(function () { fabDodge(fab); }, 2600);
+      requestAnimationFrame(function () { requestAnimationFrame(function () { fabDodge(fab); }); });
     }
     var greetSeen = false;
     try { greetSeen = localStorage.getItem('wesmart.fabGreetSeen') === '1'; } catch (e) {}

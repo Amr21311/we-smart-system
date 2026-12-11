@@ -99,6 +99,27 @@ const Chat = require(path.join(ROOT, 'vercel-site/js/chat.js'));
   const rG = ask('سعر جولد 600');
   check('Q11 guard: «سعر جولد 600» single-tier price (751.86)', strip(rG.html).includes('751.86'), strip(rG.html).slice(0, 160));
 
+  /* 2026-12-11 live Q5: Gold 600 disclosure cites the true registry
+     conflict (451.86), never the computed half 375.93 — even if a
+     matrix cell were corrupted to the computed half. */
+  const rQ5 = ask('سعر WE Gold 600');
+  const tQ5 = strip(rQ5.html);
+  check('Q5 staff headline 452.41', tQ5.includes('452.41'), tQ5.slice(0, 200));
+  check('Q5 disclosure cites 451.86', tQ5.includes('451.86'), tQ5.slice(0, 300));
+  check('Q5 never cites 375.93', !tQ5.includes('375.93') && !tQ5.includes('375٫93'), tQ5.slice(0, 300));
+  const _goldSys = S.state.K.systems.find(s => s.id === 'we-gold');
+  const _cellBak = _goldSys.matrices.gold_home_staff50_price_incl.rows_super_gb['150']['600'];
+  _goldSys.matrices.gold_home_staff50_price_incl.rows_super_gb['150']['600'] = 375.93;
+  const _p600 = _goldSys.packages.find(p => p.id === 'gold-home-600');
+  /* live K carries the generated gold-staff registry (build-kb-metadata);
+     mirror it here so the fallback reads the true 451.86 */
+  const _hadConf = (S.state.K.conflicts || []).some(c => c.id === 'gold-staff-600');
+  if (!_hadConf) S.state.K.conflicts.push({ id: 'gold-staff-600', status: 'open', detail: 'سعر الموظفين بعد خصم 50% مختلف بين حقل الباقة (452.41 ج) وخلية مصفوفة WE Gold Home (451.86 ج).' });
+  const _disc = S.disclosureFor(_p600, _goldSys) || '';
+  check('Q5 disclosure integrity: computed-half cell falls back to 451.86', _disc.includes('451.86') && !_disc.includes('375.93'), _disc);
+  _goldSys.matrices.gold_home_staff50_price_incl.rows_super_gb['150']['600'] = _cellBak;
+  if (!_hadConf) S.state.K.conflicts = S.state.K.conflicts.filter(c => c.id !== 'gold-staff-600');
+
   console.log('\ngate-defect-fixes: ' + pass + ' passed, ' + fail + ' failed');
   process.exit(fail ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });

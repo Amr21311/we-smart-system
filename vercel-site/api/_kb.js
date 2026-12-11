@@ -450,6 +450,17 @@ function disclosureForKb(p, sys) {
       var _m = _oc && String(_oc.detail || '').match(/مصفوفة WE Gold Home \(([\d.]+)/);
       if (_m) cell = Number(_m[1]);
     }
+    /* disclosure integrity (2026-12-11 live Q5, parity with
+       store.js): a cited table value equal to the computed half of
+       the incl. price (375.93 class) is never a real matrix cell —
+       fall back to the registry detail value (451.86 class) or cite
+       no false value. */
+    if (cell != null && p.price_incl != null && Math.abs(cell - Math.round(p.price_incl / 2 * 100) / 100) <= 0.01 && Math.abs(cell - p.staff50_price_incl) > 0.01) {
+      var _oc2 = ((_kb && _kb.conflicts) || []).find(function (c) { return c.id === 'gold-staff-' + p.price_excl_nominal && c.status !== 'resolved' && !conflictResolvedKb(c.id); });
+      var _m2 = _oc2 && String(_oc2.detail || '').match(/مصفوفة WE Gold Home \(([\d.]+)/);
+      cell = _m2 ? Number(_m2[1]) : null;
+      if (cell == null) return 'سعر الموظفين بعد خصم 50% قيد التأكيد من السيستم الحي: المعروض ' + fmtMoney(p.staff50_price_incl) + ' ج — أكّد الرقم قبل البيع للموظفين.';
+    }
     if (cell != null && Math.abs(cell - p.staff50_price_incl) > 0.01) {
       return 'سعر الموظفين بعد خصم 50% قيد التأكيد من السيستم الحي: المعروض ' + fmtMoney(p.staff50_price_incl) + ' ج وجدول WE Gold ' + fmtMoney(cell) + ' ج — أكّد الرقم قبل البيع للموظفين.';
     }

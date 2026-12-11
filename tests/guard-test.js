@@ -60,6 +60,19 @@ t('word-number invented fails (خمسة جيجا)', verifyReply('هتاخد خم
 t('word-number grounded passes (مية جيجا in ground 100)', verifyReply('السعة مية جيجا.', GROUND + '\nباقة: SUPER 100GB | السعة: 100 جيجا') === true);
 t('word-number without unit passes', verifyReply('عندك خمسة اختيارات.', GROUND) === true);
 
+/* 2026-12-11 live Q5 leak: computed staff half (375.93 = 751.86/2)
+   cited as «جدول WE Gold بيقول» — staff/table sentences accept only
+   ground staff-line decimals (452.41 / 451.86), in Latin or Arabic
+   decimal-separator form. */
+const GOLD_GROUND = [
+  'باقة: WE Gold Home 600 | السعر قبل الخصم شامل الضريبة: 751.86 جنيه/شهر | السعر بعد خصم الموظفين 50%: 452.41 جنيه شامل الضريبة | تنبيه تعارض: سعر الموظفين بعد خصم 50% قيد التأكيد: المعروض 452.41 ج وجدول WE Gold 451.86 ج'
+].join('\n');
+t('staff table value 451.86 passes', verifyReply('المعروض 452.41 ج وجدول WE Gold بيقول 451.86 ج.', GOLD_GROUND) === true);
+t('computed staff half 375.93 fails (table phrasing)', verifyReply('المعروض 452.41 ج وجدول WE Gold (الأسعار شاملة الضريبة) بيقول 375.93 ج.', GOLD_GROUND) === false);
+t('computed staff half 375٫93 fails (Arabic separator)', verifyReply('المعروض 452.41 ج وجدول WE Gold بيقول 375٫93 ج.', GOLD_GROUND) === false);
+t('staff price 452.41 passes', verifyReply('بعد خصم الموظفين 50%: 452.41 ج.', GOLD_GROUND) === true);
+t('numsIn parses Arabic decimal separator as one decimal', numsIn('375٫93').length === 1 && numsIn('375٫93')[0].canon === '375.93');
+
 /* server guard parity (api/_guard.js must agree with the browser guard) */
 const ServerGuard = require(path.join(__dirname, '..', 'vercel-site/api/_guard.js'));
 const PARITY_CASES = [
@@ -72,6 +85,9 @@ PARITY_CASES.forEach((c, i) => t('guard parity #' + i, ServerGuard.verifyReply(c
 t('server guard entityOnly: web number passes', ServerGuard.verifyReply('عرض المنافس بـ299.99 جنيه.', GROUND, { entityOnly: true }) === true);
 t('server guard entityOnly: wrong-package number fails', ServerGuard.verifyReply('باقة SUPER 250GB سعرها 672.60 جنيه.', GROUND, { entityOnly: true }) === false);
 t('server guard entityOnly: invented number on WE package fails', ServerGuard.verifyReply('باقة SUPER 250GB سعرها 499.99 جنيه.', GROUND, { entityOnly: true }) === false);
+t('server guard: computed staff half 375.93 fails', ServerGuard.verifyReply('المعروض 452.41 ج وجدول WE Gold بيقول 375.93 ج.', GOLD_GROUND) === false);
+t('server guard: computed staff half 375٫93 fails', ServerGuard.verifyReply('المعروض 452.41 ج وجدول WE Gold بيقول 375٫93 ج.', GOLD_GROUND) === false);
+t('server guard: staff table value 451.86 passes', ServerGuard.verifyReply('المعروض 452.41 ج وجدول WE Gold بيقول 451.86 ج.', GOLD_GROUND) === true);
 
 console.log('guard-test: ' + pass + '/' + (pass + fail) + ' passed');
 process.exit(fail ? 1 : 0);

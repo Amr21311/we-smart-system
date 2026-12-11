@@ -126,6 +126,18 @@ async function main() {
       const fab2 = await evaluate("(function(){var fab=document.getElementById('aiFab');if(!fab||fab.style.display==='none')return false;var fr=fab.getBoundingClientRect();var hit=false;document.querySelectorAll('.hp-ring').forEach(function(r){var rr=r.getBoundingClientRect();if(fr.left<rr.right&&fr.right>rr.left&&fr.top<rr.bottom&&fr.bottom>rr.top)hit=true;});return hit;})()");
       check(tag + ' FAB zero-intersection with rings (scrolled)', !fab2);
       await evaluate("(function(){var v=document.getElementById('view');if(v)v.scrollTop=0;})();");
+      /* fresh dashboard entry: rest position BEFORE any scroll —
+         live P3-2 repro (robot rested over Wallet sub-labels on
+         entry; cleared only after scrolling). Measure early (500ms)
+         and settled (3s) intersections with the Wallet labels. */
+      await evaluate("location.hash='#systems';");
+      await sleep(600);
+      await evaluate("location.hash='#dashboard';");
+      await sleep(500);
+      const walletHit = "(function(){var fab=document.getElementById('aiFab');if(!fab||fab.style.display==='none')return false;var fr=fab.getBoundingClientRect();var rings=[...document.querySelectorAll('.hp-ring')];var w=rings[rings.length-1];if(!w)return false;var hit=false;w.querySelectorAll('.hp-ring-lbl,.hp-ring-sub,.hp-ring-state').forEach(function(r){var rr=r.getBoundingClientRect();if(fr.left<rr.right&&fr.right>rr.left&&fr.top<rr.bottom&&fr.bottom>rr.top)hit=true;});return hit;})()";
+      check(tag + ' FAB zero-overlap Wallet labels (fresh entry, 500ms)', !(await evaluate(walletHit)));
+      await sleep(2500);
+      check(tag + ' FAB zero-overlap Wallet labels (fresh entry, settled)', !(await evaluate(walletHit)));
     }
   }
 

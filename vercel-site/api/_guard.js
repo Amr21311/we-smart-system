@@ -6,13 +6,16 @@
 'use strict';
 
 function canonNum(s) {
-  var n = String(s).replace(/[٠-٩]/g, function (c) { return '٠١٢٣٤٥٦٧٨٩'.indexOf(c); }).replace(/,/g, '');
+  var n = String(s).replace(/[٠-٩]/g, function (c) { return '٠١٢٣٤٥٦٧٨٩'.indexOf(c); }).replace(/٫/g, '.').replace(/٬/g, '').replace(/,/g, '');
   var v = parseFloat(n);
   return isNaN(v) ? n : String(v); /* trailing zeros collapse: 1,200.00 -> 1200 */
 }
 function numsIn(text) {
   var out = [];
-  var norm = String(text || '').replace(/[٠-٩]/g, function (c) { return '٠١٢٣٤٥٦٧٨٩'.indexOf(c); }).replace(/,/g, '');
+  /* Arabic decimal separator ٫ (U+066B) must parse as ONE decimal —
+     «375٫93» split into 375+93 evaded the staff binding live
+     (2026-12-11 Q5 disclosure leak). Parity with chat.js numsIn. */
+  var norm = String(text || '').replace(/[٠-٩]/g, function (c) { return '٠١٢٣٤٥٦٧٨٩'.indexOf(c); }).replace(/٫/g, '.').replace(/٬/g, '').replace(/,/g, '');
   var re = /\d+(?:\.\d+)?/g, m;
   while ((m = re.exec(norm)) !== null) out.push({ raw: m[0], canon: canonNum(m[0]), index: m.index, after: norm.slice(m.index + m[0].length, m.index + m[0].length + 14), before: norm.slice(Math.max(0, m.index - 14), m.index) });
   return out;
@@ -88,7 +91,13 @@ function verifyReply(text, groundText, opts) {
       var unitBefore = /(سرعه|سرعة|سعر|سعرها|باقه|باقة|سعه|سعة|قيمه|قيمة)\s*$/.test(n.before || '');
       var priceCtx = /(سعر|باقه|باقة|جيجا|ميجا|جنيه|دقيقه|دقيقة)/.test(sent);
       if (!isDec && +n.canon < 32 && !hasUnit && !unitBefore && !(+n.canon >= 10 && priceCtx)) continue;
-      if ((sent.indexOf('خصم الموظفين') !== -1 || sent.indexOf('بعد خصم') !== -1) && isDec && !staffCtxNums[n.canon]) return false;
+      /* staff/table context is wider than the discount phrase alone:
+         the live Q5 leak phrased it «جدول WE Gold بيقول 375.93»
+         (computed half of 751.86) with no «خصم الموظفين» in the
+         sentence. Any decimal in a staff/table sentence must come
+         from a ground staff line (452.41 / 451.86 class), never a
+         model-computed half. Parity with chat.js verifyReply. */
+      if (/(خصم الموظفين|بعد خصم|موظفين|جدول WE Gold|سعر الموظف)/.test(sent) && isDec && !staffCtxNums[n.canon]) return false;
       if (!entityOnly && !ground[n.canon]) return false;
       if (mentions.length && (isDec || +n.canon >= 32 || hasUnit || unitBefore)) {
         var maxAt = -1;

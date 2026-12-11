@@ -31,7 +31,7 @@ function check(name, cond, extra) {
     ['Q2b', 'طب ونت البيت؟', t => t.includes('171')],
     ['Q3', 'عاوز ابيع باقة تيليفونت', t => /موقوف/.test(t) && t.includes('342.00')],
     ['Q4', 'قارن بين Space SUPER 250 و OneHome SUPER 2400', t => t.includes('421.83') && t.includes('450.30')],
-    ['Q5', 'سعر WE Gold 600', t => t.includes('452.41') && !t.includes('375.93')],
+    ['Q5', 'سعر WE Gold 600', t => t.includes('452.41') && !t.includes('375.93') && !t.includes('375٫93') && t.includes('451.86')],
     ['Q6', 'سعر باقة النمر 200', t => t.includes('مش لاقي باقة بالاسم ده')],
     ['Q7', 'عايز داتا بس ارخص حاجة', t => t.includes('Nitro 15')],
     ['Q8', 'انترنت منزلى بدون خط ارضى', t => t.includes('370.18')],
