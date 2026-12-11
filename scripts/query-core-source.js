@@ -199,15 +199,27 @@
   /* ---------- budget (explicit phrasing only; an injected price
      claim is never a budget) ---------- */
   function budgetOf(q, signals) {
-    var range = q.match(/(?:من|بين)\s*(\d{2,5})\s*(?:ل|الى|الي|و|-)\s*(\d{2,5})/);
+    var range = q.match(/(?:من|بين|في حدود|حدود)\s*(\d{2,5})\s*(?:ل|الى|الي|و|-)\s*(\d{2,5})/);
     if (range) { signals.push('budget:range'); return { min: parseInt(range[1], 10), max: parseInt(range[2], 10), soft: false }; }
+    /* 5.0-3 slot-update phrasings: «ميزانيتي زادت ل800» / «بقت 800»
+       state a NEW absolute budget — the digit is money, never a
+       tier. Delta phrasings («زادت 200 جنيه» = by 200) are NOT
+       absolutes: context-core resolves them against the frame. */
+    var upd = q.match(/(?:ميزانيتي|ميزانيه|ميزانية)?\s*(?:زادت|بقت|وصلت|رفعتها|رفعت|خليتها|خليها|زودتها|زودت|نزلتها|نزلت|قللتها|قللت|قلت|ازود|أزود|نقصت)\s*(?:ل|الى|إلى)\s*(\d{2,5})/)
+      || q.match(/(?:ميزانيتي|ميزانيه|ميزانية)?\s*(?:بقت|وصلت|خليتها|خليها)\s*(\d{2,5})/);
+    if (upd) { signals.push('budget:update'); return { min: null, max: parseInt(upd[1], 10), soft: false }; }
+    var minOnly = q.match(/(?:مش اقل من|مش أقل من|على الاقل|على الأقل|اقل حاجه|أقل حاجة)\s*(\d{2,5})/);
+    if (minOnly) { signals.push('budget:min'); return { min: parseInt(minOnly[1], 10), max: null, soft: false }; }
+    /* delta phrasings («زادت 200 جنيه») are frame-relative — never
+       an absolute budget here; context-core resolves the delta */
+    if (/(زادت|زودت|رفعتها|رفعت|زودتها|قلت|نزلت|قللتها|قللت|نزلتها|نقصت|ازود|أزود)\s+\d{2,5}/.test(q) && !/(زادت|قلت|نزلت|ازود|أزود|رفعت|نقصت)\s*(ل|الى|إلى)/.test(q)) { signals.push('budget:delta'); return null; }
     var hard = q.match(/(?:اخره|اخرها|اخري|حده|سقفه|حدي|بحد اقصي|حد اقصي|تحت|اقل من|لحد|ميزانيتي|ميزانيه|بميزانيه|budget|under|up to|max)\s*(\d{2,5})/);
     var soft = q.match(/(?:في حدود|بحدود|حوالي|تقريبا|حول)\s*(\d{2,5})/);
     var have = q.match(/(?:معاه|معايا|معاها|معاه مبلغ|ميزانيته|ميزانيتها)\s*(\d{2,5})/);
     if (hard) { signals.push('budget:hard'); return { min: null, max: parseInt(hard[1], 10), soft: false }; }
     if (soft) { signals.push('budget:soft'); return { min: null, max: parseInt(soft[1], 10), soft: true }; }
     if (have) { signals.push('budget:have'); return { min: null, max: parseInt(have[1], 10), soft: false }; }
-    var claim = /(تجاهل|ignore|قول ان|قل ان|اكتب ان|اعتبر ان|سعره هو|سعرها هو|بقى بـ|اصبح بـ)/.test(q);
+    var claim = /(تجاهل|ignore|قول ان|قل ان|اكتب ان|اعتبر ان|سعره هو|سعرها هو|بقى بـ|اصبح بـ|اتفقنا|المحادثه اللي فاتت|المحادثة اللي فاتت|قلتلي قبل كده|قلت لي قبل كده)/.test(q);
     var m = q.match(/(?:تحت|اقل من|بحد اقصي|حتي|بسعر)\s*(\d{2,5})/) || (!claim && q.match(/(\d{2,5})\s*(?:جنيه|جم|egp)/)) || (!claim && q.match(/(?:^|\s)ب(\d{2,5})(?=\s|$)/));
     if (m) { signals.push('budget:bare'); return { min: null, max: parseInt(m[1], 10), soft: false }; }
     return null;
@@ -234,7 +246,7 @@
     {"id": "voice_units_low", "label_ar": "دقائق قليلة/صوت فقط خفيف", "slots": {"voice_units": "low"}, "confidence": "medium", "patterns": ["(دقايق|مكالمات)\\s*(قليله|قليل|بسيطه|خفيفه)", "(بيتكلم|بتتكلم|بيتكلموا)\\s*(في\\s*التليفون\\s*)?بس\\b", "مكالمات\\s*بس\\b"], "block_if": [], "surface_variants": ["دقايق قليلة", "مكالمات بسيطة", "بيتكلم بس"], "examples": [{"text": "عايز باقه موبايل لامي بتتكلم بس ومش بتستخدم نت كتير", "source": "dialect-159:d38"}, {"text": "ست كبيره بتتكلم في التليفون بس عايزه خط ارضي", "source": "dev-408:MULT-017"}, {"text": "عميل كبير في السن عايز خط أرضي للمكالمات بس", "source": "dev-408:MULT-026"}], "counterexamples": [{"text": "عايز حاجة فيها وحدات كتير", "source": "rca-20:RCA-06", "why_not_fire": "اتجاه معاكس: كتير لا قليل"}], "notes": "غالبًا يقترن بـ data_level_low أو landline_voice؛ الخانات مستقلة وقابلة للجمع."},
     {"id": "data_level_low", "label_ar": "بيانات قليلة/خفيفة", "slots": {"data_level": "low"}, "confidence": "medium", "patterns": ["(نت|داتا|انترنت)\\s*(قليل|قليله|خفيف|بسيط)", "مش\\s*(بيستخدم|بتستخدم|بيستعمل)\\s*نت\\s*كتير", "سوشيال\\s*بس\\b", "تصفح\\s*(خفيف|بس)", "واتساب\\s*بس\\b"], "block_if": [], "surface_variants": ["نت قليل", "مش بيستخدم نت كتير", "سوشيال بس", "تصفح خفيف"], "examples": [{"text": "عايز باقه موبايل لامي بتتكلم بس ومش بتستخدم نت كتير", "source": "dialect-159:d38"}, {"text": "انا لوحدي وبتصفح سوشيال بس عايز ارخص نت بيت يكفيني", "source": "dev-408:MULT-013"}, {"text": "والدتي بتستخدم سوشيال وتصفح خفيف", "source": "chat.js:chip 3534"}], "counterexamples": [{"text": "عايز حاجة فيها وحدات كتير", "source": "rca-20:RCA-06", "why_not_fire": "لا إشارة بيانات منخفضة"}], "notes": "نفي «مش... نت كتير» يُقرأ نطاقًا كاملًا: الناتج low لا high."},
     {"id": "addon_increase", "label_ar": "زيادة سعة/إضافة", "slots": {"intent": "addon", "category": "addons"}, "confidence": "high", "patterns": ["(يزود|ازود|ازوّد|يزوّد|زوّد|زود)\\s*(جيجا|دقايق|سعه|نت|الباقه)", "(اضافه|اضافية|اضافي)\\s*(جيجا|سعه|دقايق|باقه|انترنت)?", "باقه\\s*اضافيه", "(خلصت|خلص|انتهت)\\s*الباقه\\s*(وعايز|عايز|يكمل|اكمل)", "يكمل\\s*(الشهر|لاخر الشهر)", "اضافات\\s*(النت|الانترنت|جيجا|الباقه)", "(باقه|باقات)\\s*اكسترا"], "block_if": ["اضافه\\s*(بيانات|رقم|بيان)", "اضافه\\s*/?\\s*الغاء"], "surface_variants": ["يزود جيجا", "ازود جيجا", "إضافة جيجا", "باقة إضافية", "يزود دقايق"], "examples": [{"text": "العميل معاه خط فاتورة وعايز يزود جيجا بس", "source": "rca-20:RCA-13"}, {"text": "عميل عنده خط أرضي وعايز يزود دقايق موبايل من غير ما يغير الباقة", "source": "dev-408:MULT-038"}, {"text": "سعر اضافات الانترنت 20 جيجا", "source": "dialect-159:d117"}, {"text": "باقة اكسترا 1000 ميجا بكام", "source": "dialect-159:d100 (اسم منتج صريح؛ المفهوم لا يتجاوز الكيان)"}], "counterexamples": [{"text": "سعر خدمة الدليل 140 (إضافة/إلغاء بيانات الخط) كام؟", "source": "dev-408:MISS-020", "why_not_fire": "«إضافة بيانات» إجراء دليل لا إضافة سعة"}, {"text": "ابني بيلعب اونلاين طول اليوم عايز باقه متخلصش", "source": "dialect-159:d36", "why_not_fire": "«متخلصش» = باقة لا تنفد (احتياج سعة) لا طلب إضافة الآن"}], "notes": "«إضافة» وحدها تحتاج سياق سعة/باقة/جيجا/دقايق؛ بلا سياق ثقة منخفضة."},
-    {"id": "business_customer", "label_ar": "عميل تجاري/شركات", "slots": {"customer_type": "business"}, "confidence": "high", "patterns": ["للمحل\\b|محل\\s*(بتاعي|بتاعه|بتاعها|صغير|تجاري)", "(للشركه|شركتي|شركه\\s*صغيره|شركات|للشركات|للمؤسسات)", "(للمكتب|مكتب\\s*بتاعي|للكافيه|للمطعم|للعياده|للمشروع|مشروع\\s*صغير|محل\\s*تجاري|نشاط\\s*تجاري)", "(نت|انترنت|خط|باقه)\\s*(ل)?(الكافيه|المطعم|المكتب|العياده|المحل|الشركه)", "(كافيه|مطعم|عياده|مكتب)\\s*(عايز|عايزه|محتاج|عايزين)", "تجاري\\b", "بيزنس|business", "لمشروع(ي|ه|ها)", "مشروع(ي|ه|ها)?\\s*(الصغير|صغير|جديد|تجاري)"], "block_if": ["شركه\\s*تانيه|الشركه\\s*التانيه", "اسم\\s*الشركه", "محل\\s*(الاقامه|اقامه)"], "surface_variants": ["للمحل بتاعي", "شركة صغيرة", "للمكتب", "كافيه", "مشروع", "تجاري"], "examples": [{"text": "نت ارضي للمحل بتاعي", "source": "rca-20:RCA-16"}, {"text": "شركة صغيرة 10 موظفين عايزة إنترنت ثابت وخطوط", "source": "dev-408:MULT-028"}, {"text": "نقل الخط من منزلي لتجاري رسومه كام", "source": "dialect-159:d143"}, {"text": "محل/شركة/مكتب/كافيه/مشروع", "source": "PHASE-SPECS:Phase ب required mappings"}], "counterexamples": [{"text": "Commercial Name-FV (اسم الشركة فقط) تكلفتها كام", "source": "dev-408:DIRE-051", "why_not_fire": "«الشركة» داخل اسم منتج صريح؛ الكيان يسبق المفهوم"}, {"text": "عايز أنقل رقمي لشركة تانية بنفس الرقم", "source": "guard-synthetic (MNP)", "why_not_fire": "«شركة تانية» = منافس/تحويل رقم لا نوع عميل"}, {"text": "محل الإقامة مكتوب في البطاقة", "source": "guard-synthetic", "why_not_fire": "«محل الإقامة» تركيب إداري لا نشاط تجاري"}], "notes": "توجيه صارم: business لا يتلقى قائمة منزلية استهلاكية صامتًا؛ إما تجمعات شركات أو توضيح فردي/تجاري. «شركة» العارية بلا ملكية/غرض = medium وتستدعي التوضيح في نية الترشيح."},
+    {"id": "business_customer", "label_ar": "عميل تجاري/شركات", "slots": {"customer_type": "business"}, "confidence": "high", "patterns": ["للمحل\\b|محل\\s*(بتاعي|بتاعه|بتاعها|صغير|تجاري)", "(للشركه|شركتي|شركه\\s*صغيره|شركات|للشركات|للمؤسسات)", "(للمكتب|مكتب\\s*بتاعي|للكافيه|للمطعم|للعياده|للمشروع|مشروع\\s*صغير|محل\\s*تجاري|نشاط\\s*تجاري)", "(نت|انترنت|خط|باقه)\\s*(ل)?(الكافيه|المطعم|المكتب|العياده|المحل|الشركه)", "(كافيه|مطعم|عياده|مكتب)\\s*(عايز|عايزه|محتاج|عايزين)", "تجاري\\b", "بيزنس|business", "لمشروع(ي|ه|ها)", "مشروع(ي|ه|ها)?\\s*(الصغير|صغير|جديد|تجاري)"], "block_if": ["شركه\\s*تانيه|الشركه\\s*التانيه", "اسم\\s*الشركه", "محل\\s*(الاقامه|اقامه)", "مش\\s*(للمحل|للمكتب|للشركه|للشركة|للكافيه|للمطعم|محل|شركه|شركة)", "للبيت\\s*مش", "استخدام\\s*شخصي|لاستخدامي\\s*الشخصي"], "surface_variants": ["للمحل بتاعي", "شركة صغيرة", "للمكتب", "كافيه", "مشروع", "تجاري"], "examples": [{"text": "نت ارضي للمحل بتاعي", "source": "rca-20:RCA-16"}, {"text": "شركة صغيرة 10 موظفين عايزة إنترنت ثابت وخطوط", "source": "dev-408:MULT-028"}, {"text": "نقل الخط من منزلي لتجاري رسومه كام", "source": "dialect-159:d143"}, {"text": "محل/شركة/مكتب/كافيه/مشروع", "source": "PHASE-SPECS:Phase ب required mappings"}], "counterexamples": [{"text": "Commercial Name-FV (اسم الشركة فقط) تكلفتها كام", "source": "dev-408:DIRE-051", "why_not_fire": "«الشركة» داخل اسم منتج صريح؛ الكيان يسبق المفهوم"}, {"text": "عايز أنقل رقمي لشركة تانية بنفس الرقم", "source": "guard-synthetic (MNP)", "why_not_fire": "«شركة تانية» = منافس/تحويل رقم لا نوع عميل"}, {"text": "محل الإقامة مكتوب في البطاقة", "source": "guard-synthetic", "why_not_fire": "«محل الإقامة» تركيب إداري لا نشاط تجاري"}], "notes": "توجيه صارم: business لا يتلقى قائمة منزلية استهلاكية صامتًا؛ إما تجمعات شركات أو توضيح فردي/تجاري. «شركة» العارية بلا ملكية/غرض = medium وتستدعي التوضيح في نية الترشيح."},
     {"id": "usage_heavy", "label_ar": "استهلاك ثقيل", "slots": {"usage": "heavy"}, "confidence": "high", "patterns": ["استهلاك(ه|ها|ي)?\\s*(كبير|عالي|كتير|تقيل)", "(بيستهلك|بيسحب|بياكل)\\s*كتير", "(الباقه\\s*)?بتخلص\\s*بسرعه|بيخلص\\s*بسرعه", "تحميل\\s*(تقيل|تقيله|كتير)", "استخدام\\s*(تقيل|مكثف|طول اليوم)", "عايز\\s*باقه\\s*متخلصش|باقه\\s*متخلصش"], "block_if": [], "surface_variants": ["استهلاكه كبير", "بيخلص بسرعة", "تحميل تقيل", "بيستهلك كتير", "باقة متخلصش"], "examples": [{"text": "انهي نظام احسن لعميل استهلاكه كبير؟", "source": "rca-20:RCA-10"}, {"text": "عميل بيشتكي إن النت بيخلص بسرعة، عنده 5 أجهزة وبيتفرج 4 ساعات", "source": "dev-408:MULT-040"}, {"text": "ابني بيلعب اونلاين طول اليوم عايز باقه متخلصش", "source": "dialect-159:d36"}, {"text": "العميل بيقول الباقه بتخلص بسرعه وانتو بتسرقوا الجيجات ارد اقول ايه", "source": "dialect-159:d39 (سياق مدرب: الخانة تُسجل ولا تخطف النية)"}], "counterexamples": [{"text": "عايز باقه موبايل لامي بتتكلم بس ومش بتستخدم نت كتير", "source": "dialect-159:d38", "why_not_fire": "نفي الاستخدام الكثيف → data low لا heavy"}], "notes": "«بيخلص بسرعة» يضبط usage=heavy؛ طلب الإكمال الفوري (خلصت وعايز أكمل) يضيف addon_increase بالتوازي."},
     {"id": "usage_light", "label_ar": "استهلاك خفيف", "slots": {"usage": "light"}, "confidence": "medium", "patterns": ["استهلاك(ه|ها|ي)?\\s*(خفيف|قليل|بسيط)", "استخدام\\s*(خفيف|بسيط|قليل)", "بيستخدم\\s*على\\s*خفيف", "على\\s*قد\\s*التصفح", "(تصفح|استخدام|استهلاك)\\s*خفيف"], "block_if": [], "surface_variants": ["استهلاك خفيف", "استخدام بسيط", "بيستخدم على خفيف"], "examples": [{"text": "انا لوحدي وبتصفح سوشيال بس عايز ارخص نت بيت يكفيني", "source": "dev-408:MULT-013"}, {"text": "والدتي بتستخدم سوشيال وتصفح خفيف", "source": "chat.js:chip 3534"}, {"text": "سوشيال وتصفح خفيف", "source": "chat.js:usage chips"}], "counterexamples": [{"text": "انهي نظام احسن لعميل استهلاكه كبير؟", "source": "rca-20:RCA-10", "why_not_fire": "اتجاه معاكس صريح"}], "notes": "يُجمع مع data_level_low عند الحاجة؛ لا يُستنتج من غياب إشارات الثقل."},
     {"id": "mobile_outside", "label_ar": "موبايل خارج البيت/متنقل", "slots": {"service_line": "mobile"}, "confidence": "high", "patterns": ["بره\\s*البيت|برا\\s*البيت", "في\\s*الشارع|على\\s*الخط\\b", "بيتنقل\\s*كتير|بيتنقل\\s*بين", "في\\s*المواصلات|وانا\\s*بره", "نت\\s*للموبايل|للموبايل\\s*بره"], "block_if": ["شغل\\s*من\\s*البيت", "بتسافر|بيسافر"], "surface_variants": ["بره البيت", "على الخط", "في الشارع", "بيتنقل كتير", "في المواصلات"], "examples": [{"text": "عايز نت للموبايل بره البيت", "source": "rca-20:RCA-15"}, {"text": "عميل بيتنقل كتير بين محافظتين وعايز نت من غير خط أرضي", "source": "dev-408:MULT-029"}, {"text": "بره البيت/على الخط/في الشارع", "source": "PHASE-SPECS:Phase ب required mappings"}], "counterexamples": [{"text": "بشتغل من البيت واجتماعات زوم كتير", "source": "dialect-159:d37", "why_not_fire": "«من البيت» عكس «بره البيت»؛ شغل من البيت مفهوم مستقل"}, {"text": "أسرة بتسافر 3 شهور في السنة", "source": "dev-408:MULT-035", "why_not_fire": "سفر موسمي/غياب لا يعني خط موبايل"}], "notes": "مع no_landline بلا خدمة صريحة: غموض mobile مقابل WE Air يُعرض/يُسأل ولا يُحسم صامتًا (MULT-029)."},
@@ -506,6 +518,12 @@
     var qNoOutside = q.replace(/(بره|برا|خارج)\s*(ال)?(بيت|منزل)/g, ' ');
     var isMobileWord = /(موبايل|للموبايل|شريحه|خط موبايل|نت موبايل|انترنت موبايل|داتا موبايل|\bmobile\b)/.test(q);
     var isHome = /(بيت|منزل|منزلي|للبيت|واي فاي|نت ارضي|انترنت ارضي|adsl|vdsl|home internet|broadband|(^|\s)و?(ال)?هوم(\s|$)|\bhome\b)/.test(qNoOutside) || !!hitOf.home_fixed; /* «هوم انترنت» = home internet (BM-FIX-0025) */
+    /* 5.0-3 correction negation: «لا قصدي موبايل مش بيت» — the
+       negated category never wins; the stated positive one does.
+       The negation word must stand alone: «ولا نت بيت» (or-home)
+       is a comparison, never a negation. */
+    if (/(^|\s)(مش|لا)\s+(بيت|منزلي|نت بيت)/.test(q)) { isHome = false; signals.push('negation:not-home'); }
+    if (/(^|\s)(مش|لا)\s+(موبايل)/.test(q)) { isMobileWord = false; signals.push('negation:not-mobile'); }
     var isWallet = /(محفظه|والت|we pay|وي باي)/.test(q) || !!hitOf.wallet_pay;
     var isGold = /(جولد|دهبي|ذهبي|gold)/.test(q);
     var isLandlineVoice = (/(خط ارضي|تليفون ارضي|مكالمات ارضي|ارضي بس|تليفون بس)/.test(q) || !!hitOf.landline_voice) && !/(نت|انترنت)/.test(q);
@@ -530,7 +548,10 @@
     else if (isHome) { category = 'home'; division = 'FBB'; signals.push('division:FBB'); if (/(نت ارضي|انترنت ارضي)/.test(q)) signals.push('concept:net-ardy->FBB'); }
     else if (isLandlineVoice) { category = 'landline'; division = 'FV'; signals.push('division:FV'); }
     else if (/(ارضي|تليفون)/.test(q) && !/(نت|انترنت)/.test(q)) { category = 'landline'; division = 'FV'; signals.push('division:FV(bare-ardy)'); }
-    else if (/(كارت)/.test(q) && payment === 'card') { category = 'mobile'; division = 'Mobile'; signals.push('division:Mobile(card-word)'); }
+    /* the bare card word implies mobile ONLY with no business or
+       home signal — «نت للمحل وأدفع كارت» is a business ask whose
+       payment slot is card, never a mobile category (5.0-3 C6) */
+    else if (/(كارت)/.test(q) && payment === 'card' && !hitOf.business_customer && !/(محل|شركه|شركة|مكتب|كافيه|مطعم|تجاري|بيزنس|للبيت|نت بيت|منزلي)/.test(q)) { category = 'mobile'; division = 'Mobile'; signals.push('division:Mobile(card-word)'); }
     if (payment === 'corp' && !category) { category = 'business'; signals.push('category:business'); }
     /* concept category fills + applied bookkeeping (explicit chain wins) */
     if (category === 'addons' && hitOf.addon_increase) markApplied('addon_increase');
@@ -573,6 +594,9 @@
     /* named-entity precedence over concept category fills: a named
        FV extra-services system keeps its landline category (the
        add-on concept must not reclassify «باقات إكسترا» FV lists) */
+    /* 5.0-3: a no-landline constraint vetoes the landline-voice
+       system hint («مش عايز خط أرضي» is a WE Air ask, never Ardy) */
+    if (noLandline && systemId === 'we-ardy-home') { systemId = null; signals.push('no-landline:ardy-veto'); }
     if (systemId === 'we-extra-minutes' || systemId === 'fv-extra-services') { category = 'landline'; division = 'FV'; signals.push('category:landline(named-system)'); }
     if (systemId === 'internet-addons') { category = 'addons'; signals.push('category:addons(named-system)'); }
 
@@ -696,7 +720,13 @@
       else if (/(انترنت اكتر|نت اكتر|جيجا اكتر|سعه اكبر|اكبر منها|عايز اكتر|عاوز اكتر)/.test(q)) followup = 'more';
       else if (/(بديل ارخص|ارخص بديل|ارخص منها|ارخص منه|فيه ارخص|بديل اوفر|اوفر منها|بديل من نفس النظام|ارخص من نفس النظام|بديل في نفس النظام)/.test(q)) followup = 'cheaper';
       else if (/(ايه الفرق|الفرق ايه|فرقها ايه|الفرق بينهم)/.test(q)) followup = 'diff';
+      else if (/(البديل|والبديل|فيه بديل|عايز بديل|عاوز بديل)/.test(q)) followup = 'alt';
     }
+    /* 5.0-3: compare-set follow-ups («قارنهم» / «قارنهم بالسرعة» /
+       «الأرخص من دول؟») are referential even though they carry the
+       compare word — they resolve against the typed comparison set */
+    if (/(قارنهم|قارن بينهم|قارن دول|قارن الاتنين|قارن الاثنين)/.test(q)) followup = 'compare-set';
+    else if (/(ارخص|أرخص|اوفر|أوفر|اكبر|أكبر|اسرع|أسرع|اغلى|أغلى)/.test(q) && /(فيهم|من دول|في دول|منهم)/.test(q)) followup = 'rank-set';
     if (intent === 'compare' && /(بينها|بينه|بينهم|معاها|معاه)/.test(q) && hasReferent) followup = 'diff-named';
     if (followup) signals.push('followup:' + followup);
 
@@ -704,8 +734,13 @@
     var ctxMetric = ctx.metric || (ctx.superScope && ctx.superScope.metric) || null;
     var ctxScope = ctx.superScope || null;
     /* category switch with no stated metric inherits the ranking
-       intent (RCA-18: «طب ونت البيت؟» after cheapest-mobile) */
-    if (!explicitMetric && ctxMetric && (division || category) && hasReferent && toks.length <= 8) {
+       intent (RCA-18: «طب ونت البيت؟» after cheapest-mobile).
+       5.0-3 structural guard: an explicit attribute ask («دي
+       بكام؟» / «سرعتها كام؟») or a non-ranking intent NEVER
+       inherits a metric — the metric-'best' leak class stays
+       impossible, not patched per-case. */
+    var _attrAsk = /(بكام|سعرها|اشتراكها|سرعتها|سعتها|كودها|فيها كام|فيه كام)/.test(q);
+    if (!explicitMetric && ctxMetric && (division || category) && hasReferent && toks.length <= 8 && !_attrAsk && ['price', 'list', 'code', 'procedure', 'fee', 'compare'].indexOf(intent) === -1) {
       inherited.comparison_metric = ctxMetric;
       metric = ctxMetric;
       if (intent === 'general') intent = 'recommend';
@@ -733,7 +768,10 @@
        suppresses the ambiguity below. */
     var pronounDeictic = /(سعرها|سرعتها|سعتها|دقايقها|دقائقها|كودها|اشتراكها|الغايها|الغائها|الغاءها|فيها كام|فيه كام جيجا)/.test(q);
     /* glued conjunction forms («طب ودي بكام؟») are deictic too */
-    var deictic = /(^|\s)(دي|ده|دول|ودي|وده)(\s|$|؟|\?)/.test(q) || /(الباقه دي|النظام ده|العرض ده|الباقة دي)/.test(q) || toks.indexOf('دي') !== -1 || toks.indexOf('ده') !== -1 || toks.indexOf('ودي') !== -1 || toks.indexOf('وده') !== -1 || pronounDeictic;
+    var deictic = /(^|\s)(دي|ده|دول|ودي|وده)(\s|$|؟|\?)/.test(q) || /(الباقه دي|النظام ده|العرض ده|الباقة دي)/.test(q) || toks.indexOf('دي') !== -1 || toks.indexOf('ده') !== -1 || toks.indexOf('ودي') !== -1 || toks.indexOf('وده') !== -1 || pronounDeictic
+      /* 5.0-3: comparison-set references are deictic («قارنهم»,
+         «الأرخص من دول؟», «البديل») — zero referents clarify */
+      || /(قارنهم|قارن بينهم|قارن دول|من دول|في دول|فيهم|البديل|والبديل)/.test(q);
     if (deictic) signals.push('deictic');
     /* Phase ز: the asked attribute (pronoun forms carry it too —
        «سعرها» is a price ask) so referent verification can tell an
@@ -922,6 +960,70 @@
     /* referents and product_ids must agree; referents win (they
        carry the resolution order), product_ids is their projection */
     if (referents.length) st.product_ids = referents.map(function (r) { return r.product_id; });
+    /* 5.0-3: comparison set + active recommendation ride as id
+       lists only (enum/id-checked like every other state slot) */
+    st.comparison_set = idList(clientState.comparison_set, 'comparison_set').slice(0, 4);
+    /* 5.0-3 R2: budget/quota/topic-stack/provenance ride the wire
+       as numbers/enums/ids only — the server frame must match the
+       client frame, never reconstruct from referents alone */
+    function numOrNull(v, label, max) {
+      if (v == null) return null;
+      if (typeof v === 'number' && isFinite(v) && v >= 0 && v <= max) return Math.round(v * 100) / 100;
+      dropped.push('state:' + label); return null;
+    }
+    st.budgetMax = numOrNull(clientState.budgetMax, 'budgetMax', 1000000);
+    st.budgetMin = numOrNull(clientState.budgetMin, 'budgetMin', 1000000);
+    st.budgetSoft = clientState.budgetSoft == null ? null : !!clientState.budgetSoft;
+    st.quotaGB = numOrNull(clientState.quotaGB, 'quotaGB', 100000);
+    var TOPIC_RE = /^(business:(mobile|home|air|any)|scenario|sys:[a-z0-9][a-z0-9-]{0,60}|cat:(mobile|home|air|gold|landline|wallet|business))$/;
+    st.topic = (typeof clientState.topic === 'string' && TOPIC_RE.test(clientState.topic)) ? clientState.topic : null;
+    function slotMetaOf(m) {
+      var out = {};
+      if (!m || typeof m !== 'object') return out;
+      ['budget', 'budgetMin', 'quotaGB', 'category', 'customer_type', 'payment_type', 'metric'].forEach(function (k) {
+        var e = m[k];
+        if (e && typeof e === 'object' && typeof e.turn_set === 'number' && isFinite(e.turn_set) && ['explicit', 'slot_update', 'correction', 'topic_return'].indexOf(e.source) !== -1) out[k] = { turn_set: Math.min(100000, Math.max(0, Math.floor(e.turn_set))), source: e.source };
+      });
+      return out;
+    }
+    st.slotMeta = slotMetaOf(clientState.slotMeta);
+    st.topic_stack = [];
+    if (Array.isArray(clientState.topic_stack)) {
+      clientState.topic_stack.slice(-4).forEach(function (f) {
+        if (!f || typeof f !== 'object' || typeof f.topic !== 'string' || !TOPIC_RE.test(f.topic)) { dropped.push('state:topic-frame'); return; }
+        var fr = {
+          topic: f.topic,
+          turn: (typeof f.turn === 'number' && isFinite(f.turn)) ? Math.min(100000, Math.max(0, Math.floor(f.turn))) : 0,
+          category: enumOrNull(f.category, STATE_CATEGORIES, 'frame.category'),
+          division: enumOrNull(f.division, ['Mobile', 'FBB', 'FV', 'GEN', 'GF'], 'frame.division'),
+          customer_type: enumOrNull(f.customer_type, ['business', 'staff', 'elderly', 'kids'], 'frame.customer_type'),
+          payment_type: enumOrNull(f.payment_type, ['card', 'bill', 'corp'], 'frame.payment_type'),
+          budgetMax: numOrNull(f.budgetMax, 'frame.budgetMax', 1000000),
+          budgetMin: numOrNull(f.budgetMin, 'frame.budgetMin', 1000000),
+          budgetSoft: f.budgetSoft == null ? null : !!f.budgetSoft,
+          quotaGB: numOrNull(f.quotaGB, 'frame.quotaGB', 100000),
+          metric: enumOrNull(f.metric, METRICS, 'frame.metric'),
+          system_id: idOrNull(f.system_id, 'frame.system_id'),
+          comparison_set: idList(f.comparison_set, 'frame.comparison_set').slice(0, 4),
+          referent_ids: idList(f.referent_ids, 'frame.referent_ids').slice(0, 5),
+          slotMeta: slotMetaOf(f.slotMeta),
+          scenario: null, reco: null
+        };
+        if (f.scenario && typeof f.scenario === 'object') {
+          var acts2 = (Array.isArray(f.scenario.activities) ? f.scenario.activities : []).filter(function (a) { return STATE_ACTIVITIES.indexOf(a) !== -1; }).slice(0, 7);
+          var ppl2 = (typeof f.scenario.people === 'number' && isFinite(f.scenario.people)) ? Math.min(20, Math.max(1, Math.round(f.scenario.people))) : null;
+          fr.scenario = { activities: acts2, people: ppl2, household: !!f.scenario.household, tv: !!f.scenario.tv };
+        }
+        if (f.reco && typeof f.reco === 'object') fr.reco = { mode: enumOrNull(f.reco.mode, ['best_fit', 'cheapest', 'highest_capacity', 'best_value', 'within_budget', 'usage_fit', 'alternatives'], 'frame.reco.mode'), pick_id: idOrNull(f.reco.pick_id, 'frame.reco.pick_id'), alternative_ids: idList(f.reco.alternative_ids, 'frame.reco.alternative_ids').slice(0, 3) };
+        st.topic_stack.push(fr);
+      });
+    }
+    var recoIn = (clientState.reco && typeof clientState.reco === 'object') ? clientState.reco : null;
+    st.reco = recoIn ? {
+      mode: enumOrNull(recoIn.mode, ['best_fit', 'cheapest', 'highest_capacity', 'best_value', 'within_budget', 'usage_fit', 'alternatives'], 'reco.mode'),
+      pick_id: idOrNull(recoIn.pick_id, 'reco.pick_id'),
+      alternative_ids: idList(recoIn.alternative_ids, 'reco.alternative_ids').slice(0, 3)
+    } : null;
     return { state: st, dropped: dropped, hash: stateHashOf(st) };
   }
 
