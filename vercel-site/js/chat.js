@@ -2651,7 +2651,19 @@
     if (tInfo && tInfo.transition === 'topic_return' && tInfo.restoredFrame) {
       var frame = tInfo.restoredFrame;
       var _ft = String(frame.topic || '');
-      var _topicName = /^business:/.test(_ft) ? 'المحل/النشاط التجاري' : _ft === 'cat:mobile' ? 'الموبايل' : _ft === 'scenario' ? 'البيت' : _ft === 'cat:air' ? 'النت الهوائي' : _ft === 'cat:home' ? 'نت البيت' : /^sys:we-gold/.test(_ft) ? 'WE Gold' : 'اللي كنا بنتكلم فيه';
+      var _topicName = /^business:/.test(_ft) ? 'المحل/النشاط التجاري' : _ft === 'cat:mobile' ? 'الموبايل' : _ft === 'scenario' ? 'البيت' : _ft === 'cat:air' ? 'النت الهوائي' : _ft === 'cat:home' || frame.category === 'home' ? 'نت البيت' : /^sys:we-gold/.test(_ft) ? 'WE Gold' : 'اللي كنا بنتكلم فيه';
+      /* a comparison frame returns its compared cards with the set
+         intact — its needs profile carries a tier-digit capacity
+         artifact («250GB» in the compare ask), which must not
+         reroute the return into a fresh reco clarify */
+      if (!frame.reco && !frame.scenario && frame.comparison_set && frame.comparison_set.length >= 2) {
+        var _cxs = frame.comparison_set.map(function (id) { var p = S.getPackage(id); var sys = p ? S.systemOfPackage(id) : null; return (p && sys) ? { p: p, sys: sys } : null; }).filter(Boolean);
+        if (_cxs.length >= 2) {
+          var _ch = 'تمام، رجعنا لموضوع ' + esc(_topicName) + ' — دي الباقات اللي كنا بنقارنها:<br>' + _cxs.map(function (x) { return pkgLine(S, x); }).join('<br>');
+          var _cids = _cxs.map(function (x) { return x.p.id; });
+          return { html: _ch, ctx: { lastPackages: _cids, lastSystem: _cxs[0].sys.id, comparison_set: _cids.slice(0, 4) }, selection: { kind: 'comparison', productIds: _cids, systemId: _cxs[0].sys.id, names: _cxs.map(function (x) { return x.p.name; }), numbers: {} } };
+        }
+      }
       /* C8: a price-only frame returns its referent price card(s) —
          never a fresh cheapest ranking of the system */
       if (!frame.reco && !frame.scenario && !(frame.needs && (frame.needs.required_capacity && frame.needs.required_capacity.gb || frame.needs.budget)) && frame.referent_ids && frame.referent_ids.length) {
@@ -4344,7 +4356,12 @@
        otherwise the needs flow owns the turn */
     var explicitMetric = signals.some(function (s) { return s.indexOf('metric:') === 0; }) && !signals.some(function (s) { return s.indexOf('inherited:metric=') === 0; }) && (U.superlative !== 'best' || /(احسن|افضل|انسب|اقوي|احلى)/.test(q));
     var namedTop = null;
-    try { namedTop = findPackages(S, raw, 1)[0] || null; } catch (e) { namedTop = null; }
+    /* name matching runs on the Arabizi-mapped text: raw Latin
+       («ma7al») fuzzy-matches unrelated package names («Sa7el»)
+       and would falsely stand as a named ask (5.0-3 live fix) */
+    var _ncNamed = needsCoreChat();
+    var _namedRaw = (_ncNamed && _ncNamed.isArabizi(raw)) ? _ncNamed.arabiziToArabic(raw) : raw;
+    try { namedTop = findPackages(S, _namedRaw, 1)[0] || null; } catch (e) { namedTop = null; }
     var namedProduct = namedTop && namedTop.score >= 14 ? namedTop : null;
     var newCategory = U.category || null;
     var newDivision = U.division || null;
@@ -4501,6 +4518,40 @@
        listing with referents). Price and comparison frames take
        their own refinement routes below — never an invented reco */
     var _liveFrame = !!(prev.reco || prev.scenario || prev.quotaGB != null || (prev.budgetMax != null && prev.category) || (prev.customer_type === 'business' && prev.referents.length));
+    /* 5.0-3 live fix (2026-12-11, build 214024 FAIL): an explicit
+       customer/topic signal («عايز نت للمحل ميزانيتي 600») is a
+       topic_switch, never a frame refinement — the comparison
+       budget re-rank below captured it because it fired on the
+       stated budget before any topic check. The signal must beat
+       comparison-set ownership and slot updates whenever the
+       stated customer identity differs from the live frame's; a
+       bare budget update carries no signal and stays a refinement
+       (S4 lock). Set-reference follow-ups («الأرخص من دول؟»)
+       keep their re-rank ownership. */
+    var _topicSignal = (CC && CC.explicitTopicSignal) ? CC.explicitTopicSignal(_fuQ, qo, slotUpdates) : null;
+    var _prevNonTrivialTS = !!(prev.reco || prev.scenario || prev.quotaGB != null || prev.budgetMax != null || prev.customer_type || (prev.referents && prev.referents.length) || (prev.comparison_set && prev.comparison_set.length));
+    var _topicSwitchTS = !!(_topicSignal && _prevNonTrivialTS && !_namedStrong && !_systemStatedSU
+      && ['price', 'list', 'code', 'procedure', 'fee'].indexOf(U.intent) === -1
+      && fu.kind !== 'compare_set' && fu.kind !== 'cheapest_of_set' && fu.kind !== 'alternatives' && fu.kind !== 'deictic_attr'
+      && ((_topicSignal.customer === 'business' && prev.customer_type !== 'business')
+        || (_topicSignal.customer === 'consumer' && prev.customer_type === 'business')));
+    if (_topicSwitchTS) {
+      eff.referents = [];
+      referentsCleared = prev.referents.length > 0;
+      eff.reco = null; eff.comparison_set = []; eff.scenario = null;
+      eff.metric = null; inherited.comparison_metric = null; eff.superScope = null;
+      eff.system_id = null;
+      eff.customer_type = _topicSignal.customer === 'business' ? 'business' : null;
+      eff.category = _topicSignal.category || (slotUpdates.category ? slotUpdates.category.value : null) || newCategory || null;
+      eff.division = eff.category === 'mobile' ? 'Mobile' : (eff.category ? 'FBB' : null);
+      eff.payment_type = slotUpdates.payment ? slotUpdates.payment.value : (U.billing || null);
+      eff.budgetMax = slotUpdates.budget && slotUpdates.budget.value.max != null ? slotUpdates.budget.value.max : (U.budget ? U.budget.max : null);
+      eff.budgetMin = slotUpdates.budget && slotUpdates.budget.value.min != null ? slotUpdates.budget.value.min : (U.budget && U.budget.min != null ? U.budget.min : null);
+      eff.budgetSoft = slotUpdates.budget ? !!slotUpdates.budget.value.soft : (U.budget ? !!U.budget.soft : null);
+      eff.quotaGB = slotUpdates.capacity && slotUpdates.capacity.value.gb != null ? slotUpdates.capacity.value.gb : (U.quotaGB != null ? U.quotaGB : null);
+      eff.intent = 'recommend';
+      return finish('topic_switch');
+    }
     /* comparison frame + budget update: refine INSIDE the set */
     if (CC && slotUpdates.budget && (prev.comparison_set || []).length >= 2 && !prev.reco && !_namedStrong) {
       var _cb = slotUpdates.budget.value;
@@ -5293,7 +5344,11 @@
     if (rr.needsAsk) return deicticClarifyAnswer(S, ctx, rr, rr.field);
     var field = rr.field;
     if (field !== 'quota' && field !== 'speed' && field !== 'price') return null;
-    var head = field === 'quota' ? 'فيه نسختين في كلامنا وكل واحدة سعتها مختلفة، فهقولك كل واحدة لوحدها:' : field === 'speed' ? 'فيه نسختين في كلامنا، فهقولك سرعة كل واحدة لوحدها:' : 'فيه نسختين في كلامنا، فهقولك سعر كل واحدة لوحدها:';
+    /* count wording must match the actual referent count — the
+       live 214024 run said «نسختين» while listing three members */
+    var _nRef = rr.candidates.length;
+    var _countW = _nRef === 2 ? 'نسختين' : _nRef + ' نسخ';
+    var head = field === 'quota' ? 'فيه ' + _countW + ' في كلامنا وكل واحدة سعتها مختلفة، فهقولك كل واحدة لوحدها:' : field === 'speed' ? 'فيه ' + _countW + ' في كلامنا، فهقولك سرعة كل واحدة لوحدها:' : 'فيه ' + _countW + ' في كلامنا، فهقولك سعر كل واحدة لوحدها:';
     var lines = rr.candidates.map(function (x) {
       return '<div class="chat-item"><b>' + esc(x.p.name) + '</b> (' + esc(x.ref.variant_label) + '): ' + fieldValueTxt(S, x, field) + '<br>' + pkgLine(S, x) + '</div>';
     });

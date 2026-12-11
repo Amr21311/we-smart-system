@@ -181,6 +181,29 @@
     return !!(u && (u.budget || u.capacity || u.category || u.payment || u.customer || u.people || u.noLandline));
   }
 
+  /* ---------- explicit topic signal ----------
+     A stated customer/topic identity («للمحل», «للبيت», Franco
+     mapped forms) is a topic signal, not a slot tweak: when it
+     differs from the live frame's customer identity the turn is
+     a topic_switch and NO frame refinement (comparison budget
+     re-rank, slot update) may capture it. A bare budget/capacity
+     update carries no topic signal and stays a slot_update.
+     Negated customer («مش للمحل») wins over the word it negates
+     (extractSlotUpdates already resolves that into u.customer). */
+  function explicitTopicSignal(q, qo, u) {
+    q = normalize(q);
+    u = u || {};
+    if (u.customer && u.customer.value === 'business') return { customer: 'business', category: u.category ? u.category.value : null, evidence: u.customer.evidence || 'محل/شركة' };
+    if (u.customer && u.customer.value === 'consumer') return { customer: 'consumer', category: u.category ? u.category.value : 'home', evidence: u.customer.evidence || 'استخدام شخصي' };
+    if (/(للمحل|للمكتب|للشركه|للشركة|للكافيه|للمطعم|نشاط تجاري|شغل تجاري|بيزنس|(^|\s)(محل|مكتب|شركه|شركة|كافيه|مطعم)(\s|$|؟|\?))/.test(q)) {
+      return { customer: 'business', category: u.category ? u.category.value : null, evidence: 'محل/شركة' };
+    }
+    if (/(للبيت|نت بيت|نت للبيت|انترنت منزلي|نت منزلي|للمنزل|في البيت|بيتي)/.test(q)) {
+      return { customer: 'consumer', category: 'home', evidence: 'للبيت' };
+    }
+    return null;
+  }
+
   /* ---------- inheritance matrix (structural) ----------
      needs: the NeedsProfile frame may carry into this turn.
      metric: the ranking metric may be inherited.
@@ -289,6 +312,7 @@
     compareMetricOf: compareMetricOf,
     extractSlotUpdates: extractSlotUpdates,
     hasSlotUpdate: hasSlotUpdate,
+    explicitTopicSignal: explicitTopicSignal,
     inheritanceFor: inheritanceFor,
     topicKeyOf: topicKeyOf,
     frameSnapshot: frameSnapshot,

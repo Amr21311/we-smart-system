@@ -45,6 +45,7 @@
     'kol': 'كل', 'shakhs': 'شخص', 'ashkhas': 'اشخاص', 'gaming': 'جيمنج', 'games': 'العاب', 'la3b': 'لعب',
     'sari3': 'سريع', 'sare3': 'سريع', 'sor3a': 'سرعه', 'sor3a': 'سرعه', 'giga': 'جيجا', 'gbs': 'جيجا',
     'shoghl': 'شغل', 'shoghl': 'شغل', 'elshoghl': 'الشغل', 'mahall': 'محل', 'elmahall': 'المحل',
+    'ma7al': 'محل', 'elma7al': 'المحل', 'ma7all': 'محل', 'maktab': 'مكتب', 'elMaktab': 'المكتب', 'sherka': 'شركه', 'sharka': 'شركه', 'elsharka': 'الشركه', 'business': 'بيزنس',
     'fatura': 'فاتوره', 'elfatura': 'الفاتوره', 'adfa3': 'ادفع', 'yedfa3': 'يدفع', 'akher': 'اخر',
     'we7dat': 'وحدات', 'wehdadat': 'وحدات', 'keteer': 'كتير', 'kteer': 'كتير', 'mokalmat': 'مكالمات',
     'a2al': 'اقل', 'arkhas': 'ارخص', 'ahsan': 'احسن', 'afdal': 'افضل', 'kwayes': 'كويس',
@@ -75,7 +76,7 @@
     return hits >= 1 && hits / toks.length >= 0.3;
   }
   function arabiziToArabic(raw) {
-    return String(raw || '').toLowerCase().split(/(\s+)/).map(function (part) {
+    var mapped = String(raw || '').toLowerCase().split(/(\s+)/).map(function (part) {
       if (!/\S/.test(part)) return part;
       var core = part.replace(/[^a-z0-9]/g, '');
       if (ARABIZI[core]) return part.replace(core, ARABIZI[core]);
@@ -84,6 +85,10 @@
       }
       return part;
     }).join('');
+    /* «lel ma7al» maps token-wise to «لل محل» — the Arabic
+       preposition joins its noun («للمحل»); downstream customer/
+       category patterns expect the joined form */
+    return mapped.replace(/(^|\s)لل\s+(محل|بيت|مكتب|شركه|موبايل|كافيه|مطعم)/g, '$1لل$2');
   }
 
   /* ---------- evidence spans ---------- */
