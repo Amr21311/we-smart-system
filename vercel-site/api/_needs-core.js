@@ -48,6 +48,7 @@
     'fatura': 'فاتوره', 'elfatura': 'الفاتوره', 'adfa3': 'ادفع', 'yedfa3': 'يدفع', 'akher': 'اخر',
     'we7dat': 'وحدات', 'wehdadat': 'وحدات', 'keteer': 'كتير', 'kteer': 'كتير', 'mokalmat': 'مكالمات',
     'a2al': 'اقل', 'arkhas': 'ارخص', 'ahsan': 'احسن', 'afdal': 'افضل', 'kwayes': 'كويس',
+    'a7san': 'احسن', 'qima': 'قيمه', 'qeema': 'قيمه', 'a3la': 'اعلي', 'sa3a': 'سعه', 'badeel': 'بديل', 'badil': 'بديل', 'ar5as': 'ارخص',
     'shokran': 'شكرا', 'law': 'لو', 'samaht': 'سمحت', 'delwa2ty': 'دلوقتي', 'naharda': 'النهارده',
     'yestahmel': 'يستحمل', 'yekaffi': 'يكفي', 'tekfini': 'تكفيني', 'tekfini': 'تكفيني', 'yekfini': 'يكفيني',
     '3a2d': 'عقد', 'el3a2d': 'العقد', 'eltezam': 'التزام', 'sanawi': 'سنوي', 'shahry': 'شهري',

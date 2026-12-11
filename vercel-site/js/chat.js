@@ -2480,6 +2480,134 @@
 
   /* ---------- main answer ---------- */
   /* household scenario recommendation: people x activities -> monthly GB + speed need -> grounded pick */
+  /* AI 5.0-2 Recommendation Engine route: deterministic mode
+     selection over the 5.0-1 NeedsProfile via reco-core; every
+     number comes from KB candidate fields, the justification card
+     is built by the core, and «الأفضل» wording is lawful only on
+     complete data (completeness guard). Fires on explicit mode
+     signals; household scenario asks keep scenarioAnswer ownership. */
+  function recoCandidates(S, U) {
+    return allPackages(S).filter(function (x) {
+      if (!sellable(S, x.p)) return false;
+      if (kindFor(S, x) !== 'package') return false;
+      if (/sa7el|ساحل/i.test(x.p.name) && !(U && U.seasonalAsk)) return false;
+      var pr = mEq(S, x.p, x.sys); if (pr == null || pr <= 0) return false;
+      return true;
+    }).map(function (x) {
+      var p = x.p, sys = x.sys;
+      var kc = S.kbCategory ? S.kbCategory(p, sys) : null;
+      var gb = p.billing || sys.billing || null;
+      return {
+        _x: x, id: p.id, name: p.name, sysId: sys.id, sysName: sys.name_ar,
+        division: sys.division, category: kc,
+        group: S.groupOfPackage(p, sys) === 'corp' ? 'corp' : 'consumer',
+        monthlyEq: mEq(S, p, sys), priceIncl: effPrice(S, p),
+        period: isAnnualP(p) ? 'annual' : isMonthlyP(p) ? 'monthly' : 'other',
+        periodRank: perRankOf(p),
+        quotaGB: mQM(S, p, sys.division === 'Mobile' ? 'mobile' : undefined),
+        speedMbps: p.speed_mbps != null ? p.speed_mbps : null,
+        billing: gb === 'postpaid' ? 'bill' : gb === 'prepaid' ? 'card' : (S.groupOfPackage(p, sys) === 'bill' ? 'bill' : S.groupOfPackage(p, sys) === 'card' ? 'card' : null),
+        sellable: true, grandfather: S.isGrandfather ? S.isGrandfather(p) : sys.availability === 'grandfather',
+        appRestricted: isAppRestricted(x), variantHome: p.variant === 'Home',
+        landlineRequired: sys.division === 'FBB' && kc !== 'air',
+        priceConfirmed: !!p.price_confirmed
+      };
+    });
+  }
+  function recoAnswer(S, raw, q, ctx, U, onlyModes) {
+    var RC = recoCoreChat();
+    if (!RC || !U.needs) return null;
+    /* topic-switch hygiene: context-inherited budget/customer_type
+       never leak into a fresh household ask (sequential-conversation
+       lesson) — inherited slots count only when this question still
+       speaks about money/business */
+    var profile = JSON.parse(JSON.stringify(U.needs));
+    var _budgetPhrase = /(ميزانيه|ميزانيتي|معايا|معاه|في حدود|لحد|جنيه|egp)/.test(q) || /\d{2,6}/.test(q);
+    if (profile.budget && profile.budget.source === 'context' && !_budgetPhrase) profile.budget = null;
+    var peopleAsk0 = /(اشخاص|افراد|عيله|عيلت|عائله|اسره|احنا|شخصين|اتنين|لاتنين|لوحدي|لوحده|والدتي|اطفال|ابني|بنتي|طالب|طلاب|محاضرات|زوم|اجتماعات|بيشتغل|بيشتغلوا|بيذاكر|شغل من البيت)/.test(q);
+    if (profile.customer_type && profile.customer_type.source === 'context' && !/(محل|شركه|شركة|مكتب|كافيه|مطعم|بيزنس|تجاري|نشاط)/.test(q)) profile.customer_type = null;
+    if (profile.payment_type && profile.payment_type.source === 'context' && !/(فاتوره|فاتورة|كارت|اخر الشهر|آخر الشهر|مقدم|مسبق|يدفع|ادفع)/.test(q)) profile.payment_type = null;
+    var qo = U.query || {};
+    var hasRef = !!((ctx && ctx.lastPackages && ctx.lastPackages.length) || (ctx && ctx.lastSystem));
+    var det = RC.detectMode(raw, Object.assign({}, qo, { _hasReference: hasRef }), profile);
+    if (!det) return null;
+    var mode = det.mode;
+    if (onlyModes && onlyModes.indexOf(mode) === -1) return null;
+    var biz = profile.customer_type && profile.customer_type.value === 'business';
+    /* elliptical budget follow-up («معايا 400 جنيه بس» after a stated
+       250GB need): the conversation's stated need resolves the
+       reference — adopt it so within_budget can state the shortfall */
+    if (!(profile.required_capacity && profile.required_capacity.gb) && ctx && ctx.needs && ctx.needs.required_capacity && ctx.needs.required_capacity.gb && /(ميزانيه|ميزانيتي|معايا|معاه|في حدود|لحد|جنيه|بس)/.test(q)) {
+      profile.required_capacity = profile.required_capacity || { gb: null, voice_units: null, speed_mbps: null };
+      profile.required_capacity.gb = ctx.needs.required_capacity.gb;
+    }
+    var needGB = profile.required_capacity && profile.required_capacity.gb ? profile.required_capacity.gb.value : null;
+    var budget = profile.budget && profile.budget.max != null ? profile.budget.max : null;
+    var peopleAsk = peopleAsk0;
+    /* ownership gates (5.0-2 gate round): the recommendation engine
+       owns mode asks with a stated need/budget/business signal;
+       named products/systems, price/list asks, voice asks and plain
+       budget rankings stay with their established Gold-verified
+       routes — reco never hijacks them */
+    var _namedSysR = findSystem(S, raw);
+    if (_namedSysR && _namedSysR.score >= 20) return null;
+    if (qo.system_id) return null;
+    if (['price', 'list', 'compare', 'code', 'procedure', 'fee'].indexOf(U.intent) !== -1) return null;
+    if (qo.voice_units || (/(مكالمات|دقايق|دقائق|وحدات)/.test(q) && !/(جيجا|داتا)/.test(q))) return null;
+    if (/(مكالمات|دقايق|دقائق)/.test(q) && /(نت|جيجا|داتا)/.test(q) && needGB == null && budget == null) return null; /* voice+data bundle asks stay with the Mix/bundled route */
+    if (/(من غير|بدون)\s*(مكالمات|دقايق|صوت)/.test(q)) return null; /* data-only asks stay with their route */
+    if (profile.capacity_evidence && !biz) return null; /* scenarioAnswer owns usage-evidence asks */
+    var _purpose = profile.usage_purpose && profile.usage_purpose.value;
+    if (_purpose && ['gaming', 'streaming', 'work_from_home', 'study', 'social', 'downloads'].indexOf(_purpose) !== -1 && !biz) return null;
+    if (!profile.service_category && needGB != null && !biz) return null; /* quota asks stay with homeQuotaAnswer's dual presentation */
+    if ((mode === 'best_fit' || mode === 'usage_fit' || mode === 'within_budget') && peopleAsk && !profile.arabizi && !biz) return null; /* scenarioAnswer owns household asks, budget ones included */
+    if (mode === 'best_fit' && !profile.service_category && needGB != null && budget == null) return null; /* quota-only ask: homeQuotaAnswer owns the dual-category presentation */
+    if (mode === 'within_budget' && needGB == null && !biz && !profile.capacity_evidence) return null; /* plain budget ranking stays with budgetAnswer */
+    if (mode === 'best_fit' && !profile.capacity_evidence && !biz && needGB == null) return null;
+    if (mode === 'best_fit' && biz && budget == null && needGB == null) return null;
+    if (mode === 'best_fit' && det.signal === 'intent' && !biz && budget == null && !profile.arabizi) return null;
+    if (mode === 'cheapest' && needGB == null && !biz) return null;
+    if (mode === 'cheapest' && U.superlative === 'cheapest' && needGB == null) return null; /* superlative owns plain cheapest rankings, corp pool included */
+    if (mode === 'best_value' && U.perGB && needGB == null && budget == null && !biz && !profile.arabizi) return null; /* superlative perGB owns the plain value ranking */
+    if (mode === 'highest_capacity' && needGB == null && !biz) return null; /* plain capacity ranking stays with superlative */
+    if (mode === 'highest_capacity' && U.superlative === 'biggest' && needGB == null) return null;
+    if (U.superlative === 'priciest') return null;
+    var refId = (ctx && ctx.lastPackages && ctx.lastPackages[0]) || null;
+    var res = RC.recommend(profile, recoCandidates(S, U), { raw: raw, qo: qo, mode: mode, referenceId: refId });
+    if (res.clarify) {
+      return { html: esc(res.clarify.question_ar), ctx: { needs: profile }, chips: (res.clarify.options || []).map(function (o) { return { label: o.label, send: o.send }; }), selection: { kind: 'clarify', productIds: [], systemId: null, names: [], numbers: {} } };
+    }
+    if (!res.pick) return null;
+    var pickX = res.pick._x;
+    var MODE_TITLES = { best_fit: '🎯 الترشيح الأنسب لاحتياجك', cheapest: '💰 أرخص اختيار بيحقق الشروط', highest_capacity: '📦 أعلى سعة متاحة', best_value: res.bestWordingAllowed ? '🏆 أحسن قيمة مقابل السعر' : '🎯 أحسن قيمة بين الباقات اللي سعتها مسجلة', within_budget: '💰 الترشيح جوه ميزانيتك', usage_fit: '🎯 ترشيح مناسب لاستخدامك', alternatives: '🔀 بدائل للباقة اللي بنتكلم عنها' };
+    var h = '<b>' + esc(MODE_TITLES[mode] || '🎯 الترشيح') + ':</b><br>' + pkgLine(S, pickX);
+    if (res.overBudget) h += ' <span class="badge amber">فوق الميزانية — للمقارنة</span>';
+    var j = res.justification;
+    if (j && (j.reasons.length || j.limits.length || j.diffs.length)) {
+      h += '<br>📌 <b>بطاقة التبرير:</b>';
+      if (j.reasons.length) h += '<br>✅ ليه الترشيح ده؟ ' + j.reasons.map(function (r) { return esc(r); }).join('؛ ') + '.';
+      if (j.limits.length) h += '<br>⚠️ حدود الترشيح: ' + j.limits.map(function (r) { return esc(r); }).join('؛ ') + '.';
+      if (j.diffs.length) h += '<br>⚖️ البدائل والفروق: ' + j.diffs.map(function (d) { return '<b>' + esc(d.name) + '</b> — ' + esc(d.text); }).join('؛ ') + '.';
+    }
+    if (!res.completeness.complete) h += '<br>📌 ملحوظة: فيه بيانات ناقصة في الترشيح ده (' + esc(res.completeness.missing.join('، ')) + ') — فالترشيح مبني على البيانات المسجلة بس، مش حكم نهائي على كل الباقات.';
+    if (res.annualLane) h += '<br>📅 بديل سنوي للمقارنة فقط (سنوية — خارج الميزانية الشهرية): <b>' + esc(res.annualLane.name) + '</b> — ' + money(S, res.annualLane.priceIncl) + '/سنة (تعادل ≈' + money(S, res.annualLane.monthlyEq) + '/شهر) — 📦 ' + (res.annualLane.quotaGB != null ? Math.round(res.annualLane.quotaGB * 100) / 100 + ' جيجا/شهر' : 'سعة غير مسجلة') + upfrontTxt(S, res.annualLane._x) + '.';
+    if (biz) h += '<br>📌 التعاقد التجاري بيحتاج مستندات النشاط (سجل تجاري/بطاقة ضريبية حسب الحالة) — أكّد الأوراق من الفرع قبل التعاقد.';
+    h += srcLine(S, pickX.sys, pickX.p);
+    h += pkgActions(pickX);
+    var ids = [res.pick.id].concat(res.alternatives.map(function (a) { return a.id; }));
+    var names = [res.pick.name].concat(res.alternatives.map(function (a) { return a.name; }));
+    return {
+      html: h,
+      ctx: { needs: profile, lastPackages: [res.pick.id], lastSystem: pickX.sys.id, reco: { mode: mode } },
+      chips: [
+        { label: '🔀 بديل أرخص', send: 'عايز بديل أرخص' },
+        { label: '🏆 أحسن قيمة مقابل سعر', send: 'ايه أحسن قيمة مقابل سعر؟' },
+        { label: '📦 أعلى سعة في حدود ٥٠٠', send: 'ايه أعلى سعة في حدود 500 جنيه؟' },
+        { label: '💰 أرخص حاجة', send: 'عايز أرخص حاجة' }
+      ],
+      selection: { kind: 'answer', productIds: ids, systemId: pickX.sys.id, names: names, numbers: {} }
+    };
+  }
   function scenarioAnswer(S, raw, q, ctx) {
     /* a stated budget without a household/usage scenario is a budget
        ranking, never a usage clarification («داتا موبايل في حدود ميت») */
@@ -3415,6 +3543,13 @@
     _ncChat = root.WENeedsCore || null;
     if (!_ncChat && typeof module !== 'undefined' && module.exports) { try { _ncChat = require('./needs-core.js'); } catch (e) { _ncChat = null; } }
     return _ncChat;
+  }
+  var _rcChat = null;
+  function recoCoreChat() {
+    if (_rcChat) return _rcChat;
+    _rcChat = root.WERecoCore || null;
+    if (!_rcChat && typeof module !== 'undefined' && module.exports) { try { _rcChat = require('./reco-core.js'); } catch (e) { _rcChat = null; } }
+    return _rcChat;
   }
   function understand(S, raw, q, ctx) {
     var QC = queryCoreChat();
@@ -5357,6 +5492,10 @@
        ask, never an attribute read of the live variants — rank the
        conversation system cheapest-first, excluding the discussed
        referents themselves (ADV-08) */
+    /* AI 5.0-2 alternatives mode: «بديل أرخص» against a live referent
+       is a recommendation-mode ask, answered with diffs (monthly-first,
+       nearest-below) — before the legacy same-system cheaper-tier list */
+    if (!_xCmp && /(بديل|بدايل|بدائل)/.test(q) && !/(كود|اوراق|خطوات|رسوم|قارن|مقارنه|الفرق)/.test(q)) { var _recoAlt = recoAnswer(S, raw, q, ctx, U, ['alternatives']); if (_recoAlt) return _recoAlt; }
     var _altSysId = stateOf(ctx).system_id || ctx.lastSystem || null;
     if (U.superlative === 'cheapest' && /بديل/.test(q) && _altSysId && !/(كود|اوراق|خطوات|رسوم|قارن|مقارنه|الفرق)/.test(q)) {
       var _altSys = S.getSystem(_altSysId);
@@ -5405,6 +5544,11 @@
        system; qualified asks like «انديجو بلس» flow normally). */
     var _indigoGrp = indigoGroupAnswer(S, raw, q);
     if (_indigoGrp) return _indigoGrp;
+    /* AI 5.0-2 Recommendation Engine: explicit mode asks (value with
+       need/budget, budget+need, business fit, Franco-Arabic) with
+       justification cards; ownership gates inside recoAnswer keep
+       superlative/business/scenario routes intact for plain asks */
+    if (!_xCmp && U.intent !== 'code' && U.intent !== 'procedure' && U.intent !== 'fee' && !/(كود|اكواد|اوراق|خطوات|رسوم|اجراءات|مستندات|قارن|مقارنه|الفرق بين)/.test(q)) { var _reco = recoAnswer(S, raw, q, ctx, U); if (_reco) return _reco; }
     var _sup = superlativeAnswer(S, raw, q, ctx, U); if (_sup) return _sup;
     var _ei = earlyIntents(S, raw, q, ctx, _xCmp); if (_ei) return _ei;
     /* Phase ب (RCA-16): business asks route to corporate pools before
