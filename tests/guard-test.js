@@ -45,6 +45,13 @@ t('sentence-bound right package passes', verifyReply('باقة MEGA 250GB سعر
 t('two packages one sentence both grounded', verifyReply('باقة SUPER 250GB بـ450.30 وباقة MEGA 250GB بـ672.60 جنيه.', GROUND) === true);
 t('two packages swapped fails', verifyReply('باقة SUPER 250GB بـ672.60 وباقة MEGA 250GB بـ450.30 جنيه.', GROUND) === false);
 
+/* name-token price leak: a decimal money claim must be price-grounded
+   (decimal or money-adjacent in ground), not a package-name token */
+const GROUND_DUETTO = 'باقة: دويتو 299 | نظام: تليفونت — إنترنت وصوت | السعر شامل الضريبة: 263.02 جنيه | السعة: 250 جيجا';
+t('name-token 299.00 money claim fails', verifyReply('WE OneHome Duetto 299: 299.00 ج/شهر شامل الضريبة.', GROUND_DUETTO) === false);
+t('real Duetto price 263.02 passes', verifyReply('باقة دويتو 299 سعرها 263.02 ج/شهر شامل الضريبة.', GROUND_DUETTO) === true);
+t('name token as bare tier reference passes', verifyReply('باقة دويتو 299 موقوفة للاشتراك الجديد.', GROUND_DUETTO) === true);
+
 /* competitor / web numbers are NOT exempt */
 t('competitor number not exempt', verifyReply('عرض فودافون بـ299.99 جنيه بس.', GROUND) === false);
 t('competitor grounded number passes only if in facts', verifyReply('باقة WE Gold Home 600 سعرها 751.86 جنيه، وهي أرخص من المنافسين.', GROUND) === true);

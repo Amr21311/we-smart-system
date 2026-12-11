@@ -51,6 +51,20 @@ const strip = h => String(h || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ')
   check('invented price rejected (client)', Chat.validateFinal(invented, r.selection, ground) === false);
   check('invented price rejected (server guard)', guard.verifyReply(invented, ground) === false);
 
+  /* Duetto name-token price leak (live polish 2026-12-11): the
+     composer phrased «WE OneHome Duetto 299: 299.00 ج/شهر» — the
+     name token 299 passed as a grounded price. KB truth: دويتو 299
+     (telephonet-299) = 263.02 ج/شهر. A decimal money claim must be
+     price-grounded in the locked answer, never a name token. */
+  const rd = Chat.answer(S, 'سعر دويتو 299', {});
+  const gD = strip(rd.html) + '\n' + Chat.factsMeta(S, 'سعر دويتو 299', rd.ctx || {}).text;
+  check('Duetto answer carries KB price 263.02', strip(rd.html).includes('263.02'));
+  check('Duetto lock priceNumbers exclude name token 299', !!(rd.selection && rd.selection.priceNumbers && rd.selection.priceNumbers['263.02'] && !rd.selection.priceNumbers['299']));
+  check('name-token price 299.00 rejected (client)', Chat.validateFinal('WE OneHome Duetto 299: 299.00 ج/شهر شامل الضريبة.', rd.selection, gD) === false);
+  check('name-token price 299.00 rejected (server guard)', guard.verifyReply('WE OneHome Duetto 299: 299.00 ج/شهر شامل الضريبة.', gD) === false);
+  check('faithful Duetto phrasing accepted (client)', Chat.validateFinal('باقة دويتو 299 سعرها 263.02 ج/شهر شامل الضريبة، وهي موقوفة للاشتراك الجديد.', rd.selection, gD) === true);
+  check('faithful Duetto phrasing accepted (server guard)', guard.verifyReply('باقة دويتو 299 سعرها 263.02 ج/شهر شامل الضريبة، وهي موقوفة للاشتراك الجديد.', gD) === true);
+
   /* superlative lock: composer may not re-rank */
   const rs = Chat.answer(S, 'اغلى نظام فاتوره', {});
   const gS = strip(rs.html) + '\n' + Chat.factsMeta(S, 'اغلى نظام فاتوره', rs.ctx || {}).text;

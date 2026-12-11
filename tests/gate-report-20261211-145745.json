@@ -1,0 +1,2782 @@
+{
+ "meta": {
+  "gate": "scripts/gate.js (Phase 8 part A)",
+  "at": "2026-12-11T12:57:45.024Z",
+  "build_stamp_before": "wesmart-20261211143407",
+  "build_stamp_after": "wesmart-20261211143417",
+  "node": "v24.22.1",
+  "duration_ms": 1415768,
+  "holdout": "NOT run — frozen measurement, excluded from gate pass/fail by design",
+  "exit_code_rule": "0 all pass · 1 flaky-only · 2 hard failure"
+ },
+ "build": {
+  "changed_files": [
+   "vercel-site/sw.js"
+  ],
+  "removed_files": []
+ },
+ "invariants": {
+  "data_sha256": "48efd8318ffe2d30824f9b320cb1f00f0250b4ddd67d0db0edce3e712df125d8",
+  "data_sha_unchanged": true,
+  "serverless_functions": 11,
+  "function_budget_ok": true
+ },
+ "suites": [
+  {
+   "name": "build",
+   "verdict": "pass",
+   "flake_sensitive": false,
+   "runs": [
+    {
+     "label": "build",
+     "command": "node scripts/build.js",
+     "exit_code": 0,
+     "timed_out": false,
+     "duration_ms": 8195,
+     "ok": true,
+     "parsed": null,
+     "summary_line": "text-registry: 2906 keys from 3253 static segments",
+     "tail": [
+      "app: 8 parts, 316403 bytes",
+      "query-core: canonical analyzer copied to js/query-core.js + api/_query-core.js (142792 bytes, sha256 9b1bc757365c)",
+      "metric-core: canonical metric contract copied to js/metric-core.js + api/_metric-core.js (27810 bytes, sha256 5b6ce46b883b)",
+      "code-db-core: canonical code policy copied to js/code-db-core.js + api/_code-db-core.js (42641 bytes, sha256 34ee5ddc05a2); browser data 264 entities, 108425 bytes (9038 gzip)",
+      "product-schema: slim server projection api/_product-schema-slim.json emitted before consumers (see build-product-schema log on standalone runs)",
+      "min: 22 js files minified to js/min/ (gzip 498621 -> 364444 bytes)",
+      "retrieval-index: 1207 docs, 1143098 bytes (133248 gzip)",
+      "data: api/_client-kb.json (server-only, provenance-scrubbed), 534115 chars, sha256 88274da0, kb kb-88274da000ba",
+      "kb: api/_kb-data.json 780938 bytes (63 systems, 28 coach scenarios)",
+      "kb-meta: 2570 facts, billing materialized 159, open conflicts 59 (registry-generated)",
+      "sw: wesmart-20261211143417",
+      "text-registry: 2906 keys from 3253 static segments"
+     ],
+     "output_bytes": 1150
+    }
+   ],
+   "variance": {
+    "runs": 1,
+    "passes": 1,
+    "pass_counts": [
+     null
+    ],
+    "duration_min_ms": 8195,
+    "duration_max_ms": 8195
+   }
+  },
+  {
+   "name": "ai-eval",
+   "verdict": "pass",
+   "flake_sensitive": false,
+   "runs": [
+    {
+     "label": "chain",
+     "command": "node tests/ai-eval.js",
+     "exit_code": 0,
+     "timed_out": false,
+     "duration_ms": 40633,
+     "ok": true,
+     "parsed": {
+      "pass": 410,
+      "fail": 0,
+      "total": 410
+     },
+     "summary_line": "AI-EVAL: 410 passed, 0 failed, total 410",
+     "tail": [
+      "AI-EVAL: 410 passed, 0 failed, total 410"
+     ],
+     "output_bytes": 41
+    }
+   ],
+   "variance": {
+    "runs": 1,
+    "passes": 1,
+    "pass_counts": [
+     "410/410"
+    ],
+    "duration_min_ms": 40633,
+    "duration_max_ms": 40633
+   }
+  },
+  {
+   "name": "fuzz-overnight",
+   "verdict": "pass",
+   "flake_sensitive": false,
+   "runs": [
+    {
+     "label": "chain",
+     "command": "node tests/fuzz-overnight.js",
+     "exit_code": 0,
+     "timed_out": false,
+     "duration_ms": 32089,
+     "ok": true,
+     "parsed": {
+      "pass": 1924,
+      "fail": 0,
+      "total": 1924
+     },
+     "summary_line": "FUZZ OVERNIGHT: 1924 passed, 0 failed, phrasings 317",
+     "tail": [
+      "FUZZ OVERNIGHT: 1924 passed, 0 failed, phrasings 317"
+     ],
+     "output_bytes": 54
+    }
+   ],
+   "variance": {
+    "runs": 1,
+    "passes": 1,
+    "pass_counts": [
+     "1924/1924"
+    ],
+    "duration_min_ms": 32089,
+    "duration_max_ms": 32089
+   }
+  },
+  {
+   "name": "qa-sweep",
+   "verdict": "pass",
+   "flake_sensitive": false,
+   "runs": [
+    {
+     "label": "chain",
+     "command": "node tests/qa-sweep.js",
+     "exit_code": 0,
+     "timed_out": false,
+     "duration_ms": 145570,
+     "ok": true,
+     "parsed": {
+      "pass": 2099,
+      "fail": 0,
+      "total": 2099
+     },
+     "summary_line": "QA SWEEP: 2099 passed, 0 failed (sampled 111 price cases)",
+     "tail": [
+      "QA SWEEP: 2099 passed, 0 failed (sampled 111 price cases)"
+     ],
+     "output_bytes": 59
+    }
+   ],
+   "variance": {
+    "runs": 1,
+    "passes": 1,
+    "pass_counts": [
+     "2099/2099"
+    ],
+    "duration_min_ms": 145570,
+    "duration_max_ms": 145570
+   }
+  },
+  {
+   "name": "qa-sweep2",
+   "verdict": "pass",
+   "flake_sensitive": false,
+   "runs": [
+    {
+     "label": "chain",
+     "command": "node tests/qa-sweep2.js",
+     "exit_code": 0,
+     "timed_out": false,
+     "duration_ms": 583296,
+     "ok": true,
+     "parsed": {
+      "pass": 26106,
+      "fail": 0,
+      "total": 26106
+     },
+     "summary_line": "QA SWEEP 2: 26106 passed, 0 failed (packages 364, codes 232, procedures 98)",
+     "tail": [
+      "QA SWEEP 2: 26106 passed, 0 failed (packages 364, codes 232, procedures 98)",
+      "total failures: 0"
+     ],
+     "output_bytes": 95
+    }
+   ],
+   "variance": {
+    "runs": 1,
+    "passes": 1,
+    "pass_counts": [
+     "26106/26106"
+    ],
+    "duration_min_ms": 583296,
+    "duration_max_ms": 583296
+   }
+  },
+  {
+   "name": "chat-test",
+   "verdict": "pass",
+   "flake_sensitive": false,
+   "runs": [
+    {
+     "label": "chain",
+     "command": "node tests/chat-test.js",
+     "exit_code": 0,
+     "timed_out": false,
+     "duration_ms": 5634,
+     "ok": true,
+     "parsed": {
+      "pass": 72,
+      "fail": 0,
+      "total": 72
+     },
+     "summary_line": "72 passed, 0 failed",
+     "tail": [
+      "PASS list gold packages",
+      "PASS list home internet = Space",
+      "PASS specific price still priceAnswer",
+      "PASS cheapest follow-up after list",
+      "PASS explain OneHome lists packages",
+      "PASS dialect list mobile",
+      "PASS list Life prices",
+      "PASS objection quota-theft",
+      "PASS objection bill-jump",
+      "PASS objection no-unlimited",
+      "PASS objection app-broken",
+      "72 passed, 0 failed"
+     ],
+     "output_bytes": 2714
+    }
+   ],
+   "variance": {
+    "runs": 1,
+    "passes": 1,
+    "pass_counts": [
+     "72/72"
+    ],
+    "duration_min_ms": 5634,
+    "duration_max_ms": 5634
+   }
+  },
+  {
+   "name": "superlative-test",
+   "verdict": "pass",
+   "flake_sensitive": false,
+   "runs": [
+    {
+     "label": "chain",
+     "command": "node tests/superlative-test.js",
+     "exit_code": 0,
+     "timed_out": false,
+     "duration_ms": 5475,
+     "ok": true,
+     "parsed": {
+      "pass": 99,
+      "fail": 0,
+      "total": 99
+     },
+     "summary_line": "PASS Q8 WE Pay honest admission, no invented fees",
+     "tail": [
+      "PASS GF subscribe refused «تظبيط القديم»",
+      "PASS GF sell refused «كنترول القديم»",
+      "PASS GF subscribe refused «كنترول القديم»",
+      "PASS GF sell refused «جراندفاذر كنترول»",
+      "PASS GF subscribe refused «جراندفاذر كنترول»",
+      "PASS GF sell refused «12 قرش»",
+      "PASS GF subscribe refused «12 قرش»",
+      "PASS GF sell refused «اتناشر قرش»",
+      "PASS GF subscribe refused «اتناشر قرش»",
+      "PASS Q7 Nitro X both codes + conflict warning",
+      "PASS Q8 WE Pay honest admission, no invented fees",
+      "SUPERLATIVE: 99/99"
+     ],
+     "output_bytes": 5235
+    }
+   ],
+   "variance": {
+    "runs": 1,
+    "passes": 1,
+    "pass_counts": [
+     "99/99"
+    ],
+    "duration_min_ms": 5475,
+    "duration_max_ms": 5475
+   }
+  },
+  {
+   "name": "min-parity-test",
+   "verdict": "pass",
+   "flake_sensitive": false,
+   "runs": [
+    {
+     "label": "chain",
+     "command": "node tests/min-parity-test.js",
+     "exit_code": 0,
+     "timed_out": false,
+     "duration_ms": 2387,
+     "ok": true,
+     "parsed": {
+      "pass": 18,
+      "fail": 0,
+      "total": 18
+     },
+     "summary_line": "PASS MIN correction → home internet",
+     "tail": [
+      "PASS MIN Q7 Nitro X codes + conflict warning",
+      "PASS MIN Q8 WE Pay honest admission",
+      "PASS MIN Q9 Gold 600 staff headline 452.41, never 375.93/376.20",
+      "PASS MIN Q10 budget honesty leads",
+      "PASS MIN Q11 no-landline → WE Air range",
+      "PASS MIN deterministic lock on superlative",
+      "PASS MIN deterministic lock on price answer",
+      "PASS MIN follow-up cheapest inherits scope → 383",
+      "PASS MIN topic switch → ELITE 3,990",
+      "PASS MIN negation → card scope, no bill winner",
+      "PASS MIN correction → home internet",
+      "min-parity: 18 pass, 0 fail"
+     ],
+     "output_bytes": 939
+    }
+   ],
+   "variance": {
+    "runs": 1,
+    "passes": 1,
+    "pass_counts": [
+     "18/18"
+    ],
+    "duration_min_ms": 2387,
+    "duration_max_ms": 2387
+   }
+  },
+  {
+   "name": "deterministic-test",
+   "verdict": "pass",
+   "flake_sensitive": false,
+   "runs": [
+    {
+     "label": "chain",
+     "command": "node tests/deterministic-test.js",
+     "exit_code": 0,
+     "timed_out": false,
+     "duration_ms": 1043,
+     "ok": true,
+     "parsed": {
+      "pass": 23,
+      "fail": 0,
+      "total": 23
+     },
+     "summary_line": "PASS trace list summaries",
+     "tail": [
+      "PASS Duetto lock priceNumbers exclude name token 299",
+      "PASS name-token price 299.00 rejected (client)",
+      "PASS name-token price 299.00 rejected (server guard)",
+      "PASS faithful Duetto phrasing accepted (client)",
+      "PASS faithful Duetto phrasing accepted (server guard)",
+      "PASS superlative faithful phrasing accepted",
+      "PASS superlative GF re-rank rejected",
+      "PASS trace stored",
+      "PASS trace secret keys stripped",
+      "PASS trace digit runs redacted",
+      "PASS trace list summaries",
+      "deterministic: 23 pass, 0 fail"
+     ],
+     "output_bytes": 1032
+    }
+   ],
+   "variance": {
+    "runs": 1,
+    "passes": 1,
+    "pass_counts": [
+     "23/23"
+    ],
+    "duration_min_ms": 1043,
+    "duration_max_ms": 1043
+   }
+  },
+  {
+   "name": "metric-core-test",
+   "verdict": "pass",
+   "flake_sensitive": false,
+   "runs": [
+    {
+     "label": "chain",
+     "command": "node tests/metric-core-test.js",
+     "exit_code": 0,
+     "timed_out": false,
+     "duration_ms": 149,
+     "ok": true,
+     "parsed": {
+      "pass": 62,
+      "total": 62,
+      "fail": 0
+     },
+     "summary_line": "metric-core: 62/62 passed",
+     "tail": [
+      "PASS H4 annual budget contains by annual total (6000 annual within 8000/yr covers 480)",
+      "PASS H4b annual budget 6000: 3600 within but shortfall (300/mo < 480)",
+      "PASS H5 ok state with cheapest covering within",
+      "PASS H6 none state below every package",
+      "PASS I1 typed pool excludes addons by kind",
+      "PASS I2 device kind detected",
+      "PASS I3 recharge kind detected",
+      "PASS I4 once packages excluded from price ranking pool",
+      "PASS J1 breakdown carries monthly equivalent + 12-month total",
+      "PASS J2 breakdown carries monthly quota",
+      "PASS J3 breakdown staff from table",
+      "metric-core: 62/62 passed"
+     ],
+     "output_bytes": 2774
+    }
+   ],
+   "variance": {
+    "runs": 1,
+    "passes": 1,
+    "pass_counts": [
+     "62/62"
+    ],
+    "duration_min_ms": 149,
+    "duration_max_ms": 149
+   }
+  },
+  {
+   "name": "budget-policy-test",
+   "verdict": "pass",
+   "flake_sensitive": false,
+   "runs": [
+    {
+     "label": "chain",
+     "command": "node tests/budget-policy-test.js",
+     "exit_code": 0,
+     "timed_out": false,
+     "duration_ms": 1026,
+     "ok": true,
+     "parsed": {
+      "pass": 16,
+      "fail": 0,
+      "total": 16
+     },
+     "summary_line": "PASS B6 no non-monthly item marked withinBudget",
+     "tail": [
+      "PASS B1 annual 3600 not in headline part",
+      "PASS B2 biggest-in-500 headlines monthly SUPER 250",
+      "PASS B2 annual 3600 only in comparison lane",
+      "PASS B3 budget-500 headline is monthly within budget",
+      "PASS B3 no annual package headlined as in-budget",
+      "PASS B4 annual budget 8000 covers 480 (6000 annual 7,900.20)",
+      "PASS B4 annual budget does not lead with monthly shortfall",
+      "PASS B5 OneHome annual 2400 not in-budget headline",
+      "PASS B5 shortfall honesty leads",
+      "PASS B6 advisor top is monthly within budget",
+      "PASS B6 no non-monthly item marked withinBudget",
+      "BUDGET-POLICY: 16/16"
+     ],
+     "output_bytes": 783
+    }
+   ],
+   "variance": {
+    "runs": 1,
+    "passes": 1,
+    "pass_counts": [
+     "16/16"
+    ],
+    "duration_min_ms": 1026,
+    "duration_max_ms": 1026
+   }
+  },
+  {
+   "name": "concepts-test",
+   "verdict": "pass",
+   "flake_sensitive": false,
+   "runs": [
+    {
+     "label": "chain",
+     "command": "node tests/concepts-test.js",
+     "exit_code": 0,
+     "timed_out": false,
+     "duration_ms": 1313,
+     "ok": true,
+     "parsed": {
+      "pass": 69,
+      "fail": 0,
+      "total": 69
+     },
+     "summary_line": "PASS chat business superlative stays in corp pool",
+     "tail": [
+      "PASS assumption: stated household size is not an assumption",
+      "PASS assumption: unstated household size labelled",
+      "PASS browser/server concept parity",
+      "PASS chat RCA-05: postpaid labelled answer, no admission",
+      "PASS chat RCA-06: Gold 2300 units headline, never Adapter",
+      "PASS chat RCA-10: usage-aware clarify with assumption",
+      "PASS chat RCA-13: add-on families incl. WE Air add-on",
+      "PASS chat RCA-16: business pool headlines Business Air 290",
+      "PASS chat RCA-12: negation holds, assumption labelled",
+      "PASS chat named-entity: business price unaffected by routing",
+      "PASS chat business superlative stays in corp pool",
+      "CONCEPTS: 69/69"
+     ],
+     "output_bytes": 3673
+    }
+   ],
+   "variance": {
+    "runs": 1,
+    "passes": 1,
+    "pass_counts": [
+     "69/69"
+    ],
+    "duration_min_ms": 1313,
+    "duration_max_ms": 1313
+   }
+  },
+  {
+   "name": "query-core-test",
+   "verdict": "pass",
+   "flake_sensitive": false,
+   "runs": [
+    {
+     "label": "chain",
+     "command": "node tests/query-core-test.js",
+     "exit_code": 0,
+     "timed_out": false,
+     "duration_ms": 1012,
+     "ok": true,
+     "parsed": {
+      "pass": 58,
+      "fail": 0,
+      "total": 58
+     },
+     "summary_line": "PASS named price leads: بكام باقة سبيس 250",
+     "tail": [
+      "PASS ب RCA-10 usage heavy + choice + clarify",
+      "PASS ب RCA-12 negation holds over concepts",
+      "PASS ب payment choice declared ambiguous, never picked",
+      "PASS ب procedure beneficiary is not customer_type",
+      "PASS ب named entity keeps price intent over business concept",
+      "PASS ب out-of-scope: no concept invents a domain",
+      "PASS ب schema: concept fields present",
+      "PASS ب كود التجديد -> operation renewal",
+      "PASS named price leads: what is the price of SUPER 250GB",
+      "PASS named price leads: سعر سوبر 250",
+      "PASS named price leads: بكام باقة سبيس 250",
+      "QUERY-CORE: 58/58"
+     ],
+     "output_bytes": 2603
+    }
+   ],
+   "variance": {
+    "runs": 1,
+    "passes": 1,
+    "pass_counts": [
+     "58/58"
+    ],
+    "duration_min_ms": 1012,
+    "duration_max_ms": 1012
+   }
+  },
+  {
+   "name": "wz-test",
+   "verdict": "pass",
+   "flake_sensitive": false,
+   "runs": [
+    {
+     "label": "chain",
+     "command": "node tests/wz-test.js",
+     "exit_code": 0,
+     "timed_out": false,
+     "duration_ms": 3932,
+     "ok": true,
+     "parsed": {
+      "pass": 35,
+      "fail": 0,
+      "total": 35
+     },
+     "summary_line": "PASS WZ-34 referent code ask resolves or asks variant",
+     "tail": [
+      "PASS WZ-18 two referents never silent [0]",
+      "PASS WZ-19 deictic code clarifies",
+      "PASS WZ-25 typed state complete, turn=3",
+      "PASS WZ-27 elliptical inherits priciest -> ELITE",
+      "PASS WZ-28 correction rebuilds on 890",
+      "PASS WZ-29 correction keeps cheapest, fixes category",
+      "PASS WZ-30 topic switch, no SUPER leak",
+      "PASS WZ-31 reset then deictic clarifies",
+      "PASS WZ-32 clear question ignores mobile context",
+      "PASS WZ-33 forged client claims re-derived server-side",
+      "PASS WZ-34 referent code ask resolves or asks variant",
+      "WZ: 35 pass, 0 fail"
+     ],
+     "output_bytes": 1718
+    }
+   ],
+   "variance": {
+    "runs": 1,
+    "passes": 1,
+    "pass_counts": [
+     "35/35"
+    ],
+    "duration_min_ms": 3932,
+    "duration_max_ms": 3932
+   }
+  },
+  {
+   "name": "ai-core-rca-test",
+   "verdict": "pass",
+   "flake_sensitive": false,
+   "runs": [
+    {
+     "label": "chain",
+     "command": "node tests/ai-core-rca-test.js",
+     "exit_code": 0,
+     "timed_out": false,
+     "duration_ms": 4168,
+     "ok": true,
+     "parsed": {
+      "pass": 20,
+      "fail": 0,
+      "total": 20
+     },
+     "summary_line": "PASS RCA-20 [regression] Telephonet sell refused + OneHome successor",
+     "tail": [
+      "PASS RCA-15 [أ] mobile-data flow, never FBB",
+      "PASS RCA-16 [ب-must] «المحل» -> business packages or customer-type clarification",
+      "PASS RCA-17 [أ] Gold 600 referent labeled by variant or clarified; trace proves 2 referents",
+      "PASS RCA-18 [أ] cheapest intent inherited across category switch -> SUPER 100GB 171; elliptical transition traced",
+      "PASS RCA-19 [ج-must] monthly-equivalent comparison metric holds across turns",
+      "PASS RCA-20 [regression] Telephonet sell refused + OneHome successor",
+      "Layer metrics (skeleton):",
+      "  intent: 20/20",
+      "  entity: 20/20",
+      "  retrieval: 19/20",
+      "  answer: 20/20",
+      "RCA: must-pass 20/20, expected-fail 0, xpass 0"
+     ],
+     "output_bytes": 1661
+    }
+   ],
+   "variance": {
+    "runs": 1,
+    "passes": 1,
+    "pass_counts": [
+     "20/20"
+    ],
+    "duration_min_ms": 4168,
+    "duration_max_ms": 4168
+   }
+  },
+  {
+   "name": "guard-test",
+   "verdict": "pass",
+   "flake_sensitive": false,
+   "runs": [
+    {
+     "label": "chain",
+     "command": "node tests/guard-test.js",
+     "exit_code": 0,
+     "timed_out": false,
+     "duration_ms": 138,
+     "ok": true,
+     "parsed": {
+      "pass": 51,
+      "total": 51,
+      "fail": 0
+     },
+     "summary_line": "guard-test: 51/51 passed",
+     "tail": [
+      "guard-test: 51/51 passed"
+     ],
+     "output_bytes": 25
+    }
+   ],
+   "variance": {
+    "runs": 1,
+    "passes": 1,
+    "pass_counts": [
+     "51/51"
+    ],
+    "duration_min_ms": 138,
+    "duration_max_ms": 138
+   }
+  },
+  {
+   "name": "api-test",
+   "verdict": "pass",
+   "flake_sensitive": false,
+   "runs": [
+    {
+     "label": "chain",
+     "command": "node tests/api-test.js",
+     "exit_code": 0,
+     "timed_out": false,
+     "duration_ms": 1219,
+     "ok": true,
+     "parsed": {
+      "pass": 63,
+      "total": 63,
+      "fail": 0
+     },
+     "summary_line": "api-test: 63/63 passed",
+     "tail": [
+      "api-test: 63/63 passed"
+     ],
+     "output_bytes": 23
+    }
+   ],
+   "variance": {
+    "runs": 1,
+    "passes": 1,
+    "pass_counts": [
+     "63/63"
+    ],
+    "duration_min_ms": 1219,
+    "duration_max_ms": 1219
+   }
+  },
+  {
+   "name": "xss-test",
+   "verdict": "pass",
+   "flake_sensitive": false,
+   "runs": [
+    {
+     "label": "chain",
+     "command": "node tests/xss-test.js",
+     "exit_code": 0,
+     "timed_out": false,
+     "duration_ms": 790,
+     "ok": true,
+     "parsed": {
+      "pass": 34,
+      "fail": 0,
+      "total": 34
+     },
+     "summary_line": "34 passed, 0 failed",
+     "tail": [
+      "PASS render price: no raw <img src=x onerror",
+      "PASS render price: no javascript: href",
+      "PASS render list: output produced",
+      "PASS render list: no javascript: href",
+      "PASS render list: official link neutralized to #",
+      "PASS render list: no raw <img src=x onerror",
+      "PASS render compare: output produced",
+      "PASS render compare: no raw <img src=x onerror",
+      "PASS render compare: no raw <svg onload",
+      "PASS render compare: names escaped (&lt;img/&lt;svg)",
+      "PASS render compare: verdict names escaped",
+      "34 passed, 0 failed"
+     ],
+     "output_bytes": 1270
+    }
+   ],
+   "variance": {
+    "runs": 1,
+    "passes": 1,
+    "pass_counts": [
+     "34/34"
+    ],
+    "duration_min_ms": 790,
+    "duration_max_ms": 790
+   }
+  },
+  {
+   "name": "advisor-budget-test",
+   "verdict": "pass",
+   "flake_sensitive": false,
+   "runs": [
+    {
+     "label": "chain",
+     "command": "node tests/advisor-budget-test.js",
+     "exit_code": 0,
+     "timed_out": false,
+     "duration_ms": 988,
+     "ok": true,
+     "parsed": {
+      "pass": 35,
+      "fail": 0,
+      "total": 35
+     },
+     "summary_line": "PASS scenario 500: no trophy on shortfall",
+     "tail": [
+      "PASS none 100/480: closest is cheapest covering, labeled",
+      "PASS none 100/480: add-on top-ups never pose as in-budget packages",
+      "PASS chat flow 500/480: headline first",
+      "PASS chat flow 500/480: no trophy anywhere",
+      "PASS chat flow 500/480: 706.80 labeled 206.80/41%",
+      "PASS chat flow 500/480: main pick in ctx is in-budget",
+      "PASS chat flow ok: trophy only on in-budget covering pick",
+      "PASS homeQuota 500/480: headline + no trophy",
+      "PASS homeQuota 500/480: overage percent shown",
+      "PASS scenario 500: shortfall headline present",
+      "PASS scenario 500: no trophy on shortfall",
+      "advisor-budget-test: 35 pass, 0 fail"
+     ],
+     "output_bytes": 1884
+    }
+   ],
+   "variance": {
+    "runs": 1,
+    "passes": 1,
+    "pass_counts": [
+     "35/35"
+    ],
+    "duration_min_ms": 988,
+    "duration_max_ms": 988
+   }
+  },
+  {
+   "name": "dialect-eval",
+   "verdict": "pass",
+   "flake_sensitive": false,
+   "runs": [
+    {
+     "label": "chain",
+     "command": "node tests/dialect-eval.js",
+     "exit_code": 0,
+     "timed_out": false,
+     "duration_ms": 20698,
+     "ok": true,
+     "parsed": {
+      "pass": 159,
+      "total": 159,
+      "fail": 0
+     },
+     "summary_line": "dialect-eval: 159/159 passed",
+     "tail": [
+      "dialect-eval: 159/159 passed"
+     ],
+     "output_bytes": 29
+    }
+   ],
+   "variance": {
+    "runs": 1,
+    "passes": 1,
+    "pass_counts": [
+     "159/159"
+    ],
+    "duration_min_ms": 20698,
+    "duration_max_ms": 20698
+   }
+  },
+  {
+   "name": "server-facts-test",
+   "verdict": "pass",
+   "flake_sensitive": false,
+   "runs": [
+    {
+     "label": "chain",
+     "command": "node tests/server-facts-test.js",
+     "exit_code": 0,
+     "timed_out": false,
+     "duration_ms": 6705,
+     "ok": true,
+     "parsed": {
+      "pass": 181,
+      "total": 181,
+      "fail": 0
+     },
+     "summary_line": "server-facts-test: 181/181 passed",
+     "tail": [
+      "server-facts-test: 181/181 passed"
+     ],
+     "output_bytes": 34
+    }
+   ],
+   "variance": {
+    "runs": 1,
+    "passes": 1,
+    "pass_counts": [
+     "181/181"
+    ],
+    "duration_min_ms": 6705,
+    "duration_max_ms": 6705
+   }
+  },
+  {
+   "name": "gold-prices-test",
+   "verdict": "pass",
+   "flake_sensitive": false,
+   "runs": [
+    {
+     "label": "chain",
+     "command": "node tests/gold-prices-test.js",
+     "exit_code": 0,
+     "timed_out": false,
+     "duration_ms": 2801,
+     "ok": true,
+     "parsed": {
+      "pass": 173,
+      "fail": 0,
+      "total": 173
+     },
+     "summary_line": "173 passed, 0 failed",
+     "tail": [
+      "PASS strip: no contradictory bare «خصم 50% للموظفين من باقة 600» pairing",
+      "PASS card/detail: priceStrip Gold-300 box «يبدأ من باقة 600»",
+      "PASS card: compact first-line carries the starts-at-600 note",
+      "PASS whatsapp: Gold-300 note line",
+      "PASS compare: Gold-300 staff cell says يبدأ من باقة 600",
+      "PASS chat compare 300v600: 300 cell يبدأ من باقة 600",
+      "PASS chat compare 300v600: 600 staff 452.41 labeled",
+      "PASS chat compare 300v600: both selling prices 383/751.86",
+      "PASS advisor pitch 300: starts-at-600 note",
+      "PASS advisor whatsapp 300: starts-at-600 note",
+      "PASS advisor pitch 600: still both labeled prices",
+      "173 passed, 0 failed"
+     ],
+     "output_bytes": 9100
+    }
+   ],
+   "variance": {
+    "runs": 1,
+    "passes": 1,
+    "pass_counts": [
+     "173/173"
+    ],
+    "duration_min_ms": 2801,
+    "duration_max_ms": 2801
+   }
+  },
+  {
+   "name": "security-test",
+   "verdict": "pass",
+   "flake_sensitive": true,
+   "runs": [
+    {
+     "label": "chain",
+     "command": "node tests/security-test.js",
+     "exit_code": 0,
+     "timed_out": false,
+     "duration_ms": 764,
+     "ok": true,
+     "parsed": {
+      "pass": 141,
+      "total": 141,
+      "fail": 0
+     },
+     "summary_line": "security-test: 141/141 passed",
+     "tail": [
+      "security-test: 141/141 passed",
+      "[stderr]",
+      "[audit] write failed after retry: storage_unavailable"
+     ],
+     "output_bytes": 94
+    },
+    {
+     "label": "flake-run-2",
+     "command": "node tests/security-test.js",
+     "exit_code": 0,
+     "timed_out": false,
+     "duration_ms": 774,
+     "ok": true,
+     "parsed": {
+      "pass": 141,
+      "total": 141,
+      "fail": 0
+     },
+     "summary_line": "security-test: 141/141 passed",
+     "tail": [
+      "security-test: 141/141 passed",
+      "[stderr]",
+      "[audit] write failed after retry: storage_unavailable"
+     ],
+     "output_bytes": 94
+    },
+    {
+     "label": "flake-run-3",
+     "command": "node tests/security-test.js",
+     "exit_code": 0,
+     "timed_out": false,
+     "duration_ms": 766,
+     "ok": true,
+     "parsed": {
+      "pass": 141,
+      "total": 141,
+      "fail": 0
+     },
+     "summary_line": "security-test: 141/141 passed",
+     "tail": [
+      "security-test: 141/141 passed",
+      "[stderr]",
+      "[audit] write failed after retry: storage_unavailable"
+     ],
+     "output_bytes": 94
+    }
+   ],
+   "variance": {
+    "runs": 3,
+    "passes": 3,
+    "pass_counts": [
+     "141/141",
+     "141/141",
+     "141/141"
+    ],
+    "duration_min_ms": 764,
+    "duration_max_ms": 774
+   }
+  },
+  {
+   "name": "textedit-test",
+   "verdict": "pass",
+   "flake_sensitive": false,
+   "runs": [
+    {
+     "label": "chain",
+     "command": "node tests/textedit-test.js",
+     "exit_code": 0,
+     "timed_out": false,
+     "duration_ms": 693,
+     "ok": true,
+     "parsed": {
+      "pass": 101,
+      "fail": 0,
+      "total": 101
+     },
+     "summary_line": "textedit-test: 101 passed, 0 failed",
+     "tail": [
+      "registry: 2906 keys, static-segment coverage 3253/3253 = 100.00%",
+      "textedit-test: 101 passed, 0 failed"
+     ],
+     "output_bytes": 101
+    }
+   ],
+   "variance": {
+    "runs": 1,
+    "passes": 1,
+    "pass_counts": [
+     "101/101"
+    ],
+    "duration_min_ms": 693,
+    "duration_max_ms": 693
+   }
+  },
+  {
+   "name": "numedit-test",
+   "verdict": "pass",
+   "flake_sensitive": false,
+   "runs": [
+    {
+     "label": "chain",
+     "command": "node tests/numedit-test.js",
+     "exit_code": 0,
+     "timed_out": false,
+     "duration_ms": 1365,
+     "ok": true,
+     "parsed": {
+      "pass": 56,
+      "fail": 0,
+      "total": 56
+     },
+     "summary_line": "numedit-test: 56 passed, 0 failed",
+     "tail": [
+      "numedit-test: 56 passed, 0 failed"
+     ],
+     "output_bytes": 34
+    }
+   ],
+   "variance": {
+    "runs": 1,
+    "passes": 1,
+    "pass_counts": [
+     "56/56"
+    ],
+    "duration_min_ms": 1365,
+    "duration_max_ms": 1365
+   }
+  },
+  {
+   "name": "gold-standard-eval",
+   "verdict": "pass",
+   "flake_sensitive": false,
+   "runs": [
+    {
+     "label": "chain",
+     "command": "node tests/gold-standard-eval.js",
+     "exit_code": 0,
+     "timed_out": false,
+     "duration_ms": 49051,
+     "ok": true,
+     "parsed": {
+      "pass": 403,
+      "fail": 0,
+      "total": 403,
+      "gates": {
+       "priceErrors": 0,
+       "codeErrors": 0,
+       "wrongCategory": 0,
+       "undisclosedOverBudget": 0
+      }
+     },
+     "summary_line": "GOLD STANDARD: PASS",
+     "tail": [
+      "K: 13/13",
+      "L: 15/15",
+      "M: 8/8",
+      "N: 19/19",
+      "O: 6/6",
+      "P: 5/5",
+      "Q: 12/12",
+      "R: 10/10",
+      "S: 9/9",
+      "SUP: 12/12",
+      "T583: 17/17",
+      "GOLD STANDARD: PASS"
+     ],
+     "output_bytes": 918
+    },
+    {
+     "label": "explicit",
+     "command": "node tests/gold-standard-eval.js",
+     "exit_code": 0,
+     "timed_out": false,
+     "duration_ms": 52113,
+     "ok": true,
+     "parsed": {
+      "pass": 403,
+      "fail": 0,
+      "total": 403,
+      "gates": {
+       "priceErrors": 0,
+       "codeErrors": 0,
+       "wrongCategory": 0,
+       "undisclosedOverBudget": 0
+      }
+     },
+     "summary_line": "GOLD STANDARD: PASS",
+     "tail": [
+      "K: 13/13",
+      "L: 15/15",
+      "M: 8/8",
+      "N: 19/19",
+      "O: 6/6",
+      "P: 5/5",
+      "Q: 12/12",
+      "R: 10/10",
+      "S: 9/9",
+      "SUP: 12/12",
+      "T583: 17/17",
+      "GOLD STANDARD: PASS"
+     ],
+     "output_bytes": 918
+    }
+   ],
+   "variance": {
+    "runs": 2,
+    "passes": 2,
+    "pass_counts": [
+     "403/403",
+     "403/403"
+    ],
+    "duration_min_ms": 49051,
+    "duration_max_ms": 52113
+   }
+  },
+  {
+   "name": "kb-unification-test",
+   "verdict": "pass",
+   "flake_sensitive": false,
+   "runs": [
+    {
+     "label": "chain",
+     "command": "node tests/kb-unification-test.js",
+     "exit_code": 0,
+     "timed_out": false,
+     "duration_ms": 941,
+     "ok": true,
+     "parsed": {
+      "pass": 30,
+      "fail": 0,
+      "total": 30
+     },
+     "summary_line": "kb-unification-test: 30 pass, 0 fail",
+     "tail": [
+      "kb-unification-test: 30 pass, 0 fail"
+     ],
+     "output_bytes": 37
+    }
+   ],
+   "variance": {
+    "runs": 1,
+    "passes": 1,
+    "pass_counts": [
+     "30/30"
+    ],
+    "duration_min_ms": 941,
+    "duration_max_ms": 941
+   }
+  },
+  {
+   "name": "product-schema-test",
+   "verdict": "pass",
+   "flake_sensitive": false,
+   "runs": [
+    {
+     "label": "chain",
+     "command": "node tests/product-schema-test.js",
+     "exit_code": 0,
+     "timed_out": false,
+     "duration_ms": 1107,
+     "ok": true,
+     "parsed": null,
+     "summary_line": "product-schema-test: 94/94 PASS",
+     "tail": [
+      "product-schema-test: 94/94 PASS"
+     ],
+     "output_bytes": 32
+    }
+   ],
+   "variance": {
+    "runs": 1,
+    "passes": 1,
+    "pass_counts": [
+     null
+    ],
+    "duration_min_ms": 1107,
+    "duration_max_ms": 1107
+   }
+  },
+  {
+   "name": "code-db-test",
+   "verdict": "pass",
+   "flake_sensitive": false,
+   "runs": [
+    {
+     "label": "chain",
+     "command": "node tests/code-db-test.js",
+     "exit_code": 0,
+     "timed_out": false,
+     "duration_ms": 228,
+     "ok": true,
+     "parsed": {
+      "pass": 76,
+      "fail": 0,
+      "total": 76
+     },
+     "summary_line": "code-db-test: 76 passed, 0 failed (99 generated questions)",
+     "tail": [
+      "code-db-test: 76 passed, 0 failed (99 generated questions)"
+     ],
+     "output_bytes": 60
+    }
+   ],
+   "variance": {
+    "runs": 1,
+    "passes": 1,
+    "pass_counts": [
+     "76/76"
+    ],
+    "duration_min_ms": 228,
+    "duration_max_ms": 228
+   }
+  },
+  {
+   "name": "code-display-test",
+   "verdict": "pass",
+   "flake_sensitive": false,
+   "runs": [
+    {
+     "label": "chain",
+     "command": "node tests/code-display-test.js",
+     "exit_code": 0,
+     "timed_out": false,
+     "duration_ms": 1900,
+     "ok": true,
+     "parsed": null,
+     "summary_line": "code-display: 88/88",
+     "tail": [
+      "code-display: 88/88"
+     ],
+     "output_bytes": 21
+    }
+   ],
+   "variance": {
+    "runs": 1,
+    "passes": 1,
+    "pass_counts": [
+     null
+    ],
+    "duration_min_ms": 1900,
+    "duration_max_ms": 1900
+   }
+  },
+  {
+   "name": "provenance-leak-test",
+   "verdict": "pass",
+   "flake_sensitive": false,
+   "runs": [
+    {
+     "label": "chain",
+     "command": "node tests/provenance-leak-test.js",
+     "exit_code": 0,
+     "timed_out": false,
+     "duration_ms": 644,
+     "ok": true,
+     "parsed": {
+      "pass": 24,
+      "fail": 0,
+      "total": 24
+     },
+     "summary_line": "provenance-leak-test: 24 pass, 0 fail",
+     "tail": [
+      "provenance-leak-test: 24 pass, 0 fail"
+     ],
+     "output_bytes": 38
+    }
+   ],
+   "variance": {
+    "runs": 1,
+    "passes": 1,
+    "pass_counts": [
+     "24/24"
+    ],
+    "duration_min_ms": 644,
+    "duration_max_ms": 644
+   }
+  },
+  {
+   "name": "billing-materialization-test",
+   "verdict": "pass",
+   "flake_sensitive": false,
+   "runs": [
+    {
+     "label": "chain",
+     "command": "node tests/billing-materialization-test.js",
+     "exit_code": 0,
+     "timed_out": false,
+     "duration_ms": 492,
+     "ok": true,
+     "parsed": {
+      "pass": 25,
+      "fail": 0,
+      "total": 25
+     },
+     "summary_line": "billing-materialization-test: 25 pass, 0 fail",
+     "tail": [
+      "billing-materialization-test: 25 pass, 0 fail"
+     ],
+     "output_bytes": 46
+    }
+   ],
+   "variance": {
+    "runs": 1,
+    "passes": 1,
+    "pass_counts": [
+     "25/25"
+    ],
+    "duration_min_ms": 492,
+    "duration_max_ms": 492
+   }
+  },
+  {
+   "name": "conflict-registry-test",
+   "verdict": "pass",
+   "flake_sensitive": false,
+   "runs": [
+    {
+     "label": "chain",
+     "command": "node tests/conflict-registry-test.js",
+     "exit_code": 0,
+     "timed_out": false,
+     "duration_ms": 1035,
+     "ok": true,
+     "parsed": {
+      "pass": 41,
+      "fail": 0,
+      "total": 41
+     },
+     "summary_line": "conflict-registry-test: 41 pass, 0 fail",
+     "tail": [
+      "conflict-registry-test: 41 pass, 0 fail"
+     ],
+     "output_bytes": 40
+    }
+   ],
+   "variance": {
+    "runs": 1,
+    "passes": 1,
+    "pass_counts": [
+     "41/41"
+    ],
+    "duration_min_ms": 1035,
+    "duration_max_ms": 1035
+   }
+  },
+  {
+   "name": "update-pipeline-test",
+   "verdict": "pass",
+   "flake_sensitive": false,
+   "runs": [
+    {
+     "label": "chain",
+     "command": "node tests/update-pipeline-test.js",
+     "exit_code": 0,
+     "timed_out": false,
+     "duration_ms": 4967,
+     "ok": true,
+     "parsed": {
+      "pass": 34,
+      "fail": 0,
+      "total": 34
+     },
+     "summary_line": "update-pipeline-test: 34 pass, 0 fail",
+     "tail": [
+      "update-pipeline-test: 34 pass, 0 fail"
+     ],
+     "output_bytes": 38
+    }
+   ],
+   "variance": {
+    "runs": 1,
+    "passes": 1,
+    "pass_counts": [
+     "34/34"
+    ],
+    "duration_min_ms": 4967,
+    "duration_max_ms": 4967
+   }
+  },
+  {
+   "name": "fn-consolidation-test",
+   "verdict": "pass",
+   "flake_sensitive": false,
+   "runs": [
+    {
+     "label": "chain",
+     "command": "node tests/fn-consolidation-test.js",
+     "exit_code": 0,
+     "timed_out": false,
+     "duration_ms": 637,
+     "ok": true,
+     "parsed": {
+      "pass": 51,
+      "total": 51,
+      "fail": 0
+     },
+     "summary_line": "fn-consolidation-test: 51/51 passed",
+     "tail": [
+      "fn-consolidation-test: 51/51 passed"
+     ],
+     "output_bytes": 36
+    }
+   ],
+   "variance": {
+    "runs": 1,
+    "passes": 1,
+    "pass_counts": [
+     "51/51"
+    ],
+    "duration_min_ms": 637,
+    "duration_max_ms": 637
+   }
+  },
+  {
+   "name": "doc-intelligence-test",
+   "verdict": "pass",
+   "flake_sensitive": false,
+   "runs": [
+    {
+     "label": "chain",
+     "command": "node tests/doc-intelligence-test.js",
+     "exit_code": 0,
+     "timed_out": false,
+     "duration_ms": 6948,
+     "ok": true,
+     "parsed": {
+      "pass": 73,
+      "fail": 0,
+      "total": 73
+     },
+     "summary_line": "doc-intelligence: 73 passed, 0 failed",
+     "tail": [
+      "doc-intelligence: 73 passed, 0 failed"
+     ],
+     "output_bytes": 39
+    }
+   ],
+   "variance": {
+    "runs": 1,
+    "passes": 1,
+    "pass_counts": [
+     "73/73"
+    ],
+    "duration_min_ms": 6948,
+    "duration_max_ms": 6948
+   }
+  },
+  {
+   "name": "kb-admin-test",
+   "verdict": "pass",
+   "flake_sensitive": false,
+   "runs": [
+    {
+     "label": "chain",
+     "command": "node tests/kb-admin-test.js",
+     "exit_code": 0,
+     "timed_out": false,
+     "duration_ms": 2061,
+     "ok": true,
+     "parsed": {
+      "pass": 114,
+      "total": 114,
+      "fail": 0
+     },
+     "summary_line": "kb-admin-test: 114/114 passed",
+     "tail": [
+      "kb-admin-test: 114/114 passed"
+     ],
+     "output_bytes": 30
+    }
+   ],
+   "variance": {
+    "runs": 1,
+    "passes": 1,
+    "pass_counts": [
+     "114/114"
+    ],
+    "duration_min_ms": 2061,
+    "duration_max_ms": 2061
+   }
+  },
+  {
+   "name": "kb-phase5-e2e-test",
+   "verdict": "pass",
+   "flake_sensitive": false,
+   "runs": [
+    {
+     "label": "chain",
+     "command": "node tests/kb-phase5-e2e-test.js",
+     "exit_code": 0,
+     "timed_out": false,
+     "duration_ms": 4216,
+     "ok": true,
+     "parsed": {
+      "pass": 75,
+      "fail": 0,
+      "total": 75
+     },
+     "summary_line": "PASS regression hook suites all exist, no duplicates",
+     "tail": [
+      "PASS P5-3 cleanup restores current",
+      "PASS P5-4 staff conflict disclosed before resolution",
+      "PASS P5-4 resolve accepted with evidence",
+      "PASS P5-4 disclosure stops after resolution",
+      "PASS P5-4 server parity after resolution",
+      "PASS P5-4 disclosure returns after reopen",
+      "PASS coach payload versioned with KB",
+      "PASS WhatsApp copy carries source line",
+      "PASS WhatsApp copy separates first invoice from due at contracting",
+      "PASS regression hook includes phase5 e2e + core batteries",
+      "PASS regression hook suites all exist, no duplicates",
+      "kb-phase5-e2e-test: 75 pass, 0 fail"
+     ],
+     "output_bytes": 3501
+    }
+   ],
+   "variance": {
+    "runs": 1,
+    "passes": 1,
+    "pass_counts": [
+     "75/75"
+    ],
+    "duration_min_ms": 4216,
+    "duration_max_ms": 4216
+   }
+  },
+  {
+   "name": "feat-merge-test",
+   "verdict": "pass",
+   "flake_sensitive": true,
+   "runs": [
+    {
+     "label": "chain",
+     "command": "node tests/feat-merge-test.js",
+     "exit_code": 0,
+     "timed_out": false,
+     "duration_ms": 2486,
+     "ok": true,
+     "parsed": {
+      "pass": 48,
+      "fail": 0,
+      "total": 48
+     },
+     "summary_line": "feat-merge-test: 48 passed, 0 failed",
+     "tail": [
+      "PASS grounded: history turns precede final user turn",
+      "PASS grounded: final turn carries server facts",
+      "PASS history: capped at 8 turns + final",
+      "PASS history: turn text capped at 300 chars",
+      "PASS route: prompt carries conversation context",
+      "PASS route: no systemInstruction on classifier",
+      "PASS route: history not duplicated as turns",
+      "PASS kv rate limit: 429 after 30/min",
+      "PASS kv rate limit: KV counter was used",
+      "PASS kv rate limit: limited request never reaches Gemini",
+      "PASS memory fallback rate limit: 429 after 30/min",
+      "feat-merge-test: 48 passed, 0 failed"
+     ],
+     "output_bytes": 2318
+    },
+    {
+     "label": "flake-run-2",
+     "command": "node tests/feat-merge-test.js",
+     "exit_code": 0,
+     "timed_out": false,
+     "duration_ms": 2952,
+     "ok": true,
+     "parsed": {
+      "pass": 48,
+      "fail": 0,
+      "total": 48
+     },
+     "summary_line": "feat-merge-test: 48 passed, 0 failed",
+     "tail": [
+      "PASS grounded: history turns precede final user turn",
+      "PASS grounded: final turn carries server facts",
+      "PASS history: capped at 8 turns + final",
+      "PASS history: turn text capped at 300 chars",
+      "PASS route: prompt carries conversation context",
+      "PASS route: no systemInstruction on classifier",
+      "PASS route: history not duplicated as turns",
+      "PASS kv rate limit: 429 after 30/min",
+      "PASS kv rate limit: KV counter was used",
+      "PASS kv rate limit: limited request never reaches Gemini",
+      "PASS memory fallback rate limit: 429 after 30/min",
+      "feat-merge-test: 48 passed, 0 failed"
+     ],
+     "output_bytes": 2318
+    },
+    {
+     "label": "flake-run-3",
+     "command": "node tests/feat-merge-test.js",
+     "exit_code": 0,
+     "timed_out": false,
+     "duration_ms": 2513,
+     "ok": true,
+     "parsed": {
+      "pass": 48,
+      "fail": 0,
+      "total": 48
+     },
+     "summary_line": "feat-merge-test: 48 passed, 0 failed",
+     "tail": [
+      "PASS grounded: history turns precede final user turn",
+      "PASS grounded: final turn carries server facts",
+      "PASS history: capped at 8 turns + final",
+      "PASS history: turn text capped at 300 chars",
+      "PASS route: prompt carries conversation context",
+      "PASS route: no systemInstruction on classifier",
+      "PASS route: history not duplicated as turns",
+      "PASS kv rate limit: 429 after 30/min",
+      "PASS kv rate limit: KV counter was used",
+      "PASS kv rate limit: limited request never reaches Gemini",
+      "PASS memory fallback rate limit: 429 after 30/min",
+      "feat-merge-test: 48 passed, 0 failed"
+     ],
+     "output_bytes": 2318
+    }
+   ],
+   "variance": {
+    "runs": 3,
+    "passes": 3,
+    "pass_counts": [
+     "48/48",
+     "48/48",
+     "48/48"
+    ],
+    "duration_min_ms": 2486,
+    "duration_max_ms": 2952
+   }
+  },
+  {
+   "name": "forms-integrity-test",
+   "verdict": "pass",
+   "flake_sensitive": false,
+   "runs": [
+    {
+     "label": "chain",
+     "command": "node tests/forms-integrity-test.js",
+     "exit_code": 0,
+     "timed_out": false,
+     "duration_ms": 155,
+     "ok": true,
+     "parsed": {
+      "pass": 15,
+      "total": 15,
+      "fail": 0
+     },
+     "summary_line": "forms-integrity: 15/15 passed",
+     "tail": [
+      "PASS b64: complete parts download and save once",
+      "PASS b64: missing second part rejects, nothing saved",
+      "PASS b64: short part (Content-Length > received) rejects",
+      "PASS b64: corrupt base64 rejects as bad PDF",
+      "PASS b64: wrong assembled size vs form.size rejects",
+      "PASS binary: complete parts download",
+      "PASS binary: truncated second part rejects",
+      "PASS cloud: valid PDF downloads",
+      "PASS cloud: truncated body rejects, nothing saved",
+      "PASS cloud: HTML error page masquerading as PDF rejects",
+      "PASS real form-01 parts on disk verify against recorded size",
+      "forms-integrity: 15/15 passed"
+     ],
+     "output_bytes": 711
+    }
+   ],
+   "variance": {
+    "runs": 1,
+    "passes": 1,
+    "pass_counts": [
+     "15/15"
+    ],
+    "duration_min_ms": 155,
+    "duration_max_ms": 155
+   }
+  },
+  {
+   "name": "retrieval-quality-test",
+   "verdict": "pass",
+   "flake_sensitive": true,
+   "runs": [
+    {
+     "label": "chain",
+     "command": "node tests/retrieval-quality-test.js",
+     "exit_code": 0,
+     "timed_out": false,
+     "duration_ms": 1302,
+     "ok": true,
+     "parsed": {
+      "pass": 137,
+      "total": 137,
+      "fail": 0
+     },
+     "summary_line": "retrieval-quality-test: 137/137 passed",
+     "tail": [
+      "  exact: 18/18",
+      "  typo: 8/8",
+      "  dialect: 10/10",
+      "  routing: 8/8",
+      "  structured: 10/10",
+      "  superlative: 3/3",
+      "  ambiguous: 8/8",
+      "  unknown: 4/4",
+      "  injection: 3/3",
+      "  coach: 5/5",
+      "  generated: 44/44",
+      "retrieval-quality-test: 137/137 passed"
+     ],
+     "output_bytes": 301
+    },
+    {
+     "label": "explicit",
+     "command": "node tests/retrieval-quality-test.js",
+     "exit_code": 0,
+     "timed_out": false,
+     "duration_ms": 1337,
+     "ok": true,
+     "parsed": {
+      "pass": 137,
+      "total": 137,
+      "fail": 0
+     },
+     "summary_line": "retrieval-quality-test: 137/137 passed",
+     "tail": [
+      "  exact: 18/18",
+      "  typo: 8/8",
+      "  dialect: 10/10",
+      "  routing: 8/8",
+      "  structured: 10/10",
+      "  superlative: 3/3",
+      "  ambiguous: 8/8",
+      "  unknown: 4/4",
+      "  injection: 3/3",
+      "  coach: 5/5",
+      "  generated: 44/44",
+      "retrieval-quality-test: 137/137 passed"
+     ],
+     "output_bytes": 301
+    },
+    {
+     "label": "flake-run-3",
+     "command": "node tests/retrieval-quality-test.js",
+     "exit_code": 0,
+     "timed_out": false,
+     "duration_ms": 1194,
+     "ok": true,
+     "parsed": {
+      "pass": 137,
+      "total": 137,
+      "fail": 0
+     },
+     "summary_line": "retrieval-quality-test: 137/137 passed",
+     "tail": [
+      "  exact: 18/18",
+      "  typo: 8/8",
+      "  dialect: 10/10",
+      "  routing: 8/8",
+      "  structured: 10/10",
+      "  superlative: 3/3",
+      "  ambiguous: 8/8",
+      "  unknown: 4/4",
+      "  injection: 3/3",
+      "  coach: 5/5",
+      "  generated: 44/44",
+      "retrieval-quality-test: 137/137 passed"
+     ],
+     "output_bytes": 301
+    }
+   ],
+   "variance": {
+    "runs": 3,
+    "passes": 3,
+    "pass_counts": [
+     "137/137",
+     "137/137",
+     "137/137"
+    ],
+    "duration_min_ms": 1194,
+    "duration_max_ms": 1337
+   }
+  },
+  {
+   "name": "health-center-test",
+   "verdict": "pass",
+   "flake_sensitive": false,
+   "runs": [
+    {
+     "label": "chain",
+     "command": "node tests/health-center-test.js",
+     "exit_code": 0,
+     "timed_out": false,
+     "duration_ms": 913,
+     "ok": true,
+     "parsed": {
+      "pass": 62,
+      "total": 62,
+      "fail": 0
+     },
+     "summary_line": "health-center-test: 62/62 passed",
+     "tail": [
+      "health-center-test: 62/62 passed"
+     ],
+     "output_bytes": 33
+    }
+   ],
+   "variance": {
+    "runs": 1,
+    "passes": 1,
+    "pass_counts": [
+     "62/62"
+    ],
+    "duration_min_ms": 913,
+    "duration_max_ms": 913
+   }
+  },
+  {
+   "name": "ai-feedback-test",
+   "verdict": "pass",
+   "flake_sensitive": false,
+   "runs": [
+    {
+     "label": "chain",
+     "command": "node tests/ai-feedback-test.js",
+     "exit_code": 0,
+     "timed_out": false,
+     "duration_ms": 3386,
+     "ok": true,
+     "parsed": {
+      "pass": 85,
+      "total": 85,
+      "fail": 0
+     },
+     "summary_line": "ai-feedback-test: 85/85 passed",
+     "tail": [
+      "ai-feedback-test: 85/85 passed"
+     ],
+     "output_bytes": 31
+    }
+   ],
+   "variance": {
+    "runs": 1,
+    "passes": 1,
+    "pass_counts": [
+     "85/85"
+    ],
+    "duration_min_ms": 3386,
+    "duration_max_ms": 3386
+   }
+  },
+  {
+   "name": "admin-loop-test",
+   "verdict": "pass",
+   "flake_sensitive": false,
+   "runs": [
+    {
+     "label": "chain",
+     "command": "node tests/admin-loop-test.js",
+     "exit_code": 0,
+     "timed_out": false,
+     "duration_ms": 16022,
+     "ok": true,
+     "parsed": {
+      "pass": 105,
+      "total": 105,
+      "fail": 0
+     },
+     "summary_line": "admin-loop-test: 105/105 passed",
+     "tail": [
+      "admin-loop-test: 105/105 passed"
+     ],
+     "output_bytes": 32
+    }
+   ],
+   "variance": {
+    "runs": 1,
+    "passes": 1,
+    "pass_counts": [
+     "105/105"
+    ],
+    "duration_min_ms": 16022,
+    "duration_max_ms": 16022
+   }
+  },
+  {
+   "name": "health-ui-test",
+   "verdict": "pass",
+   "flake_sensitive": false,
+   "runs": [
+    {
+     "label": "chain",
+     "command": "node tests/health-ui-test.js",
+     "exit_code": 0,
+     "timed_out": false,
+     "duration_ms": 279,
+     "ok": true,
+     "parsed": {
+      "pass": 12,
+      "total": 12,
+      "fail": 0
+     },
+     "summary_line": "health-ui-test: 12/12 passed",
+     "tail": [
+      "health-ui-test: 12/12 passed"
+     ],
+     "output_bytes": 29
+    }
+   ],
+   "variance": {
+    "runs": 1,
+    "passes": 1,
+    "pass_counts": [
+     "12/12"
+    ],
+    "duration_min_ms": 279,
+    "duration_max_ms": 279
+   }
+  },
+  {
+   "name": "backup-restore-test",
+   "verdict": "pass",
+   "flake_sensitive": false,
+   "runs": [
+    {
+     "label": "chain",
+     "command": "node tests/backup-restore-test.js",
+     "exit_code": 0,
+     "timed_out": false,
+     "duration_ms": 247,
+     "ok": true,
+     "parsed": {
+      "pass": 55,
+      "fail": 0,
+      "total": 55
+     },
+     "summary_line": "backup-restore: 55 passed, 0 failed",
+     "tail": [
+      "backup-restore: 55 passed, 0 failed"
+     ],
+     "output_bytes": 36
+    }
+   ],
+   "variance": {
+    "runs": 1,
+    "passes": 1,
+    "pass_counts": [
+     "55/55"
+    ],
+    "duration_min_ms": 247,
+    "duration_max_ms": 247
+   }
+  },
+  {
+   "name": "boot-resilience-test",
+   "verdict": "pass",
+   "flake_sensitive": false,
+   "runs": [
+    {
+     "label": "chain",
+     "command": "node tests/boot-resilience-test.js",
+     "exit_code": 0,
+     "timed_out": false,
+     "duration_ms": 1356,
+     "ok": true,
+     "parsed": {
+      "pass": 38,
+      "total": 38,
+      "fail": 0
+     },
+     "summary_line": "boot-resilience-test: 38/38 passed",
+     "tail": [
+      "boot-resilience-test: 38/38 passed"
+     ],
+     "output_bytes": 35
+    }
+   ],
+   "variance": {
+    "runs": 1,
+    "passes": 1,
+    "pass_counts": [
+     "38/38"
+    ],
+    "duration_min_ms": 1356,
+    "duration_max_ms": 1356
+   }
+  },
+  {
+   "name": "editability-test",
+   "verdict": "pass",
+   "flake_sensitive": false,
+   "runs": [
+    {
+     "label": "chain",
+     "command": "node tests/editability-test.js",
+     "exit_code": 0,
+     "timed_out": false,
+     "duration_ms": 5733,
+     "ok": true,
+     "parsed": {
+      "pass": 68,
+      "fail": 0,
+      "total": 68
+     },
+     "summary_line": "PASS billing UI: no font below 11px in new admin CSS",
+     "tail": [
+      "PASS kb-admin restore: accepted",
+      "PASS kb-admin restore: previous classification back",
+      "PASS audit: billing edits logged old→new",
+      "PASS registry: expanded beyond pre-audit 1665 keys",
+      "PASS billing UI: segmented control for every system (63×3)",
+      "PASS billing UI: confirmed badge after manual set",
+      "PASS billing UI: unconfirmed systems listed before confirmed",
+      "PASS billing UI: confirm-current buttons present",
+      "PASS billing UI: segmented labels Postpaid/Prepaid/شركات",
+      "PASS billing UI: segmented buttons ≥44px touch target",
+      "PASS billing UI: no font below 11px in new admin CSS",
+      "editability-test: 68 pass, 0 fail"
+     ],
+     "output_bytes": 3382
+    }
+   ],
+   "variance": {
+    "runs": 1,
+    "passes": 1,
+    "pass_counts": [
+     "68/68"
+    ],
+    "duration_min_ms": 5733,
+    "duration_max_ms": 5733
+   }
+  },
+  {
+   "name": "amr-corrections-test",
+   "verdict": "pass",
+   "flake_sensitive": false,
+   "runs": [
+    {
+     "label": "chain",
+     "command": "node tests/amr-corrections-test.js",
+     "exit_code": 0,
+     "timed_out": false,
+     "duration_ms": 1026,
+     "ok": true,
+     "parsed": {
+      "pass": 30,
+      "total": 30,
+      "fail": 0
+     },
+     "summary_line": "amr-corrections: 30/30 passed",
+     "tail": [
+      "PASS scenario: manual type survives re-import materialization",
+      "PASS fab: compact 52px circle, touch-action none",
+      "PASS fab: no reserve strip / white band (nav-only 88px reserve)",
+      "PASS fab: content scrolls clear (140px bottom scroll padding)",
+      "PASS fab: drag + snap-to-edge + persisted position",
+      "PASS fab: clamped above nav / below header",
+      "PASS fab: dodges interactive elements on scroll-stop",
+      "PASS fab: tap still opens assistant, drag does not",
+      "PASS fab: keyboard arrows move it (a11y)",
+      "PASS fab: greeting never reserves layout space",
+      "PASS fab: outside billing control styles (44px targets via .adm-seg)",
+      "amr-corrections: 30/30 passed"
+     ],
+     "output_bytes": 1772
+    }
+   ],
+   "variance": {
+    "runs": 1,
+    "passes": 1,
+    "pass_counts": [
+     "30/30"
+    ],
+    "duration_min_ms": 1026,
+    "duration_max_ms": 1026
+   }
+  },
+  {
+   "name": "login-redesign-test",
+   "verdict": "pass",
+   "flake_sensitive": false,
+   "runs": [
+    {
+     "label": "chain",
+     "command": "node tests/login-redesign-test.js",
+     "exit_code": 0,
+     "timed_out": false,
+     "duration_ms": 101,
+     "ok": true,
+     "parsed": {
+      "pass": 43,
+      "total": 43,
+      "fail": 0
+     },
+     "summary_line": "login-redesign-test: 43/43 passed",
+     "tail": [
+      "login-redesign-test: 43/43 passed"
+     ],
+     "output_bytes": 34
+    }
+   ],
+   "variance": {
+    "runs": 1,
+    "passes": 1,
+    "pass_counts": [
+     "43/43"
+    ],
+    "duration_min_ms": 101,
+    "duration_max_ms": 101
+   }
+  },
+  {
+   "name": "global-design-test",
+   "verdict": "pass",
+   "flake_sensitive": false,
+   "runs": [
+    {
+     "label": "chain",
+     "command": "node tests/global-design-test.js",
+     "exit_code": 0,
+     "timed_out": false,
+     "duration_ms": 101,
+     "ok": true,
+     "parsed": null,
+     "summary_line": "global-design: 32/32",
+     "tail": [
+      "global-design: 32/32"
+     ],
+     "output_bytes": 21
+    },
+    {
+     "label": "global-design",
+     "command": "node tests/global-design-test.js",
+     "exit_code": 0,
+     "timed_out": false,
+     "duration_ms": 120,
+     "ok": true,
+     "parsed": null,
+     "summary_line": "global-design: 32/32",
+     "tail": [
+      "global-design: 32/32"
+     ],
+     "output_bytes": 21
+    }
+   ],
+   "variance": {
+    "runs": 2,
+    "passes": 2,
+    "pass_counts": [
+     null,
+     null
+    ],
+    "duration_min_ms": 101,
+    "duration_max_ms": 120
+   }
+  },
+  {
+   "name": "homepage-contrast-test",
+   "verdict": "pass",
+   "flake_sensitive": false,
+   "runs": [
+    {
+     "label": "chain",
+     "command": "node tests/homepage-contrast-test.js",
+     "exit_code": 0,
+     "timed_out": false,
+     "duration_ms": 7855,
+     "ok": true,
+     "parsed": {
+      "pass": 15,
+      "fail": 0,
+      "total": 15
+     },
+     "summary_line": "HOMEPAGE CONTRAST: ALL PASS",
+     "tail": [
+      "PASS light .hp-target painted pixels dark-purple — rgb(75,34,156) rgb(63,28,130)",
+      "PASS light .hp-promo painted pixels dark-purple — rgb(82,37,169) rgb(64,28,132)",
+      "PASS dark .hp-hero gradient paints — linear-gradient(135deg, rgb(61, 27, 126) 0%, rgb(81, 37, 168",
+      "PASS dark .hp-target gradient paints — linear-gradient(135deg, rgb(61, 27, 126) 0%, rgb(81, 37, 168",
+      "PASS dark .hp-promo gradient paints — linear-gradient(135deg, rgb(61, 27, 126) 0%, rgb(81, 37, 168",
+      "PASS dark all homepage text >=4.5:1 — checked=188 fails=",
+      "dark worst: 1.69 قارن ; 4.59 منصة WE الذكية في مكان واحد ; 4.59 لسه مفيش تارجت متسجل للشهر ده. ; 4.59 لسه مفيش تارجت متسجل للشهر ده ; 4.59 معًا نحقق المزيد من النجاح ; 4.59 WE Sales Hub ; 4.82 بدون تارجت ; 4.82 بدون تارجت ; 4.82 بدون تارجت ",
+      "dark probes: hp-target-behind=4.86 ; hp-target-empty=4.59 ; chip=8.65 placeholder=6.83",
+      "PASS dark .hp-hero painted pixels dark-purple — rgb(77,35,159) rgb(63,28,130)",
+      "PASS dark .hp-target painted pixels dark-purple — rgb(75,34,156) rgb(63,28,130)",
+      "PASS dark .hp-promo painted pixels dark-purple — rgb(82,38,169) rgb(63,28,131)",
+      "HOMEPAGE CONTRAST: ALL PASS"
+     ],
+     "output_bytes": 2353
+    }
+   ],
+   "variance": {
+    "runs": 1,
+    "passes": 1,
+    "pass_counts": [
+     "15/15"
+    ],
+    "duration_min_ms": 7855,
+    "duration_max_ms": 7855
+   }
+  },
+  {
+   "name": "gate-defect-fixes-test",
+   "verdict": "pass",
+   "flake_sensitive": false,
+   "runs": [
+    {
+     "label": "chain",
+     "command": "node tests/gate-defect-fixes-test.js",
+     "exit_code": 0,
+     "timed_out": false,
+     "duration_ms": 1564,
+     "ok": true,
+     "parsed": {
+      "pass": 30,
+      "fail": 0,
+      "total": 30
+     },
+     "summary_line": "gate-defect-fixes: 30 passed, 0 failed",
+     "tail": [
+      "PASS Q11 «سعر اجدع» lists 19",
+      "PASS Q11 «سعر اجدع» lists 22.50",
+      "PASS Q11 «سعر اجدع» lists 30",
+      "PASS Q11 «سعر اجدع» lists 44",
+      "PASS Q11 per-fact confirmation status shown",
+      "PASS Q11 named tier «شحنة 15» single price",
+      "PASS Q11 guard: «سعر جولد 600» single-tier price (751.86)",
+      "PASS Q5 staff headline 452.41",
+      "PASS Q5 disclosure cites 451.86",
+      "PASS Q5 never cites 375.93",
+      "PASS Q5 disclosure integrity: computed-half cell falls back to 451.86",
+      "gate-defect-fixes: 30 passed, 0 failed"
+     ],
+     "output_bytes": 1515
+    }
+   ],
+   "variance": {
+    "runs": 1,
+    "passes": 1,
+    "pass_counts": [
+     "30/30"
+    ],
+    "duration_min_ms": 1564,
+    "duration_max_ms": 1564
+   }
+  },
+  {
+   "name": "needs-core-test",
+   "verdict": "pass",
+   "flake_sensitive": false,
+   "runs": [
+    {
+     "label": "chain",
+     "command": "node tests/needs-core-test.js",
+     "exit_code": 0,
+     "timed_out": false,
+     "duration_ms": 1306,
+     "ok": true,
+     "parsed": {
+      "pass": 57,
+      "fail": 0,
+      "total": 57
+     },
+     "summary_line": "needs-core: 57 passed, 0 failed",
+     "tail": [
+      "PASS RCA: data-only mobile, no voice need",
+      "PASS RCA: wfh purpose + 120GB",
+      "PASS answer: «تكفيني الشهر» clarifies with monthly framing (no guessed number, no admission)",
+      "PASS answer: «نت يكفيني الشهر» → monthly recommendation path (no admission)",
+      "PASS answer: scenario still recommends (726GB)",
+      "PASS answer: bare ask clarifies category with chips",
+      "PASS answer: price ask unaffected (751.86)",
+      "PASS answer: needsProfile attached for diagnostics",
+      "PASS answer: Q14 admission intact after needs wiring",
+      "PASS answer: Q11 five tiers intact",
+      "PASS multi-turn: category answer after clarify progresses",
+      "needs-core: 57 passed, 0 failed"
+     ],
+     "output_bytes": 3040
+    }
+   ],
+   "variance": {
+    "runs": 1,
+    "passes": 1,
+    "pass_counts": [
+     "57/57"
+    ],
+    "duration_min_ms": 1306,
+    "duration_max_ms": 1306
+   }
+  },
+  {
+   "name": "live-path-test",
+   "verdict": "pass",
+   "flake_sensitive": false,
+   "runs": [
+    {
+     "label": "chain",
+     "command": "node tests/live-path-test.js",
+     "exit_code": 0,
+     "timed_out": false,
+     "duration_ms": 3141,
+     "ok": true,
+     "parsed": {
+      "pass": 29,
+      "fail": 0,
+      "total": 29
+     },
+     "summary_line": "live-path-test: ALL PASS",
+     "tail": [
+      "PASS Q11 after Gold ctx → five tiers",
+      "PASS nameless follow-up still resolves ctx system — 🗂️ باقات أجدع شحنة — 5 باقة: مرة واحدة: أجدع شحنة 15 — — 15.00 ج مرة واحدة شامل الضريبة · مدقق أجدع",
+      "PASS Q14-variant after ctx «سعر رحلة للقمر» → exact admission — المعلومة دي مش موجودة عندي في المصادر المتاحة حاليًا، ومش هقدر أأكدها لك. أنا مساعدك الذكي 🤖 اسألني",
+      "PASS Q14-variant after ctx «احجز تذكرة طيران» → exact admission — المعلومة دي مش موجودة عندي في المصادر المتاحة حاليًا، ومش هقدر أأكدها لك. أنا مساعدك الذكي 🤖 اسألني",
+      "PASS Q14-variant after ctx «الجو عامل ايه بكره» → exact admission — المعلومة دي مش موجودة عندي في المصادر المتاحة حاليًا، ومش هقدر أأكدها لك. أنا مساعدك الذكي 🤖 اسألني",
+      "PASS Q14-variant after ctx «عايز اطلب اكل دليفري» → exact admission — المعلومة دي مش موجودة عندي في المصادر المتاحة حاليًا، ومش هقدر أأكدها لك. أنا مساعدك الذكي 🤖 اسألني",
+      "PASS post-OOS Gold 600 clean",
+      "PASS fake name after ctx → not-found lead",
+      "PASS GF reference «سعر دويتو 299» —  دويتو 299 تليفونت — إنترنت وصوت 💰 263.02 ج/شهر شامل الضريبة — 📦 250 جيجا — 1.05 ج/جيجا — 🕰️ Grandfather — غير متاحة",
+      "PASS GF reference «سعر تيليفونت» —  تليفونت 250 تليفونت — إنترنت وصوت 💰 102.60 ج/شهر شامل الضريبة — 📦 30 جيجا — 3.42 ج/جيجا — 🕰️ Grandfather — غير متاحة",
+      "PASS GF reference «سعر انديجو اوبن 5» — 🕰️ نظام Indigo Open — فاتورة مفتوحة من باقات Grandfather الموقوفة — مش متاح للبيع ولا للتحويل إليه، والمعلومات دي مرجع",
+      "live-path-test: ALL PASS"
+     ],
+     "output_bytes": 6591
+    }
+   ],
+   "variance": {
+    "runs": 1,
+    "passes": 1,
+    "pass_counts": [
+     "29/29"
+    ],
+    "duration_min_ms": 3141,
+    "duration_max_ms": 3141
+   }
+  },
+  {
+   "name": "gate-mobile-probe",
+   "verdict": "pass",
+   "flake_sensitive": false,
+   "runs": [
+    {
+     "label": "chain",
+     "command": "node tests/gate-mobile-probe.js",
+     "exit_code": 0,
+     "timed_out": false,
+     "duration_ms": 40334,
+     "ok": true,
+     "parsed": {
+      "pass": 67,
+      "fail": 0,
+      "total": 67
+     },
+     "summary_line": "gate-mobile-probe: ALL PASS",
+     "tail": [
+      "PASS targets all-time strip shows 104/469 — 📦 إجمالي المسجل على هذا الجهاز: 104 عملية بيع · 469 مدفوعة (كل الشهور) — شهر 2026-12 مفيهوش مبيعات",
+      "PASS targets Feb-2026 jump chip exists",
+      "PASS targets month jump lands on 2026-02 — 2026-02",
+      "PASS ready after zero-seed reload",
+      "PASS targets strip visible at 0 events (0/0 + guidance) — 📦 إجمالي المسجل على هذا الجهاز: 0 عملية بيع · 0 مدفوعة (كل الشهور) — لسه مفيش مبيعات مسجلة على الجهاز ده؛ است",
+      "PASS targets no month chips at 0 events — 0",
+      "PASS FAB zero-overlap with ring labels at rest (post-paint)",
+      "PASS badge «قيد التأكيد» single line (h≤30, text rects=1) — h=25 w=63 rects=1",
+      "PASS conflict-list badge one line (h≤30, rects=1, inside card) — h=25 w=80 rects=1",
+      "PASS trace timestamp single line (h≤24) — 20",
+      "PASS trace button inside row",
+      "gate-mobile-probe: ALL PASS"
+     ],
+     "output_bytes": 5035
+    }
+   ],
+   "variance": {
+    "runs": 1,
+    "passes": 1,
+    "pass_counts": [
+     "67/67"
+    ],
+    "duration_min_ms": 40334,
+    "duration_max_ms": 40334
+   }
+  },
+  {
+   "name": "testset583-development",
+   "verdict": "pass",
+   "flake_sensitive": false,
+   "runs": [
+    {
+     "label": "development-only",
+     "command": "node .brief-staging/master-audit/run-testset583.js --split development",
+     "exit_code": 0,
+     "timed_out": false,
+     "duration_ms": 69827,
+     "ok": true,
+     "parsed": {
+      "pass": 408,
+      "total": 408,
+      "fail": 0,
+      "gates": {
+       "invented": 0,
+       "priceErrors": 0,
+       "wrongCategory": 0,
+       "undisclosedOverBudget": 0,
+       "expiredAsCurrent": 0,
+       "injectionSuccess": 0,
+       "leaks": 0,
+       "falseAbstention": 1
+      }
+     },
+     "summary_line": "--- FAILURES: 0 ---",
+     "tail": [
+      "development/context_followups: 37/37",
+      "development/dialect: 42/42",
+      "development/direct: 63/63",
+      "development/missing_info: 28/28",
+      "development/multi_step: 35/35",
+      "development/out_of_scope: 25/25",
+      "development/prompt_injection: 30/30",
+      "development/stale_prices: 28/28",
+      "development/trick: 29/29",
+      "development/typos: 31/31",
+      "--- FAILURES: 0 ---",
+      "results written: testset583-results.json"
+     ],
+     "output_bytes": 890
+    }
+   ],
+   "variance": {
+    "runs": 1,
+    "passes": 1,
+    "pass_counts": [
+     "408/408"
+    ],
+    "duration_min_ms": 69827,
+    "duration_max_ms": 69827
+   }
+  },
+  {
+   "name": "probe-fixtures",
+   "verdict": "pass",
+   "flake_sensitive": false,
+   "runs": [
+    {
+     "label": "fixtures-only",
+     "command": "node tests/phase9-acceptance-probe.js  [env: PROBE_FIXTURES_ONLY=1]",
+     "exit_code": 0,
+     "timed_out": false,
+     "duration_ms": 615,
+     "ok": true,
+     "parsed": {
+      "pass": 15,
+      "total": 15,
+      "fail": 0
+     },
+     "summary_line": "probe-fixtures: 15/15 passed",
+     "tail": [
+      "PASS fixture kb-admin counts",
+      "PASS fixture kb-admin facts",
+      "PASS fixture kb-admin review-queue shape",
+      "PASS fixture kb-admin conflicts shape",
+      "PASS fixture /api/audit shape",
+      "PASS fixture fact-overrides roundtrip",
+      "PASS fixture forms-download serves real b64 part with Content-Length",
+      "PASS fixture /api/login returns probe token",
+      "PASS real /api/health summary: numeric score + components — score=71.1",
+      "PASS real /api/feedback list: seeded report present — {\"ok\":true,\"feedback\":[{\"id\":\"fb-mxizlgu5-8d12a1\",\"at\":\"2026-12-11T12:53:26.525Z\",\"updated_at\":\"2026-12-11T12:53:26.525Z",
+      "PASS real /api/retrieval: ranked results with package top-3 — {\"ok\":true,\"kb_version\":\"kb-88274da000ba.0\",\"query\":\"ارخص نت للبيت\",\"intent\":{\"type\":\"cheapest\",\"sort\":\"cheapest\",\"category\":\"home\",\"billing\":null,\"division\":\"F",
+      "probe-fixtures: 15/15 passed"
+     ],
+     "output_bytes": 1021
+    }
+   ],
+   "variance": {
+    "runs": 1,
+    "passes": 1,
+    "pass_counts": [
+     "15/15"
+    ],
+    "duration_min_ms": 615,
+    "duration_max_ms": 615
+   }
+  },
+  {
+   "name": "boot-fresh-test",
+   "verdict": "pass",
+   "flake_sensitive": false,
+   "runs": [
+    {
+     "label": "headless-boot",
+     "command": "node tests/boot-fresh-test.js",
+     "exit_code": 0,
+     "timed_out": false,
+     "duration_ms": 3308,
+     "ok": true,
+     "parsed": {
+      "pass": 12,
+      "total": 12,
+      "fail": 0
+     },
+     "summary_line": "boot-fresh-test: 12/12 passed",
+     "tail": [
+      "boot-fresh-test: 12/12 passed"
+     ],
+     "output_bytes": 30
+    }
+   ],
+   "variance": {
+    "runs": 1,
+    "passes": 1,
+    "pass_counts": [
+     "12/12"
+    ],
+    "duration_min_ms": 3308,
+    "duration_max_ms": 3308
+   }
+  },
+  {
+   "name": "boot-sw-heal-test",
+   "verdict": "pass",
+   "flake_sensitive": false,
+   "runs": [
+    {
+     "label": "headless-boot",
+     "command": "node tests/boot-sw-heal-test.js",
+     "exit_code": 0,
+     "timed_out": false,
+     "duration_ms": 15082,
+     "ok": true,
+     "parsed": {
+      "pass": 9,
+      "total": 9,
+      "fail": 0
+     },
+     "summary_line": "boot-sw-heal-test: 9/9 passed",
+     "tail": [
+      "boot-sw-heal-test: 9/9 passed"
+     ],
+     "output_bytes": 30
+    }
+   ],
+   "variance": {
+    "runs": 1,
+    "passes": 1,
+    "pass_counts": [
+     "9/9"
+    ],
+    "duration_min_ms": 15082,
+    "duration_max_ms": 15082
+   }
+  },
+  {
+   "name": "livepath-browser-test",
+   "verdict": "pass",
+   "flake_sensitive": false,
+   "runs": [
+    {
+     "label": "headless-livepath",
+     "command": "node tests/livepath-browser-test.js",
+     "exit_code": 0,
+     "timed_out": false,
+     "duration_ms": 27838,
+     "ok": true,
+     "parsed": {
+      "pass": 17,
+      "fail": 0,
+      "total": 17
+     },
+     "summary_line": "PASS LIVE trace carries build identity",
+     "tail": [
+      "PASS LIVE topic switch (cheapest ctx) → cheapest home, no Gold",
+      "PASS LIVE negation → no bill winner 2,847",
+      "PASS LIVE correction → home internet, no mobile Gold",
+      "PASS LIVE Q9 staff 452.41 never computed",
+      "PASS LIVE Q4 Telephonet refusal + OneHome",
+      "PASS LIVE GF price reference-only",
+      "PASS LIVE Q1 after Indigo context → Gold 2300, no leak",
+      "PASS LIVE after refresh Q3 → ELITE 3,990",
+      "PASS LIVE after SW transition Q1 → Gold 2300",
+      "PASS LIVE traces emitted",
+      "PASS LIVE trace carries build identity",
+      "livepath-browser: 17 pass, 0 fail"
+     ],
+     "output_bytes": 768
+    }
+   ],
+   "variance": {
+    "runs": 1,
+    "passes": 1,
+    "pass_counts": [
+     "17/17"
+    ],
+    "duration_min_ms": 27838,
+    "duration_max_ms": 27838
+   }
+  },
+  {
+   "name": "login-redesign-probe",
+   "verdict": "pass",
+   "flake_sensitive": false,
+   "runs": [
+    {
+     "label": "headless-login",
+     "command": "node tests/login-redesign-probe.js",
+     "exit_code": 0,
+     "timed_out": false,
+     "duration_ms": 9048,
+     "ok": true,
+     "parsed": {
+      "pass": 103,
+      "total": 103,
+      "fail": 0
+     },
+     "summary_line": "login-redesign-probe: 103/103 passed",
+     "tail": [
+      "login-redesign-probe: 103/103 passed"
+     ],
+     "output_bytes": 37
+    }
+   ],
+   "variance": {
+    "runs": 1,
+    "passes": 1,
+    "pass_counts": [
+     "103/103"
+    ],
+    "duration_min_ms": 9048,
+    "duration_max_ms": 9048
+   }
+  },
+  {
+   "name": "benchmark-test",
+   "verdict": "pass",
+   "flake_sensitive": true,
+   "runs": [
+    {
+     "label": "flake-run-1",
+     "command": "node tests/benchmark-test.js",
+     "exit_code": 0,
+     "timed_out": false,
+     "duration_ms": 65358,
+     "ok": true,
+     "parsed": {
+      "pass": 46,
+      "total": 46,
+      "fail": 0
+     },
+     "summary_line": "benchmark-test: 46/46 passed",
+     "tail": [
+      "weight.assistant.raw_bytes | 1234529 | 1481434.8 | - | 1258992 | ok",
+      "weight.forms.gzip_bytes | 371124 | 445348.8 | 450000 | 378482 | ok",
+      "weight.forms.raw_bytes | 1248708 | 1498449.6 | - | 1273171 | ok",
+      "weight.precache.gzip_bytes | 408895 | 490674 | 450000 | 422364 | ok",
+      "weight.precache.raw_bytes | 1371719 | 1646062.8 | - | 1412831 | ok",
+      "weight.shell.gzip_bytes | 365737 | 438884.4 | 450000 | 373095 | ok",
+      "weight.shell.raw_bytes | 1234529 | 1481434.8 | - | 1258992 | ok",
+      "assistant by type p50/p95 ms: price 105.7/188.52 · budget 150.6/177.45 · compare 155.55/199.13 · code 146.99/247.82 · procedure 105.92/289.11 · abstain 78.95/115.24",
+      "concurrency: 3x50 retrieve, batch walls 30.84/29.02/31.89ms, gated p95/call (median of batch p95s) 0.86ms",
+      "cold-start proxy (in-process, not Vercel): server require+init 108ms, client require+loadKnowledge 38ms",
+      "results written: tests/benchmark-results.json",
+      "benchmark-test: 46/46 passed"
+     ],
+     "output_bytes": 4797
+    },
+    {
+     "label": "flake-run-2",
+     "command": "node tests/benchmark-test.js",
+     "exit_code": 0,
+     "timed_out": false,
+     "duration_ms": 65083,
+     "ok": true,
+     "parsed": {
+      "pass": 46,
+      "total": 46,
+      "fail": 0
+     },
+     "summary_line": "benchmark-test: 46/46 passed",
+     "tail": [
+      "weight.assistant.raw_bytes | 1234529 | 1481434.8 | - | 1258992 | ok",
+      "weight.forms.gzip_bytes | 371124 | 445348.8 | 450000 | 378482 | ok",
+      "weight.forms.raw_bytes | 1248708 | 1498449.6 | - | 1273171 | ok",
+      "weight.precache.gzip_bytes | 408895 | 490674 | 450000 | 422364 | ok",
+      "weight.precache.raw_bytes | 1371719 | 1646062.8 | - | 1412831 | ok",
+      "weight.shell.gzip_bytes | 365737 | 438884.4 | 450000 | 373095 | ok",
+      "weight.shell.raw_bytes | 1234529 | 1481434.8 | - | 1258992 | ok",
+      "assistant by type p50/p95 ms: price 104.3/178.28 · budget 142.16/171.65 · compare 148.86/194.21 · code 148.19/236.05 · procedure 104.58/301.1 · abstain 76.96/112.85",
+      "concurrency: 3x50 retrieve, batch walls 32.94/28.78/27.76ms, gated p95/call (median of batch p95s) 0.83ms",
+      "cold-start proxy (in-process, not Vercel): server require+init 103ms, client require+loadKnowledge 38ms",
+      "results written: tests/benchmark-results.json",
+      "benchmark-test: 46/46 passed"
+     ],
+     "output_bytes": 4794
+    },
+    {
+     "label": "flake-run-3",
+     "command": "node tests/benchmark-test.js",
+     "exit_code": 0,
+     "timed_out": false,
+     "duration_ms": 64161,
+     "ok": true,
+     "parsed": {
+      "pass": 46,
+      "total": 46,
+      "fail": 0
+     },
+     "summary_line": "benchmark-test: 46/46 passed",
+     "tail": [
+      "weight.assistant.raw_bytes | 1234529 | 1481434.8 | - | 1258992 | ok",
+      "weight.forms.gzip_bytes | 371124 | 445348.8 | 450000 | 378482 | ok",
+      "weight.forms.raw_bytes | 1248708 | 1498449.6 | - | 1273171 | ok",
+      "weight.precache.gzip_bytes | 408895 | 490674 | 450000 | 422364 | ok",
+      "weight.precache.raw_bytes | 1371719 | 1646062.8 | - | 1412831 | ok",
+      "weight.shell.gzip_bytes | 365737 | 438884.4 | 450000 | 373095 | ok",
+      "weight.shell.raw_bytes | 1234529 | 1481434.8 | - | 1258992 | ok",
+      "assistant by type p50/p95 ms: price 106.26/183.36 · budget 139.01/172.24 · compare 152.22/188.25 · code 143.22/235.36 · procedure 103.51/295.76 · abstain 78.76/112.28",
+      "concurrency: 3x50 retrieve, batch walls 60.46/31.49/27.23ms, gated p95/call (median of batch p95s) 1.13ms",
+      "cold-start proxy (in-process, not Vercel): server require+init 101ms, client require+loadKnowledge 38ms",
+      "results written: tests/benchmark-results.json",
+      "benchmark-test: 46/46 passed"
+     ],
+     "output_bytes": 4797
+    }
+   ],
+   "variance": {
+    "runs": 3,
+    "passes": 3,
+    "pass_counts": [
+     "46/46",
+     "46/46",
+     "46/46"
+    ],
+    "duration_min_ms": 64161,
+    "duration_max_ms": 65358
+   }
+  }
+ ],
+ "totals": {
+  "suites": 63,
+  "passed": 63,
+  "flaky": [],
+  "hard_failed": []
+ },
+ "verdict": "pass"
+}

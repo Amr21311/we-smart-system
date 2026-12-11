@@ -138,6 +138,16 @@ async function main() {
       check(tag + ' FAB zero-overlap Wallet labels (fresh entry, 500ms)', !(await evaluate(walletHit)));
       await sleep(2500);
       check(tag + ' FAB zero-overlap Wallet labels (fresh entry, settled)', !(await evaluate(walletHit)));
+      /* live polish 2026-12-11: the robot still clipped the LEFT EDGE
+         of the Wallet progress CIRCLE (and its «—» dash) at rest
+         while labels were clear — measure FAB ∩ (ring circle svg +
+         vis wrapper + pct + labels) for EVERY ring, fresh entry. */
+      const circleHit = "(function(){var fab=document.getElementById('aiFab');if(!fab||fab.style.display==='none')return false;var fr=fab.getBoundingClientRect();var hit=false;document.querySelectorAll('.hp-ring-svg,.hp-ring-vis,.hp-ring-pct,.hp-ring-lbl,.hp-ring-sub,.hp-ring-state').forEach(function(r){var rr=r.getBoundingClientRect();if(rr.width&&fr.left<rr.right&&fr.right>rr.left&&fr.top<rr.bottom&&fr.bottom>rr.top)hit=true;});return hit;})()";
+      check(tag + ' FAB zero-intersection ring circles+pct+labels (fresh entry, settled)', !(await evaluate(circleHit)));
+      await evaluate("(function(){var v=document.getElementById('view');var c=document.querySelector('.hp-target');if(v&&c){v.scrollTop=c.offsetTop-40;}})();");
+      await sleep(900);
+      check(tag + ' FAB zero-intersection ring circles+pct+labels (scrolled)', !(await evaluate(circleHit)));
+      await evaluate("(function(){var v=document.getElementById('view');if(v)v.scrollTop=0;})();");
     }
   }
 
@@ -213,7 +223,7 @@ async function main() {
   /* robot at rest AFTER async home paint settles (live overlap repro) */
   await evaluate("location.hash='#dashboard';");
   await sleep(1900);
-  const fabRest = await evaluate("(function(){var fab=document.getElementById('aiFab');if(!fab||fab.style.display==='none')return false;var fr=fab.getBoundingClientRect();var hit=false;document.querySelectorAll('.hp-ring,.hp-ring-sub,.hp-ring-lbl,.hp-ring-state').forEach(function(r){var rr=r.getBoundingClientRect();if(fr.left<rr.right&&fr.right>rr.left&&fr.top<rr.bottom&&fr.bottom>rr.top)hit=true;});return hit;})()");
+  const fabRest = await evaluate("(function(){var fab=document.getElementById('aiFab');if(!fab||fab.style.display==='none')return false;var fr=fab.getBoundingClientRect();var hit=false;document.querySelectorAll('.hp-ring,.hp-ring-svg,.hp-ring-vis,.hp-ring-pct,.hp-ring-sub,.hp-ring-lbl,.hp-ring-state').forEach(function(r){var rr=r.getBoundingClientRect();if(fr.left<rr.right&&fr.right>rr.left&&fr.top<rr.bottom&&fr.bottom>rr.top)hit=true;});return hit;})()");
   check('FAB zero-overlap with ring labels at rest (post-paint)', !fabRest);
 
   /* badge + trace-row CSS samples (admin surfaces; real classes, measured) */

@@ -929,8 +929,14 @@
     var vr = v.getBoundingClientRect();
     var rects = [];
     /* ring LABELS are protected explicitly (live P3-2: robot rested
-       over Wallet «لا مبيعات بعد / بدون تارجت» sub-labels) */
-    v.querySelectorAll('button, a, input, select, textarea, summary, .hp-ring, .hp-ring-lbl, .hp-ring-sub, .hp-ring-state, .gd-ring-wrap, .gd-ring-lbl, .gd-ring-sub, .hp-target, .trace-row').forEach(function (el) {
+       over Wallet «لا مبيعات بعد / بدون تارجت» sub-labels). Live
+       polish 2026-12-11: the ring CIRCLE itself (.hp-ring-svg /
+       .hp-ring-vis / .hp-ring-pct «—» dash, .gd-ring) is protected
+       too — the .hp-ring container can exceed the 160px height
+       filter, so the svg/pct rects must be candidates in their own
+       right for zero content intersection. */
+    var DODGE_SEL = 'button, a, input, select, textarea, summary, .hp-ring, .hp-ring-vis, .hp-ring-svg, .hp-ring-pct, .hp-ring-lbl, .hp-ring-sub, .hp-ring-state, .gd-ring-wrap, .gd-ring, .gd-ring-in, .gd-ring-lbl, .gd-ring-sub, .hp-target, .trace-row';
+    v.querySelectorAll(DODGE_SEL).forEach(function (el) {
       var r = el.getBoundingClientRect();
       if (!r.width || !r.height || r.height > 160) return;
       if (r.bottom < vr.top || r.top > vr.bottom) return;
@@ -955,7 +961,7 @@
          current edge — try the opposite edge before giving up overlapped. */
       var otherLeft = p.edge === 'left' ? window.innerWidth - FAB_EDGE - FAB_SIZE : FAB_EDGE;
       var rects2 = [];
-      v.querySelectorAll('button, a, input, select, textarea, summary').forEach(function (el) {
+      v.querySelectorAll(DODGE_SEL).forEach(function (el) {
         var r = el.getBoundingClientRect();
         if (!r.width || !r.height || r.height > 160) return;
         if (r.bottom < vr.top || r.top > vr.bottom) return;

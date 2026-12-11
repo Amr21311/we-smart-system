@@ -1333,7 +1333,11 @@
     if (!pkgs.length) return systemAnswer(S, sys);
     /* Phase ج: within each period group, order by monthly equivalent */
     function _sortKey(x) { var pr = mEq(S, x.p, sys); if (pr != null) return pr; var ex = S.priceExclOf ? S.priceExclOf(x.p) : null; return ex != null ? ex * (1 + (S.vatRate ? S.vatRate() : 0.14)) : 1e12; }
-    var monthly = pkgs.filter(function (x) { return perOf(x.p) !== 'annual'; }).sort(function (a, b) { return _sortKey(a) - _sortKey(b); });
+    /* one-time-charge tiers (Agda3 recharges) are their own group —
+       they must never sit under a «شهري:» header (live polish
+       2026-12-11: every Agda3 tier is «مرة واحدة»). */
+    var monthly = pkgs.filter(function (x) { return perOf(x.p) !== 'annual' && perOf(x.p) !== 'once'; }).sort(function (a, b) { return _sortKey(a) - _sortKey(b); });
+    var once = pkgs.filter(function (x) { return perOf(x.p) === 'once'; }).sort(function (a, b) { return _sortKey(a) - _sortKey(b); });
     var annual = pkgs.filter(function (x) { return perOf(x.p) === 'annual'; }).sort(function (a, b) { return _sortKey(a) - _sortKey(b); });
     function row(x) {
       var pr = effPrice(S, x.p), ex = S.priceExclOf ? S.priceExclOf(x.p) : null, q = S.quotaGB(x.p);
@@ -1345,16 +1349,18 @@
       return '<div class="chat-item"><b>' + esc(x.p.name) + '</b> — ' + (q ? S.quotaLabel(x.p) : '') + (x.p.speed_mbps ? ' — ' + esc(x.p.speed_mbps) + ' ميجا' : '') + (_mins ? ' — 📞 ' + S.fmtNum(_mins) + ' دقيقة/وحدة' : '') + ' — ' + priceBit + _cfBit + (S.isGrandfather(x.p) ? ' 🕰️ موقوفة' : (S.validityState && S.validityState(x.p) === 'expired' ? ' ⌛ منتهية' : (S.validityState && S.validityState(x.p) === 'future' ? ' 🗓️ مستقبلية' : (S.validityState && S.validityState(x.p) === 'withdrawn' ? ' ⏸️ قيد المراجعة' : '')))) + '</div>';
     }
     var prices = pkgs.map(function (x) { return mEq(S, x.p, sys); }).filter(function (v) { return v != null; });
-    var h = '🗂️ <b>باقات ' + esc(sys.name_ar) + '</b> — ' + pkgs.length + ' باقة' + (prices.length ? '، من ' + money(S, Math.min.apply(null, prices)) + ' لحد ' + money(S, Math.max.apply(null, prices)) + '/شهر بالمكافئ الشهري شامل الضريبة' : '') + ':';
+    var _allOnce = pkgs.length && pkgs.every(function (x) { return perOf(x.p) === 'once'; });
+    var h = '🗂️ <b>باقات ' + esc(sys.name_ar) + '</b> — ' + pkgs.length + ' باقة' + (prices.length ? '، من ' + money(S, Math.min.apply(null, prices)) + ' لحد ' + money(S, Math.max.apply(null, prices)) + (_allOnce ? ' مرة واحدة شامل الضريبة' : '/شهر بالمكافئ الشهري شامل الضريبة') : '') + ':';
     if (sys.availability === 'grandfather') h += '<br><span class="badge amber">🕰️ نظام Grandfather موقوف — مش متاح للبيع ولا للتحويل إليه</span>';
     else if (sys.availability === 'check') h += '<br><span class="badge amber">🕰️ توفر النظام قيد التأكيد — اتأكد من BSS قبل البيع</span>';
     h += sysConflictWarn(S, sys);
     if (intro) h += '<br>' + intro;
     if (monthly.length) h += '<br><b>شهري:</b>' + monthly.map(row).join('');
+    if (once.length) h += '<br><b>مرة واحدة:</b>' + once.map(row).join('');
     if (annual.length) h += '<br><b>سنوي:</b>' + annual.map(row).join('');
     h += offLink(sys);
     h += '<div class="chat-actions"><button class="btn sm" data-sys="' + esc(sys.id) + '">صفحة النظام</button><button class="btn secondary sm" data-chat-send="أرخص باقة في ' + esc(sys.name_ar) + '">الأرخص</button><button class="btn secondary sm" data-chat-send="رشحلي باقة">رشّحلي باقة</button></div>';
-    var sorted = monthly.concat(annual);
+    var sorted = monthly.concat(once).concat(annual);
     return { html: h, ctx: { lastSystem: sys.id, lastPackages: sorted.slice(0, 3).map(function (x) { return x.p.id; }) } };
   }
   function resolveSystemForList(S, raw, q, ctx) {
@@ -6912,11 +6918,11 @@
       var _plain = String(r.html).replace(/<[^>]+>/g, ' ');
       if (_selIds.length || /\*\d[\d*]*#/.test(_plain) || /\d+\.\d{2}/.test(_plain)) {
         r.deterministic = true;
-        var _nums = {}; numsIn(_plain).forEach(function (g) { _nums[g.canon] = 1; });
+        var _nums = {}; var _priceNums = {}; numsIn(_plain).forEach(function (g) { _nums[g.canon] = 1; if (g.raw.indexOf('.') !== -1 || /(جنيه|ج\/)/.test(g.after)) _priceNums[g.canon] = 1; });
         var _names = _selIds.map(function (id) { var p = S.getPackage(id); return p ? p.name : id; });
         var _finalSys = (vres && vres.selection && vres.selection.system_id) || (r.ctx && r.ctx.lastSystem) || null;
         if (_finalSys) { var _lsys = S.getSystem(_finalSys); if (_lsys) _names.push(_lsys.name_ar, _lsys.name_en || ''); }
-        r.selection = { productIds: _selIds.slice(), systemId: _finalSys, names: _names.filter(Boolean), numbers: _nums, kind: selection ? selection.kind : null, metric: selection ? selection.metric : null, pool_size: selection ? selection.pool_size : _selIds.length, winner_id: selection ? selection.winner_id : (_selIds[0] || null) };
+        r.selection = { productIds: _selIds.slice(), systemId: _finalSys, names: _names.filter(Boolean), numbers: _nums, priceNumbers: _priceNums, kind: selection ? selection.kind : null, metric: selection ? selection.metric : null, pool_size: selection ? selection.pool_size : _selIds.length, winner_id: selection ? selection.winner_id : (_selIds[0] || null) };
       }
     }
     /* ---- typed state rebuild (Phase ز) ---- */
@@ -7031,7 +7037,17 @@
   }
   function verifyReply(text, groundText) {
     var ground = {};
-    numsIn(groundText).forEach(function (g) { ground[g.canon] = 1; });
+    /* price-grounded numbers: a decimal money claim («299.00 ج/شهر»)
+       must trace to a ground number that is itself a price (decimal
+       form, or money-adjacent in the ground text) — a number that
+       only appears inside a package NAME («دويتو 299») is a tier
+       token, never a price (live polish 2026-12-11: composer turned
+       the Duetto name token into «299.00 ج/شهر» instead of 263.02). */
+    var groundPrice = {};
+    numsIn(groundText).forEach(function (g) {
+      ground[g.canon] = 1;
+      if (g.raw.indexOf('.') !== -1 || /(جنيه|ج\/)/.test(g.after)) groundPrice[g.canon] = 1;
+    });
     /* per-entity ground numbers: each fact line's entity (text after «باقة:» up to |, else leading name)
        binds that line's numbers; a price-like number in a reply sentence must belong to the entity
        most recently named before it in that sentence, keeping numeric tier tokens (140 vs 250) distinct. */
@@ -7101,6 +7117,9 @@
            model-computed half. */
         if (/(خصم الموظفين|بعد خصم|موظفين|جدول WE Gold|سعر الموظف)/.test(sent) && isDec && !staffCtxNums[n.canon]) return false;
         if (!ground[n.canon]) return false;
+        /* decimal money claims need a price-grounded source (see
+           groundPrice above): «299.00 ج/شهر» from a name token fails */
+        if (isDec && /(ج\/|جنيه|شهر)/.test(n.after) && !groundPrice[n.canon]) return false;
         if (mentions.length && (isDec || +n.canon >= 32 || hasUnit || unitBefore)) {
           var maxAt = -1;
           mentions.forEach(function (mm) { if (mm.at <= n.index && mm.at > maxAt) maxAt = mm.at; });
@@ -7146,6 +7165,10 @@
     for (var i = 0; i < nums.length; i++) {
       var n = nums[i];
       if (n.raw.indexOf('.') !== -1 && !selection.numbers[n.canon]) return false;
+      /* a decimal money claim must be price-grounded in the locked
+         answer, not merely present as a name/tier token («دويتو 299»
+         → «299.00 ج/شهر» is rejected; the price is 263.02) */
+      if (n.raw.indexOf('.') !== -1 && /(ج\/|جنيه|شهر)/.test(n.after) && selection.priceNumbers && !selection.priceNumbers[n.canon]) return false;
     }
     var low = t.toLowerCase();
     var selLow = (selection.names || []).map(function (x) { return String(x).toLowerCase(); });

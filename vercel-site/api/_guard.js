@@ -26,7 +26,15 @@ function numsIn(text) {
 function verifyReply(text, groundText, opts) {
   var entityOnly = !!(opts && opts.entityOnly);
   var ground = {};
-  numsIn(groundText).forEach(function (g) { ground[g.canon] = 1; });
+  /* price-grounded numbers (parity with chat.js verifyReply): a
+     decimal money claim must trace to a ground price (decimal form
+     or money-adjacent), never to a package-name tier token
+     («دويتو 299» → «299.00 ج/شهر» rejected; price is 263.02). */
+  var groundPrice = {};
+  numsIn(groundText).forEach(function (g) {
+    ground[g.canon] = 1;
+    if (g.raw.indexOf('.') !== -1 || /(جنيه|ج\/)/.test(g.after)) groundPrice[g.canon] = 1;
+  });
   /* Cross-tier binding (feat f2f17a5, mirrored from chat.js verifyReply):
      numeric tier tokens in a package name (140 vs 250) stay distinct, and a
      «باقات <نظام>: أ = …؛ ب = …» list line binds each segment's numbers to
@@ -99,6 +107,7 @@ function verifyReply(text, groundText, opts) {
          model-computed half. Parity with chat.js verifyReply. */
       if (/(خصم الموظفين|بعد خصم|موظفين|جدول WE Gold|سعر الموظف)/.test(sent) && isDec && !staffCtxNums[n.canon]) return false;
       if (!entityOnly && !ground[n.canon]) return false;
+      if (!entityOnly && isDec && /(ج\/|جنيه|شهر)/.test(n.after) && !groundPrice[n.canon]) return false;
       if (mentions.length && (isDec || +n.canon >= 32 || hasUnit || unitBefore)) {
         var maxAt = -1;
         mentions.forEach(function (mm) { if (mm.at <= n.index && mm.at > maxAt) maxAt = mm.at; });
