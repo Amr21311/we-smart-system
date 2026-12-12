@@ -51,6 +51,18 @@ function sanitizeRoute(route) {
 /* L12: roleplay is training speech, but a stray digit run could be
    quoted to a customer as a price. Strip digit runs (Latin + Arabic
    blocks) server-side and audit-warn when stripping happened. */
+/* 5.0-6: simulation lock/verify wired into the roleplay path —
+   digit runs stripped (above) AND forbidden marketing assertions
+   removed via the sales core verifier with an empty number lock
+   (training speech never carries a quotable claim). */
+function verifyRoleplayText(text) {
+  const _rp = stripRoleplayDigits(text);
+  try {
+    const SC = require('./_sales-core');
+    const v = SC.verifySimulationText(_rp.text, SC.simulationLock('roleplay', []));
+    return { text: v.text, stripped: _rp.stripped + (v.ok ? 0 : 1) };
+  } catch (e) { return _rp; }
+}
 function stripRoleplayDigits(text) {
   let stripped = 0;
   const out = String(text || '').replace(/[0-9٠-٩۰-۹]+(?:[.,٫][0-9٠-٩۰-۹]+)?/g, function () { stripped++; return ''; })
@@ -231,7 +243,7 @@ module.exports = async (req, res) => {
       'قواعد الدور:\n' +
       '- اتكلم كعميل حقيقي في فرع: جمل قصيرة واقعية، ورد على كلام الموظف مباشرة.\n' +
       '- لو الموظف تعامل بهدوء واحترافية واداك خطوة عملية، اهدى تدريجيًا وابدأ تتعاون. لو تجاهلك أو رد ببرود أو وعد وعودًا عامة، صعّد انزعاجك.\n' +
-      '- ممنوع اختراع أسعار أو أرقام باقات محددة؛ لو احتجت سعر اسأل الموظف عنه.\n' +
+      '- ممنوع اختراع أسعار أو أرقام باقات محددة؛ لو احتجت سعر اسأل الموظف عنه. الأرقام مقفولة على اختيار الموظف الحتمي وبيانات الشركة — أي رقم هتكتبه هيتشال قبل العرض (5.0-6 simulation lock).\n' +
       '- متخرجش من الدور ومتقولش إنك نموذج لغوي.\n\n' +
       (histTxt ? 'الحوار حتى الآن:\n' + histTxt + '\n\n' : '') +
       'آخر رد من الموظف: ' + q + '\n\n' +
@@ -308,7 +320,7 @@ module.exports = async (req, res) => {
     } else {
       /* L12: roleplay digit runs are stripped (training speech must
          never carry a quotable number) and the strip is audit-warned. */
-      const _rp = stripRoleplayDigits(text);
+      const _rp = verifyRoleplayText(text);
       if (_rp.stripped > 0) {
         text = _rp.text;
         try { await _audit.log('system', 'roleplay_digit_strip', 'stripped=' + _rp.stripped, { why: 'أرقام في رد تمثيلي اتشالت قبل العرض' }); } catch (e) {}
@@ -333,3 +345,4 @@ module.exports._verifyServerSelection = verifyServerSelection;
 module.exports._sanitizeState = _qc.sanitizeClientState || null;
 module.exports._queryCore = _qc;
 module.exports._stripRoleplayDigits = stripRoleplayDigits;
+module.exports._verifyRoleplayText = (t) => verifyRoleplayText(t).text;
