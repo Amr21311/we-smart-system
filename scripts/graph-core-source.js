@@ -487,7 +487,7 @@
   function currentSuccessorHtml(label, code, prodName, exHtml) {
     var h = '📌 <b>' + escHtml(label) + '</b> نظام حالي شغال — مفيش بديل (خليفة) مسجل له؛ البديل المسجل للأنظمة الموقوفة بس.';
     if (code) h += '<br>الكود ده (<b dir="ltr">' + escHtml(code) + '</b>) تبع النظام الحالي ده' + (prodName ? ' ومرتبط بباقة <b>' + escHtml(prodName) + '</b>' : '') + '.';
-    if (exHtml) h += '<br>أقرب باقة في نفس النظام: ' + exHtml;
+    if (exHtml) h += '<br>باقة الدخول في نفس النظام: ' + exHtml;
     h += '<br>لو قصدك بديل باقة معينة قولي اسمها وأرشحلك بدائلها.';
     return h;
   }

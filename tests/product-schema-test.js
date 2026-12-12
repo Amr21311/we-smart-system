@@ -18,6 +18,8 @@ const ROOT = path.join(__dirname, '..');
 const SRC = path.join(ROOT, 'data/merged-v4.json');
 const rawText = fs.readFileSync(SRC, 'utf8');
 const K = JSON.parse(rawText);
+/* mirror the build: weekly te.eg official overlay on the parsed copy */
+require(path.join(ROOT, 'scripts/official-overlay')).applyOfficialOverlay(K);
 const sha = crypto.createHash('sha256').update(rawText).digest('hex');
 
 const PS = require(path.join(ROOT, 'scripts/product-schema'));

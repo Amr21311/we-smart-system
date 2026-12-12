@@ -205,8 +205,14 @@
     }
 
     if (mode === 'cheapest') {
-      var cp = needGB != null ? adequate(monthlyPool, needGB) : monthlyPool.filter(function (c) { return c.quotaGB != null && c.quotaGB > 0; }).sort(byPrice);
-      pick = cp[0] || monthlyPool.slice().sort(byPrice)[0] || null;
+      /* frame-division scope (5.0-4 live T15): a cheapest follow-up
+         inside a business fixed frame ranks the comparable corp
+         pool of THAT division (FBB shop internet → Business Air /
+         Enterprise), never mobile corp add-ons and never the
+         closest-cheaper same-system alternative */
+      var cpPool = monthlyPool.filter(c => !opts.division || c.division === opts.division);
+      var cp = needGB != null ? adequate(cpPool, needGB) : cpPool.filter(function (c) { return c.quotaGB != null && c.quotaGB > 0; }).sort(byPrice);
+      pick = cp[0] || cpPool.slice().sort(byPrice)[0] || null;
       if (pick && needGB != null && (pick.quotaGB == null || pick.quotaGB < needGB)) shortfallNote = 'أرخص باقة متاحة مش بتغطي الاحتياج المحسوب بالكامل';
       alts = cp.slice(1, 3);
     } else if (mode === 'highest_capacity') {

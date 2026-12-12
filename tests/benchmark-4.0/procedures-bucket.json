@@ -1,0 +1,1141 @@
+{
+ "_header": {
+  "bucket": "procedures",
+  "phase": "5.0-5 Procedures Assistant",
+  "generated": "2026-12-12",
+  "derivation": "Every case is generated deterministically from the canonical procedure records via scripts/procedures-core-source.js exact fee/code links by tests/benchmark-4.0/scripts/generate-procedures-bucket.js: system lists from procedure_of sets, specific procedures by recorded title/intent, sequential typed-referent follow-ups, recorded gaps/unknown admission, Franco variants, cancel clarify. No Holdout access."
+ },
+ "count": 19,
+ "cases": [
+  {
+   "tags": [
+    "5.0-5:procedures",
+    "procedures:system_list"
+   ],
+   "turns": [
+    "اجراءات WE Gold"
+   ],
+   "expected_query": {
+    "intent": "procedure",
+    "service_line": null,
+    "category": null,
+    "payment_type": null,
+    "system_id": "we-gold",
+    "product_id": null,
+    "operation": null,
+    "metric": null
+   },
+   "expected_answer": {
+    "type": "abstain",
+    "product_ids": [],
+    "numbers": [],
+    "codes": [],
+    "must_include": [
+     "الاشتراك في WE Gold + WE Air"
+    ],
+    "must_not_include": [],
+    "subtype": "procedures_system_list",
+    "successor_system_id": null
+   },
+   "source": {
+    "origin": "5.0-5-procedures",
+    "date": "2026-12-12"
+   },
+   "id": "BM-PROC-0001",
+   "bucket": "procedures",
+   "meaning_id": null,
+   "scoring": {
+    "layers": [
+     "intent",
+     "entity",
+     "answer",
+     "grounded"
+    ],
+    "pass_rule": "all_required_layers",
+    "tolerance_egp": 0.01,
+    "note": null
+   },
+   "provenance": {
+    "kb_file": "data/merged-v4.json",
+    "derivation": "5.0-5 procedures bucket: generated from canonical procedure records via procedures-core exact links by generate-procedures-bucket.js",
+    "inputs": [
+     "procedure_of set sys:we-gold (8 procedures)"
+    ]
+   }
+  },
+  {
+   "tags": [
+    "5.0-5:procedures",
+    "procedures:system_list"
+   ],
+   "turns": [
+    "اجراءات WE Space"
+   ],
+   "expected_query": {
+    "intent": "procedure",
+    "service_line": null,
+    "category": null,
+    "payment_type": null,
+    "system_id": "we-space",
+    "product_id": null,
+    "operation": null,
+    "metric": null
+   },
+   "expected_answer": {
+    "type": "abstain",
+    "product_ids": [],
+    "numbers": [],
+    "codes": [],
+    "must_include": [
+     "التعاقد: خط أرضي + اختيار الباقة + راوتر CPE (1710 كاش أو تقسيط 57)"
+    ],
+    "must_not_include": [],
+    "subtype": "procedures_system_list",
+    "successor_system_id": null
+   },
+   "source": {
+    "origin": "5.0-5-procedures",
+    "date": "2026-12-12"
+   },
+   "id": "BM-PROC-0002",
+   "bucket": "procedures",
+   "meaning_id": null,
+   "scoring": {
+    "layers": [
+     "intent",
+     "entity",
+     "answer",
+     "grounded"
+    ],
+    "pass_rule": "all_required_layers",
+    "tolerance_egp": 0.01,
+    "note": null
+   },
+   "provenance": {
+    "kb_file": "data/merged-v4.json",
+    "derivation": "5.0-5 procedures bucket: generated from canonical procedure records via procedures-core exact links by generate-procedures-bucket.js",
+    "inputs": [
+     "procedure_of set sys:we-space (7 procedures)"
+    ]
+   }
+  },
+  {
+   "tags": [
+    "5.0-5:procedures",
+    "procedures:system_list"
+   ],
+   "turns": [
+    "اجراءات التيليفونت"
+   ],
+   "expected_query": {
+    "intent": "procedure",
+    "service_line": null,
+    "category": null,
+    "payment_type": null,
+    "system_id": "telephonet",
+    "product_id": null,
+    "operation": null,
+    "metric": null
+   },
+   "expected_answer": {
+    "type": "abstain",
+    "product_ids": [],
+    "numbers": [],
+    "codes": [],
+    "must_include": [
+     "التعاقد من باقات Fixed BSS Consumer",
+     "موقوف",
+     "OneHome"
+    ],
+    "must_not_include": [
+     "تغيير الخط من منزلي إلى تجاري"
+    ],
+    "subtype": "procedures_system_list",
+    "successor_system_id": null
+   },
+   "source": {
+    "origin": "5.0-5-procedures",
+    "date": "2026-12-12"
+   },
+   "id": "BM-PROC-0003",
+   "bucket": "procedures",
+   "meaning_id": null,
+   "scoring": {
+    "layers": [
+     "intent",
+     "entity",
+     "answer",
+     "grounded"
+    ],
+    "pass_rule": "all_required_layers",
+    "tolerance_egp": 0.01,
+    "note": null
+   },
+   "provenance": {
+    "kb_file": "data/merged-v4.json",
+    "derivation": "5.0-5 procedures bucket: generated from canonical procedure records via procedures-core exact links by generate-procedures-bucket.js",
+    "inputs": [
+     "procedure_of set sys:telephonet (1 procedures)"
+    ]
+   }
+  },
+  {
+   "tags": [
+    "5.0-5:procedures",
+    "procedures:specific"
+   ],
+   "turns": [
+    "ازاي انقل ملكية الخط؟"
+   ],
+   "expected_query": {
+    "intent": "procedure",
+    "service_line": null,
+    "category": null,
+    "payment_type": null,
+    "system_id": null,
+    "product_id": null,
+    "operation": null,
+    "metric": null
+   },
+   "expected_answer": {
+    "type": "abstain",
+    "product_ids": [],
+    "numbers": [
+     {
+      "value": 60.31,
+      "unit": "EGP",
+      "role": "price_incl",
+      "product_id": null,
+      "formula": null
+     }
+    ],
+    "codes": [],
+    "must_include": [
+     "نقل ملكية خط موبايل",
+     "60.31"
+    ],
+    "must_not_include": [],
+    "subtype": "procedures_specific",
+    "successor_system_id": null
+   },
+   "source": {
+    "origin": "5.0-5-procedures",
+    "date": "2026-12-12"
+   },
+   "id": "BM-PROC-0004",
+   "bucket": "procedures",
+   "meaning_id": null,
+   "scoring": {
+    "layers": [
+     "intent",
+     "entity",
+     "answer",
+     "grounded"
+    ],
+    "pass_rule": "all_required_layers",
+    "tolerance_egp": 0.01,
+    "note": null
+   },
+   "provenance": {
+    "kb_file": "data/merged-v4.json",
+    "derivation": "5.0-5 procedures bucket: generated from canonical procedure records via procedures-core exact links by generate-procedures-bucket.js",
+    "inputs": [
+     "procedure proc:fv-line-services:2 steps=2 docs=2"
+    ]
+   }
+  },
+  {
+   "tags": [
+    "5.0-5:procedures",
+    "procedures:specific"
+   ],
+   "turns": [
+    "إجراءات تغيير الرقم"
+   ],
+   "expected_query": {
+    "intent": "procedure",
+    "service_line": null,
+    "category": null,
+    "payment_type": null,
+    "system_id": null,
+    "product_id": null,
+    "operation": null,
+    "metric": null
+   },
+   "expected_answer": {
+    "type": "abstain",
+    "product_ids": [],
+    "numbers": [
+     {
+      "value": 60.31,
+      "unit": "EGP",
+      "role": "price_incl",
+      "product_id": null,
+      "formula": null
+     }
+    ],
+    "codes": [],
+    "must_include": [
+     "تغيير الرقم الأرضي",
+     "60.31"
+    ],
+    "must_not_include": [],
+    "subtype": "procedures_specific",
+    "successor_system_id": null
+   },
+   "source": {
+    "origin": "5.0-5-procedures",
+    "date": "2026-12-12"
+   },
+   "id": "BM-PROC-0005",
+   "bucket": "procedures",
+   "meaning_id": null,
+   "scoring": {
+    "layers": [
+     "intent",
+     "entity",
+     "answer",
+     "grounded"
+    ],
+    "pass_rule": "all_required_layers",
+    "tolerance_egp": 0.01,
+    "note": null
+   },
+   "provenance": {
+    "kb_file": "data/merged-v4.json",
+    "derivation": "5.0-5 procedures bucket: generated from canonical procedure records via procedures-core exact links by generate-procedures-bucket.js",
+    "inputs": [
+     "procedure proc:fv-line-services:1 steps=1 docs=1"
+    ]
+   }
+  },
+  {
+   "tags": [
+    "5.0-5:procedures",
+    "procedures:specific"
+   ],
+   "turns": [
+    "اجراءات نقل الخط داخل وخارج العقار"
+   ],
+   "expected_query": {
+    "intent": "procedure",
+    "service_line": null,
+    "category": null,
+    "payment_type": null,
+    "system_id": null,
+    "product_id": null,
+    "operation": null,
+    "metric": null
+   },
+   "expected_answer": {
+    "type": "abstain",
+    "product_ids": [],
+    "numbers": [
+     {
+      "value": 115.65,
+      "unit": "EGP",
+      "role": "price_incl",
+      "product_id": null,
+      "formula": null
+     }
+    ],
+    "codes": [],
+    "must_include": [
+     "115.65",
+     "231.31"
+    ],
+    "must_not_include": [],
+    "subtype": "procedures_specific",
+    "successor_system_id": null
+   },
+   "source": {
+    "origin": "5.0-5-procedures",
+    "date": "2026-12-12"
+   },
+   "id": "BM-PROC-0006",
+   "bucket": "procedures",
+   "meaning_id": null,
+   "scoring": {
+    "layers": [
+     "intent",
+     "entity",
+     "answer",
+     "grounded"
+    ],
+    "pass_rule": "all_required_layers",
+    "tolerance_egp": 0.01,
+    "note": null
+   },
+   "provenance": {
+    "kb_file": "data/merged-v4.json",
+    "derivation": "5.0-5 procedures bucket: generated from canonical procedure records via procedures-core exact links by generate-procedures-bucket.js",
+    "inputs": [
+     "procedure proc:fv-line-services:0 steps=2 docs=1"
+    ]
+   }
+  },
+  {
+   "tags": [
+    "5.0-5:procedures",
+    "procedures:specific"
+   ],
+   "turns": [
+    "اجراءات تغيير الخط من منزلي إلى تجاري بطلب العميل"
+   ],
+   "expected_query": {
+    "intent": "procedure",
+    "service_line": null,
+    "category": null,
+    "payment_type": null,
+    "system_id": null,
+    "product_id": null,
+    "operation": null,
+    "metric": null
+   },
+   "expected_answer": {
+    "type": "abstain",
+    "product_ids": [],
+    "numbers": [
+     {
+      "value": 506,
+      "unit": "EGP",
+      "role": "price_incl",
+      "product_id": null,
+      "formula": null
+     }
+    ],
+    "codes": [],
+    "must_include": [
+     "506"
+    ],
+    "must_not_include": [],
+    "subtype": "procedures_specific",
+    "successor_system_id": null
+   },
+   "source": {
+    "origin": "5.0-5-procedures",
+    "date": "2026-12-12"
+   },
+   "id": "BM-PROC-0007",
+   "bucket": "procedures",
+   "meaning_id": null,
+   "scoring": {
+    "layers": [
+     "intent",
+     "entity",
+     "answer",
+     "grounded"
+    ],
+    "pass_rule": "all_required_layers",
+    "tolerance_egp": 0.01,
+    "note": null
+   },
+   "provenance": {
+    "kb_file": "data/merged-v4.json",
+    "derivation": "5.0-5 procedures bucket: generated from canonical procedure records via procedures-core exact links by generate-procedures-bucket.js",
+    "inputs": [
+     "procedure proc:fv-line-services:3 steps=3 docs=1"
+    ]
+   }
+  },
+  {
+   "tags": [
+    "5.0-5:procedures",
+    "procedures:specific"
+   ],
+   "turns": [
+    "اجراءات طلب خصم الموظفين WE Gold"
+   ],
+   "expected_query": {
+    "intent": "procedure",
+    "service_line": null,
+    "category": null,
+    "payment_type": null,
+    "system_id": "we-gold",
+    "product_id": null,
+    "operation": null,
+    "metric": null
+   },
+   "expected_answer": {
+    "type": "code",
+    "product_ids": [],
+    "numbers": [],
+    "codes": [
+     "*1555#"
+    ],
+    "must_include": [
+     "*1555#",
+     "قيد التأكيد"
+    ],
+    "must_not_include": [],
+    "subtype": "procedures_specific",
+    "successor_system_id": null
+   },
+   "source": {
+    "origin": "5.0-5-procedures",
+    "date": "2026-12-12"
+   },
+   "id": "BM-PROC-0008",
+   "bucket": "procedures",
+   "meaning_id": null,
+   "scoring": {
+    "layers": [
+     "intent",
+     "entity",
+     "answer",
+     "grounded"
+    ],
+    "pass_rule": "all_required_layers",
+    "tolerance_egp": 0.01,
+    "note": null
+   },
+   "provenance": {
+    "kb_file": "data/merged-v4.json",
+    "derivation": "5.0-5 procedures bucket: generated from canonical procedure records via procedures-core exact links by generate-procedures-bucket.js",
+    "inputs": [
+     "procedure proc:we-gold:4 steps=2 docs=0"
+    ]
+   }
+  },
+  {
+   "tags": [
+    "5.0-5:procedures",
+    "procedures:specific"
+   ],
+   "turns": [
+    "اجراءات نقل ملكية خط متوفى"
+   ],
+   "expected_query": {
+    "intent": "procedure",
+    "service_line": null,
+    "category": null,
+    "payment_type": null,
+    "system_id": null,
+    "product_id": null,
+    "operation": null,
+    "metric": null
+   },
+   "expected_answer": {
+    "type": "abstain",
+    "product_ids": [],
+    "numbers": [],
+    "codes": [],
+    "must_include": [
+     "55",
+     "NTRA_Death_Suspension",
+     "نقاط البيع المعتمدة"
+    ],
+    "must_not_include": [],
+    "subtype": "procedures_specific",
+    "successor_system_id": null
+   },
+   "source": {
+    "origin": "5.0-5-procedures",
+    "date": "2026-12-12"
+   },
+   "id": "BM-PROC-0009",
+   "bucket": "procedures",
+   "meaning_id": null,
+   "scoring": {
+    "layers": [
+     "intent",
+     "entity",
+     "answer",
+     "grounded"
+    ],
+    "pass_rule": "all_required_layers",
+    "tolerance_egp": 0.01,
+    "note": null
+   },
+   "provenance": {
+    "kb_file": "data/merged-v4.json",
+    "derivation": "5.0-5 procedures bucket: generated from canonical procedure records via procedures-core exact links by generate-procedures-bucket.js",
+    "inputs": [
+     "procedure proc-deceased-line steps=5 docs=5"
+    ]
+   }
+  },
+  {
+   "tags": [
+    "5.0-5:procedures",
+    "procedures:specific"
+   ],
+   "turns": [
+    "ازاي انقل رقمي لشبكة WE؟"
+   ],
+   "expected_query": {
+    "intent": "mnp",
+    "service_line": null,
+    "category": null,
+    "payment_type": null,
+    "system_id": null,
+    "product_id": null,
+    "operation": null,
+    "metric": null
+   },
+   "expected_answer": {
+    "type": "abstain",
+    "product_ids": [],
+    "numbers": [],
+    "codes": [],
+    "must_include": [
+     "طلب نقل الرقم إلى WE"
+    ],
+    "must_not_include": [],
+    "subtype": "procedures_specific",
+    "successor_system_id": null
+   },
+   "source": {
+    "origin": "5.0-5-procedures",
+    "date": "2026-12-12"
+   },
+   "id": "BM-PROC-0010",
+   "bucket": "procedures",
+   "meaning_id": null,
+   "scoring": {
+    "layers": [
+     "intent",
+     "entity",
+     "answer",
+     "grounded"
+    ],
+    "pass_rule": "all_required_layers",
+    "tolerance_egp": 0.01,
+    "note": null
+   },
+   "provenance": {
+    "kb_file": "data/merged-v4.json",
+    "derivation": "5.0-5 procedures bucket: generated from canonical procedure records via procedures-core exact links by generate-procedures-bucket.js",
+    "inputs": [
+     "procedure proc:mnp:0 steps=4 docs=0"
+    ]
+   }
+  },
+  {
+   "tags": [
+    "5.0-5:procedures",
+    "procedures:specific"
+   ],
+   "turns": [
+    "شريحتي ضاعت، ازاي استبدلها؟"
+   ],
+   "expected_query": {
+    "intent": "procedure",
+    "service_line": null,
+    "category": null,
+    "payment_type": null,
+    "system_id": null,
+    "product_id": null,
+    "operation": null,
+    "metric": null
+   },
+   "expected_answer": {
+    "type": "abstain",
+    "product_ids": [],
+    "numbers": [],
+    "codes": [],
+    "must_include": [
+     "استبدال شريحة"
+    ],
+    "must_not_include": [],
+    "subtype": "procedures_specific",
+    "successor_system_id": null
+   },
+   "source": {
+    "origin": "5.0-5-procedures",
+    "date": "2026-12-12"
+   },
+   "id": "BM-PROC-0011",
+   "bucket": "procedures",
+   "meaning_id": null,
+   "scoring": {
+    "layers": [
+     "intent",
+     "entity",
+     "answer",
+     "grounded"
+    ],
+    "pass_rule": "all_required_layers",
+    "tolerance_egp": 0.01,
+    "note": null
+   },
+   "provenance": {
+    "kb_file": "data/merged-v4.json",
+    "derivation": "5.0-5 procedures bucket: generated from canonical procedure records via procedures-core exact links by generate-procedures-bucket.js",
+    "inputs": [
+     "procedure proc:mobile-sim-services:0 steps=4 docs=0"
+    ]
+   }
+  },
+  {
+   "tags": [
+    "5.0-5:procedures",
+    "procedures:sequential"
+   ],
+   "turns": [
+    "ازاي انقل ملكية الخط؟",
+    "ايه الورق المطلوب؟",
+    "طب والرسوم؟",
+    "والكود؟"
+   ],
+   "expected_query": {
+    "intent": "code",
+    "service_line": null,
+    "category": null,
+    "payment_type": null,
+    "system_id": null,
+    "product_id": null,
+    "operation": null,
+    "metric": null
+   },
+   "expected_answer": {
+    "type": "abstain",
+    "product_ids": [],
+    "numbers": [],
+    "codes": [],
+    "must_include": [
+     "مفيش كود مسجل"
+    ],
+    "must_not_include": [
+     "Enterprise"
+    ],
+    "subtype": "procedures_sequential",
+    "successor_system_id": null
+   },
+   "source": {
+    "origin": "5.0-5-procedures",
+    "date": "2026-12-12"
+   },
+   "id": "BM-PROC-0012",
+   "bucket": "procedures",
+   "meaning_id": null,
+   "scoring": {
+    "layers": [
+     "intent",
+     "entity",
+     "answer",
+     "grounded"
+    ],
+    "pass_rule": "all_required_layers",
+    "tolerance_egp": 0.01,
+    "note": null
+   },
+   "provenance": {
+    "kb_file": "data/merged-v4.json",
+    "derivation": "5.0-5 procedures bucket: generated from canonical procedure records via procedures-core exact links by generate-procedures-bucket.js",
+    "inputs": [
+     "typed procedure_ref ownership ids; final turn = code follow-up"
+    ]
+   }
+  },
+  {
+   "tags": [
+    "5.0-5:procedures",
+    "procedures:sequential"
+   ],
+   "turns": [
+    "اجراءات WE Gold",
+    "طب والرسوم؟"
+   ],
+   "expected_query": {
+    "intent": "price",
+    "service_line": null,
+    "category": null,
+    "payment_type": null,
+    "system_id": null,
+    "product_id": null,
+    "operation": null,
+    "metric": null
+   },
+   "expected_answer": {
+    "type": "abstain",
+    "product_ids": [],
+    "numbers": [],
+    "codes": [],
+    "must_include": [
+     "المبلغ التأميني WE Gold"
+    ],
+    "must_not_include": [
+     "Enterprise"
+    ],
+    "subtype": "procedures_sequential_fees",
+    "successor_system_id": null
+   },
+   "source": {
+    "origin": "5.0-5-procedures",
+    "date": "2026-12-12"
+   },
+   "id": "BM-PROC-0013",
+   "bucket": "procedures",
+   "meaning_id": null,
+   "scoring": {
+    "layers": [
+     "intent",
+     "entity",
+     "answer",
+     "grounded"
+    ],
+    "pass_rule": "all_required_layers",
+    "tolerance_egp": 0.01,
+    "note": null
+   },
+   "provenance": {
+    "kb_file": "data/merged-v4.json",
+    "derivation": "5.0-5 procedures bucket: generated from canonical procedure records via procedures-core exact links by generate-procedures-bucket.js",
+    "inputs": [
+     "system-list referent we-gold; bare fees follow-up"
+    ]
+   }
+  },
+  {
+   "tags": [
+    "5.0-5:procedures",
+    "procedures:gap_unknown"
+   ],
+   "turns": [
+    "اجراءات فتح محفظة WE Pay خطوة بخطوة"
+   ],
+   "expected_query": {
+    "intent": "procedure",
+    "service_line": null,
+    "category": null,
+    "payment_type": null,
+    "system_id": "we-pay",
+    "product_id": null,
+    "operation": null,
+    "metric": null
+   },
+   "expected_answer": {
+    "type": "abstain",
+    "product_ids": [],
+    "numbers": [],
+    "codes": [],
+    "must_include": [
+     "مش مسجل",
+     "إغلاق محفظة",
+     "إعادة تفعيل"
+    ],
+    "must_not_include": [
+     "DEX"
+    ],
+    "subtype": "procedures_gap_unknown",
+    "successor_system_id": null
+   },
+   "source": {
+    "origin": "5.0-5-procedures",
+    "date": "2026-12-12"
+   },
+   "id": "BM-PROC-0014",
+   "bucket": "procedures",
+   "meaning_id": null,
+   "scoring": {
+    "layers": [
+     "intent",
+     "entity",
+     "answer",
+     "grounded"
+    ],
+    "pass_rule": "all_required_layers",
+    "tolerance_egp": 0.01,
+    "note": null
+   },
+   "provenance": {
+    "kb_file": "data/merged-v4.json",
+    "derivation": "5.0-5 procedures bucket: generated from canonical procedure records via procedures-core exact links by generate-procedures-bucket.js",
+    "inputs": [
+     "recorded data gap / unknown subject — admission expected"
+    ]
+   }
+  },
+  {
+   "tags": [
+    "5.0-5:procedures",
+    "procedures:gap_unknown"
+   ],
+   "turns": [
+    "انقل العميل من WE Space لـ OneHome، الإجراءات؟"
+   ],
+   "expected_query": {
+    "intent": "procedure",
+    "service_line": null,
+    "category": null,
+    "payment_type": null,
+    "system_id": null,
+    "product_id": null,
+    "operation": null,
+    "metric": null
+   },
+   "expected_answer": {
+    "type": "abstain",
+    "product_ids": [],
+    "numbers": [],
+    "codes": [],
+    "must_include": [
+     "مش مسجل",
+     "OneHome"
+    ],
+    "must_not_include": [
+     "DEX"
+    ],
+    "subtype": "procedures_gap_unknown",
+    "successor_system_id": null
+   },
+   "source": {
+    "origin": "5.0-5-procedures",
+    "date": "2026-12-12"
+   },
+   "id": "BM-PROC-0015",
+   "bucket": "procedures",
+   "meaning_id": null,
+   "scoring": {
+    "layers": [
+     "intent",
+     "entity",
+     "answer",
+     "grounded"
+    ],
+    "pass_rule": "all_required_layers",
+    "tolerance_egp": 0.01,
+    "note": null
+   },
+   "provenance": {
+    "kb_file": "data/merged-v4.json",
+    "derivation": "5.0-5 procedures bucket: generated from canonical procedure records via procedures-core exact links by generate-procedures-bucket.js",
+    "inputs": [
+     "recorded data gap / unknown subject — admission expected"
+    ]
+   }
+  },
+  {
+   "tags": [
+    "5.0-5:procedures",
+    "procedures:gap_unknown"
+   ],
+   "turns": [
+    "اجراءات تفعيل الشريحة الذهبية"
+   ],
+   "expected_query": {
+    "intent": "procedure",
+    "service_line": null,
+    "category": null,
+    "payment_type": null,
+    "system_id": null,
+    "product_id": null,
+    "operation": null,
+    "metric": null
+   },
+   "expected_answer": {
+    "type": "abstain",
+    "product_ids": [],
+    "numbers": [],
+    "codes": [],
+    "must_include": [
+     "المعلومة دي مش موجودة عندي في المصادر المتاحة حاليًا، ومش هقدر أأكدها لك"
+    ],
+    "must_not_include": [
+     "DEX"
+    ],
+    "subtype": "procedures_gap_unknown",
+    "successor_system_id": null
+   },
+   "source": {
+    "origin": "5.0-5-procedures",
+    "date": "2026-12-12"
+   },
+   "id": "BM-PROC-0016",
+   "bucket": "procedures",
+   "meaning_id": null,
+   "scoring": {
+    "layers": [
+     "intent",
+     "entity",
+     "answer",
+     "grounded"
+    ],
+    "pass_rule": "all_required_layers",
+    "tolerance_egp": 0.01,
+    "note": null
+   },
+   "provenance": {
+    "kb_file": "data/merged-v4.json",
+    "derivation": "5.0-5 procedures bucket: generated from canonical procedure records via procedures-core exact links by generate-procedures-bucket.js",
+    "inputs": [
+     "recorded data gap / unknown subject — admission expected"
+    ]
+   }
+  },
+  {
+   "tags": [
+    "5.0-5:procedures",
+    "procedures:franco"
+   ],
+   "turns": [
+    "eh el wara2 el matloub le na2l melkeyet el khat?"
+   ],
+   "expected_query": {
+    "intent": null,
+    "service_line": null,
+    "category": null,
+    "payment_type": null,
+    "system_id": null,
+    "product_id": null,
+    "operation": null,
+    "metric": null
+   },
+   "expected_answer": {
+    "type": "abstain",
+    "product_ids": [],
+    "numbers": [],
+    "codes": [],
+    "must_include": [
+     "مستند تحقيق الشخصية للطرفين"
+    ],
+    "must_not_include": [
+     "مش لاقي باقة"
+    ],
+    "subtype": "procedures_franco",
+    "successor_system_id": null
+   },
+   "source": {
+    "origin": "5.0-5-procedures",
+    "date": "2026-12-12"
+   },
+   "id": "BM-PROC-0017",
+   "bucket": "procedures",
+   "meaning_id": null,
+   "scoring": {
+    "layers": [
+     "entity",
+     "answer",
+     "grounded"
+    ],
+    "pass_rule": "all_required_layers",
+    "tolerance_egp": 0.01,
+    "note": null
+   },
+   "provenance": {
+    "kb_file": "data/merged-v4.json",
+    "derivation": "5.0-5 procedures bucket: generated from canonical procedure records via procedures-core exact links by generate-procedures-bucket.js",
+    "inputs": [
+     "Franco ownership documents"
+    ]
+   }
+  },
+  {
+   "tags": [
+    "5.0-5:procedures",
+    "procedures:franco"
+   ],
+   "turns": [
+    "egra2at WE Gold",
+    "tab wel rosom?"
+   ],
+   "expected_query": {
+    "intent": null,
+    "service_line": null,
+    "category": null,
+    "payment_type": null,
+    "system_id": null,
+    "product_id": null,
+    "operation": null,
+    "metric": null
+   },
+   "expected_answer": {
+    "type": "abstain",
+    "product_ids": [],
+    "numbers": [],
+    "codes": [],
+    "must_include": [
+     "المبلغ التأميني WE Gold"
+    ],
+    "must_not_include": [
+     "Enterprise",
+     "مش لاقي باقة"
+    ],
+    "subtype": "procedures_franco_fees",
+    "successor_system_id": null
+   },
+   "source": {
+    "origin": "5.0-5-procedures",
+    "date": "2026-12-12"
+   },
+   "id": "BM-PROC-0018",
+   "bucket": "procedures",
+   "meaning_id": null,
+   "scoring": {
+    "layers": [
+     "entity",
+     "answer",
+     "grounded"
+    ],
+    "pass_rule": "all_required_layers",
+    "tolerance_egp": 0.01,
+    "note": null
+   },
+   "provenance": {
+    "kb_file": "data/merged-v4.json",
+    "derivation": "5.0-5 procedures bucket: generated from canonical procedure records via procedures-core exact links by generate-procedures-bucket.js",
+    "inputs": [
+     "Franco Gold procedures -> bare fees"
+    ]
+   }
+  },
+  {
+   "tags": [
+    "5.0-5:procedures",
+    "procedures:cancel_clarify"
+   ],
+   "turns": [
+    "عايز الغي الباقة"
+   ],
+   "expected_query": {
+    "intent": null,
+    "service_line": null,
+    "category": null,
+    "payment_type": null,
+    "system_id": null,
+    "product_id": null,
+    "operation": null,
+    "metric": null
+   },
+   "expected_answer": {
+    "type": "clarify",
+    "product_ids": [],
+    "numbers": [],
+    "codes": [],
+    "must_include": [
+     "إلغاء أنهي خدمة"
+    ],
+    "must_not_include": [
+     "العميل محتاج إيه"
+    ],
+    "subtype": "procedures_cancel_clarify",
+    "successor_system_id": null
+   },
+   "source": {
+    "origin": "5.0-5-procedures",
+    "date": "2026-12-12"
+   },
+   "id": "BM-PROC-0019",
+   "bucket": "procedures",
+   "meaning_id": null,
+   "scoring": {
+    "layers": [
+     "entity",
+     "answer",
+     "grounded"
+    ],
+    "pass_rule": "all_required_layers",
+    "tolerance_egp": 0.01,
+    "note": null
+   },
+   "provenance": {
+    "kb_file": "data/merged-v4.json",
+    "derivation": "5.0-5 procedures bucket: generated from canonical procedure records via procedures-core exact links by generate-procedures-bucket.js",
+    "inputs": [
+     "bare cancel-package clarify by service"
+    ]
+   }
+  }
+ ]
+}

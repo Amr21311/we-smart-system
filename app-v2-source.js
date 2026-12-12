@@ -3444,6 +3444,11 @@
     var box = $('#chatBox');
     if (box) { box.innerHTML = chatMsgs.map(chatBubble).join('') + chatTypingHtml(false); box.scrollTop = box.scrollHeight; }
     setTimeout(function () {
+     /* 5.0-4 live fix: never answer before the lazy graph/code-db
+        bundles land — the first graph ask raced the load and fell
+        through to a system dump. Bounded wait; offline fallback
+        keeps the existing routes. */
+     Promise.all([(window.WEChat.graphReady ? window.WEChat.graphReady() : Promise.resolve()), (window.WEChat.proceduresReady ? window.WEChat.proceduresReady() : Promise.resolve())]).then(function () {
       var r, _ansErr = false;
       try { r = window.WEChat.answer(S, text, chatCtx); } catch (e) { _ansErr = true; r = { html: 'حصلت مشكلة لحظية في الرد، جرّب تاني.', ctx: chatCtx }; }
       chatCtx = r.ctx || chatCtx;
@@ -3491,6 +3496,7 @@
       b2.innerHTML = chatMsgs.map(chatBubble).join(''); scrollChatBottom();
       bindChatActions(b2); renderChatChips(r.chips); updateChatPanel();
       if (r.llm) enhanceWithLLM(myId, text, r, r.ctx || chatCtx);
+     });
     }, 450);
   }
   function bindChatActions(root) {

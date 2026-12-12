@@ -385,6 +385,7 @@ function buildKbMetadata(K) {
 
 function writeKbFiles(kbVersionBase) {
   const K = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/merged-v4.json'), 'utf8'));
+  require('./official-overlay').applyOfficialOverlay(K);
   const built = buildKbMetadata(K);
   built.metadata.kb_version_base = kbVersionBase || built.metadata.kb_version_base;
   const registryDoc = {

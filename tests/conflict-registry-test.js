@@ -90,7 +90,10 @@ function t(name, cond, extra) { if (cond) pass++; else { fail++; console.log('FA
     setItem: (k, v) => { storeMap[k] = String(v); },
     removeItem: k => { delete storeMap[k]; }
   };
-  const dataTxt = fs.readFileSync(path.join(ROOT, 'data', 'merged-v4.json'), 'utf8');
+  /* production client payload carries the weekly official overlay; mirror it */
+  const K = JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'merged-v4.json'), 'utf8'));
+  require(path.join(ROOT, 'scripts/official-overlay')).applyOfficialOverlay(K);
+  const dataTxt = JSON.stringify(K);
   global.fetch = () => Promise.resolve({ ok: true, text: () => Promise.resolve(dataTxt) });
   const S = require(path.join(ROOT, 'vercel-site/js/store.js'));
   require(path.join(ROOT, 'vercel-site/js/search.js'));

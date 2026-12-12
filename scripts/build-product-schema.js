@@ -23,6 +23,7 @@ function writeProductSchemaFiles() {
   const rawText = fs.readFileSync(srcPath, 'utf8');
   const sha256 = crypto.createHash('sha256').update(rawText).digest('hex');
   const K = JSON.parse(rawText);
+  require('./official-overlay').applyOfficialOverlay(K);
   const schema = buildSchema(K, { sourceSha256: sha256 });
   const json = JSON.stringify(schema, null, 1);
   fs.writeFileSync(path.join(ROOT, 'data/product-schema.json'), json, 'utf8');
