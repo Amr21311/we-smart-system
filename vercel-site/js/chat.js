@@ -1152,25 +1152,41 @@
     var suc = GC.successorOf(G, subj.id); if (!suc) return null;
     var sucSys = S.getSystem(suc.system_id); if (!sucSys) return null;
     var ex = successorExemplar(S, sucSys);
-    var h = '<div class="chat-warn">🕰️ <b>' + esc(subj.label) + '</b> من باقات Grandfather <b>الموقوفة</b> — مش متاحة للبيع للعملاء الجدد ولا للتحويل إليها للعملاء الحاليين، والمعلومات دي مرجع للمشتركين فيها فعليًا بس.</div>';
-    h += 'البديل الحالي المسجل: <b>' + esc(sucSys.name_ar) + '</b>' + (ex ? ' — يبدأ من <b>' + esc(ex.name) + '</b> بـ' + money(S, mEq(S, ex, sucSys)) + '/شهر بالمكافئ الشهري شامل الضريبة' : '') + '.';
+    var h = GC.successorHtml(subj.label, sucSys.name_ar, ex ? ex.name : null, ex ? money(S, mEq(S, ex, sucSys)) : '');
     h += gConflictWarn(G, [subj.id, ex ? ex.id : null, suc.system_id]);
     h += srcLine(S, sucSys);
     return { html: h, ctx: { lastPackages: ex ? [ex.id] : [], lastSystem: sucSys.id, graphRef: true } };
   }
-  var G_OP_AR = { activation: 'اشتراك/تفعيل', cancellation: 'إلغاء', inquiry: 'استعلام', renewal: 'تجديد', modification: 'تعديل', other: 'خدمة' };
+  /* successor ask on a CURRENT system (or on a code whose system is
+     current): there is no recorded successor — successors exist
+     only for grandfather systems. Answer that honestly with the
+     system's entry exemplar; never fabricate a successor edge and
+     never fall through to an unrelated reco alternative
+     (5.0-4 adversarial P16/P28/P35) */
+  function gCurrentSuccessorAnswer(S, G, sys, prod, codeNode) {
+    var GC = graphCoreChat();
+    var ex = prod || successorExemplar(S, sys);
+    var h = GC.currentSuccessorHtml(sys.name_ar, codeNode ? codeNode.code : null, prod ? prod.name : null, ex ? pkgLine(S, { p: ex, sys: sys }) : '');
+    h += gConflictWarn(G, [prod ? prod.id : null, sys.id]);
+    h += srcLine(S, sys);
+    return { html: h, ctx: { lastPackages: ex ? [ex.id] : [], lastSystem: sys.id, graphRef: true } };
+  }
+  /* two systems named in one ask («ايه علاقة WE Gold بـ WE Space؟»):
+     resolve both by distinctive name tokens, first-mentioned first */
+  function gRelationAnswer(S, G, A, B) {
+    var GC = graphCoreChat();
+    var h = GC.relationHtml(A.name_ar, B.name_ar, GC.relationOf(G, A.id, B.id));
+    h += gConflictWarn(G, [A.id, B.id]);
+    h += srcLine(S, A);
+    return { html: h, ctx: { lastSystem: A.id, graphRef: true } };
+  }
   function gCodeRow(S, G, x, level) {
     var GC = graphCoreChat();
     var sys = x.system_id ? S.getSystem(x.system_id) : null;
     var prod = x.product_id ? S.getPackage(x.product_id) : null;
-    var row = '<div class="chat-item">📟 <b dir="ltr">' + esc(x.code) + '</b> — ' + esc(x.usage || '') + (x.operation ? ' (' + esc(G_OP_AR[x.operation] || x.operation) + ')' : '') + (sys ? ' <span class="badge">' + esc(sys.name_ar) + '</span>' : '') + (level ? ' <span class="badge">' + esc(level) + '</span>' : '') + (prod ? '<br>مرتبط بباقة: <b>' + esc(prod.name) + '</b>' : '');
-    if (x.approval_status === 'قيد التأكيد') row += '<br><span class="badge amber">قيد التأكيد — نوع العملية لسه مش مؤكد نهائيًا، أكّده من السيستم الحي قبل التنفيذ</span>';
-    if (x.approval_status === 'conflict') row += '<br><span class="badge amber">متعارض في البيانات — أكّد من السيستم الحي قبل التنفيذ</span>';
-    if (sys && sys.availability === 'grandfather') {
-      var suc = GC.successorOf(G, sys.id);
-      row += '<br>🕰️ نظام Grandfather <b>موقوف</b> — الكود مرجع للمشتركين فيه فعليًا بس' + (suc ? '. البديل الحالي: <b>' + esc((S.getSystem(suc.system_id) || {}).name_ar || suc.label) + '</b>' : '') + '.';
-    }
-    return row + '</div>';
+    var sucLabel = null;
+    if (sys && sys.availability === 'grandfather') { var suc = GC.successorOf(G, sys.id); sucLabel = suc ? ((S.getSystem(suc.system_id) || {}).name_ar || suc.label) : ''; }
+    return GC.codeRowHtml(x, sys ? sys.name_ar : null, prod ? prod.name : null, sucLabel, level);
   }
   function gCodeLookupAnswer(S, G, codeStr) {
     var GC = graphCoreChat();
@@ -1178,11 +1194,16 @@
     if (!hits.length) {
       return { html: '🔍 الكود <b dir="ltr">' + esc(codeStr) + '</b> مش لاقيه مسجل في بيانات الشركة الحالية — اتأكد من الرقم، أو اسألني عن كود خدمة بالاسم (اشتراك/إلغاء/استعلام) وأجيبهولك من البيانات.' + srcLine(S, null), ctx: { graphRef: true } };
     }
-    var h = hits.slice(0, 3).map(function (x) { return gCodeRow(S, G, x, null); }).join('');
+    /* every recorded entity for a shared code string is listed —
+       a silent top-3 truncation hid 11 of the 14 *414# systems
+       (5.0-4 adversarial P3) */
+    var h = hits.map(function (x) { return gCodeRow(S, G, x, null); }).join('');
     var first = hits[0];
-    h += gConflictWarn(G, [first.product_id, first.system_id]);
+    var warnIds = [], hitPids = [];
+    hits.forEach(function (x) { warnIds.push(x.product_id, x.system_id); if (x.product_id && hitPids.indexOf(x.product_id) === -1) hitPids.push(x.product_id); });
+    h += gConflictWarn(G, warnIds);
     h += srcLine(S, first.system_id ? S.getSystem(first.system_id) : null);
-    return { html: h, ctx: { lastPackages: first.product_id ? [first.product_id] : [], lastSystem: first.system_id || undefined, graphCodeId: first.code_id, graphRef: true } };
+    return { html: h, ctx: { lastPackages: hitPids, lastSystem: first.system_id || undefined, graphCodeId: first.code_id, graphRef: true } };
   }
   function gCodesForAnswer(S, G, subjX) {
     var GC = graphCoreChat();
@@ -1191,7 +1212,7 @@
     var list = GC.codesFor(G, isPkg ? subjX.p.id : subjX.sys.id);
     var sys = subjX.sys;
     if (!list.length) {
-      return { html: '📟 مفيش أكواد مسجلة لـ<b>' + esc(label) + '</b> في البيانات الحالية — الاشتراك أو الإلغاء بيتم من الفرع أو خدمة العملاء حسب النظام، ومش هقدر أأكد كود مش مسجل.' + srcLine(S, sys), ctx: { lastPackages: isPkg ? [subjX.p.id] : [], lastSystem: sys.id, graphRef: true } };
+      return { html: '📟 مفيش أكواد مسجلة لـ<b>' + esc(label) + '</b> — الاشتراك/الإلغاء من الفرع أو خدمة العملاء حسب النظام، ومش هقدر أأكد كود مش مسجل.' + srcLine(S, sys), ctx: { lastPackages: isPkg ? [subjX.p.id] : [], lastSystem: sys.id, graphRef: true } };
     }
     var h = '📟 أكواد <b>' + esc(label) + '</b> المسجلة:<br>' + list.slice(0, 6).map(function (x) { return gCodeRow(S, G, x, x.level === 'product' ? 'كود الباقة' : 'كود النظام'); }).join('');
     if (list.length > 6) h += '<div class="muted small">…و' + (list.length - 6) + ' كود تاني مسجل — اسألني عن عملية معينة (اشتراك/إلغاء/استعلام) وأجيبلك كودها.</div>';
@@ -1217,13 +1238,13 @@
       var suc = GC.successorOf(G, sys.id);
       var sucSys = suc ? S.getSystem(suc.system_id) : null;
       var ex = sucSys ? successorExemplar(S, sucSys) : null;
-      h = '<div class="chat-warn">🕰️ نظام <b>' + esc(sys.name_ar) + '</b> من باقات Grandfather <b>الموقوفة</b> — باقاته المسجلة مرجع للمشتركين فيه فعليًا بس، ومش متاح الاشتراك فيه أو التحويل إليه:</div>';
+      h = GC.sameSystemHeadHtml(sys.name_ar, 0, true);
       h += shown.map(function (p) { return '<div class="chat-item">' + pkgLine(S, { p: p, sys: sys }) + '</div>'; }).join('');
-      if (sucSys) h += 'البديل الحالي المسجل: <b>' + esc(sucSys.name_ar) + '</b>' + (ex ? ' — يبدأ من <b>' + esc(ex.name) + '</b> بـ' + money(S, mEq(S, ex, sucSys)) + '/شهر بالمكافئ الشهري شامل الضريبة' : '') + '.';
+      if (sucSys) h += GC.successorHtml(sys.name_ar, sucSys.name_ar, ex ? ex.name : null, ex ? money(S, mEq(S, ex, sucSys)) : '').replace(/^<div class="chat-warn">.*?<\/div>/, '');
     } else {
       var all = S.visiblePackages(sys).filter(function (p) { return sellable(S, p) && mEq(S, p, sys) > 0; }).sort(function (a, b) { return mEq(S, a, sys) - mEq(S, b, sys) || perRankOf(a) - perRankOf(b); });
       shown = all.slice(0, 8);
-      h = '🗂️ باقات نظام <b>' + esc(sys.name_ar) + '</b> الحالية (' + all.length + ' باقة):<br>' + shown.map(function (p) { return '<div class="chat-item">' + pkgLine(S, { p: p, sys: sys }) + '</div>'; }).join('');
+      h = GC.sameSystemHeadHtml(sys.name_ar, all.length, false) + shown.map(function (p) { return '<div class="chat-item">' + pkgLine(S, { p: p, sys: sys }) + '</div>'; }).join('');
       if (all.length > shown.length) h += '<div class="muted small">…و' + (all.length - shown.length) + ' باقة تانية في نفس النظام — اسألني عن أي فئة بالاسم أو قولي ميزانيتك وأرشحلك.</div>';
     }
     h += gConflictWarn(G, [sys.id]);
@@ -1239,7 +1260,7 @@
       return modelToks.some(function (t) { return dt.indexOf(t) !== -1 || dt.some(function (d) { return d.indexOf(t) !== -1 || t.indexOf(d) !== -1; }); });
     })[0];
     if (ins) {
-      h += '<br>🧾 تقسيط مسجل في بيانات الشركة: مقدم 20% (' + money(S, ins.down20) + ') وقسط ' + money(S, ins.monthly12_down20) + '/شهر على 12 شهر، أو مقدم 50% (' + money(S, ins.down50) + ') وقسط ' + money(S, ins.monthly12_down50) + '/شهر على 12 شهر.' + (ins.note ? '<br>⚠️ ' + esc(ins.note) : '');
+      h += GC.deviceInstallmentHtml(money(S, ins.down20), money(S, ins.monthly12_down20), money(S, ins.down50), money(S, ins.monthly12_down50), ins.note);
     } else if (x.p.notes && /تقسيط/.test(x.p.notes)) {
       h += '<br>🧾 ' + esc(x.p.notes);
     }
@@ -1256,7 +1277,7 @@
       var procs = GC.proceduresFor(G, sys.id);
       h += '🧭 <b>الإجراءات المرتبطة بنظام ' + esc(sys.name_ar) + '</b> (' + procs.length + '):<br>' +
         (procs.length ? procs.map(function (n) { return '<div class="chat-item">🧭 ' + esc(n.label) + '</div>'; }).join('') : 'مفيش إجراءات مسجلة مرتبطة بالنظام ده في البيانات الحالية.') +
-        '<div class="muted small">دي عناوين الإجراءات المسجلة — اسألني عن خطوات وأوراق أي إجراء بالاسم وأعرضهالك كاملة من البيانات.</div>';
+        '<div class="muted small">دي العناوين المسجلة — اسألني عن خطوات أي إجراء بالاسم.</div>';
     }
     if (wantFee) {
       var fees = GC.feesFor(G, sys.id);
@@ -1286,13 +1307,20 @@
     if (U.superlative || (tInfo && tInfo.followUp && tInfo.followUp.kind === 'cheapest_of_set')) return null;
     var G = graphOf(S); if (!G) return null;
     var subj = gSubject(S, rawG, rr, ctx, U);
-    /* 1) code lookup: «الكود ده بتاع ايه؟» + bare code asks */
-    var codeTok = (String(raw || '') + ' ' + qg).match(/\*\d[\d*#]*#/);
-    var bareQ = qg.replace(/[؟?!\s]/g, '');
+    /* 1) code lookup: «الكود ده بتاع ايه؟» + bare code asks.
+       Arabic-Indic digits normalize before extraction («*٩٩٠*٥١#»
+       is *990*51# — 5.0-4 adversarial P26/P36); bare digit variants
+       («990 51», «الكود ٩٩٠») resolve only when the reconstructed
+       code string actually exists in the code DB. */
+    var _digMap = function (d) { return String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)); };
+    var codeSrc = (String(raw || '') + ' ' + qg).replace(/[٠-٩]/g, _digMap);
+    var codeTok = codeSrc.match(/\*\d[\d*#]*#/);
+    var bareQ = qg.replace(/[٠-٩]/g, _digMap).replace(/[؟?!\s]/g, '');
     var bareCode = /^(\*\d[\d*#]*#|\d{3,5})$/.test(bareQ);
     var codeAsk = /(بتاع|معنى|معناه|يعني|بيعمل|لايه|ده ايه|الكود ده|ايه الكود)/.test(qg);
     if (codeTok && (codeAsk || bareCode)) return gCodeLookupAnswer(S, G, codeTok[0]);
     if (bareCode && /^\d{3,5}$/.test(bareQ) && GC.codeLookup(G, bareQ).length) return gCodeLookupAnswer(S, G, bareQ);
+    if (!codeTok && GC.codeVariant) { var _cv = GC.codeVariant(G, raw); if (_cv) return gCodeLookupAnswer(S, G, _cv); }
     if (codeAsk && ctx.graphCodeId) { var gn = GC.nodeOf(G, 'code:' + ctx.graphCodeId); if (gn) return gCodeLookupAnswer(S, G, gn.code); }
     /* 2) code-of: «والكود بتاعها؟» on a live referent (operation
        asks keep the code-policy route; named-procedure asks keep
@@ -1320,6 +1348,27 @@
       else if (/(بديله|بديلها|ايه بديل|ايه البديل|حل محل)/.test(qg) && subj.refPkg && S.isGrandfather(subj.refPkg.p)) gfSubj = { id: subj.refPkg.p.id, label: subj.refPkg.p.name, sys: subj.refPkg.sys };
       else if (/(بديله|بديلها|ايه بديل|ايه البديل|حل محل)/.test(qg) && subj.refSys && subj.refSys.availability === 'grandfather') gfSubj = { id: subj.refSys.id, label: subj.refSys.name_ar, sys: subj.refSys };
       if (gfSubj) return gSuccessorAnswer(S, G, gfSubj);
+      /* explicit successor ask naming an UNRESOLVED subject
+         («ايه بديل نظام زحل؟») is an honest not-found even with a
+         live referent — the live context must never capture it into
+         reco alternatives (5.0-4 adversarial P25). Ordinal/deictic
+         subjects («بديل الأول»/«بديله») keep the referent routes. */
+      var _succExplicit = /(ايه بديل|ايه البديل|بديل نظام|بديل باقه|حل محل)/.test(qg);
+      var _succDeicticOnly = /(بديله|بديلها|بديل الاول|بديل التاني|بديل الثاني|بديل الاخير|بديل دي|بديل ده)/.test(qg);
+      if (_succExplicit && !_succDeicticOnly && !subj.namedPkg && !subj.namedSys && unknownNameAsk(S, qg, subj.top || null, U)) return unknownNameAnswer();
+      /* successor ask on a code referent whose system is current
+         («الكود *990*21#» → «طب وبديله؟»): honest current framing
+         for that code's system, never an unrelated alternative */
+      if (ctx.graphCodeId) {
+        var _cn = GC.nodeOf(G, 'code:' + ctx.graphCodeId);
+        var _csys = _cn && _cn.system_id ? S.getSystem(_cn.system_id) : null;
+        if (_csys && _csys.availability !== 'grandfather') return gCurrentSuccessorAnswer(S, G, _csys, _cn.product_id ? S.getPackage(_cn.product_id) : null, _cn);
+      }
+      /* explicit successor ask naming a CURRENT system (no tier
+         token → the system itself is the subject, not a product):
+         honest «نظام حالي» framing instead of a system-list dump */
+      var _hasTierTok = /\d/.test(rawG) || /(super|mega|ultra|max|elite|سوبر|ميجا|الترا|ماكس|ايليت)/i.test(rawG);
+      if (_succExplicit && !_hasTierTok && subj.namedSys && subj.namedSys.availability !== 'grandfather') return gCurrentSuccessorAnswer(S, G, subj.namedSys, null, null);
       if (subj.namedPkg || subj.namedSys || subj.refPkg || subj.refSys) return null;
       if (unknownNameAsk(S, qg, subj.top || null, U)) return unknownNameAnswer();
       return null;
@@ -1354,11 +1403,24 @@
       return null;
     }
     /* 7) linked procedures / fees (titles only — steps stay on the
-       procedure path) */
-    if (/(اجراءات|رسوم)/.test(qg) && /(مرتبطه|مرتبط|الخاصه|نظام|بتاعه|اللي على)/.test(qg) && !/(ازاي|خطوات|اوراق|مستندات)/.test(qg)) {
+       procedure path). A bare follow-up («طب والرسوم؟») after a
+       graph answer resolves to the graph referent's system — it
+       must never drift to another system's fees (5.0-4
+       adversarial P37: Gold procedures → Enterprise fees). */
+    var _pfBare = qg.replace(/(طب|والرسوم|الرسوم|رسوم|والاجراءات|الاجراءات|اجراءات|ايه|طيب)/g, '').replace(/[؟?\s]/g, '') === '';
+    if (/(اجراءات|رسوم)/.test(qg) && (/(مرتبطه|مرتبط|الخاصه|نظام|بتاعه|اللي على)/.test(qg) || (_pfBare && (ctx.graphRef || subj.refSys))) && !/(ازاي|خطوات|اوراق|مستندات)/.test(qg)) {
       var ps = subj.namedSys || (subj.refPkg ? subj.refPkg.sys : null) || subj.refSys;
       if (ps) return gProcFeeAnswer(S, G, ps, /اجراءات/.test(qg), /رسوم/.test(qg));
       return null;
+    }
+    /* 8) relation between two named systems («ايه علاقة WE Gold
+       بـ WE Space؟»): recorded cross_refs only — a direct relation
+       is claimed only when a cross_ref edge exists; otherwise the
+       honest no-direct-relation answer with each system's recorded
+       links (5.0-4 adversarial P27) */
+    if (/(علاقه|علاقة|ارتباط|مرتبط ب|مرتبطه ب)/.test(qg)) {
+      var relSys = GC.twoSystems ? GC.twoSystems(G, rawG).map(function (h) { return S.getSystem(h.system_id); }).filter(Boolean) : [];
+      if (relSys.length >= 2) return gRelationAnswer(S, G, relSys[0], relSys[1]);
     }
     return null;
   }
@@ -5336,7 +5398,7 @@
        entity's product_id IS the referent, no conversation
        referent needed) */
     if (!named && ids.length) {
-      var _codeTokSel = String((qo && qo.raw) || '').match(/\*\d[\d*#]*#/);
+      var _codeTokSel = String((qo && (qo.normalized || qo.raw)) || '').match(/\*\d[\d*#]*#/);
       if (_codeTokSel) {
         try {
           var _gcSel = graphCoreChat(), _gSel = _gcSel && graphOf(S);
@@ -5481,7 +5543,7 @@
       /* 5.0-4: a code string in the question is its own referent
          («الكود *600*4# ده بتاع ايه؟» needs no conversation
          referent — the code-db entity answers it) */
-      else if (/\*\d[\d*#]*#/.test(qo.raw || '')) chk('referent', 'pass', 'code string names its entity');
+      else if (/\*\d[\d*#]*#/.test(qo.normalized || qo.raw || '')) chk('referent', 'pass', 'code string names its entity');
       else if (!xs.length && !pkgAttrAsk) chk('referent', 'pass', 'service answer with no package selection');
       else if (pronounPriceAsk) chk('referent', 'pass', 'pronoun price ask owned by the price gate');
       else chk('referent', 'fail', 'deictic ask with 0 referents');
@@ -6711,7 +6773,7 @@
       return _fu;
     }
     /* single-referent deictic attribute asks («دي سرعتها كام؟») */
-    if (_rr.count === 1 && U.query.deictic && !_xCmp) {
+    if (_rr.count === 1 && (U.query.deictic || (_rr.field && /(سعره|سعرها|تمنه|تمنها|ثمنه|ثمنها|سرعته|سرعتها|سعته|سعتها|بكام)/.test(q))) && !_xCmp) {
       var _namedStrongD = findPackages(S, raw, 1)[0];
       if (!(_namedStrongD && _namedStrongD.score >= 14 && _namedStrongD.p.id !== _rr.chosen.p.id)) {
         var _ds = deicticSingleAnswer(S, raw, q, ctx, U, _rr);
