@@ -1,11 +1,11 @@
 {
-  "at": "2026-12-10T23:30:22.439Z",
+  "at": "2026-12-12T16:07:05.231Z",
   "suites": [
     {
       "suite": "tests/_kb-regression-fail-fixture.js",
       "status": 1,
       "timed_out": false,
-      "ms": 88
+      "ms": 148
     }
   ],
   "failures": [

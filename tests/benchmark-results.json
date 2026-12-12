@@ -4,8 +4,8 @@
   "baselines_created_at": "2026-12-10T20:03:01.692Z",
   "baselines_build_stamp": "wesmart-20261210215304",
   "calibration_ms": 16.05,
-  "calibration_current_ms": 16.22,
-  "calibration_factor": 0.99,
+  "calibration_current_ms": 16.32,
+  "calibration_factor": 0.98,
   "machine": {
    "platform": "linux",
    "arch": "x64",
@@ -150,8 +150,8 @@
   "weight.actual_first_load.gzip_bytes": 550000
  },
  "last_run": {
-  "at": "2026-12-12T08:06:27.975Z",
-  "build_stamp": "wesmart-20261212093905",
+  "at": "2026-12-12T16:16:57.218Z",
+  "build_stamp": "wesmart-20261212174547",
   "machine": {
    "platform": "linux",
    "arch": "x64",
@@ -160,49 +160,49 @@
    "cpus": 4,
    "totalmem_mb": 7998,
    "loadavg_at_end": [
-    1.03,
-    1.06,
-    1.01
+    0.99,
+    1.16,
+    1.47
    ]
   },
   "created_baselines": false,
-  "duration_ms": 77561.08,
+  "duration_ms": 76445.26,
   "metrics": {
-   "coldstart.server_require_init_ms": 101,
-   "retrieval.cold_build_ms": 10.15,
-   "coldstart.client_loadknowledge_ms": 40,
-   "assistant.p50_ms": 153.4,
-   "assistant.p95_ms": 248.79,
-   "assistant.price.p95_ms": 226.16,
-   "assistant.budget.p95_ms": 211.33,
-   "assistant.compare.p95_ms": 208.21,
-   "assistant.code.p95_ms": 295.97,
-   "assistant.procedure.p95_ms": 357.06,
-   "assistant.abstain.p95_ms": 143.04,
-   "retrieval.warm_p50_ms": 0.85,
-   "retrieval.warm_p95_ms": 2.34,
-   "search.p50_ms": 7.67,
-   "search.p95_ms": 14.54,
-   "concurrency.retrieve_p95_ms": 0.8,
-   "weight.shell.raw_bytes": 1324873,
-   "weight.shell.gzip_bytes": 390829,
-   "weight.assistant.raw_bytes": 1324873,
-   "weight.assistant.gzip_bytes": 390829,
-   "weight.admin.raw_bytes": 1575331,
-   "weight.admin.gzip_bytes": 460596,
-   "weight.forms.raw_bytes": 1339052,
-   "weight.forms.gzip_bytes": 396216,
-   "weight.actual_first_load.raw_bytes": 1506133,
-   "weight.actual_first_load.gzip_bytes": 445872,
-   "weight.precache.raw_bytes": 1511215,
-   "weight.precache.gzip_bytes": 449857
+   "coldstart.server_require_init_ms": 105,
+   "retrieval.cold_build_ms": 9.92,
+   "coldstart.client_loadknowledge_ms": 45,
+   "assistant.p50_ms": 151.42,
+   "assistant.p95_ms": 247.84,
+   "assistant.price.p95_ms": 232.47,
+   "assistant.budget.p95_ms": 209.58,
+   "assistant.compare.p95_ms": 205.44,
+   "assistant.code.p95_ms": 296.95,
+   "assistant.procedure.p95_ms": 349.92,
+   "assistant.abstain.p95_ms": 139.06,
+   "retrieval.warm_p50_ms": 0.98,
+   "retrieval.warm_p95_ms": 2.37,
+   "search.p50_ms": 7.49,
+   "search.p95_ms": 13.93,
+   "concurrency.retrieve_p95_ms": 0.81,
+   "weight.shell.raw_bytes": 1324816,
+   "weight.shell.gzip_bytes": 390934,
+   "weight.assistant.raw_bytes": 1324816,
+   "weight.assistant.gzip_bytes": 390934,
+   "weight.admin.raw_bytes": 1575274,
+   "weight.admin.gzip_bytes": 460701,
+   "weight.forms.raw_bytes": 1338995,
+   "weight.forms.gzip_bytes": 396321,
+   "weight.actual_first_load.raw_bytes": 1506076,
+   "weight.actual_first_load.gzip_bytes": 445979,
+   "weight.precache.raw_bytes": 1511158,
+   "weight.precache.gzip_bytes": 449962
   },
   "comparisons": [
    {
     "metric": "assistant.abstain.p95_ms",
-    "measured": 143.04,
-    "normalized": 141.54,
-    "calibration_factor": 0.99,
+    "measured": 139.06,
+    "normalized": 136.76,
+    "calibration_factor": 0.98,
     "baseline": 111.14,
     "threshold": 191.14,
     "abs_cap": null,
@@ -210,9 +210,9 @@
    },
    {
     "metric": "assistant.budget.p95_ms",
-    "measured": 211.33,
-    "normalized": 209.12,
-    "calibration_factor": 0.99,
+    "measured": 209.58,
+    "normalized": 206.11,
+    "calibration_factor": 0.98,
     "baseline": 166.07,
     "threshold": 246.07,
     "abs_cap": null,
@@ -220,9 +220,9 @@
    },
    {
     "metric": "assistant.code.p95_ms",
-    "measured": 295.97,
-    "normalized": 292.87,
-    "calibration_factor": 0.99,
+    "measured": 296.95,
+    "normalized": 292.04,
+    "calibration_factor": 0.98,
     "baseline": 233.14,
     "threshold": 313.14,
     "abs_cap": null,
@@ -230,9 +230,9 @@
    },
    {
     "metric": "assistant.compare.p95_ms",
-    "measured": 208.21,
-    "normalized": 206.03,
-    "calibration_factor": 0.99,
+    "measured": 205.44,
+    "normalized": 202.04,
+    "calibration_factor": 0.98,
     "baseline": 160.19,
     "threshold": 240.19,
     "abs_cap": null,
@@ -240,9 +240,9 @@
    },
    {
     "metric": "assistant.p50_ms",
-    "measured": 153.4,
-    "normalized": 151.79,
-    "calibration_factor": 0.99,
+    "measured": 151.42,
+    "normalized": 148.91,
+    "calibration_factor": 0.98,
     "baseline": 116.02,
     "threshold": 176.02,
     "abs_cap": null,
@@ -250,9 +250,9 @@
    },
    {
     "metric": "assistant.p95_ms",
-    "measured": 248.79,
-    "normalized": 246.18,
-    "calibration_factor": 0.99,
+    "measured": 247.84,
+    "normalized": 243.74,
+    "calibration_factor": 0.98,
     "baseline": 195.34,
     "threshold": 255.34,
     "abs_cap": 1000,
@@ -260,9 +260,9 @@
    },
    {
     "metric": "assistant.price.p95_ms",
-    "measured": 226.16,
-    "normalized": 223.79,
-    "calibration_factor": 0.99,
+    "measured": 232.47,
+    "normalized": 228.62,
+    "calibration_factor": 0.98,
     "baseline": 171.51,
     "threshold": 251.51,
     "abs_cap": null,
@@ -270,9 +270,9 @@
    },
    {
     "metric": "assistant.procedure.p95_ms",
-    "measured": 357.06,
-    "normalized": 353.32,
-    "calibration_factor": 0.99,
+    "measured": 349.92,
+    "normalized": 344.13,
+    "calibration_factor": 0.98,
     "baseline": 285.46,
     "threshold": 365.46,
     "abs_cap": null,
@@ -280,9 +280,9 @@
    },
    {
     "metric": "coldstart.client_loadknowledge_ms",
-    "measured": 40,
-    "normalized": 39.58,
-    "calibration_factor": 0.99,
+    "measured": 45,
+    "normalized": 44.26,
+    "calibration_factor": 0.98,
     "baseline": 37,
     "threshold": 157,
     "abs_cap": null,
@@ -290,9 +290,9 @@
    },
    {
     "metric": "coldstart.server_require_init_ms",
-    "measured": 101,
-    "normalized": 99.94,
-    "calibration_factor": 0.99,
+    "measured": 105,
+    "normalized": 103.26,
+    "calibration_factor": 0.98,
     "baseline": 108,
     "threshold": 258,
     "abs_cap": null,
@@ -300,9 +300,9 @@
    },
    {
     "metric": "concurrency.retrieve_p95_ms",
-    "measured": 0.8,
-    "normalized": 0.79,
-    "calibration_factor": 0.99,
+    "measured": 0.81,
+    "normalized": 0.8,
+    "calibration_factor": 0.98,
     "baseline": 0.72,
     "threshold": 25.72,
     "abs_cap": null,
@@ -310,9 +310,9 @@
    },
    {
     "metric": "retrieval.cold_build_ms",
-    "measured": 10.15,
-    "normalized": 10.04,
-    "calibration_factor": 0.99,
+    "measured": 9.92,
+    "normalized": 9.76,
+    "calibration_factor": 0.98,
     "baseline": 11.48,
     "threshold": 71.48,
     "abs_cap": 2000,
@@ -320,9 +320,9 @@
    },
    {
     "metric": "retrieval.warm_p50_ms",
-    "measured": 0.85,
-    "normalized": 0.84,
-    "calibration_factor": 0.99,
+    "measured": 0.98,
+    "normalized": 0.96,
+    "calibration_factor": 0.98,
     "baseline": 0.98,
     "threshold": 15.98,
     "abs_cap": null,
@@ -330,9 +330,9 @@
    },
    {
     "metric": "retrieval.warm_p95_ms",
-    "measured": 2.34,
-    "normalized": 2.32,
-    "calibration_factor": 0.99,
+    "measured": 2.37,
+    "normalized": 2.33,
+    "calibration_factor": 0.98,
     "baseline": 2.32,
     "threshold": 27.32,
     "abs_cap": 300,
@@ -340,9 +340,9 @@
    },
    {
     "metric": "search.p50_ms",
-    "measured": 7.67,
-    "normalized": 7.59,
-    "calibration_factor": 0.99,
+    "measured": 7.49,
+    "normalized": 7.37,
+    "calibration_factor": 0.98,
     "baseline": 7.4,
     "threshold": 17.4,
     "abs_cap": null,
@@ -350,9 +350,9 @@
    },
    {
     "metric": "search.p95_ms",
-    "measured": 14.54,
-    "normalized": 14.39,
-    "calibration_factor": 0.99,
+    "measured": 13.93,
+    "normalized": 13.7,
+    "calibration_factor": 0.98,
     "baseline": 13.96,
     "threshold": 28.96,
     "abs_cap": 300,
@@ -360,8 +360,8 @@
    },
    {
     "metric": "weight.actual_first_load.gzip_bytes",
-    "measured": 445872,
-    "normalized": 445872,
+    "measured": 445979,
+    "normalized": 445979,
     "calibration_factor": 1,
     "baseline": 404181,
     "threshold": 485017.2,
@@ -370,8 +370,8 @@
    },
    {
     "metric": "weight.actual_first_load.raw_bytes",
-    "measured": 1506133,
-    "normalized": 1506133,
+    "measured": 1506076,
+    "normalized": 1506076,
     "calibration_factor": 1,
     "baseline": 1365400,
     "threshold": 1638480,
@@ -380,8 +380,8 @@
    },
    {
     "metric": "weight.admin.gzip_bytes",
-    "measured": 460596,
-    "normalized": 460596,
+    "measured": 460701,
+    "normalized": 460701,
     "calibration_factor": 1,
     "baseline": 435444,
     "threshold": 522532.8,
@@ -390,8 +390,8 @@
    },
    {
     "metric": "weight.admin.raw_bytes",
-    "measured": 1575331,
-    "normalized": 1575331,
+    "measured": 1575274,
+    "normalized": 1575274,
     "calibration_factor": 1,
     "baseline": 1484830,
     "threshold": 1781796,
@@ -400,8 +400,8 @@
    },
    {
     "metric": "weight.assistant.gzip_bytes",
-    "measured": 390829,
-    "normalized": 390829,
+    "measured": 390934,
+    "normalized": 390934,
     "calibration_factor": 1,
     "baseline": 365737,
     "threshold": 438884.4,
@@ -410,8 +410,8 @@
    },
    {
     "metric": "weight.assistant.raw_bytes",
-    "measured": 1324873,
-    "normalized": 1324873,
+    "measured": 1324816,
+    "normalized": 1324816,
     "calibration_factor": 1,
     "baseline": 1234529,
     "threshold": 1481434.8,
@@ -420,8 +420,8 @@
    },
    {
     "metric": "weight.forms.gzip_bytes",
-    "measured": 396216,
-    "normalized": 396216,
+    "measured": 396321,
+    "normalized": 396321,
     "calibration_factor": 1,
     "baseline": 371124,
     "threshold": 445348.8,
@@ -430,8 +430,8 @@
    },
    {
     "metric": "weight.forms.raw_bytes",
-    "measured": 1339052,
-    "normalized": 1339052,
+    "measured": 1338995,
+    "normalized": 1338995,
     "calibration_factor": 1,
     "baseline": 1248708,
     "threshold": 1498449.6,
@@ -440,8 +440,8 @@
    },
    {
     "metric": "weight.precache.gzip_bytes",
-    "measured": 449857,
-    "normalized": 449857,
+    "measured": 449962,
+    "normalized": 449962,
     "calibration_factor": 1,
     "baseline": 408895,
     "threshold": 490674,
@@ -450,8 +450,8 @@
    },
    {
     "metric": "weight.precache.raw_bytes",
-    "measured": 1511215,
-    "normalized": 1511215,
+    "measured": 1511158,
+    "normalized": 1511158,
     "calibration_factor": 1,
     "baseline": 1371719,
     "threshold": 1646062.8,
@@ -460,8 +460,8 @@
    },
    {
     "metric": "weight.shell.gzip_bytes",
-    "measured": 390829,
-    "normalized": 390829,
+    "measured": 390934,
+    "normalized": 390934,
     "calibration_factor": 1,
     "baseline": 365737,
     "threshold": 438884.4,
@@ -470,8 +470,8 @@
    },
    {
     "metric": "weight.shell.raw_bytes",
-    "measured": 1324873,
-    "normalized": 1324873,
+    "measured": 1324816,
+    "normalized": 1324816,
     "calibration_factor": 1,
     "baseline": 1234529,
     "threshold": 1481434.8,
@@ -483,30 +483,30 @@
    "coldstart_server": {
     "note": "min of 3 fresh child processes (module load + first index build), NOT a Vercel cold start",
     "child_runs_ms": [
-     101,
-     106,
-     104
+     107,
+     105,
+     108
     ],
     "in_process": {
-     "kb_require_ms": 45.07,
-     "retrieval_require_ms": 13.52,
-     "first_index_build_ms": 110.82
+     "kb_require_ms": 14.33,
+     "retrieval_require_ms": 2.39,
+     "first_index_build_ms": 89.18
     }
    },
    "retrieval_cold_builds_ms": [
-    10.31,
-    10.15,
-    9.52
+    10.61,
+    9.92,
+    9.73
    ],
    "coldstart_client_runs_ms": [
-    41,
-    43,
-    40
+    48,
+    92,
+    45
    ],
    "coldstart_client": {
     "note": "in-process proxy (module require + loadKnowledge over stubbed fetch of the same KB text), NOT a browser/Vercel cold start",
-    "client_require_ms": 63.91,
-    "loadknowledge_ms": 10.27
+    "client_require_ms": 34.73,
+    "loadknowledge_ms": 21
    },
    "assistant_questions": [
     {
@@ -801,53 +801,53 @@
    "assistant": {
     "overall": {
      "n": 72,
-     "p50": 153.4,
-     "p95": 248.79,
-     "min": 30.91,
-     "max": 357.06
+     "p50": 151.42,
+     "p95": 247.84,
+     "min": 29.95,
+     "max": 349.92
     },
     "by_type": {
      "price": {
       "n": 12,
-      "p50": 129.38,
-      "p95": 226.16,
-      "min": 80.38,
-      "max": 226.16
+      "p50": 134.26,
+      "p95": 232.47,
+      "min": 78.61,
+      "max": 232.47
      },
      "budget": {
       "n": 12,
-      "p50": 180.91,
-      "p95": 211.33,
-      "min": 128.3,
-      "max": 211.33
+      "p50": 179.73,
+      "p95": 209.58,
+      "min": 128.14,
+      "max": 209.58
      },
      "compare": {
       "n": 12,
-      "p50": 182.28,
-      "p95": 208.21,
-      "min": 84.19,
-      "max": 208.21
+      "p50": 173.6,
+      "p95": 205.44,
+      "min": 82.97,
+      "max": 205.44
      },
      "code": {
       "n": 12,
-      "p50": 173.58,
-      "p95": 295.97,
-      "min": 62.72,
-      "max": 295.97
+      "p50": 176.06,
+      "p95": 296.95,
+      "min": 61.63,
+      "max": 296.95
      },
      "procedure": {
       "n": 12,
-      "p50": 132.95,
-      "p95": 357.06,
-      "min": 30.91,
-      "max": 357.06
+      "p50": 133.58,
+      "p95": 349.92,
+      "min": 29.95,
+      "max": 349.92
      },
      "abstain": {
       "n": 12,
-      "p50": 99.01,
-      "p95": 143.04,
-      "min": 76.24,
-      "max": 143.04
+      "p50": 98.74,
+      "p95": 139.06,
+      "min": 78.67,
+      "max": 139.06
      }
     }
    },
@@ -855,20 +855,20 @@
     "queries": 43,
     "warm": {
      "n": 43,
-     "p50": 0.85,
-     "p95": 2.34,
-     "min": 0.32,
-     "max": 3.51
+     "p50": 0.98,
+     "p95": 2.37,
+     "min": 0.34,
+     "max": 3.83
     }
    },
    "search": {
     "queries": 43,
     "warm": {
      "n": 43,
-     "p50": 7.67,
-     "p95": 14.54,
-     "min": 4.02,
-     "max": 17.44
+     "p50": 7.49,
+     "p95": 13.93,
+     "min": 3.82,
+     "max": 17.24
     }
    },
    "concurrency": {
@@ -876,52 +876,52 @@
     "calls_per_batch": 50,
     "batches": [
      {
-      "wall_ms": 28.16,
+      "wall_ms": 28.96,
       "per_call": {
        "n": 50,
        "p50": 0.58,
-       "p95": 0.8,
+       "p95": 0.81,
        "min": 0.33,
-       "max": 0.98
+       "max": 0.9
       }
      },
      {
-      "wall_ms": 28.82,
+      "wall_ms": 29.44,
       "per_call": {
        "n": 50,
        "p50": 0.59,
-       "p95": 0.78,
-       "min": 0.34,
-       "max": 0.82
+       "p95": 0.82,
+       "min": 0.32,
+       "max": 1.71
       }
      },
      {
-      "wall_ms": 30.44,
+      "wall_ms": 27.59,
       "per_call": {
        "n": 50,
-       "p50": 0.59,
-       "p95": 0.98,
-       "min": 0.34,
-       "max": 1.96
+       "p50": 0.58,
+       "p95": 0.77,
+       "min": 0.32,
+       "max": 0.81
       }
      }
     ],
-    "gated_p95_ms": 0.8,
-    "wall_ms": 28.16,
+    "gated_p95_ms": 0.81,
+    "wall_ms": 28.96,
     "per_call": {
      "n": 50,
      "p50": 0.58,
-     "p95": 0.8,
+     "p95": 0.81,
      "min": 0.33,
-     "max": 0.98
+     "max": 0.9
     }
    },
    "page_weight": {
     "note": "per-file gzip (level 9) summed; routes are logical budgets over the shipped js/min/* files — index.html loads the shell eagerly, admin bundle + Chart.js + SheetJS are lazy (Phase 9), see actual_first_load",
     "routes": {
      "shell": {
-      "raw_bytes": 1324873,
-      "gzip_bytes": 390829,
+      "raw_bytes": 1324816,
+      "gzip_bytes": 390934,
       "files": {
        "index.html": {
         "raw": 7126,
@@ -953,19 +953,19 @@
        },
        "js/app.js.5": {
         "raw": 43965,
-        "gzip": 14233
+        "gzip": 14251
        },
        "js/app.js.6": {
         "raw": 45589,
-        "gzip": 13401
+        "gzip": 13397
        },
        "js/app.js.7": {
-        "raw": 7009,
-        "gzip": 2523
+        "raw": 6984,
+        "gzip": 2514
        },
        "js/app.manifest.json": {
         "raw": 1166,
-        "gzip": 511
+        "gzip": 509
        },
        "js/min/text-registry.js": {
         "raw": 168961,
@@ -984,8 +984,8 @@
         "gzip": 5741
        },
        "js/min/chat.js": {
-        "raw": 520728,
-        "gzip": 145953
+        "raw": 520696,
+        "gzip": 146055
        },
        "js/min/auth.js": {
         "raw": 3332,
@@ -1014,8 +1014,8 @@
       }
      },
      "assistant": {
-      "raw_bytes": 1324873,
-      "gzip_bytes": 390829,
+      "raw_bytes": 1324816,
+      "gzip_bytes": 390934,
       "files": {
        "index.html": {
         "raw": 7126,
@@ -1047,19 +1047,19 @@
        },
        "js/app.js.5": {
         "raw": 43965,
-        "gzip": 14233
+        "gzip": 14251
        },
        "js/app.js.6": {
         "raw": 45589,
-        "gzip": 13401
+        "gzip": 13397
        },
        "js/app.js.7": {
-        "raw": 7009,
-        "gzip": 2523
+        "raw": 6984,
+        "gzip": 2514
        },
        "js/app.manifest.json": {
         "raw": 1166,
-        "gzip": 511
+        "gzip": 509
        },
        "js/min/text-registry.js": {
         "raw": 168961,
@@ -1078,8 +1078,8 @@
         "gzip": 5741
        },
        "js/min/chat.js": {
-        "raw": 520728,
-        "gzip": 145953
+        "raw": 520696,
+        "gzip": 146055
        },
        "js/min/auth.js": {
         "raw": 3332,
@@ -1108,8 +1108,8 @@
       }
      },
      "admin": {
-      "raw_bytes": 1575331,
-      "gzip_bytes": 460596,
+      "raw_bytes": 1575274,
+      "gzip_bytes": 460701,
       "files": {
        "index.html": {
         "raw": 7126,
@@ -1141,19 +1141,19 @@
        },
        "js/app.js.5": {
         "raw": 43965,
-        "gzip": 14233
+        "gzip": 14251
        },
        "js/app.js.6": {
         "raw": 45589,
-        "gzip": 13401
+        "gzip": 13397
        },
        "js/app.js.7": {
-        "raw": 7009,
-        "gzip": 2523
+        "raw": 6984,
+        "gzip": 2514
        },
        "js/app.manifest.json": {
         "raw": 1166,
-        "gzip": 511
+        "gzip": 509
        },
        "js/min/text-registry.js": {
         "raw": 168961,
@@ -1172,8 +1172,8 @@
         "gzip": 5741
        },
        "js/min/chat.js": {
-        "raw": 520728,
-        "gzip": 145953
+        "raw": 520696,
+        "gzip": 146055
        },
        "js/min/auth.js": {
         "raw": 3332,
@@ -1218,8 +1218,8 @@
       }
      },
      "forms": {
-      "raw_bytes": 1339052,
-      "gzip_bytes": 396216,
+      "raw_bytes": 1338995,
+      "gzip_bytes": 396321,
       "files": {
        "index.html": {
         "raw": 7126,
@@ -1251,19 +1251,19 @@
        },
        "js/app.js.5": {
         "raw": 43965,
-        "gzip": 14233
+        "gzip": 14251
        },
        "js/app.js.6": {
         "raw": 45589,
-        "gzip": 13401
+        "gzip": 13397
        },
        "js/app.js.7": {
-        "raw": 7009,
-        "gzip": 2523
+        "raw": 6984,
+        "gzip": 2514
        },
        "js/app.manifest.json": {
         "raw": 1166,
-        "gzip": 511
+        "gzip": 509
        },
        "js/min/text-registry.js": {
         "raw": 168961,
@@ -1282,8 +1282,8 @@
         "gzip": 5741
        },
        "js/min/chat.js": {
-        "raw": 520728,
-        "gzip": 145953
+        "raw": 520696,
+        "gzip": 146055
        },
        "js/min/auth.js": {
         "raw": 3332,
@@ -1321,8 +1321,8 @@
      }
     },
     "actual_first_load": {
-     "raw_bytes": 1506133,
-     "gzip_bytes": 445872,
+     "raw_bytes": 1506076,
+     "gzip_bytes": 445979,
      "files": {
       "index.html": {
        "raw": 7126,
@@ -1385,8 +1385,8 @@
        "gzip": 5741
       },
       "js/min/chat.js": {
-       "raw": 520728,
-       "gzip": 145953
+       "raw": 520696,
+       "gzip": 146055
       },
       "js/min/forms.js": {
        "raw": 4892,
@@ -1430,15 +1430,15 @@
       },
       "js/app.js.5": {
        "raw": 43965,
-       "gzip": 14233
+       "gzip": 14251
       },
       "js/app.js.6": {
        "raw": 45589,
-       "gzip": 13401
+       "gzip": 13397
       },
       "js/app.js.7": {
-       "raw": 7009,
-       "gzip": 2523
+       "raw": 6984,
+       "gzip": 2514
       }
      }
     },
@@ -1476,8 +1476,8 @@
       "js/app.js.6",
       "js/app.js.7"
      ],
-     "raw_bytes": 1511215,
-     "gzip_bytes": 449857,
+     "raw_bytes": 1511158,
+     "gzip_bytes": 449962,
      "files": {
       "index.html": {
        "raw": 7126,
@@ -1544,8 +1544,8 @@
        "gzip": 5741
       },
       "js/min/chat.js": {
-       "raw": 520728,
-       "gzip": 145953
+       "raw": 520696,
+       "gzip": 146055
       },
       "js/min/forms.js": {
        "raw": 4892,
@@ -1565,7 +1565,7 @@
       },
       "js/app.manifest.json": {
        "raw": 1166,
-       "gzip": 511
+       "gzip": 509
       },
       "js/app.js.0": {
        "raw": 41488,
@@ -1589,15 +1589,15 @@
       },
       "js/app.js.5": {
        "raw": 43965,
-       "gzip": 14233
+       "gzip": 14251
       },
       "js/app.js.6": {
        "raw": 45589,
-       "gzip": 13401
+       "gzip": 13397
       },
       "js/app.js.7": {
-       "raw": 7009,
-       "gzip": 2523
+       "raw": 6984,
+       "gzip": 2514
       }
      },
      "note": "Phase 9: CORE precaches the full boot shell incl. app.js.* parts + app.manifest.json; admin bundle JS is runtime-cached on admin load only"
