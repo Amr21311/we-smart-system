@@ -1,0 +1,497 @@
+{
+ "schema": "we-quality-baselines/1",
+ "pinned_at": "2026-12-12",
+ "note": "Pinned regression baselines (5.0-7). Suite counts from gate-report-20261212-190327 (build wesmart-20261212183454); metric baselines = Development measurement 2026-12-12. Any accuracy drop below these fails tests/quality-center-test.js; latency p95 >1.2x warns loudly. Update only intentionally after a reviewed improvement, never to silence a drop.",
+ "gate_build": "wesmart-20261212183454",
+ "benchmark_pass": {
+  "num": 793,
+  "den": 1458,
+  "pct": 54.39
+ },
+ "suites": {
+  "ai-eval": {
+   "pass": 410,
+   "total": 410,
+   "verdict": "pass"
+  },
+  "fuzz-overnight": {
+   "pass": 1917,
+   "total": 1917,
+   "verdict": "pass"
+  },
+  "qa-sweep": {
+   "pass": 2099,
+   "total": 2099,
+   "verdict": "pass"
+  },
+  "qa-sweep2": {
+   "pass": 25990,
+   "total": 25990,
+   "verdict": "pass"
+  },
+  "chat-test": {
+   "pass": 72,
+   "total": 72,
+   "verdict": "pass"
+  },
+  "superlative-test": {
+   "pass": 99,
+   "total": 99,
+   "verdict": "pass"
+  },
+  "min-parity-test": {
+   "pass": 18,
+   "total": 18,
+   "verdict": "pass"
+  },
+  "deterministic-test": {
+   "pass": 23,
+   "total": 23,
+   "verdict": "pass"
+  },
+  "metric-core-test": {
+   "pass": 62,
+   "total": 62,
+   "verdict": "pass"
+  },
+  "budget-policy-test": {
+   "pass": 16,
+   "total": 16,
+   "verdict": "pass"
+  },
+  "concepts-test": {
+   "pass": 69,
+   "total": 69,
+   "verdict": "pass"
+  },
+  "query-core-test": {
+   "pass": 58,
+   "total": 58,
+   "verdict": "pass"
+  },
+  "wz-test": {
+   "pass": 35,
+   "total": 35,
+   "verdict": "pass"
+  },
+  "ai-core-rca-test": {
+   "pass": 20,
+   "total": 20,
+   "verdict": "pass"
+  },
+  "guard-test": {
+   "pass": 51,
+   "total": 51,
+   "verdict": "pass"
+  },
+  "api-test": {
+   "pass": 63,
+   "total": 63,
+   "verdict": "pass"
+  },
+  "xss-test": {
+   "pass": 34,
+   "total": 34,
+   "verdict": "pass"
+  },
+  "advisor-budget-test": {
+   "pass": 35,
+   "total": 35,
+   "verdict": "pass"
+  },
+  "dialect-eval": {
+   "pass": 159,
+   "total": 159,
+   "verdict": "pass"
+  },
+  "server-facts-test": {
+   "pass": 181,
+   "total": 181,
+   "verdict": "pass"
+  },
+  "gold-prices-test": {
+   "pass": 173,
+   "total": 173,
+   "verdict": "pass"
+  },
+  "official-overlay-test": {
+   "pass": 8,
+   "total": 8,
+   "verdict": "pass"
+  },
+  "security-test": {
+   "pass": 141,
+   "total": 141,
+   "verdict": "pass"
+  },
+  "textedit-test": {
+   "pass": 101,
+   "total": 101,
+   "verdict": "pass"
+  },
+  "numedit-test": {
+   "pass": 56,
+   "total": 56,
+   "verdict": "pass"
+  },
+  "gold-standard-eval": {
+   "pass": 403,
+   "total": 403,
+   "verdict": "pass"
+  },
+  "kb-unification-test": {
+   "pass": 30,
+   "total": 30,
+   "verdict": "pass"
+  },
+  "code-db-test": {
+   "pass": 76,
+   "total": 76,
+   "verdict": "pass"
+  },
+  "provenance-leak-test": {
+   "pass": 24,
+   "total": 24,
+   "verdict": "pass"
+  },
+  "billing-materialization-test": {
+   "pass": 25,
+   "total": 25,
+   "verdict": "pass"
+  },
+  "conflict-registry-test": {
+   "pass": 41,
+   "total": 41,
+   "verdict": "pass"
+  },
+  "update-pipeline-test": {
+   "pass": 34,
+   "total": 34,
+   "verdict": "pass"
+  },
+  "fn-consolidation-test": {
+   "pass": 51,
+   "total": 51,
+   "verdict": "pass"
+  },
+  "doc-intelligence-test": {
+   "pass": 73,
+   "total": 73,
+   "verdict": "pass"
+  },
+  "kb-admin-test": {
+   "pass": 114,
+   "total": 114,
+   "verdict": "pass"
+  },
+  "kb-phase5-e2e-test": {
+   "pass": 75,
+   "total": 75,
+   "verdict": "pass"
+  },
+  "feat-merge-test": {
+   "pass": 48,
+   "total": 48,
+   "verdict": "pass"
+  },
+  "forms-integrity-test": {
+   "pass": 15,
+   "total": 15,
+   "verdict": "pass"
+  },
+  "retrieval-quality-test": {
+   "pass": 137,
+   "total": 137,
+   "verdict": "pass"
+  },
+  "health-center-test": {
+   "pass": 62,
+   "total": 62,
+   "verdict": "pass"
+  },
+  "ai-feedback-test": {
+   "pass": 85,
+   "total": 85,
+   "verdict": "pass"
+  },
+  "admin-loop-test": {
+   "pass": 105,
+   "total": 105,
+   "verdict": "pass"
+  },
+  "health-ui-test": {
+   "pass": 12,
+   "total": 12,
+   "verdict": "pass"
+  },
+  "backup-restore-test": {
+   "pass": 55,
+   "total": 55,
+   "verdict": "pass"
+  },
+  "boot-resilience-test": {
+   "pass": 38,
+   "total": 38,
+   "verdict": "pass"
+  },
+  "editability-test": {
+   "pass": 68,
+   "total": 68,
+   "verdict": "pass"
+  },
+  "amr-corrections-test": {
+   "pass": 30,
+   "total": 30,
+   "verdict": "pass"
+  },
+  "login-redesign-test": {
+   "pass": 43,
+   "total": 43,
+   "verdict": "pass"
+  },
+  "homepage-contrast-test": {
+   "pass": 15,
+   "total": 15,
+   "verdict": "pass"
+  },
+  "gate-defect-fixes-test": {
+   "pass": 30,
+   "total": 30,
+   "verdict": "pass"
+  },
+  "needs-core-test": {
+   "pass": 57,
+   "total": 57,
+   "verdict": "pass"
+  },
+  "reco-core-test": {
+   "pass": 45,
+   "total": 45,
+   "verdict": "pass"
+  },
+  "context-core-test": {
+   "pass": 63,
+   "total": 63,
+   "verdict": "pass"
+  },
+  "graph-integrity-test": {
+   "pass": 55,
+   "total": 55,
+   "verdict": "pass"
+  },
+  "graph-answers-test": {
+   "pass": 48,
+   "total": 48,
+   "verdict": "pass"
+  },
+  "graph-adversarial-test": {
+   "pass": 76,
+   "total": 76,
+   "verdict": "pass"
+  },
+  "graph-live504-test": {
+   "pass": 33,
+   "total": 33,
+   "verdict": "pass"
+  },
+  "procedures-core-test": {
+   "pass": 51,
+   "total": 51,
+   "verdict": "pass"
+  },
+  "procedures-answers-test": {
+   "pass": 75,
+   "total": 75,
+   "verdict": "pass"
+  },
+  "sales-intelligence-test": {
+   "pass": 116,
+   "total": 116,
+   "verdict": "pass"
+  },
+  "live-path-test": {
+   "pass": 138,
+   "total": 138,
+   "verdict": "pass"
+  },
+  "gate-mobile-probe": {
+   "pass": 67,
+   "total": 67,
+   "verdict": "pass"
+  },
+  "testset583-development": {
+   "pass": 408,
+   "total": 408,
+   "verdict": "pass"
+  },
+  "probe-fixtures": {
+   "pass": 15,
+   "total": 15,
+   "verdict": "pass"
+  },
+  "boot-fresh-test": {
+   "pass": 12,
+   "total": 12,
+   "verdict": "pass"
+  },
+  "boot-sw-heal-test": {
+   "pass": 9,
+   "total": 9,
+   "verdict": "pass"
+  },
+  "livepath-browser-test": {
+   "pass": 17,
+   "total": 17,
+   "verdict": "pass"
+  },
+  "login-redesign-probe": {
+   "pass": 103,
+   "total": 103,
+   "verdict": "pass"
+  },
+  "benchmark-test": {
+   "pass": 45,
+   "total": 46,
+   "verdict": "flaky"
+  }
+ },
+ "metrics": {
+  "intent": {
+   "num": 1137,
+   "den": 1407,
+   "pct": 80.81
+  },
+  "entity": {
+   "num": 1292,
+   "den": 1458,
+   "pct": 88.61
+  },
+  "retrieval_recall3": {
+   "num": 380,
+   "den": 675,
+   "pct": 56.3
+  },
+  "answer": {
+   "num": 1020,
+   "den": 1458,
+   "pct": 69.96
+  },
+  "numeric": {
+   "num": 830,
+   "den": 905,
+   "pct": 91.71
+  },
+  "groundedness": {
+   "num": 1430,
+   "den": 1458,
+   "pct": 98.08
+  },
+  "abstention": {
+   "num": 1209,
+   "den": 1458,
+   "pct": 82.92
+  },
+  "gf_guard": {
+   "num": 58,
+   "den": 59,
+   "pct": 98.31
+  },
+  "budget_honesty": {
+   "num": 80,
+   "den": 80,
+   "pct": 100
+  },
+  "context_followup": {
+   "num": 80,
+   "den": 91,
+   "pct": 87.91
+  },
+  "franco": {
+   "num": 14,
+   "den": 26,
+   "pct": 53.85
+  },
+  "latency": {
+   "p50_ms": 116.02,
+   "p95_ms": 195.34,
+   "n": 72
+  }
+ },
+ "phase_baselines": [
+  {
+   "phase": "5.0-5",
+   "benchmark_pct": 53.92,
+   "metrics": {}
+  },
+  {
+   "phase": "5.0-6",
+   "benchmark_pass": {
+    "num": 793,
+    "den": 1458,
+    "pct": 54.39
+   },
+   "metrics": {
+    "intent": {
+     "num": 1137,
+     "den": 1407,
+     "pct": 80.81
+    },
+    "entity": {
+     "num": 1292,
+     "den": 1458,
+     "pct": 88.61
+    },
+    "retrieval_recall3": {
+     "num": 380,
+     "den": 675,
+     "pct": 56.3
+    },
+    "answer": {
+     "num": 1020,
+     "den": 1458,
+     "pct": 69.96
+    },
+    "numeric": {
+     "num": 830,
+     "den": 905,
+     "pct": 91.71
+    },
+    "groundedness": {
+     "num": 1430,
+     "den": 1458,
+     "pct": 98.08
+    },
+    "abstention": {
+     "num": 1209,
+     "den": 1458,
+     "pct": 82.92
+    },
+    "gf_guard": {
+     "num": 58,
+     "den": 59,
+     "pct": 98.31
+    },
+    "budget_honesty": {
+     "num": 80,
+     "den": 80,
+     "pct": 100
+    },
+    "context_followup": {
+     "num": 80,
+     "den": 91,
+     "pct": 87.91
+    },
+    "franco": {
+     "num": 14,
+     "den": 26,
+     "pct": 53.85
+    },
+    "latency": {
+     "p50_ms": 116.02,
+     "p95_ms": 195.34,
+     "n": 72
+    }
+   }
+  }
+ ]
+}

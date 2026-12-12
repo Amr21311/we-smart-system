@@ -111,7 +111,12 @@ function keepSegment(norm) {
 }
 
 function scanFile(rel) {
-  const src = fs.readFileSync(path.join(ROOT, rel), 'utf8');
+  /* 5.0-7: admin-only surfaces may fence their chrome strings with
+     TEXT-REGISTRY-EXCLUDE markers — they are not employee-facing
+     editable text and must not inflate the precached registry
+     (same principle as the chat.js exclusion above). */
+  const src = fs.readFileSync(path.join(ROOT, rel), 'utf8')
+    .replace(/\/\*TEXT-REGISTRY-EXCLUDE\*\/[\s\S]*?\/\*\/TEXT-REGISTRY-EXCLUDE\*\//g, '');
   const segs = [];
   if (/\.html$/.test(rel)) {
     segmentsFromText(src, segs);

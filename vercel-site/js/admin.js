@@ -979,6 +979,7 @@
     ['overview', 'نظرة عامة'],
     ['health', '🏥 صحة البيانات'],
     ['aifeedback', '🤖 أخطاء المساعد'],
+    /*TEXT-REGISTRY-EXCLUDE*/ ['quality', '📐 مركز الجودة والتعلم'], /*/TEXT-REGISTRY-EXCLUDE*/
     ['kbm', '🧠 إدارة المعرفة'],
     ['queue', '📥 قائمة المراجعة'],
     ['content', 'المحتوى'],
@@ -1546,7 +1547,7 @@
 
   function renderAdminPanel(el) {
     var sections = {
-      overview: overviewHtml(), health: '<div id="admHealth"></div>', aifeedback: '<div id="admAiFb"></div>', kbm: '<div id="admKbm"></div>', queue: '<div id="admQueue"></div>', content: contentHtml(), billing: billingHtml(), general: generalHtml(), kbsettings: kbSettingsHtml(), prices: pricesHtml(),
+      overview: overviewHtml(), health: '<div id="admHealth"></div>', aifeedback: '<div id="admAiFb"></div>', quality: '<div id="admQuality"></div>', kbm: '<div id="admKbm"></div>', queue: '<div id="admQueue"></div>', content: contentHtml(), billing: billingHtml(), general: generalHtml(), kbsettings: kbSettingsHtml(), prices: pricesHtml(),
       sources: sourcesHtml(), docs: '<div id="admDocs"></div>', forms: formsAdminHtml(), texts: textsHtml(), audit: '<div id="admAuditFull"></div>', backup: '<div id="admBackup"></div>', runtime: '<div id="admRuntime"></div>', settings: settingsAdminHtml()
     };
     el.innerHTML = '<header class="ws-head"><p class="ws-eyebrow">إدارة النظام</p><h1 class="view-title ws-title">🛠️ لوحة الإدارة</h1>' +
@@ -1601,6 +1602,7 @@
       };
       var hlBox = $('#admHealth', el); if (hlBox && root.WEKbAdmin.renderHealth) root.WEKbAdmin.renderHealth(hlBox, kbCtx);
       var fbBox = $('#admAiFb', el); if (fbBox && root.WEKbAdmin.renderAiFeedback) root.WEKbAdmin.renderAiFeedback(fbBox, kbCtx);
+      var qlBox = $('#admQuality', el); if (qlBox && root.WEKbAdmin.renderQuality) root.WEKbAdmin.renderQuality(qlBox, kbCtx);
       var kbmBox = $('#admKbm', el); if (kbmBox) root.WEKbAdmin.renderKbManager(kbmBox, kbCtx);
       var cfBox = $('#admConflicts', el); if (cfBox) root.WEKbAdmin.renderConflicts(cfBox, kbCtx);
       var qBox = $('#admQueue', el); if (qBox) root.WEKbAdmin.renderQueue(qBox, kbCtx);

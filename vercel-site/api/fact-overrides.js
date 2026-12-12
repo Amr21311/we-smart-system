@@ -40,6 +40,8 @@ const storage = require('./_storage');
 const backup = require('./_backup');
 const tracestore = require('./_tracestore');
 const queryCore = require('./_query-core');
+const qualitystore = require('./_qualitystore');
+const qualitySnapshot = require('./_quality.json');
 
 const MAX_BODY = 600000;
 /* Phase 9 M5: per-route KV-backed budgets via _ratelimit.enforce
@@ -3054,6 +3056,10 @@ async function feedbackHandler(req, res) {
           rec.pii_redacted = true;
         }
         await healthstore.putFeedback(rec);
+        /* 5.0-7: every «إجابة غلط؟» report also lands in the Quality
+           Center review queue (9-field error log, PII already scrubbed
+           in rec). Non-throwing: queue failure never blocks the report. */
+        try { await qualitystore.queueFromFeedback(rec); } catch (e) {}
         res.status(200).json({ ok: true, id: rec.id, pii_redacted: rec.pii_redacted, trace_accepted: tr.trace_accepted, trace_dropped_ids: tr.trace_dropped_ids, trace_trust: rec.trace_trust });
         return;
       }
@@ -3575,6 +3581,88 @@ async function runtimeHandler(req, res) {
   }
 }
 
+/* ---------- AI 5.0-7 Quality & Learning Center (?action=quality) ----------
+   /api/quality -> ?action=quality (merged, fn budget stays 11).
+   ADMIN ONLY for every view/op: metrics snapshot (12 independent
+   metrics + trend vs pinned phase baselines + failing-case
+   drill-down, Development cases only), structured 9-field error log
+   / review queue fed by «إجابة غلط؟» reports, admin-approved
+   correction -> permanent test-case record, measurement runs.
+   Structural guardrail: this handler has NO knowledge write path —
+   approving a correction only mints a test case for human review;
+   official knowledge changes solely through the existing admin
+   fact paths with their own audit. Viewer sees nothing here. */
+async function qualityHandler(req, res) {
+  res.setHeader('Cache-Control', 'no-store');
+  if (await denyUnlessAuthed(req, res, 'admin')) return;
+  const auth = requireAuth(req, 'admin');
+  try {
+    if (req.method === 'GET') {
+      if (await rl(req, res, 'quality-read', 120)) return;
+      const q = req.query || {};
+      const view = String(q.view || 'metrics');
+      if (view === 'errors') {
+        const out = await qualitystore.listErrors({ status: q.status || null, layer: q.layer || null, limit: q.limit, offset: q.offset });
+        res.status(200).json({ ok: true, errors: out.items, total: out.total, backend: qualitystore.backend() });
+        return;
+      }
+      if (view === 'error') {
+        const rec = await qualitystore.getError(String(q.id || ''));
+        if (!rec) { res.status(404).json({ ok: false, reason: 'not_found', error: 'سجل الخطأ غير موجود' }); return; }
+        res.status(200).json({ ok: true, error: rec });
+        return;
+      }
+      if (view === 'runs') {
+        res.status(200).json({ ok: true, runs: await qualitystore.listRuns(q.limit), backend: qualitystore.backend() });
+        return;
+      }
+      const queue = await qualitystore.listErrors({ status: 'review', limit: 1 });
+      res.status(200).json({ ok: true, quality: qualitySnapshot, review_queue_open: queue.total, backend: qualitystore.backend() });
+      return;
+    }
+    if (req.method !== 'POST') { res.status(405).json({ ok: false, reason: 'method' }); return; }
+    if (await rl(req, res, 'quality-admin', 60)) return;
+    let body = req.body;
+    if (typeof body === 'string') { try { body = JSON.parse(body || '{}'); } catch (e) { res.status(400).json({ ok: false, reason: 'bad_json' }); return; } }
+    body = body || {};
+    if (JSON.stringify(body).length > 20000) { res.status(413).json({ ok: false, reason: 'too_large', error: 'حجم الطلب أكبر من الحد المسموح' }); return; }
+    const op = String(body.op || '');
+    if (op === 'error-create') {
+      const out = await qualitystore.createError(body, { source: 'manual', by: auth.role });
+      if (out.error) { res.status(400).json({ ok: false, reason: 'bad_value', error: out.error }); return; }
+      await audit.log(auth.role, 'quality_error_create', out.record.id, { layer: out.record.layer });
+      res.status(200).json({ ok: true, error: out.record });
+      return;
+    }
+    if (op === 'error-update') {
+      const out = await qualitystore.updateError(String(body.id || ''), body, auth.role, 'error-update');
+      if (!out) { res.status(404).json({ ok: false, reason: 'not_found', error: 'سجل الخطأ غير موجود' }); return; }
+      if (out.error) { res.status(400).json({ ok: false, reason: 'bad_value', error: out.error }); return; }
+      await audit.log(auth.role, 'quality_error_update', out.record.id, { status: out.record.status, layer: out.record.layer });
+      res.status(200).json({ ok: true, error: out.record });
+      return;
+    }
+    if (op === 'approve-correction') {
+      const out = await qualitystore.approveCorrection(String(body.id || ''), auth.role);
+      if (!out) { res.status(404).json({ ok: false, reason: 'not_found', error: 'سجل الخطأ غير موجود' }); return; }
+      if (out.error) { res.status(400).json({ ok: false, reason: 'bad_value', error: out.error }); return; }
+      await audit.log(auth.role, 'quality_approve_correction', out.record.id, { test_case: out.test_case.id });
+      res.status(200).json({ ok: true, error: out.record, test_case: out.test_case });
+      return;
+    }
+    if (op === 'record-run') {
+      const run = await qualitystore.recordRun(qualitySnapshot, auth.role);
+      await audit.log(auth.role, 'quality_record_run', run.id, {});
+      res.status(200).json({ ok: true, run: run });
+      return;
+    }
+    res.status(400).json({ ok: false, reason: 'bad_op', error: 'عملية غير معروفة' });
+  } catch (e) {
+    if (storageFail(e, res)) return;
+    res.status(500).json({ ok: false, reason: 'store_unavailable', error: 'تعذر تنفيذ عملية مركز الجودة' });
+  }
+}
+
 async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
   const act = routeAction(req);
@@ -3584,6 +3672,7 @@ async function handler(req, res) {
   if (act === 'backup-cron') return backupCronHandler(req, res);
   if (act === 'health') return healthHandler(req, res);
   if (act === 'feedback') return feedbackHandler(req, res);
+  if (act === 'quality') return qualityHandler(req, res);
   if (act === 'retrieval') return retrievalHandler(req, res);
   if (act === 'meta') return metaHandler(req, res);
   if (act === 'kb-admin') return kbAdminHandler(req, res);
@@ -3752,6 +3841,7 @@ module.exports._publishDocCandidate = publishDocCandidate;
 module.exports._retrievalHandler = retrievalHandler;
 module.exports._healthHandler = healthHandler;
 module.exports._feedbackHandler = feedbackHandler;
+module.exports._qualityHandler = qualityHandler;
 module.exports._buildHealthPayload = buildHealthPayload;
 module.exports._groundedNumbersFor = groundedNumbersFor;
 module.exports._kbAdminHandler = kbAdminHandler;

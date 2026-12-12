@@ -253,7 +253,7 @@
   }
 
   /* ---------- P3: admin bundle only for admin sessions ---------- */
-  var ADMIN_BUNDLE = ['js/min/doccore.js', 'js/min/docengine.js', 'js/min/kbadmin.js', 'js/min/admin.js'];
+  var ADMIN_BUNDLE = ['js/min/doccore.js', 'js/min/docengine.js', 'js/min/quality-core.js', 'js/min/kbadmin.js', 'js/min/admin.js'];
   var _adminPromise = null, _adminLoaded = false;
   function isAdminSession() {
     try { var s = window.WEAuth && WEAuth.getSession && WEAuth.getSession(); return !!(s && s.role === 'admin'); } catch (e) { return false; }

@@ -1422,10 +1422,138 @@
     }).catch(function () { box.innerHTML = '<p class="muted" role="alert">تعذر تحميل النسخ (اتصال).</p>'; });
   }
 
+
+  /*TEXT-REGISTRY-EXCLUDE*/
+  /* ---------------- 5.0-7: AI Quality & Learning Center (admin only) ----------------
+     12 independent metrics (own num/den each, never one aggregate),
+     trend vs pinned phase baselines, failing-case drill-down
+     (Development cases only), and the structured error-log review
+     queue fed by «إجابة غلط؟» reports. Approving a correction mints
+     a permanent test-case record only — it never edits knowledge. */
+  var QL_STATUS_AR = { review: 'قيد المراجعة', confirmed: 'عيب مؤكد', rejected: 'ليس عيبًا', approved: 'تصحيح معتمد (حالة اختبار)', resolved: 'اتحل' };
+  function qlGet(qs) { return api('api/quality?' + qs); }
+  function qlPost(body) { return api('api/quality', body); }
+  function renderQuality(el, ctx) {
+    el.innerHTML = '<div class="card"><h2 class="h-sec">📐 مركز الجودة والتعلم</h2>' +
+      '<p class="muted">قياس مستقل لكل طبقة من حالات التطوير الموثقة — كل مقياس برقمه ومقامه، من غير رقم إجمالي واحد يخبي الضعف. ' +
+      'بلاغات «إجابة غلط؟» بتوصل هنا في قائمة مراجعة: أكّد العيب واكتب المتوقع والسبب الجذري، واعتماد التصحيح بيحوّله لحالة اختبار دائمة بس — مش بيعدّل أي معرفة رسمية لوحده.</p>' +
+      '<div id="qlBox"><p class="muted small" role="status">⏳ جارٍ تحميل مقاييس الجودة…</p></div></div>';
+    loadQuality(el);
+  }
+  function loadQuality(el) {
+    var box = $('#qlBox', el);
+    Promise.all([qlGet('view=metrics'), qlGet('view=errors&limit=50')]).then(function (res) {
+      if (!res[0].ok) { box.innerHTML = '<p class="muted" role="alert">تعذر تحميل مقاييس الجودة.</p>'; return; }
+      box.innerHTML = qualityHtml(res[0].j, res[1].ok ? res[1].j : { errors: [], total: 0 });
+      bindQuality(el);
+    }).catch(function () { box.innerHTML = '<p class="muted" role="alert">تعذر تحميل مقاييس الجودة (اتصال).</p>'; });
+  }
+  function qualityHtml(out, errOut) {
+    var q = out.quality || {};
+    var phases = q.trend || [];
+    var basePhase = phases.length ? phases[phases.length - 1] : null;
+    var h = '<p class="muted small">المصدر: ' + esc(q.source_type_ar || 'قياس موثق') + ' · آخر مراجعة: ' + esc(q.last_reviewed || '—') +
+      (q.benchmark_pass ? ' · نجاح حالات التطوير: <b>' + esc(q.benchmark_pass.num) + '/' + esc(q.benchmark_pass.den) + ' (' + esc(q.benchmark_pass.pct) + '%)</b>' : '') +
+      ' · قائمة المراجعة المفتوحة: <b>' + esc(out.review_queue_open || 0) + '</b></p>';
+    if (phases.length) {
+      h += '<p class="muted small">الاتجاه مقابل الأسس المثبتة: ' + phases.map(function (p) {
+        var pct = p.benchmark_pass ? p.benchmark_pass.pct : p.benchmark_pct;
+        return esc(p.phase) + ' = ' + esc(pct) + '%';
+      }).join(' ← ') + '</p>';
+    }
+    h += '<div class="tablewrap"><table class="tbl"><thead><tr><th>المقياس</th><th>القيمة</th><th>البسط/المقام</th><th>مقابل الأساس المثبت</th><th>حالات فاشلة</th></tr></thead><tbody>';
+    (q.metrics || []).forEach(function (m) {
+      var val = m.id === 'latency'
+        ? 'p50 ' + esc(m.p50_ms) + 'ms · p95 ' + esc(m.p95_ms) + 'ms'
+        : esc(m.pct) + '%';
+      var nd = m.id === 'latency' ? ('n=' + esc(m.den)) : (esc(m.num) + '/' + esc(m.den));
+      var delta = '—';
+      var bm = basePhase && basePhase.metrics ? basePhase.metrics[m.id] : null;
+      if (bm && m.id !== 'latency' && bm.pct != null && m.pct != null) {
+        var d = Math.round((m.pct - bm.pct) * 100) / 100;
+        delta = (d > 0 ? '+' : '') + d + ' نقطة';
+      } else if (bm && m.id === 'latency' && bm.p95_ms != null) {
+        delta = 'p95 أساس ' + esc(bm.p95_ms) + 'ms';
+      }
+      var drill = '0';
+      if (m.failing_total > 0) {
+        drill = '<details><summary>' + esc(m.failing_total) + ' حالة</summary><ul class="small">' +
+          (m.failing_cases || []).map(function (c) {
+            return '<li><b dir="ltr">' + esc(c.id) + '</b> — ' + esc(c.phrasing) +
+              (c.attribution ? ' <span class="muted">(' + esc(c.attribution) + ')</span>' : '') + '</li>';
+          }).join('') + '</ul></details>';
+      }
+      h += '<tr><td><b>' + esc(m.label_ar) + '</b><br><span class="muted small">' + esc(m.source_ar) + '</span></td>' +
+        '<td><b>' + val + '</b></td><td dir="ltr">' + nd + '</td><td>' + delta + '</td><td>' + drill + '</td></tr>';
+    });
+    h += '</tbody></table></div>';
+    h += '<h3 class="h-sec">🧾 سجل الأخطاء وقائمة المراجعة (' + esc(errOut.total || 0) + ')</h3>';
+    var errs = errOut.errors || [];
+    if (!errs.length) h += '<p class="muted">لا توجد أخطاء مسجلة بعد — بلاغات «إجابة غلط؟» هتظهر هنا تلقائيًا.</p>';
+    errs.forEach(function (e) {
+      h += '<div class="card" data-qlerr="' + esc(e.id) + '">' +
+        '<p><span class="badge amber">' + esc(QL_STATUS_AR[e.status] || e.status) + '</span> ' +
+        '<b>' + esc(e.phrasing) + '</b></p>' +
+        '<p class="muted small">الفعلي: ' + esc(e.actual || '—') + ' · الطبقة: ' + esc(FB_LAYER_AR[e.layer] || e.layer) +
+        ' · الشكل: ' + esc(e.conversation_shape) + ' · ' + esc(when(e.timestamp)) +
+        (e.regression_test_id ? ' · حالة اختبار: <b dir="ltr">' + esc(e.regression_test_id) + '</b>' : '') + '</p>' +
+        (e.status === 'review' || e.status === 'confirmed'
+          ? '<label class="small">المتوقع <input type="text" data-qlf="expected" value="' + esc(e.expected || '') + '"></label> ' +
+            '<label class="small">السبب الجذري <input type="text" data-qlf="root_cause" value="' + esc(e.root_cause || '') + '"></label> ' +
+            '<label class="small">الطبقة <select data-qlf="layer">' +
+            Object.keys(FB_LAYER_AR).concat(['unclassified']).map(function (l) {
+              return '<option value="' + esc(l) + '"' + (e.layer === l ? ' selected' : '') + '>' + esc(FB_LAYER_AR[l] || 'غير مصنفة') + '</option>';
+            }).join('') + '</select></label>' +
+            '<div class="actions"><button class="btn sm" data-qlact="confirm">تأكيد العيب</button>' +
+            '<button class="btn sm secondary" data-qlact="approve">اعتماد التصحيح كحالة اختبار</button>' +
+            '<button class="btn sm ghost" data-qlact="reject">ليس عيبًا</button></div>'
+          : '') +
+        '</div>';
+    });
+    h += '<div class="actions"><button class="btn sm secondary" data-qlact="record-run">تسجيل تشغيل قياس</button></div>';
+    return h;
+  }
+  function bindQuality(el) {
+    $all('[data-qlact]', el).forEach(function (b) {
+      b.onclick = function () {
+        var act = b.dataset.qlact;
+        if (act === 'record-run') {
+          qlPost({ op: 'record-run' }).then(function (out) {
+            toast(out.ok ? 'اتسجل تشغيل القياس ✅' : 'تعذر تسجيل التشغيل');
+          });
+          return;
+        }
+        var card = b.closest('[data-qlerr]');
+        if (!card) return;
+        var id = card.dataset.qlerr;
+        var get = function (f) { var i = $('[data-qlf="' + f + '"]', card); return i ? i.value : ''; };
+        var done = function (out, msg) {
+          if (out.ok) { toast(msg); loadQuality(el); }
+          else toast((out.j && out.j.error) || 'تعذر التنفيذ');
+        };
+        if (act === 'reject') {
+          qlPost({ op: 'error-update', id: id, status: 'rejected' }).then(function (o) { done(o, 'اتسجل إنه ليس عيبًا'); });
+        } else if (act === 'confirm') {
+          qlPost({ op: 'error-update', id: id, status: 'confirmed', expected: get('expected'), root_cause: get('root_cause'), layer: get('layer') })
+            .then(function (o) { done(o, 'اتأكد العيب ✅'); });
+        } else if (act === 'approve') {
+          qlPost({ op: 'error-update', id: id, status: 'confirmed', expected: get('expected'), root_cause: get('root_cause'), layer: get('layer') })
+            .then(function (o) {
+              if (!o.ok) { done(o, ''); return; }
+              qlPost({ op: 'approve-correction', id: id }).then(function (o2) {
+                done(o2, o2.ok ? 'اتعتمد التصحيح كحالة اختبار ' + o2.j.test_case.id + ' ✅' : '');
+              });
+            });
+        }
+      };
+    });
+  }
+
+  /*/TEXT-REGISTRY-EXCLUDE*/
   var api2 = {
     renderKbManager: renderKbManager, renderConflicts: renderConflicts, renderQueue: renderQueue,
     renderAudit: renderAudit, renderKbKpis: renderKbKpis, openFact: openFact, openResolve: openResolve,
-    renderHealth: renderHealth, renderAiFeedback: renderAiFeedback, renderBackup: renderBackup,
+    renderHealth: renderHealth, renderAiFeedback: renderAiFeedback, renderBackup: renderBackup, renderQuality: renderQuality,
     _fmtVal: fmtVal, _STATUS_AR: STATUS_AR
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api2;

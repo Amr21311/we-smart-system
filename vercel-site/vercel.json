@@ -161,6 +161,10 @@
       "destination": "/api/fact-overrides?action=feedback"
     },
     {
+      "source": "/api/quality",
+      "destination": "/api/fact-overrides?action=quality"
+    },
+    {
       "source": "/api/backup",
       "destination": "/api/fact-overrides?action=backup"
     },
