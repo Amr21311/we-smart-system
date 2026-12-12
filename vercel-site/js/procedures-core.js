@@ -720,7 +720,7 @@ function proceduresAnswer(S, raw, q, ctx, U, rr, tInfo) {
     return { html: '<div>تقصد كود إلغاء أنهي باقة/خدمة بالظبط؟ قولي اسمها أو النظام وأجيبلك الكود المسجل.</div>', ctx: { clarify: true, procedure_ref: null } };
   }
   var focus = procFocusOf(mq);
-  var bareFollow = focus && mq.replace(/(الخطوه اللي بعدها|مستنداتها|مستنداته|مستندات|اوراقها|اوراقه|اوراق|والرسوم|رسومها|رسومه|الرسوم|رسوم|والكود|كودها|كوده|الكود|كود|المطلوب|الورق|ورق|وبعدين|بعدين|طب|طيب|ايه|كمل|fees|fee|وال|و)/g, '').replace(/[؟?\s]/g, '') === '';
+  var bareFollow = focus && mq.replace(/(الخطوه اللي بعدها|مستنداتها|مستنداته|مستندات|اوراقها|اوراقه|اوراق|والرسوم|رسومها|رسومه|الرسوم|رسوم|والكود|كودها|كوده|الكود|كود|المطلوب|الورق|ورق|وبعدين|بعدين|طب|طيب|ايه|كمل|بكام|كام|قد ايه|fees|fee|وال|و)/g, '').replace(/[؟?\s]/g, '') === '';
   if (bareFollow && !prevRef && !(ctx && ctx.state && ctx.state.system_id) && !(ctx && ctx.lastSystem)) {
     return { html: '<div>قولي رسوم أو كود أو مستندات أنهي إجراء أو نظام بالظبط — مفيش إجراء محدد في كلامنا دلوقتي أرجعله، ومش هخمّن نظام من عندي.</div>', ctx: { clarify: true, procedure_ref: null } };
   }

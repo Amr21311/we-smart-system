@@ -38,6 +38,20 @@ const ADMISSION = 'المعلومة دي مش موجودة عندي في الم�
   t('seq documents resolve to ownership', /مستند تحقيق الشخصية للطرفين/.test(a.text) && !a.text.startsWith(ADMISSION), a.text);
   a = ask(a.ctx, 'طب والرسوم؟');
   t('seq fees resolve to ownership, never Enterprise', a.text.includes('60.31') && !/Enterprise|OneHome Enterprise/.test(a.text), a.text);
+
+  /* LIVE505 exact turns 9-11: «والرسوم كام؟» after documents turn (live FAIL 2026-12-12) */
+  let lv505 = ask({}, 'ازاي انقل ملكية الخط؟');
+  lv505 = ask(lv505.ctx, 'ايه الورق المطلوب؟');
+  lv505 = ask(lv505.ctx, 'والرسوم كام؟');
+  t('LIVE505 والرسوم كام؟ after documents → transfer fee, never K-10/Enterprise', lv505.text.includes('60.31') && !/K-10|Enterprise/.test(lv505.text), lv505.text);
+  let l2 = ask({}, 'ازاي انقل ملكية الخط؟');
+  l2 = ask(l2.ctx, 'والرسوم كام؟');
+  t('LIVE505 والرسوم كام؟ directly after procedure → transfer fee', l2.text.includes('60.31') && !/K-10|Enterprise/.test(l2.text), l2.text);
+  let l3 = ask({}, 'ازاي انقل ملكية الخط؟');
+  l3 = ask(l3.ctx, 'ايه الورق المطلوب؟');
+  l3 = ask(l3.ctx, 'طب والرسوم؟');
+  l3 = ask(l3.ctx, 'والكود؟');
+  t('LIVE505 chain documents→fees→code stays on ownership', /مفيش كود مسجل/.test(l3.text) && !/K-10|Enterprise/.test(l3.text), l3.text);
   a = ask(a.ctx, 'والكود؟');
   t('seq code honest: no recorded ownership code', /مفيش كود مسجل/.test(a.text) && !/\*\d[\d*#]*#/.test(a.text), a.text);
   a = ask(a.ctx, 'ايه الخطوة اللي بعدها؟');
