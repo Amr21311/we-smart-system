@@ -381,36 +381,41 @@
     opts = opts || {};
     var cat = (base && base.category) || opts.category || null;
     var lanes = COMPLEMENTS[cat] || [];
-    /* graph cross_ref systems (glue passes recorded cross_refs) take
-       precedence as the documented relation; lane rules are fallback */
+    /* Cross-sell = different-division complement. Same-division
+       products (incl. graph cross_refs like Space->OneHome/Life, both
+       FBB) are upsell/alternatives territory, never cross-sell.
+       Complement lanes headline; recorded cross_refs in another
+       division fill remaining slots. */
+    var baseDiv = (base && base.division) ||
+      { home: 'FBB', air: 'FBB', mobile: 'Mobile', gold: 'Mobile', landline: 'FV' }[cat] || null;
     var relSys = opts.relatedSystemIds || [];
     var suggestions = [];
     function cheapestIn(filterFn) {
       return (candidates || []).filter(function (c) {
         return c && !c.grandfather && c.sellable !== false && c.period === 'monthly' &&
           c.monthlyEq != null && c.monthlyEq > 0 && filterFn(c) && !c.appRestricted &&
-          (!base || c.id !== base.id) && c.group !== 'corp';
+          (!base || c.id !== base.id) && c.group !== 'corp' &&
+          (!baseDiv || c.division !== baseDiv) &&
+          !suggestions.some(function (s) { return s.candidate.id === c.id; });
       }).sort(byFit)[0] || null;
     }
-    if (relSys.length) {
+    lanes.forEach(function (lane) {
+      var c = cheapestIn(function (x) {
+        return x.division === lane.division && (lane.division !== 'Mobile' || (x.sysId !== 'we-gold' && x.category !== 'gold')) &&
+          (lane.division !== 'FBB' || x.category !== 'air');
+      });
+      if (c && suggestions.length < 2) {
+        suggestions.push({ candidate: c, relation: 'complement-lane',
+          reason: lane.reason + ' — أرخص باقة شهرية مسجلة: ' + c.name + ' بسعر ' + moneyComma(c.priceIncl) + ' جنيه/شهر شامل الضريبة.',
+          targetNote: targetNote(c, false) });
+      }
+    });
+    if (relSys.length && suggestions.length < 2) {
       relSys.forEach(function (sid) {
         var c = cheapestIn(function (x) { return x.sysId === sid; });
         if (c && suggestions.length < 2) {
           suggestions.push({ candidate: c, relation: 'cross_ref',
             reason: 'منتج مكمل مرتبط بالنظام الحالي بعلاقة مسجلة (cross_ref) — أرخص باقة شهرية مسجلة فيه بسعر ' + moneyComma(c.priceIncl) + ' جنيه/شهر شامل الضريبة.',
-            targetNote: targetNote(c, false) });
-        }
-      });
-    }
-    if (!suggestions.length) {
-      lanes.forEach(function (lane) {
-        var c = cheapestIn(function (x) {
-          return x.division === lane.division && (lane.division !== 'Mobile' || (x.sysId !== 'we-gold' && x.category !== 'gold')) &&
-            (lane.division !== 'FBB' || x.category !== 'air');
-        });
-        if (c && suggestions.length < 2) {
-          suggestions.push({ candidate: c, relation: 'complement-lane',
-            reason: lane.reason + ' — أرخص باقة شهرية مسجلة: ' + c.name + ' بسعر ' + moneyComma(c.priceIncl) + ' جنيه/شهر شامل الضريبة.',
             targetNote: targetNote(c, false) });
         }
       });

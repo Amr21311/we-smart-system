@@ -315,6 +315,41 @@ const pool = [
     typeof apiChat._verifyRoleplayText === 'function' &&
     !/الأرخص|50/.test(apiChat._verifyRoleplayText('إحنا الأرخص والباقة بـ50 جنيه')), '');
 
+  /* LIVE506 cross-sell complement lane (live fail step 8, 2026-12-12):
+     cross_ref same-division systems (OneHome/Life, FBB) filled both
+     slots; complement lanes never ran. Cross-sell = different-division
+     complement (home -> FV Ardy), same-division = upsell/alternatives. */
+  let q5 = ask({}, 'العميل على SUPER 200 وبيخلص بسرعة، ارقيه لايه؟');
+  t('LIVE506 t5 upsell SUPER250', /SUPER 250GB/.test(q5.text) && q5.text.includes('450.30'), q5.text);
+  let q6 = ask(q5.ctx, 'العميل بيقول فودافون احسن ارد اقول ايه');
+  t('LIVE506 t6 competitor rebuttal', q6.text.includes('86%') && q6.text.includes('46%'), q6.text);
+  let q7 = ask(q6.ctx, 'el 3ameel 3ala SUPER 200 w el ba2a bet5las, ara2eeh le eh?');
+  t('LIVE506 t7 Franco upsell SUPER250', /SUPER 250GB/.test(q7.text), q7.text);
+  let q8 = ask(q7.ctx, 'ابيع للعميل ايه كمان مع نت البيت؟');
+  t('LIVE506 t8 cross-sell = FV complement Ardy 40 45.60 + FV note',
+    /Ardy 40|أرضي 40/.test(q8.text) && q8.text.includes('45.60') && /تارجت FV/.test(q8.text), q8.text);
+  t('LIVE506 t8 no same-division FBB cross-sell (OneHome/Life)',
+    !/OneHome SUPER 30/.test(q8.text) && !/WE Life 375/.test(q8.text), q8.text);
+  /* spots: cross-sell after mobile / after Gold */
+  let xm = ask({}, 'اعملي كلام بيع لباقة Nitro 300');
+  xm = ask(xm.ctx, 'ابيع للعميل ايه كمان مع خط الموبايل؟');
+  t('LIVE506 cross-sell after mobile -> FBB/FV complement, not mobile',
+    /تارجت (FBB|FV)/.test(xm.text) && !/تارجت Mobile/.test(xm.text), xm.text);
+  let xg = ask({}, 'اعملي كلام بيع لباقة WE Gold Home 600');
+  xg = ask(xg.ctx, 'ابيع للعميل ايه كمان مع جولد؟');
+  t('LIVE506 cross-sell after Gold -> FBB complement, not Gold/Mobile',
+    /تارجت FBB/.test(xg.text) && !/تارجت (Gold|Mobile)/.test(xg.text), xg.text);
+  /* core: same-division cross_ref never fills cross-sell slots */
+  const csPool = [
+    cand({ id: 'oh1', name: 'OneHome SUPER 30', price: 342.00, quota: 150, sysId: 'onehome' }),
+    cand({ id: 'lf1', name: 'WE Life 375', price: 428.00, quota: 220, sysId: 'we-life' }),
+    cand({ id: 'ar40', name: 'Ardy 40', price: 45.60, quota: 0, sysId: 'ardy', extra: { division: 'FV', category: 'landline', targetLane: 'FV' } })
+  ];
+  const csCore = SC.crossSell(cur200, csPool, { category: 'home', relatedSystemIds: ['onehome', 'we-life'] });
+  t('LIVE506 core cross_ref same-division skipped, FV lane wins',
+    csCore.suggestions.length >= 1 && csCore.suggestions[0].candidate.id === 'ar40' &&
+    !csCore.suggestions.some(s => s.candidate.division === 'FBB'), JSON.stringify(csCore.suggestions.map(s => s.candidate.id)));
+
   console.log(`sales-intelligence-test: ${pass} passed, ${fail} failed`);
   process.exit(fail ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });
