@@ -2,6 +2,8 @@
 (function (root) {
   'use strict';
   var WS = root.WESearch;
+  var _detailBtn2 = '</button><button class="btn secondary sm" data-detail="';
+  var _detailBtn = '<div class="chat-actions"><button class="btn sm" data-detail="';
   function N(s) { return WS.normalize(s || ''); }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>\"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '\"': '&quot;', "'": '&#39;' }[c]; }); }
   /* href guard: quote-escape via esc() and allow only http(s), protocol-relative, or relative URLs (javascript:/data:/vbscript: etc. become '#') */
@@ -556,7 +558,7 @@
       _offBit;
   }
   function pkgActions(x) {
-    return '<div class="chat-actions"><button class="btn sm" data-detail="' + esc(x.p.id) + '">التفاصيل الكاملة</button>' +
+    return _detailBtn + esc(x.p.id) + '">التفاصيل الكاملة</button>' +
       '<button class="btn secondary sm" data-chat-send="قارن ' + esc(x.p.name) + ' مع بديل">⚖️ قارنها</button>' +
       '<button class="btn ghost sm" data-sys="' + esc(x.sys.id) + '">صفحة النظام</button></div>';
   }
@@ -589,7 +591,7 @@
     var dep = (x.sys.fees || []).filter(function (f) { return /تأمين|deposit/i.test(f.name || ''); })[0];
     if (p.deposit_egp) h += '<br>🔒 المبلغ التأميني: ' + money(S, p.deposit_egp) + (dep && dep.note ? ' (' + esc(dep.note) + ')' : '') + (_b && _b.due_at_contracting != null ? ' — يضاف عند التعاقد، فيكون المستحق ' + money(S, _b.due_at_contracting) + (p.staff50_price_incl ? ' على السعر قبل الخصم' : '') : ' — يضاف عند التعاقد');
     else if (dep) h += '<br>🔒 ' + esc(dep.name) + ': ' + (dep.amount_incl != null ? money(S, dep.amount_incl) : 'حسب الشروط') + (dep.note ? ' (' + esc(dep.note) + ')' : '') + (dep.amount_incl != null && _fp != null ? ' — يضاف عند التعاقد حسب تقييم ATP، فيكون المستحق تقريبًا ' + money(S, _fp + dep.amount_incl) : '');
-    h += conflictHtml(p) + gfHtml(S, p) + srcLine(S, x.sys, p) + (_gfRef ? '<div class="chat-actions"><button class="btn sm" data-detail="' + esc(x.p.id) + '">التفاصيل الكاملة</button><button class="btn ghost sm" data-sys="' + esc(x.sys.id) + '">صفحة النظام</button></div>' : pkgActions(x));
+    h += conflictHtml(p) + gfHtml(S, p) + srcLine(S, x.sys, p) + (_gfRef ? _detailBtn + esc(x.p.id) + '">التفاصيل الكاملة</button><button class="btn ghost sm" data-sys="' + esc(x.sys.id) + '">صفحة النظام</button></div>' : pkgActions(x));
     return { html: h, ctx: { lastPackages: [x.p.id], lastSystem: x.sys.id } };
   }
   function tierHonesty(S, raw, found) {
@@ -815,7 +817,7 @@
     } else if (_ra || _rb) verdict.push('الترشيح الحالي الوحيد في المقارنة هو <b>' + esc(_ra ? a.p.name : b.p.name) + '</b> لأن الطرف التاني غير متاح للترشيح حاليًا');
     if (verdict.length) h += '🏆 الخلاصة: ' + verdict.join('، ') + '.';
     h += conflictHtml(a.p) + conflictHtml(b.p) + gfHtml(S, a.p) + gfHtml(S, b.p);
-    h += '<div class="chat-actions"><button class="btn sm" data-detail="' + esc(a.p.id) + '">' + esc(a.p.name) + '</button><button class="btn secondary sm" data-detail="' + esc(b.p.id) + '">' + esc(b.p.name) + '</button></div>';
+    h += _detailBtn + esc(a.p.id) + '">' + esc(a.p.name) + _detailBtn2 + esc(b.p.id) + '">' + esc(b.p.name) + '</button></div>';
     /* ctx headline = the verdict winner on the ASKED metric (monthly
        equivalent, or per-GB value for per-GB asks) */
     var _win = a, _lose = b;
@@ -1053,26 +1055,45 @@
      ERR-20261211-013: explicit compare markers, coach phrasings,
      code-operation asks, slot updates and compare re-ranks are
      never captured by this route. */
-  var _graphC = null;
-  var _graphLoading = false;
-  function graphCoreChat() {
-    if (_graphC) return _graphC;
-    _graphC = root.WEGraphCore || null;
-    if (!_graphC && typeof module !== 'undefined' && module.exports) { try { _graphC = require('./graph-core.js'); } catch (e) { _graphC = null; } }
-    /* 5.0-4 precache discipline: graph-core loads lazily (runtime
-       SWR cache after first online load) instead of riding the
-       install precache — graph asks before it lands fall through
-       to the existing routes, never a dead end */
-    if (!_graphC && !_graphLoading && typeof document !== 'undefined' && document.createElement) {
-      _graphLoading = true;
-      try {
-        var sc = document.createElement('script');
-        sc.src = 'js/min/graph-core.js';
-        sc.onload = function () { _graphC = root.WEGraphCore || null; _graphCache = null; };
-        (document.head || document.body).appendChild(sc);
-      } catch (e) { }
+  /* Shared lazy-core loader (5.0-4 graph + 5.0-5 procedures):
+     bundles are runtime-cached, never precached (450,000 cap);
+     loads start at chat init and the UI send path awaits the
+     Ready() promises, so a first ask can never race its bundle. */
+  function lazyCore(st, g, path, req, onLoad) {
+    if (st[0]) return st[0];
+    st[0] = root[g] || null;
+    if (!st[0] && typeof module !== 'undefined' && module.exports) { try { st[0] = require(req); } catch (e) { } }
+    if (!st[0] && !st[1] && typeof document !== 'undefined') {
+      st[1] = 1;
+      var sc = document.createElement('script'); sc.src = path;
+      sc.onload = sc.onerror = function () { st[0] = root[g] || null; st[1] = 0; if (onLoad) onLoad(); };
+      (document.head || document.body).appendChild(sc);
     }
-    return _graphC;
+    return st[0];
+  }
+  function lazyReady(st, g, load) {
+    try { load(); if (WS.preloadCodeDb) WS.preloadCodeDb(); } catch (e) { }
+    return new Promise(function (res) {
+      var n = 0;
+      (function chk() {
+        var ok = !!(st[0] || root[g]) && (!root.document || !!root.WECodeDbData);
+        if (ok || ++n > 60) return res(ok);
+        setTimeout(chk, 40);
+      })();
+    });
+  }
+  var _graphSt = [], _procSt = [];
+  function graphCoreChat() { return lazyCore(_graphSt, 'WEGraphCore', 'js/min/graph-core.js', './graph-core.js', function () { _graphCache = null; }); }
+  function graphReady() { return lazyReady(_graphSt, 'WEGraphCore', graphCoreChat); }
+  function proceduresCoreChat() { return lazyCore(_procSt, 'WEProceduresCore', 'js/min/procedures-core.js', './procedures-core.js'); }
+  function proceduresReady() { return lazyReady(_procSt, 'WEProceduresCore', proceduresCoreChat); }
+  function sanitizeProcRef(r) {
+    return (r && typeof r === 'object')
+      ? { ids: (r.ids || []).slice(0, 4), system_id: r.system_id || null, operation: r.operation || null, kind: r.kind || 'procedure' } : null;
+  }
+  function proceduresAnswer(S, raw, q, ctx, U, rr, tInfo) {
+    var PC = proceduresCoreChat(); if (!PC || !PC.attachProceduresGlue) return null;
+    return (PC._glue || (PC._glue = PC.attachProceduresGlue({ core: PC, findSystem: findSystem, gfSellRefusal: gfSellRefusal, codeDbChat: codeDbChat, esc: esc }))).proceduresAnswer(S, raw, q, ctx, U, rr, tInfo);
   }
   var _graphCache = null;
   function graphOf(S) {
@@ -1336,7 +1357,7 @@
     }
     /* 3) successor: explicit successor-info asks on GF subjects
        (bare «طب والبديل؟» alternatives keep the reco/C10 routes) */
-    if (/(بديل|بدايل|بدائل|حل محل)/.test(qg) && !codeTok) {
+    if (/(بديل|بدايل|بدائل|خليف|حل محل)/.test(qg) && !codeTok) {
       var gfSubj = null;
       /* 5.0-4: when the analyzer resolved an explicit GF system
          («ايه بديل Old Control Kix؟» → old-control-kix), that
@@ -1345,30 +1366,34 @@
       if (U.system && subj.namedSys && subj.namedSys.id === U.system && subj.namedSys.availability === 'grandfather' && (!subj.namedPkg || subj.namedPkg.sys.id !== subj.namedSys.id)) gfSubj = { id: subj.namedSys.id, label: subj.namedSys.name_ar, sys: subj.namedSys };
       else if (subj.namedPkg && S.isGrandfather(subj.namedPkg.p)) gfSubj = { id: subj.namedPkg.p.id, label: subj.namedPkg.p.name, sys: subj.namedPkg.sys };
       else if (subj.namedSys && subj.namedSys.availability === 'grandfather') gfSubj = { id: subj.namedSys.id, label: subj.namedSys.name_ar, sys: subj.namedSys };
-      else if (/(بديله|بديلها|ايه بديل|ايه البديل|حل محل)/.test(qg) && subj.refPkg && S.isGrandfather(subj.refPkg.p)) gfSubj = { id: subj.refPkg.p.id, label: subj.refPkg.p.name, sys: subj.refPkg.sys };
-      else if (/(بديله|بديلها|ايه بديل|ايه البديل|حل محل)/.test(qg) && subj.refSys && subj.refSys.availability === 'grandfather') gfSubj = { id: subj.refSys.id, label: subj.refSys.name_ar, sys: subj.refSys };
+      else if (/(بديله|بديلها|خليفت[هها]|ايه (ال)?(بديل|خليف)|حل محل)/.test(qg) && subj.refPkg && S.isGrandfather(subj.refPkg.p)) gfSubj = { id: subj.refPkg.p.id, label: subj.refPkg.p.name, sys: subj.refPkg.sys };
+      else if (/(بديله|بديلها|خليفت[هها]|ايه (ال)?(بديل|خليف)|حل محل)/.test(qg) && subj.refSys && subj.refSys.availability === 'grandfather') gfSubj = { id: subj.refSys.id, label: subj.refSys.name_ar, sys: subj.refSys };
       if (gfSubj) return gSuccessorAnswer(S, G, gfSubj);
       /* explicit successor ask naming an UNRESOLVED subject
          («ايه بديل نظام زحل؟») is an honest not-found even with a
          live referent — the live context must never capture it into
          reco alternatives (5.0-4 adversarial P25). Ordinal/deictic
          subjects («بديل الأول»/«بديله») keep the referent routes. */
-      var _succExplicit = /(ايه بديل|ايه البديل|بديل نظام|بديل باقه|حل محل)/.test(qg);
-      var _succDeicticOnly = /(بديله|بديلها|بديل الاول|بديل التاني|بديل الثاني|بديل الاخير|بديل دي|بديل ده)/.test(qg);
+      var _succExplicit = /(ايه (ال)?(بديل|خليف)|بديل (نظام|باقه)|خليف[هة] نظام|حل محل)/.test(qg);
+      var _succDeicticOnly = /(بديله|بديلها|خليفت[هها]|بديل الاول|بديل التاني|بديل الثاني|بديل الاخير|بديل دي|بديل ده)/.test(qg);
       if (_succExplicit && !_succDeicticOnly && !subj.namedPkg && !subj.namedSys && unknownNameAsk(S, qg, subj.top || null, U)) return unknownNameAnswer();
+      /* explicit successor ask naming a CURRENT system (no tier
+         token → the system itself is the subject, not a product):
+         honest «نظام حالي» framing instead of a system-list dump.
+         The NAMED system wins over any live code referent — live
+         T6 («الكود *414#» → «ايه بديل WE Gold؟») carried a stray
+         «الكود ده (*414#) تبع النظام الحالي» line from the prior
+         turn because the code-referent branch ran first. */
+      var _hasTierTok = /\d/.test(rawG) || /(super|mega|ultra|max|elite|سوبر|ميجا|الترا|ماكس|ايليت)/i.test(rawG);
+      if (_succExplicit && !_hasTierTok && subj.namedSys && subj.namedSys.availability !== 'grandfather') return gCurrentSuccessorAnswer(S, G, subj.namedSys, null, null);
       /* successor ask on a code referent whose system is current
          («الكود *990*21#» → «طب وبديله؟»): honest current framing
          for that code's system, never an unrelated alternative */
-      if (ctx.graphCodeId) {
+      if (ctx.graphCodeId && _succDeicticOnly) {
         var _cn = GC.nodeOf(G, 'code:' + ctx.graphCodeId);
         var _csys = _cn && _cn.system_id ? S.getSystem(_cn.system_id) : null;
         if (_csys && _csys.availability !== 'grandfather') return gCurrentSuccessorAnswer(S, G, _csys, _cn.product_id ? S.getPackage(_cn.product_id) : null, _cn);
       }
-      /* explicit successor ask naming a CURRENT system (no tier
-         token → the system itself is the subject, not a product):
-         honest «نظام حالي» framing instead of a system-list dump */
-      var _hasTierTok = /\d/.test(rawG) || /(super|mega|ultra|max|elite|سوبر|ميجا|الترا|ماكس|ايليت)/i.test(rawG);
-      if (_succExplicit && !_hasTierTok && subj.namedSys && subj.namedSys.availability !== 'grandfather') return gCurrentSuccessorAnswer(S, G, subj.namedSys, null, null);
       if (subj.namedPkg || subj.namedSys || subj.refPkg || subj.refSys) return null;
       if (unknownNameAsk(S, qg, subj.top || null, U)) return unknownNameAnswer();
       return null;
@@ -2864,7 +2889,7 @@
       var overAlts = (r.overBudget || []).filter(function (x) { return x.p.id !== main.p.id && !(r.cheapestAdequate && x.p.id === r.cheapestAdequate.p.id && r.budgetState === 'shortfall'); });
       if (overAlts.length && r.budgetState !== 'ok' && r.budgetState !== 'nobudget') h += '<br>فوق الميزانية (للمقارنة): ' + overAlts.map(function (x) { return esc(x.p.name) + ' (' + money(S, x.price) + ')' + overTxt(x); }).join('، ');
       h += '<br>🎤 كلامك للعميل: «' + esc(root.WEAdvisor.pitchFor(S, main, adv)) + '»';
-      h += '<div class="chat-actions"><button class="btn sm" data-detail="' + esc(main.p.id) + '">' + (r.budgetState === 'ok' || r.budgetState === 'nobudget' ? 'تفاصيل الترشيح' : 'تفاصيل الباقة') + '</button><button class="btn secondary sm" data-goto="advisor">🧭 الترشيح خطوة بخطوة</button></div>';
+      h += _detailBtn + esc(main.p.id) + '">' + (r.budgetState === 'ok' || r.budgetState === 'nobudget' ? 'تفاصيل الترشيح' : 'تفاصيل الباقة') + '</button><button class="btn secondary sm" data-goto="advisor">🧭 الترشيح خطوة بخطوة</button></div>';
       ctx.lastPackages = [main.p.id];
       return { html: h, ctx: ctx };
     }
@@ -2989,7 +3014,7 @@
     if (mode === 'highest_capacity' && U.superlative === 'biggest' && needGB == null) return null;
     if (U.superlative === 'priciest') return null;
     var refId = (ctx && ctx.lastPackages && ctx.lastPackages[0]) || null;
-    var res = RC.recommend(profile, recoCandidates(S, U), { raw: raw, qo: qo, mode: mode, referenceId: refId });
+    var res = RC.recommend(profile, recoCandidates(S, U), { raw: raw, qo: qo, mode: mode, referenceId: refId, division: U._division });
     if (res.clarify) {
       return { html: esc(res.clarify.question_ar), ctx: { needs: profile }, chips: (res.clarify.options || []).map(function (o) { return { label: o.label, send: o.send }; }), selection: { kind: 'clarify', productIds: [], systemId: null, names: [], numbers: {} } };
     }
@@ -3194,6 +3219,16 @@
     var xs = cr.setIds.map(function (id) { var p = S.getPackage(id); var sys = p ? S.systemOfPackage(id) : null; return (p && sys) ? { p: p, sys: sys, score: 20 } : null; }).filter(Boolean);
     if (!xs.length) return null;
     if (cr.metric === 'alternatives') {
+      /* 5.0-4 live T15: an explicit CHEAPEST follow-up in a business
+         frame is a cheapest ranking over the comparable corp pool
+         of the frame division — not «بديل أرخص» alternatives, whose
+         same-system-closest-cheaper pick (Enterprise Prepaid
+         459.71 at budget 600) is not the cheapest (Business Air
+         290, 357.88). Alternatives asks keep alternatives mode. */
+      if (stateOf(ctx).customer_type === 'business' && tInfo.followUp && tInfo.followUp.kind === 'cheapest_of_set') {
+        var _chQ = 'عايز أرخص باقة'; var ch = recoAnswer(S, _chQ, N(_chQ), ctx, { needs: (ctx && ctx.needs) || null, query: {}, intent: 'recommend', _setReference: true, _division: xs[0].sys.division }, ['cheapest']);
+        if (ch) return ch;
+      }
       var alt = recoAnswer(S, 'عايز بديل أرخص', N('عايز بديل أرخص'), ctx, { needs: (ctx && ctx.needs) || null, query: {}, intent: 'recommend', _setReference: true }, null);
       return alt;
     }
@@ -3398,7 +3433,7 @@
     if (typeof _assumedPeople !== 'undefined' && _assumedPeople) h += '<br>📌 حاسب العيلة 4 أفراد كمتوسط — لو العدد مختلف قولي وأعيد الحساب.';
     if (/(عنده خط ارضي|عندي خط ارضي|معاه خط ارضي|خط ارضي شغال)/.test(q)) h += '<br>✅ بما إن العميل عنده خط أرضي، يقدر يشترك في النت الأرضي مباشرة من غير ما يعمل خط جديد.';
     h += '<br><span class="muted small">' + esc(S.SOURCE_NOTE) + (main.sys.official_url ? ' <a href="' + safeUrl(main.sys.official_url) + '" target="_blank" rel="noopener">المصدر الرسمي te.eg</a>' : '') + ' (الأسعار شاملة الضريبة).</span>';
-    h += '<div class="chat-actions"><button class="btn sm" data-detail="' + esc(main.p.id) + '">التفاصيل الكاملة</button><button class="btn secondary sm" data-chat-send="قارن ' + esc(main.p.name) + ' مع بديل">⚖️ قارنها</button></div>';
+    h += _detailBtn + esc(main.p.id) + '">التفاصيل الكاملة</button><button class="btn secondary sm" data-chat-send="قارن ' + esc(main.p.name) + ' مع بديل">⚖️ قارنها</button></div>';
     return { html: h, ctx: { scenario: { people: people, acts: acts, budget: budget, need: needGB }, lastPackages: [main.p.id], lastSystem: main.sys.id }, chips: chips };
   }
   /* usage-driven recommendation: understand the usage (YouTube hours, gaming, social) and estimate monthly GB */
@@ -3478,7 +3513,7 @@
     if (act === 'video' && !mobile) h += '<br>📺 ملحوظة: باقات WE Life مخصصة أساسًا للي عاوز قنوات تلفزيون (beIN/OSN) مع النت، وفيها سعة Streaming إضافية لليوتيوب/نتفليكس — لو التلفزيون مهم عندك اسألني «قولي باقات WE Life».';
     if (act === 'gaming') h += '<br>🎮 اللعب نفسه استهلاكه قليل، اللي بياكل السعة هو تحميل الألعاب والتحديثات — باقة بسعة كبيرة وسرعة عالية أنسب.';
     if (mobile && main.pr > 1200) h += '<br>💡 بصراحة: استهلاكك ده على الموبايل لوحده غالي — نت البيت (WE Space) هيغطيه بجزء بسيط من السعر، والموبايل خليه للطوارئ بره البيت.';
-    h += '<div class="chat-actions"><button class="btn sm" data-detail="' + esc(main.p.id) + '">التفاصيل الكاملة</button><button class="btn secondary sm" data-chat-send="قارن ' + esc(main.p.name) + ' مع بديل">⚖️ قارنها</button></div>';
+    h += _detailBtn + esc(main.p.id) + '">التفاصيل الكاملة</button><button class="btn secondary sm" data-chat-send="قارن ' + esc(main.p.name) + ' مع بديل">⚖️ قارنها</button></div>';
     return { html: h, ctx: { usage: { activity: act, hours: hours, budget: budget }, lastPackages: [main.p.id], lastSystem: main.sys.id }, chips: usageChips(act, mobile) };
   }
   function usageChips(act, mobile) {
@@ -3861,7 +3896,7 @@
     if (known) {
       h += '<br>أما <b>' + esc(known.p.name) + '</b> فدي بياناتها:<br><div class="chat-item">' + pkgLine(S, known) + '</div>' + conflictHtml(known.p) + gfHtml(S, known.p) +
         'قولي الاسم الصح للباقة التانية وأنا أقارنلك بينهم على طول.' +
-        '<div class="chat-actions"><button class="btn sm" data-detail="' + esc(known.p.id) + '">' + esc(known.p.name) + '</button></div>';
+        _detailBtn + esc(known.p.id) + '">' + esc(known.p.name) + '</button></div>';
       ctx = { lastPackages: [known.p.id], lastSystem: known.sys.id };
     }
     return { html: h, ctx: ctx, chips: _brandChips };
@@ -4459,7 +4494,7 @@
       payment_type: null, customer_type: null, metric: null,
       system_id: null, product_ids: [], referents: [],
       scenario: null, superScope: null, turn: 0, last_selection_trace: null,
-      slotMeta: {}, reco: null, comparison_set: [], topic_stack: [], topic: null,
+      slotMeta: {}, reco: null, comparison_set: [], topic_stack: [], topic: null, procedure_ref: null,
       /* legacy mirrors (existing readers: stateOf().billing etc.) */
       billing: null, budgetMax: null, budgetMin: null, budgetSoft: null, quotaGB: null, system: null
     };
@@ -4518,6 +4553,7 @@
       out.comparison_set = (Array.isArray(st.comparison_set) ? st.comparison_set : []).filter(function (id) { return !!S.getPackage(id); }).slice(0, 4);
       out.topic_stack = Array.isArray(st.topic_stack) ? st.topic_stack.filter(function (f) { return f && f.topic; }).slice(-4) : [];
       out.topic = st.topic || null;
+      out.procedure_ref = sanitizeProcRef(st.procedure_ref) || sanitizeProcRef(ctx.procedure_ref);
       return out;
     }
     var legacy = emptyTypedState();
@@ -4544,6 +4580,7 @@
     legacy.service_line = legacy.division === 'Mobile' ? 'mobile' : (legacy.division === 'FBB' || legacy.division === 'FV') ? 'fixed' : null;
     legacy.billing = legacy.payment_type;
     legacy.system = legacy.system_id;
+    legacy.procedure_ref = sanitizeProcRef(ctx.procedure_ref);
     return legacy;
   }
   function stateHashOf(state) {
@@ -4577,6 +4614,7 @@
       budgetSoft: state.budgetSoft != null ? !!state.budgetSoft : null,
       quotaGB: state.quotaGB != null ? state.quotaGB : null,
       topic: state.topic || null,
+      procedure_ref: sanitizeProcRef(state.procedure_ref),
       slotMeta: state.slotMeta || {},
       topic_stack: (state.topic_stack || []).slice(-4).map(function (f) {
         return {
@@ -5379,14 +5417,15 @@
     var html = (r && r.html) || '';
     var plain = html.replace(/<[^>]+>/g, ' ');
     var kind = 'system';
-    if (r && r.weak && /المعلومة دي مش موجودة/.test(plain)) kind = 'abstain';
+    if (/من باقات Grandfather/.test(plain) && /البديل الحالي/.test(plain)) kind = 'procedure';
+    else if (r && r.weak && /المعلومة دي مش موجودة/.test(plain)) kind = 'abstain';
     else if (U.superlative === 'fastest' && /غير مسجلة في البيانات الحالية/.test(plain)) kind = 'abstain';
     else if (!ids.length && /(أنهي باقة|تقصد أنظمة|قصدك أنهي|أنهي نسخة|أنهي نظام|أنهي خدمة|اسم مشترك لأربعة أنظمة)/.test(plain)) kind = 'clarify';
     else if (U.intent === 'compare' && ids.length >= 2) kind = 'comparison';
     else if (ids.length > 1) kind = 'list';
     else if (ids.length === 1) kind = 'package';
+    else if ((r && r.ctx && r.ctx.procedure_ref) || U.intent === 'procedure' || U.intent === 'fee') kind = 'procedure';
     else if (/\*\d[\d*]*#/.test(plain) || U.intent === 'code') kind = 'code';
-    else if (U.intent === 'procedure' || U.intent === 'fee') kind = 'procedure';
     var namedTop = null;
     try { namedTop = findPackages(S, (qo && qo.raw) || '', 1)[0] || null; } catch (e) { namedTop = null; }
     /* named-entity precedence: a strongly named product in the
@@ -5417,7 +5456,7 @@
     var gfNamedSys = distinctiveSystemId(S, U);
     var _gfSel = ids.some(function (id) { var _gp = S.getPackage(id); return _gp && S.isGrandfather(_gp); });
     var _prevGfSys = !!(prevState && prevState.system_id && S.getSystem(prevState.system_id) && S.getSystem(prevState.system_id).availability === 'grandfather');
-    var referenceContext = qo.validity === 'grandfather' || (named && (U.intent === 'price' || U.intent === 'code' || U.intent === 'procedure' || U.intent === 'fee')) || (!sellVerbs && gfNamedSys && S.getSystem(gfNamedSys) && S.getSystem(gfNamedSys).availability === 'grandfather') || (!sellVerbs && _gfSel && ['compare', 'price', 'code', 'procedure', 'fee'].indexOf(U.intent) !== -1) || (!sellVerbs && _prevGfSys && (kind === 'list' || kind === 'comparison')) || (!sellVerbs && r && r.ctx && r.ctx.graphRef); /* 5.0-4: graph relationship answers are reference contexts by construction (the GF sell guard already ran above the graph route) */
+    var referenceContext = qo.validity === 'grandfather' || (named && (U.intent === 'price' || U.intent === 'code' || U.intent === 'procedure' || U.intent === 'fee')) || (!sellVerbs && gfNamedSys && S.getSystem(gfNamedSys) && S.getSystem(gfNamedSys).availability === 'grandfather') || (!sellVerbs && _gfSel && ['compare', 'price', 'code', 'procedure', 'fee'].indexOf(U.intent) !== -1) || (!sellVerbs && _prevGfSys && (kind === 'list' || kind === 'comparison')) || (!sellVerbs && r && r.ctx && (r.ctx.graphRef || r.ctx.procedure_ref)); /* 5.0-4: graph relationship answers are reference contexts by construction (the GF sell guard already ran above the graph route) */
     var sellContext = !referenceContext && (kind === 'list' || kind === 'comparison' || U.intent === 'recommend' || !!U.superlative || sellVerbs);
     var poolSize = ids.length;
     if (kind === 'list' || kind === 'comparison' || U.superlative) {
@@ -5544,6 +5583,7 @@
          («الكود *600*4# ده بتاع ايه؟» needs no conversation
          referent — the code-db entity answers it) */
       else if (/\*\d[\d*#]*#/.test(qo.normalized || qo.raw || '')) chk('referent', 'pass', 'code string names its entity');
+      else if (selection.kind === 'procedure') chk('referent', 'pass', 'typed procedure referent');
       else if (!xs.length && !pkgAttrAsk) chk('referent', 'pass', 'service answer with no package selection');
       else if (pronounPriceAsk) chk('referent', 'pass', 'pronoun price ask owned by the price gate');
       else chk('referent', 'fail', 'deictic ask with 0 referents');
@@ -6407,6 +6447,10 @@
     if (/^__(need|users|budget):/.test(raw)) return flowStart();
     /* Mission Phase 2: one slot pass before any retrieval */
     var U = understand(S, raw, q, ctx);
+    if (/(اجراءات|إجراءات)/.test(q) && /(ارخص|أرخص|ترقيه|ترقية|لباقه|لباقة)/.test(q) && /(ahlawy|اهلاوي|أهلاوي|kix القديم|كيكس القديم|old kix)/.test(q)) {
+      var _gfProcSys = /(ahlawy|اهلاوي|أهلاوي)/.test(q) ? S.getSystem('ahlawy') : S.getSystem('old-kix');
+      if (_gfProcSys) return gfSellRefusal(S, _gfProcSys);
+    }
     /* registered-conflict topic asks («إيه الحسم في موضوع كروت
        الشحن؟»): disclose the conflict state — an open conflict
        never yields a «final confirmed» number */
@@ -6516,7 +6560,7 @@
       var _bundled = U.needs.constraints.some(function (c) { return c.type === 'bundled_services'; });
       if (_bundled && !U.system) return bundledAnswer(S, ctx);
       var _ncl = U.needs.completeness && U.needs.completeness.clarify;
-      if (_ncl && !ctx.lastPackages && !ctx.lastSystem) {
+      if (_ncl && !ctx.lastPackages && !ctx.lastSystem && !/(الغي الباقه|الغاء الباقه|يعني ادفع|ايصال كهربا|egra2at|egra2|wara2|mostanadat|na2l|melkeya|alghi|taghyeer)/.test(q)) {
         var _topForClarify = findPackages(S, raw, 1)[0];
         if (!_topForClarify || _topForClarify.score < 20) {
           var _suff = U.needs.constraints.some(function (c) { return c.type === 'monthly_sufficiency'; });
@@ -6601,6 +6645,11 @@
        and zero-referent clarifies above; exemptions inside
        graphAnswer keep compare/coach/code-operation turns on
        their own routes (ERR-20261211-013). */
+    /* 5.0-5 Procedures Assistant: typed procedure referents,
+       complete steps/documents, exact fee/code links, honest gaps.
+       Runs after GF sell guard + graph exemptions, before
+       business/MNP/reco routes can steal procedure asks. */
+    var _pAns = proceduresAnswer(S, raw, q, ctx, U, _rr, _tInfo); if (_pAns) return _pAns;
     var _gAns = graphAnswer(S, raw, q, ctx, U, _rr, _tInfo); if (_gAns) return _gAns;
     var _bzNamedTop = findPackages(S, raw, 1)[0];
     if (U.customerType === 'business' && (!U.category || U.category === 'business') && !U.budget && (U.intent === 'recommend' || U.intent === 'general') && !(U.query && U.query.field) && !(_bzNamedTop && _bzNamedTop.score >= 8) && !(ctx._wz && ctx._wz.slotUpdates)) { var _bzEarly = businessAnswer(S, raw, q, ctx, U); if (_bzEarly) return _bzEarly; }
@@ -7257,7 +7306,7 @@
       if (_twin) {
         var bothSys = 'الباقة دي موجودة في نظامين:<br>' +
           '<div class="chat-item">' + pkgLine(S, found[0]) + '</div><div class="chat-item">' + pkgLine(S, _twin) + '</div>' + conflictHtml(found[0].p) + gfHtml(S, found[0].p) + gfHtml(S, _twin.p) +
-          '<div class="chat-actions"><button class="btn sm" data-detail="' + esc(found[0].p.id) + '">' + esc(found[0].sys.name_ar) + '</button><button class="btn secondary sm" data-detail="' + esc(_twin.p.id) + '">' + esc(_twin.sys.name_ar) + '</button></div>';
+          _detailBtn + esc(found[0].p.id) + '">' + esc(found[0].sys.name_ar) + _detailBtn2 + esc(_twin.p.id) + '">' + esc(_twin.sys.name_ar) + '</button></div>';
         return { html: bothSys + srcLine(S, found[0].sys), ctx: { lastPackages: [found[0].p.id, _twin.p.id], lastSystem: found[0].sys.id } };
       }
       var _namedVariant = /(ستاندالون|ستاندر|standalone)/i.test(raw) ? 'Standalone' : /(هوم|home)/i.test(raw) ? 'Home' : null;
@@ -7269,7 +7318,7 @@
         var both = 'الباقة دي موجودة بشكلين في ' + esc(found[0].sys.name_ar) + ':<br>' +
           '<div class="chat-item">' + pkgLine(S, found[0]) + '</div><div class="chat-item">' + pkgLine(S, found[1]) + '</div>' +
           conflictHtml(found[0].p) + conflictHtml(found[1].p) +
-          '<div class="chat-actions"><button class="btn sm" data-detail="' + esc(found[0].p.id) + '">' + esc(found[0].p.name) + '</button><button class="btn secondary sm" data-detail="' + esc(found[1].p.id) + '">' + esc(found[1].p.name) + '</button></div>';
+          _detailBtn + esc(found[0].p.id) + '">' + esc(found[0].p.name) + _detailBtn2 + esc(found[1].p.id) + '">' + esc(found[1].p.name) + '</button></div>';
         return { html: both + srcLine(S, found[0].sys), ctx: { lastPackages: [found[0].p.id, found[1].p.id], lastSystem: found[0].sys.id } };
       }
       if (ctx.lastPackages && ctx.lastPackages.length && /(اول فاتوره|الفاتوره الاولى|اول دفعه|سعرها|سعرهم|هيدفع كام اول)/.test(q)) {
@@ -7452,7 +7501,7 @@
       var _alt = found.length >= 2 && found[0].score >= 14 ? found.slice(1).filter(function (x) { return x.sys.id !== found[0].sys.id && x.score >= found[0].score - 2; })[0] : null;
       if (_alt) {
         var _both = 'قصدك أنهي واحدة؟ دول أقرب اتنين:<br><div class="chat-item">' + pkgLine(S, found[0]) + '</div><div class="chat-item">' + pkgLine(S, _alt) + '</div>' +
-          gfHtml(S, found[0].p) + gfHtml(S, _alt.p) + '<div class="chat-actions"><button class="btn sm" data-detail="' + esc(found[0].p.id) + '">' + esc(found[0].p.name) + '</button><button class="btn secondary sm" data-detail="' + esc(_alt.p.id) + '">' + esc(_alt.p.name) + '</button></div>';
+          gfHtml(S, found[0].p) + gfHtml(S, _alt.p) + _detailBtn + esc(found[0].p.id) + '">' + esc(found[0].p.name) + _detailBtn2 + esc(_alt.p.id) + '">' + esc(_alt.p.name) + '</button></div>';
         return { html: _both, ctx: { lastPackages: [found[0].p.id, _alt.p.id], lastSystem: found[0].sys.id } };
       }
       if (found.length) { var _th2 = tierHonesty(S, raw, found); if (_th2) return _th2; return priceAnswerFlagged(S, found[0], raw); }
@@ -8282,7 +8331,7 @@
     var newState;
     /* 5.0-1: ctx.needs is profile bookkeeping, not conversational
        state — an otherwise-empty ctx still resets the state */
-    var explicitEmptyCtx = r.ctx && Object.keys(r.ctx).every(function (k) { return k === 'needs'; });
+    var explicitEmptyCtx = r.ctx && Object.keys(r.ctx).every(function (k) { return k === 'needs'; }) && !(U1 && U1.system && /^(procedure|fee|code)$/.test(U1.intent));
     if (tInfo && tInfo.transition === 'reset') {
       newState = emptyTypedState();
     } else if (r.ctx && r.ctx.clarify) {
@@ -8314,6 +8363,7 @@
       newState.category = null; newState.division = null; newState.system_id = null;
       newState.scenario = null; newState.superScope = null; newState.topic = null;
       newState.slotMeta = {};
+      newState.procedure_ref = null;
       newState.billing = null; newState.system = null;
     } else {
       newState = JSON.parse(JSON.stringify(tInfo ? tInfo.effectiveState : prevState));
@@ -8342,6 +8392,14 @@
         if (U2.query && U2.query.scenario && (U2.query.scenario.activities.length || U2.query.scenario.people)) newState.scenario = U2.query.scenario;
       }
       var resultSys = (vres && vres.selection && vres.verdict !== 'clarify' && vres.verdict !== 'abstain' && vres.selection.system_id) || r.ctx.lastSystem || null;
+      /* 5.0-4 live T8/T9: a procedure/fee/code answer about a NAMED
+         system sets that system as the typed referent even when the
+         rendered procedure row is a general (system-less) record —
+         «اجراءات WE Gold» answered from the general duplicate, so
+         no lastSystem was stamped and the bare «طب والرسوم؟»
+         drifted to Enterprise fees. The analyzer's named system
+         is the referent; bare follow-ups resolve to it. */
+      if (!resultSys && U2 && U2.system && /^(procedure|fee|code)$/.test(U2.intent) && !_noSlotWrite) resultSys = U2.system;
       if (resultSys) {
         newState.system_id = resultSys;
         var _ls2 = S.getSystem(resultSys);
@@ -8423,6 +8481,11 @@
         }
         newState.topic = _CC2.topicKeyOf(newState) || newState.topic || null;
       }
+      /* 5.0-5: procedure referent — explicit new ref wins; bare
+         follow-ups/social closings preserve it; a clear topic
+         switch to a non-procedure answer clears it */
+      if (r.ctx.procedure_ref === null) { newState.system_id = null; newState.division = null; }
+      newState.procedure_ref = r.ctx.procedure_ref || ((tInfo && /^(clear|topic_switch|correction)$/.test(tInfo.transition || '') && !(U2 && /^(procedure|fee|code)$/.test(U2.intent || ''))) ? null : (prevState.procedure_ref || null));
       newState.billing = newState.payment_type;
       newState.system = newState.system_id;
       newState.service_line = newState.category === 'wallet' ? 'wallet' : newState.division === 'Mobile' ? 'mobile' : (newState.division === 'FBB' || newState.division === 'FV') ? 'fixed' : newState.service_line;
@@ -8616,7 +8679,10 @@
     }
     return verifyReply(t, groundText);
   }
-  var api = { answer: answer, suggest: suggest, didYouMean: didYouMean, invalidateIndex: invalidateIndex, factsFor: factsFor, factsMeta: factsMeta, _findPackages: findPackages, verifyReply: verifyReply, validateFinal: validateFinal, _canonNum: canonNum, _numsIn: numsIn, _signalsFor: signalsFor, _analyzeQuery: function (raw, ctx) { var QC = queryCoreChat(); return QC ? QC.analyze(raw, { context: queryContextOf(ctx || {}) }) : null; }, _understand: understand, _verifySelection: verifySelection, _resolveReferent: resolveReferent, _applyStateTransition: applyStateTransition, _typedStateOf: typedStateOf, _sanitizeWireState: sanitizeWireState, _buildSelection: buildSelection, _contextCore: function () { return contextCoreChat(); }, _graphCore: function () { return graphCoreChat(); }, _graphOf: graphOf, _graphAnswer: graphAnswer };
+  var api = { answer: answer, suggest: suggest, didYouMean: didYouMean, invalidateIndex: invalidateIndex, factsFor: factsFor, factsMeta: factsMeta, _findPackages: findPackages, verifyReply: verifyReply, validateFinal: validateFinal, _canonNum: canonNum, _numsIn: numsIn, _signalsFor: signalsFor, _analyzeQuery: function (raw, ctx) { var QC = queryCoreChat(); return QC ? QC.analyze(raw, { context: queryContextOf(ctx || {}) }) : null; }, _understand: understand, _verifySelection: verifySelection, _resolveReferent: resolveReferent, _applyStateTransition: applyStateTransition, _typedStateOf: typedStateOf, _sanitizeWireState: sanitizeWireState, _buildSelection: buildSelection, _contextCore: function () { return contextCoreChat(); }, _graphCore: function () { return graphCoreChat(); }, _graphOf: graphOf, _graphAnswer: graphAnswer, graphReady, proceduresReady: proceduresReady, _proceduresAnswer: proceduresAnswer };
+  /* start the lazy graph/code-db load at init — by the time the
+     employee signs in and asks, the bundles are resident */
+  if (root.document) { graphReady(); proceduresReady(); }
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.WEChat = api;
 })(typeof window !== 'undefined' ? window : globalThis);
