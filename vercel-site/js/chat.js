@@ -1082,11 +1082,14 @@
       })();
     });
   }
-  var _graphSt = [], _procSt = [];
-  function graphCoreChat() { return lazyCore(_graphSt, 'WEGraphCore', 'js/min/graph-core.js', './graph-core.js', function () { _graphCache = null; }); }
-  function graphReady() { return lazyReady(_graphSt, 'WEGraphCore', graphCoreChat); }
-  function proceduresCoreChat() { return lazyCore(_procSt, 'WEProceduresCore', 'js/min/procedures-core.js', './procedures-core.js'); }
-  function proceduresReady() { return lazyReady(_procSt, 'WEProceduresCore', proceduresCoreChat); }
+  /* one factory for every lazy core (graph/procedures/sales) */
+  function lazyPair(g, f, onLoad) {
+    var st = [], load = function () { return lazyCore(st, g, 'js/min/' + f + '.js', './' + f + '.js', onLoad); };
+    return [load, function () { return lazyReady(st, g, load); }];
+  }
+  var _gP = lazyPair('WEGraphCore', 'graph-core', function () { _graphCache = null; }), graphCoreChat = _gP[0], graphReady = _gP[1];
+  var _pP = lazyPair('WEProceduresCore', 'procedures-core'), proceduresCoreChat = _pP[0], proceduresReady = _pP[1];
+  var _sP = lazyPair('WESalesCore', 'sales-core'), salesCoreChat = _sP[0], salesReady = _sP[1];
   function sanitizeProcRef(r) {
     return (r && typeof r === 'object')
       ? { ids: (r.ids || []).slice(0, 4), system_id: r.system_id || null, operation: r.operation || null, kind: r.kind || 'procedure' } : null;
@@ -1094,6 +1097,13 @@
   function proceduresAnswer(S, raw, q, ctx, U, rr, tInfo) {
     var PC = proceduresCoreChat(); if (!PC || !PC.attachProceduresGlue) return null;
     return (PC._glue || (PC._glue = PC.attachProceduresGlue({ core: PC, findSystem: findSystem, gfSellRefusal: gfSellRefusal, codeDbChat: codeDbChat, esc: esc }))).proceduresAnswer(S, raw, q, ctx, U, rr, tInfo);
+  }
+  /* 5.0-6 sales: lazy bundle, preload at init + bounded await in send path */
+  function salesAnswer(S, raw, q, ctx, U, rr, tInfo) {
+    var SC = salesCoreChat();
+    return SC && SC.attachSalesGlue
+      ? (SC._glue || (SC._glue = SC.attachSalesGlue([SC, findPackages, findSystem, gfSellRefusal, recoCandidates, candidateOf, recoCoreChat, coachAnswer, pkgLine]))).salesAnswer(S, raw, q, ctx, U, rr, tInfo)
+      : null;
   }
   var _graphCache = null;
   function graphOf(S) {
@@ -2905,6 +2915,26 @@
      is built by the core, and «الأفضل» wording is lawful only on
      complete data (completeness guard). Fires on explicit mode
      signals; household scenario asks keep scenarioAnswer ownership. */
+  function candidateOf(S, x) {
+    var p = x.p, sys = x.sys;
+    var kc = S.kbCategory ? S.kbCategory(p, sys) : null;
+    var gb = p.billing || sys.billing || null;
+    return {
+      _x: x, id: p.id, name: p.name, sysId: sys.id,
+      division: sys.division, category: kc,
+      group: S.groupOfPackage(p, sys) === 'corp' ? 'corp' : 'consumer',
+      monthlyEq: mEq(S, p, sys), priceIncl: effPrice(S, p),
+      period: isAnnualP(p) ? 'annual' : isMonthlyP(p) ? 'monthly' : 'other',
+      periodRank: perRankOf(p),
+      quotaGB: mQM(S, p, slFor(x)),
+      speedMbps: p.speed_mbps != null ? p.speed_mbps : null,
+      billing: gb === 'postpaid' ? 'bill' : gb === 'prepaid' ? 'card' : (S.groupOfPackage(p, sys) === 'bill' ? 'bill' : S.groupOfPackage(p, sys) === 'card' ? 'card' : null),
+      grandfather: S.isGrandfather ? S.isGrandfather(p) : sys.availability === 'grandfather',
+      appRestricted: isAppRestricted(x), variantHome: p.variant === 'Home',
+      landlineRequired: sys.division === 'FBB' && kc !== 'air',
+      priceConfirmed: !!p.price_confirmed
+    };
+  }
   function recoCandidates(S, U) {
     return allPackages(S).filter(function (x) {
       if (!sellable(S, x.p)) return false;
@@ -2912,26 +2942,7 @@
       if (/sa7el|ساحل/i.test(x.p.name) && !(U && U.seasonalAsk)) return false;
       var pr = mEq(S, x.p, x.sys); if (pr == null || pr <= 0) return false;
       return true;
-    }).map(function (x) {
-      var p = x.p, sys = x.sys;
-      var kc = S.kbCategory ? S.kbCategory(p, sys) : null;
-      var gb = p.billing || sys.billing || null;
-      return {
-        _x: x, id: p.id, name: p.name, sysId: sys.id, sysName: sys.name_ar,
-        division: sys.division, category: kc,
-        group: S.groupOfPackage(p, sys) === 'corp' ? 'corp' : 'consumer',
-        monthlyEq: mEq(S, p, sys), priceIncl: effPrice(S, p),
-        period: isAnnualP(p) ? 'annual' : isMonthlyP(p) ? 'monthly' : 'other',
-        periodRank: perRankOf(p),
-        quotaGB: mQM(S, p, sys.division === 'Mobile' ? 'mobile' : undefined),
-        speedMbps: p.speed_mbps != null ? p.speed_mbps : null,
-        billing: gb === 'postpaid' ? 'bill' : gb === 'prepaid' ? 'card' : (S.groupOfPackage(p, sys) === 'bill' ? 'bill' : S.groupOfPackage(p, sys) === 'card' ? 'card' : null),
-        sellable: true, grandfather: S.isGrandfather ? S.isGrandfather(p) : sys.availability === 'grandfather',
-        appRestricted: isAppRestricted(x), variantHome: p.variant === 'Home',
-        landlineRequired: sys.division === 'FBB' && kc !== 'air',
-        priceConfirmed: !!p.price_confirmed
-      };
-    });
+    }).map(function (x) { return candidateOf(S, x); });
   }
   function recoAnswer(S, raw, q, ctx, U, onlyModes) {
     var RC = recoCoreChat();
@@ -4245,27 +4256,19 @@
       last_packages: (ctx && ctx.lastPackages) || (refs ? refs.map(function (r) { return r.product_id; }) : [])
     };
   }
-  var _ncChat = null;
-  function needsCoreChat() {
-    if (_ncChat) return _ncChat;
-    _ncChat = root.WENeedsCore || null;
-    if (!_ncChat && typeof module !== 'undefined' && module.exports) { try { _ncChat = require('./needs-core.js'); } catch (e) { _ncChat = null; } }
-    return _ncChat;
+  /* one factory for the eager cores (needs/reco/context) */
+  function eagerCore(g, req) {
+    var c = null;
+    return function () {
+      if (c) return c;
+      c = root[g] || null;
+      if (!c && typeof module !== 'undefined' && module.exports) { try { c = require(req); } catch (e) { c = null; } }
+      return c;
+    };
   }
-  var _rcChat = null;
-  function recoCoreChat() {
-    if (_rcChat) return _rcChat;
-    _rcChat = root.WERecoCore || null;
-    if (!_rcChat && typeof module !== 'undefined' && module.exports) { try { _rcChat = require('./reco-core.js'); } catch (e) { _rcChat = null; } }
-    return _rcChat;
-  }
-  var _ccChat = null;
-  function contextCoreChat() {
-    if (_ccChat) return _ccChat;
-    _ccChat = root.WEContextCore || null;
-    if (!_ccChat && typeof module !== 'undefined' && module.exports) { try { _ccChat = require('./context-core.js'); } catch (e) { _ccChat = null; } }
-    return _ccChat;
-  }
+  var needsCoreChat = eagerCore('WENeedsCore', './needs-core.js');
+  var recoCoreChat = eagerCore('WERecoCore', './reco-core.js');
+  var contextCoreChat = eagerCore('WEContextCore', './context-core.js');
   /* 5.0-3: follow-up classification runs on the Arabizi-mapped
      variant so Franco follow-ups («tab wel ar5as?») resolve exactly
      like their Arabic forms; the original text stays the evidence. */
@@ -5470,7 +5473,7 @@
       winner_id: (kind === 'comparison' && ids.length >= 2 ? ids.slice().sort(function (a, b) { var _pa = S.getPackage(a), _pb = S.getPackage(b); var _va = _pa ? mEq(S, _pa, S.systemOfPackage(a)) : null, _vb = _pb ? mEq(S, _pb, S.systemOfPackage(b)) : null; return (_va == null ? 1e18 : _va) - (_vb == null ? 1e18 : _vb); })[0] : ids[0]) || null,
       pool_size: poolSize,
       source_path: (r && r.ctx && r.ctx.superScope) ? 'superlative' : (U.intent || 'general'),
-      labeled: qo.action === 'labeled' || !!U.catCompare,
+      labeled: qo.action === 'labeled' || U.catCompare || (r && r.ctx && r.ctx.sales), /* 5.0-6: sales answers are labeled by construction (pitch/upsell/cross-sell headings) */
       named: named,
       sell_context: sellContext,
       reference_context: referenceContext
@@ -6548,6 +6551,10 @@
       var _pdSys = findSystem(S, raw);
       if ((!_pdTop || _pdTop.score < 8) && (!_pdSys || _pdSys.score < 8)) return scopeAdmission(true);
     }
+    /* 5.0-6 Sales Intelligence: pitch/upsell/cross-sell/objection/
+       churn/next-question asks (narrow detect + exemptions in glue)
+       own their turns before the generic coach/needs routes. */
+    var _sa; if ((_sa = salesAnswer(S, raw, q, ctx, U, null, ctx._wz))) return _sa;
     /* Sales Coach objection phrasings («العميل بيقول غالية — اعتراض
        السعر») are coach asks — they must reach coachMatch before
        fake-name/price routes read «غالية» as a product name */
@@ -8679,10 +8686,10 @@
     }
     return verifyReply(t, groundText);
   }
-  var api = { answer: answer, suggest: suggest, didYouMean: didYouMean, invalidateIndex: invalidateIndex, factsFor: factsFor, factsMeta: factsMeta, _findPackages: findPackages, verifyReply: verifyReply, validateFinal: validateFinal, _canonNum: canonNum, _numsIn: numsIn, _signalsFor: signalsFor, _analyzeQuery: function (raw, ctx) { var QC = queryCoreChat(); return QC ? QC.analyze(raw, { context: queryContextOf(ctx || {}) }) : null; }, _understand: understand, _verifySelection: verifySelection, _resolveReferent: resolveReferent, _applyStateTransition: applyStateTransition, _typedStateOf: typedStateOf, _sanitizeWireState: sanitizeWireState, _buildSelection: buildSelection, _contextCore: function () { return contextCoreChat(); }, _graphCore: function () { return graphCoreChat(); }, _graphOf: graphOf, _graphAnswer: graphAnswer, graphReady, proceduresReady: proceduresReady, _proceduresAnswer: proceduresAnswer };
+  var api = { answer: answer, suggest: suggest, didYouMean: didYouMean, invalidateIndex: invalidateIndex, factsFor: factsFor, factsMeta: factsMeta, _findPackages: findPackages, verifyReply: verifyReply, validateFinal: validateFinal, _canonNum: canonNum, _numsIn: numsIn, _signalsFor: signalsFor, _analyzeQuery: function (raw, ctx) { var QC = queryCoreChat(); return QC ? QC.analyze(raw, { context: queryContextOf(ctx || {}) }) : null; }, _understand: understand, _verifySelection: verifySelection, _resolveReferent: resolveReferent, _applyStateTransition: applyStateTransition, _typedStateOf: typedStateOf, _sanitizeWireState: sanitizeWireState, _buildSelection: buildSelection, _contextCore: function () { return contextCoreChat(); }, _graphCore: function () { return graphCoreChat(); }, _graphOf: graphOf, _graphAnswer: graphAnswer, graphReady, proceduresReady, _proceduresAnswer: proceduresAnswer, salesReady };
   /* start the lazy graph/code-db load at init — by the time the
      employee signs in and asks, the bundles are resident */
-  if (root.document) { graphReady(); proceduresReady(); }
+  if (root.document) { graphReady(); proceduresReady(); salesReady(); }
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.WEChat = api;
 })(typeof window !== 'undefined' ? window : globalThis);
