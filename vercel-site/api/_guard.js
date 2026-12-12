@@ -148,4 +148,80 @@ function verifyReply(text, groundText, opts) {
   return true;
 }
 
-module.exports = { verifyReply: verifyReply, canonNum: canonNum, numsIn: numsIn };
+/* AI 5.0-4: relationship-claim guard. Composer phrasing may never
+   invent a relationship: a named successor must be a real
+   successor_of edge in the derived graph, and a code's claimed
+   operation/system must match its code-db entity. Deterministic
+   graph answers are built FROM the edges; this check guards the
+   Gemini composer path (and any future phrasing layer) server-side.
+   A code string that appears verbatim in the server facts is
+   grounded by the facts themselves and passes the existence check. */
+let _graphCache = null;
+function loadGraph() {
+  if (_graphCache) return _graphCache;
+  try {
+    const GC = require('./_graph-core');
+    const g = require('./_graph.json');
+    _graphCache = { GC, g };
+  } catch (e) { _graphCache = { GC: null, g: null }; }
+  return _graphCache;
+}
+const OP_WORDS = [
+  { re: /(الغاء|إلغاء|الغي|ايقاف|إيقاف)/, op: 'cancellation' },
+  { re: /(اشتراك|تفعيل|اشترك|فعل)/, op: 'activation' },
+  { re: /(استعلام|معرفه|معرفة|استفسار)/, op: 'inquiry' },
+  { re: /(تجديد|جدد)/, op: 'renewal' },
+  { re: /(تعديل|تغيير|غير)/, op: 'modification' }
+];
+function verifyGraphClaims(text, groundText) {
+  const { GC, g } = loadGraph();
+  if (!GC || !g) return true; /* graph unavailable: numeric guard still owns the reply */
+  const t = String(text || '');
+  const sentences = t.split(/\n|(?<=[.!؟])\s+/);
+  const sysNodes = (g.nodes || []).filter(n => n.type === 'system');
+  function systemsIn(sent) {
+    const low = sent.toLowerCase();
+    return sysNodes.filter(n => {
+      const label = String(n.label || '').split('—')[0].trim().toLowerCase();
+      const en = String(n.name_en || '').split('(')[0].trim().toLowerCase();
+      const idWords = String(n.system_id || '').replace(/-/g, ' ');
+      return (label.length >= 3 && low.indexOf(label) !== -1) ||
+        (en.length >= 3 && low.indexOf(en) !== -1) ||
+        (idWords.length >= 4 && low.indexOf(idWords) !== -1);
+    });
+  }
+  for (const sent of sentences) {
+    /* successor claims: «البديل … <system>» beside a grandfather
+       system/product name must name its real successor */
+    if (/(بديل|الخليفه|خليفه|حل محل)/.test(sent)) {
+      const named = systemsIn(sent);
+      const gfNamed = named.filter(n => n.availability_status === 'grandfather');
+      const others = named.filter(n => n.availability_status !== 'grandfather');
+      for (const gf of gfNamed) {
+        const succ = GC.successorOf(g, gf.system_id);
+        for (const o of others) {
+          if (!succ || succ.system_id !== o.system_id) return false;
+        }
+      }
+    }
+    /* code claims: existence + operation binding */
+    const codes = sent.match(/\*\d[\d*#]*#/g) || [];
+    for (const cs of codes) {
+      const hits = GC.codeLookup(g, cs);
+      if (!hits.length) {
+        if (String(groundText || '').indexOf(cs) === -1) return false;
+        continue;
+      }
+      for (const ow of OP_WORDS) {
+        if (ow.re.test(sent) && !hits.some(h => h.operation === ow.op)) {
+          /* an unconfirmed-operation entity may be DISCLOSED as
+             قيد التأكيد, never asserted as a different operation */
+          if (!/(قيد التأكيد|قيد التاكيد)/.test(sent)) return false;
+        }
+      }
+    }
+  }
+  return true;
+}
+
+module.exports = { verifyReply: verifyReply, canonNum: canonNum, numsIn: numsIn, verifyGraphClaims: verifyGraphClaims };

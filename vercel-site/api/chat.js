@@ -302,6 +302,9 @@ module.exports = async (req, res) => {
     if (!(body && body.mode === 'roleplay')) {
       const _guardOk = searchMode ? _guard.verifyReply(text, facts, { entityOnly: true }) : _guard.verifyReply(text, facts);
       if (!_guardOk) { res.status(200).json(Object.assign({ ok: false, reason: 'guard_reject' }, _warn)); return; }
+      /* 5.0-4: relationship claims (successor / code operation) must
+         match real graph edges — phrasing never invents a relation */
+      if (_guard.verifyGraphClaims && !_guard.verifyGraphClaims(text, facts)) { res.status(200).json(Object.assign({ ok: false, reason: 'guard_reject_graph' }, _warn)); return; }
     } else {
       /* L12: roleplay digit runs are stripped (training speech must
          never carry a quotable number) and the strip is audit-warned. */
