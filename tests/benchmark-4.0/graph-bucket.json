@@ -1,0 +1,2613 @@
+{
+ "_header": {
+  "bucket": "graph",
+  "phase": "5.0-4 Knowledge Graph / Unified Schema",
+  "generated": "2026-12-12",
+  "graph_hash": "2ed708c4801e4743",
+  "derivation": "Every case is generated deterministically from _graph.json edges by tests/benchmark-4.0/scripts/generate-graph-bucket.js: successor cases from successor_of edges (exemplar recomputed from KB via metric contract), code cases from code_link edges, systemOf from belongs_to, same-system two-turn from belongs_to sets, devices from kind=device belongs_to + KB installments, procedures/fees from procedure_of/fee_of edges, plus Franco variants. No Holdout access. See the generator header for the full derivation."
+ },
+ "count": 39,
+ "cases": [
+  {
+   "tags": [
+    "5.0-4:graph",
+    "graph:successor"
+   ],
+   "turns": [
+    "ايه بديل تليفونت؟"
+   ],
+   "expected_query": {
+    "intent": "attribute",
+    "service_line": null,
+    "category": null,
+    "payment_type": null,
+    "system_id": "telephonet",
+    "product_id": null,
+    "operation": null,
+    "metric": null
+   },
+   "expected_answer": {
+    "type": "product",
+    "product_ids": [
+     "onehome-super-150"
+    ],
+    "numbers": [
+     {
+      "value": 342,
+      "unit": "EGP",
+      "role": "price_incl",
+      "product_id": "onehome-super-150",
+      "formula": null
+     }
+    ],
+    "codes": [],
+    "must_include": [
+     "موقوفة",
+     "WE OneHome",
+     "342.00"
+    ],
+    "must_not_include": [
+     "أول فاتورة"
+    ],
+    "subtype": "graph_successor",
+    "successor_system_id": "we-onehome"
+   },
+   "source": {
+    "origin": "5.0-4-graph",
+    "date": "2026-12-12"
+   },
+   "id": "BM-GRAPH-0001",
+   "bucket": "graph",
+   "meaning_id": null,
+   "scoring": {
+    "layers": [
+     "intent",
+     "entity",
+     "answer",
+     "grounded"
+    ],
+    "pass_rule": "all_required_layers",
+    "tolerance_egp": 0.01,
+    "note": null
+   },
+   "provenance": {
+    "kb_file": "data/merged-v4.json",
+    "derivation": "5.0-4 graph bucket: generated from _graph.json edges (hash 2ed708c4801e4743) by generate-graph-bucket.js",
+    "inputs": [
+     "edge successor_of sys:telephonet -> sys:we-onehome"
+    ]
+   }
+  },
+  {
+   "tags": [
+    "5.0-4:graph",
+    "graph:successor"
+   ],
+   "turns": [
+    "ايه بديل Indigo Open؟"
+   ],
+   "expected_query": {
+    "intent": "attribute",
+    "service_line": null,
+    "category": null,
+    "payment_type": null,
+    "system_id": "indigo-open",
+    "product_id": null,
+    "operation": null,
+    "metric": null
+   },
+   "expected_answer": {
+    "type": "product",
+    "product_ids": [
+     "gold-home-300"
+    ],
+    "numbers": [
+     {
+      "value": 383,
+      "unit": "EGP",
+      "role": "price_incl",
+      "product_id": "gold-home-300",
+      "formula": null
+     }
+    ],
+    "codes": [],
+    "must_include": [
+     "موقوفة",
+     "WE Gold",
+     "383.00"
+    ],
+    "must_not_include": [
+     "أول فاتورة"
+    ],
+    "subtype": "graph_successor",
+    "successor_system_id": "we-gold"
+   },
+   "source": {
+    "origin": "5.0-4-graph",
+    "date": "2026-12-12"
+   },
+   "id": "BM-GRAPH-0002",
+   "bucket": "graph",
+   "meaning_id": null,
+   "scoring": {
+    "layers": [
+     "intent",
+     "entity",
+     "answer",
+     "grounded"
+    ],
+    "pass_rule": "all_required_layers",
+    "tolerance_egp": 0.01,
+    "note": null
+   },
+   "provenance": {
+    "kb_file": "data/merged-v4.json",
+    "derivation": "5.0-4 graph bucket: generated from _graph.json edges (hash 2ed708c4801e4743) by generate-graph-bucket.js",
+    "inputs": [
+     "edge successor_of sys:indigo-open -> sys:we-gold"
+    ]
+   }
+  },
+  {
+   "tags": [
+    "5.0-4:graph",
+    "graph:successor"
+   ],
+   "turns": [
+    "ايه بديل Indigo CL؟"
+   ],
+   "expected_query": {
+    "intent": "attribute",
+    "service_line": null,
+    "category": null,
+    "payment_type": null,
+    "system_id": "indigo-cl",
+    "product_id": null,
+    "operation": null,
+    "metric": null
+   },
+   "expected_answer": {
+    "type": "product",
+    "product_ids": [
+     "gold-home-300"
+    ],
+    "numbers": [
+     {
+      "value": 383,
+      "unit": "EGP",
+      "role": "price_incl",
+      "product_id": "gold-home-300",
+      "formula": null
+     }
+    ],
+    "codes": [],
+    "must_include": [
+     "موقوفة",
+     "WE Gold",
+     "383.00"
+    ],
+    "must_not_include": [
+     "أول فاتورة"
+    ],
+    "subtype": "graph_successor",
+    "successor_system_id": "we-gold"
+   },
+   "source": {
+    "origin": "5.0-4-graph",
+    "date": "2026-12-12"
+   },
+   "id": "BM-GRAPH-0003",
+   "bucket": "graph",
+   "meaning_id": null,
+   "scoring": {
+    "layers": [
+     "intent",
+     "entity",
+     "answer",
+     "grounded"
+    ],
+    "pass_rule": "all_required_layers",
+    "tolerance_egp": 0.01,
+    "note": null
+   },
+   "provenance": {
+    "kb_file": "data/merged-v4.json",
+    "derivation": "5.0-4 graph bucket: generated from _graph.json edges (hash 2ed708c4801e4743) by generate-graph-bucket.js",
+    "inputs": [
+     "edge successor_of sys:indigo-cl -> sys:we-gold"
+    ]
+   }
+  },
+  {
+   "tags": [
+    "5.0-4:graph",
+    "graph:successor"
+   ],
+   "turns": [
+    "ايه بديل Indigo Plus؟"
+   ],
+   "expected_query": {
+    "intent": "attribute",
+    "service_line": null,
+    "category": null,
+    "payment_type": null,
+    "system_id": "indigo-plus",
+    "product_id": null,
+    "operation": null,
+    "metric": null
+   },
+   "expected_answer": {
+    "type": "product",
+    "product_ids": [
+     "gold-home-300"
+    ],
+    "numbers": [
+     {
+      "value": 383,
+      "unit": "EGP",
+      "role": "price_incl",
+      "product_id": "gold-home-300",
+      "formula": null
+     }
+    ],
+    "codes": [],
+    "must_include": [
+     "موقوفة",
+     "WE Gold",
+     "383.00"
+    ],
+    "must_not_include": [
+     "أول فاتورة"
+    ],
+    "subtype": "graph_successor",
+    "successor_system_id": "we-gold"
+   },
+   "source": {
+    "origin": "5.0-4-graph",
+    "date": "2026-12-12"
+   },
+   "id": "BM-GRAPH-0004",
+   "bucket": "graph",
+   "meaning_id": null,
+   "scoring": {
+    "layers": [
+     "intent",
+     "entity",
+     "answer",
+     "grounded"
+    ],
+    "pass_rule": "all_required_layers",
+    "tolerance_egp": 0.01,
+    "note": null
+   },
+   "provenance": {
+    "kb_file": "data/merged-v4.json",
+    "derivation": "5.0-4 graph bucket: generated from _graph.json edges (hash 2ed708c4801e4743) by generate-graph-bucket.js",
+    "inputs": [
+     "edge successor_of sys:indigo-plus -> sys:we-gold"
+    ]
+   }
+  },
+  {
+   "tags": [
+    "5.0-4:graph",
+    "graph:successor"
+   ],
+   "turns": [
+    "ايه بديل Indigo Home (ADSL)؟"
+   ],
+   "expected_query": {
+    "intent": "attribute",
+    "service_line": null,
+    "category": null,
+    "payment_type": null,
+    "system_id": "indigo-home",
+    "product_id": null,
+    "operation": null,
+    "metric": null
+   },
+   "expected_answer": {
+    "type": "product",
+    "product_ids": [
+     "onehome-super-150"
+    ],
+    "numbers": [
+     {
+      "value": 342,
+      "unit": "EGP",
+      "role": "price_incl",
+      "product_id": "onehome-super-150",
+      "formula": null
+     }
+    ],
+    "codes": [],
+    "must_include": [
+     "موقوفة",
+     "WE OneHome",
+     "342.00"
+    ],
+    "must_not_include": [
+     "أول فاتورة"
+    ],
+    "subtype": "graph_successor",
+    "successor_system_id": "we-onehome"
+   },
+   "source": {
+    "origin": "5.0-4-graph",
+    "date": "2026-12-12"
+   },
+   "id": "BM-GRAPH-0005",
+   "bucket": "graph",
+   "meaning_id": null,
+   "scoring": {
+    "layers": [
+     "intent",
+     "entity",
+     "answer",
+     "grounded"
+    ],
+    "pass_rule": "all_required_layers",
+    "tolerance_egp": 0.01,
+    "note": null
+   },
+   "provenance": {
+    "kb_file": "data/merged-v4.json",
+    "derivation": "5.0-4 graph bucket: generated from _graph.json edges (hash 2ed708c4801e4743) by generate-graph-bucket.js",
+    "inputs": [
+     "edge successor_of sys:indigo-home -> sys:we-onehome"
+    ]
+   }
+  },
+  {
+   "tags": [
+    "5.0-4:graph",
+    "graph:successor"
+   ],
+   "turns": [
+    "ايه بديل New Kix؟"
+   ],
+   "expected_query": {
+    "intent": "attribute",
+    "service_line": null,
+    "category": null,
+    "payment_type": null,
+    "system_id": "new-kix",
+    "product_id": null,
+    "operation": null,
+    "metric": null
+   },
+   "expected_answer": {
+    "type": "product",
+    "product_ids": [
+     "superkix-29"
+    ],
+    "numbers": [
+     {
+      "value": 42.05,
+      "unit": "EGP",
+      "role": "price_incl",
+      "product_id": "superkix-29",
+      "formula": null
+     }
+    ],
+    "codes": [],
+    "must_include": [
+     "موقوفة",
+     "Super Kix",
+     "42.05"
+    ],
+    "must_not_include": [
+     "أول فاتورة"
+    ],
+    "subtype": "graph_successor",
+    "successor_system_id": "super-kix"
+   },
+   "source": {
+    "origin": "5.0-4-graph",
+    "date": "2026-12-12"
+   },
+   "id": "BM-GRAPH-0006",
+   "bucket": "graph",
+   "meaning_id": null,
+   "scoring": {
+    "layers": [
+     "intent",
+     "entity",
+     "answer",
+     "grounded"
+    ],
+    "pass_rule": "all_required_layers",
+    "tolerance_egp": 0.01,
+    "note": null
+   },
+   "provenance": {
+    "kb_file": "data/merged-v4.json",
+    "derivation": "5.0-4 graph bucket: generated from _graph.json edges (hash 2ed708c4801e4743) by generate-graph-bucket.js",
+    "inputs": [
+     "edge successor_of sys:new-kix -> sys:super-kix"
+    ]
+   }
+  },
+  {
+   "tags": [
+    "5.0-4:graph",
+    "graph:successor"
+   ],
+   "turns": [
+    "ايه بديل Old Kix؟"
+   ],
+   "expected_query": {
+    "intent": "attribute",
+    "service_line": null,
+    "category": null,
+    "payment_type": null,
+    "system_id": "old-kix",
+    "product_id": null,
+    "operation": null,
+    "metric": null
+   },
+   "expected_answer": {
+    "type": "product",
+    "product_ids": [
+     "superkix-29"
+    ],
+    "numbers": [
+     {
+      "value": 42.05,
+      "unit": "EGP",
+      "role": "price_incl",
+      "product_id": "superkix-29",
+      "formula": null
+     }
+    ],
+    "codes": [],
+    "must_include": [
+     "موقوفة",
+     "Super Kix",
+     "42.05"
+    ],
+    "must_not_include": [
+     "أول فاتورة"
+    ],
+    "subtype": "graph_successor",
+    "successor_system_id": "super-kix"
+   },
+   "source": {
+    "origin": "5.0-4-graph",
+    "date": "2026-12-12"
+   },
+   "id": "BM-GRAPH-0007",
+   "bucket": "graph",
+   "meaning_id": null,
+   "scoring": {
+    "layers": [
+     "intent",
+     "entity",
+     "answer",
+     "grounded"
+    ],
+    "pass_rule": "all_required_layers",
+    "tolerance_egp": 0.01,
+    "note": null
+   },
+   "provenance": {
+    "kb_file": "data/merged-v4.json",
+    "derivation": "5.0-4 graph bucket: generated from _graph.json edges (hash 2ed708c4801e4743) by generate-graph-bucket.js",
+    "inputs": [
+     "edge successor_of sys:old-kix -> sys:super-kix"
+    ]
+   }
+  },
+  {
+   "tags": [
+    "5.0-4:graph",
+    "graph:successor"
+   ],
+   "turns": [
+    "ايه بديل Old Control Kix؟"
+   ],
+   "expected_query": {
+    "intent": "attribute",
+    "service_line": null,
+    "category": null,
+    "payment_type": null,
+    "system_id": "old-control-kix",
+    "product_id": null,
+    "operation": null,
+    "metric": null
+   },
+   "expected_answer": {
+    "type": "product",
+    "product_ids": [
+     "tazbeet-46"
+    ],
+    "numbers": [
+     {
+      "value": 66.34,
+      "unit": "EGP",
+      "role": "price_incl",
+      "product_id": "tazbeet-46",
+      "formula": null
+     }
+    ],
+    "codes": [],
+    "must_include": [
+     "موقوفة",
+     "New Tazbeet",
+     "66.34"
+    ],
+    "must_not_include": [
+     "أول فاتورة"
+    ],
+    "subtype": "graph_successor",
+    "successor_system_id": "tazbeet-new"
+   },
+   "source": {
+    "origin": "5.0-4-graph",
+    "date": "2026-12-12"
+   },
+   "id": "BM-GRAPH-0008",
+   "bucket": "graph",
+   "meaning_id": null,
+   "scoring": {
+    "layers": [
+     "intent",
+     "entity",
+     "answer",
+     "grounded"
+    ],
+    "pass_rule": "all_required_layers",
+    "tolerance_egp": 0.01,
+    "note": null
+   },
+   "provenance": {
+    "kb_file": "data/merged-v4.json",
+    "derivation": "5.0-4 graph bucket: generated from _graph.json edges (hash 2ed708c4801e4743) by generate-graph-bucket.js",
+    "inputs": [
+     "edge successor_of sys:old-control-kix -> sys:tazbeet-new"
+    ]
+   }
+  },
+  {
+   "tags": [
+    "5.0-4:graph",
+    "graph:successor"
+   ],
+   "turns": [
+    "ايه بديل Grandfather Control؟"
+   ],
+   "expected_query": {
+    "intent": "attribute",
+    "service_line": null,
+    "category": null,
+    "payment_type": null,
+    "system_id": "grandfather-control",
+    "product_id": null,
+    "operation": null,
+    "metric": null
+   },
+   "expected_answer": {
+    "type": "product",
+    "product_ids": [
+     "tazbeet-46"
+    ],
+    "numbers": [
+     {
+      "value": 66.34,
+      "unit": "EGP",
+      "role": "price_incl",
+      "product_id": "tazbeet-46",
+      "formula": null
+     }
+    ],
+    "codes": [],
+    "must_include": [
+     "موقوفة",
+     "New Tazbeet",
+     "66.34"
+    ],
+    "must_not_include": [
+     "أول فاتورة"
+    ],
+    "subtype": "graph_successor",
+    "successor_system_id": "tazbeet-new"
+   },
+   "source": {
+    "origin": "5.0-4-graph",
+    "date": "2026-12-12"
+   },
+   "id": "BM-GRAPH-0009",
+   "bucket": "graph",
+   "meaning_id": null,
+   "scoring": {
+    "layers": [
+     "intent",
+     "entity",
+     "answer",
+     "grounded"
+    ],
+    "pass_rule": "all_required_layers",
+    "tolerance_egp": 0.01,
+    "note": null
+   },
+   "provenance": {
+    "kb_file": "data/merged-v4.json",
+    "derivation": "5.0-4 graph bucket: generated from _graph.json edges (hash 2ed708c4801e4743) by generate-graph-bucket.js",
+    "inputs": [
+     "edge successor_of sys:grandfather-control -> sys:tazbeet-new"
+    ]
+   }
+  },
+  {
+   "tags": [
+    "5.0-4:graph",
+    "graph:successor"
+   ],
+   "turns": [
+    "ايه بديل Old Tazbeet؟"
+   ],
+   "expected_query": {
+    "intent": "attribute",
+    "service_line": null,
+    "category": null,
+    "payment_type": null,
+    "system_id": "tazbeet-old",
+    "product_id": null,
+    "operation": null,
+    "metric": null
+   },
+   "expected_answer": {
+    "type": "product",
+    "product_ids": [
+     "tazbeet-46"
+    ],
+    "numbers": [
+     {
+      "value": 66.34,
+      "unit": "EGP",
+      "role": "price_incl",
+      "product_id": "tazbeet-46",
+      "formula": null
+     }
+    ],
+    "codes": [],
+    "must_include": [
+     "موقوفة",
+     "New Tazbeet",
+     "66.34"
+    ],
+    "must_not_include": [
+     "أول فاتورة"
+    ],
+    "subtype": "graph_successor",
+    "successor_system_id": "tazbeet-new"
+   },
+   "source": {
+    "origin": "5.0-4-graph",
+    "date": "2026-12-12"
+   },
+   "id": "BM-GRAPH-0010",
+   "bucket": "graph",
+   "meaning_id": null,
+   "scoring": {
+    "layers": [
+     "intent",
+     "entity",
+     "answer",
+     "grounded"
+    ],
+    "pass_rule": "all_required_layers",
+    "tolerance_egp": 0.01,
+    "note": null
+   },
+   "provenance": {
+    "kb_file": "data/merged-v4.json",
+    "derivation": "5.0-4 graph bucket: generated from _graph.json edges (hash 2ed708c4801e4743) by generate-graph-bucket.js",
+    "inputs": [
+     "edge successor_of sys:tazbeet-old -> sys:tazbeet-new"
+    ]
+   }
+  },
+  {
+   "tags": [
+    "5.0-4:graph",
+    "graph:successor"
+   ],
+   "turns": [
+    "ايه بديل Ahlawy؟"
+   ],
+   "expected_query": {
+    "intent": "attribute",
+    "service_line": null,
+    "category": null,
+    "payment_type": null,
+    "system_id": "ahlawy",
+    "product_id": null,
+    "operation": null,
+    "metric": null
+   },
+   "expected_answer": {
+    "type": "product",
+    "product_ids": [
+     "superkix-29"
+    ],
+    "numbers": [
+     {
+      "value": 42.05,
+      "unit": "EGP",
+      "role": "price_incl",
+      "product_id": "superkix-29",
+      "formula": null
+     }
+    ],
+    "codes": [],
+    "must_include": [
+     "موقوفة",
+     "Super Kix",
+     "42.05"
+    ],
+    "must_not_include": [
+     "أول فاتورة"
+    ],
+    "subtype": "graph_successor",
+    "successor_system_id": "super-kix"
+   },
+   "source": {
+    "origin": "5.0-4-graph",
+    "date": "2026-12-12"
+   },
+   "id": "BM-GRAPH-0011",
+   "bucket": "graph",
+   "meaning_id": null,
+   "scoring": {
+    "layers": [
+     "intent",
+     "entity",
+     "answer",
+     "grounded"
+    ],
+    "pass_rule": "all_required_layers",
+    "tolerance_egp": 0.01,
+    "note": null
+   },
+   "provenance": {
+    "kb_file": "data/merged-v4.json",
+    "derivation": "5.0-4 graph bucket: generated from _graph.json edges (hash 2ed708c4801e4743) by generate-graph-bucket.js",
+    "inputs": [
+     "edge successor_of sys:ahlawy -> sys:super-kix"
+    ]
+   }
+  },
+  {
+   "tags": [
+    "5.0-4:graph",
+    "graph:successor"
+   ],
+   "turns": [
+    "ايه بديل نظام 12 قرش؟"
+   ],
+   "expected_query": {
+    "intent": "attribute",
+    "service_line": null,
+    "category": null,
+    "payment_type": null,
+    "system_id": "system-12pt",
+    "product_id": null,
+    "operation": null,
+    "metric": null
+   },
+   "expected_answer": {
+    "type": "product",
+    "product_ids": [
+     "superkix-29"
+    ],
+    "numbers": [
+     {
+      "value": 42.05,
+      "unit": "EGP",
+      "role": "price_incl",
+      "product_id": "superkix-29",
+      "formula": null
+     }
+    ],
+    "codes": [],
+    "must_include": [
+     "موقوفة",
+     "Super Kix",
+     "42.05"
+    ],
+    "must_not_include": [
+     "أول فاتورة"
+    ],
+    "subtype": "graph_successor",
+    "successor_system_id": "super-kix"
+   },
+   "source": {
+    "origin": "5.0-4-graph",
+    "date": "2026-12-12"
+   },
+   "id": "BM-GRAPH-0012",
+   "bucket": "graph",
+   "meaning_id": null,
+   "scoring": {
+    "layers": [
+     "intent",
+     "entity",
+     "answer",
+     "grounded"
+    ],
+    "pass_rule": "all_required_layers",
+    "tolerance_egp": 0.01,
+    "note": null
+   },
+   "provenance": {
+    "kb_file": "data/merged-v4.json",
+    "derivation": "5.0-4 graph bucket: generated from _graph.json edges (hash 2ed708c4801e4743) by generate-graph-bucket.js",
+    "inputs": [
+     "edge successor_of sys:system-12pt -> sys:super-kix"
+    ]
+   }
+  },
+  {
+   "tags": [
+    "5.0-4:graph",
+    "graph:successor"
+   ],
+   "turns": [
+    "ايه بديل باقة FMC WE LIFE 325 (قديمة)؟"
+   ],
+   "expected_query": {
+    "intent": "attribute",
+    "service_line": null,
+    "category": null,
+    "payment_type": null,
+    "system_id": "we-life",
+    "product_id": "life-fmc-325",
+    "operation": null,
+    "metric": null
+   },
+   "expected_answer": {
+    "type": "product",
+    "product_ids": [
+     "life-375"
+    ],
+    "numbers": [
+     {
+      "value": 428,
+      "unit": "EGP",
+      "role": "price_incl",
+      "product_id": "life-375",
+      "formula": null
+     }
+    ],
+    "codes": [],
+    "must_include": [
+     "موقوفة",
+     "WE Life",
+     "428.00"
+    ],
+    "must_not_include": [
+     "أول فاتورة"
+    ],
+    "subtype": "graph_successor",
+    "successor_system_id": "we-life"
+   },
+   "source": {
+    "origin": "5.0-4-graph",
+    "date": "2026-12-12"
+   },
+   "id": "BM-GRAPH-0013",
+   "bucket": "graph",
+   "meaning_id": null,
+   "scoring": {
+    "layers": [
+     "intent",
+     "entity",
+     "answer",
+     "grounded"
+    ],
+    "pass_rule": "all_required_layers",
+    "tolerance_egp": 0.01,
+    "note": null
+   },
+   "provenance": {
+    "kb_file": "data/merged-v4.json",
+    "derivation": "5.0-4 graph bucket: generated from _graph.json edges (hash 2ed708c4801e4743) by generate-graph-bucket.js",
+    "inputs": [
+     "edge successor_of prod:life-fmc-325 -> sys:we-life"
+    ]
+   }
+  },
+  {
+   "tags": [
+    "5.0-4:graph",
+    "graph:successor"
+   ],
+   "turns": [
+    "ايه بديل باقة FMC WE LIFE 700 (قديمة)؟"
+   ],
+   "expected_query": {
+    "intent": "attribute",
+    "service_line": null,
+    "category": null,
+    "payment_type": null,
+    "system_id": "we-life",
+    "product_id": "life-fmc-700",
+    "operation": null,
+    "metric": null
+   },
+   "expected_answer": {
+    "type": "product",
+    "product_ids": [
+     "life-375"
+    ],
+    "numbers": [
+     {
+      "value": 428,
+      "unit": "EGP",
+      "role": "price_incl",
+      "product_id": "life-375",
+      "formula": null
+     }
+    ],
+    "codes": [],
+    "must_include": [
+     "موقوفة",
+     "WE Life",
+     "428.00"
+    ],
+    "must_not_include": [
+     "أول فاتورة"
+    ],
+    "subtype": "graph_successor",
+    "successor_system_id": "we-life"
+   },
+   "source": {
+    "origin": "5.0-4-graph",
+    "date": "2026-12-12"
+   },
+   "id": "BM-GRAPH-0014",
+   "bucket": "graph",
+   "meaning_id": null,
+   "scoring": {
+    "layers": [
+     "intent",
+     "entity",
+     "answer",
+     "grounded"
+    ],
+    "pass_rule": "all_required_layers",
+    "tolerance_egp": 0.01,
+    "note": null
+   },
+   "provenance": {
+    "kb_file": "data/merged-v4.json",
+    "derivation": "5.0-4 graph bucket: generated from _graph.json edges (hash 2ed708c4801e4743) by generate-graph-bucket.js",
+    "inputs": [
+     "edge successor_of prod:life-fmc-700 -> sys:we-life"
+    ]
+   }
+  },
+  {
+   "tags": [
+    "5.0-4:graph",
+    "graph:successor"
+   ],
+   "turns": [
+    "ايه بديل باقة FMC WE LIFE 950 (قديمة)؟"
+   ],
+   "expected_query": {
+    "intent": "attribute",
+    "service_line": null,
+    "category": null,
+    "payment_type": null,
+    "system_id": "we-life",
+    "product_id": "life-fmc-950",
+    "operation": null,
+    "metric": null
+   },
+   "expected_answer": {
+    "type": "product",
+    "product_ids": [
+     "life-375"
+    ],
+    "numbers": [
+     {
+      "value": 428,
+      "unit": "EGP",
+      "role": "price_incl",
+      "product_id": "life-375",
+      "formula": null
+     }
+    ],
+    "codes": [],
+    "must_include": [
+     "موقوفة",
+     "WE Life",
+     "428.00"
+    ],
+    "must_not_include": [
+     "أول فاتورة"
+    ],
+    "subtype": "graph_successor",
+    "successor_system_id": "we-life"
+   },
+   "source": {
+    "origin": "5.0-4-graph",
+    "date": "2026-12-12"
+   },
+   "id": "BM-GRAPH-0015",
+   "bucket": "graph",
+   "meaning_id": null,
+   "scoring": {
+    "layers": [
+     "intent",
+     "entity",
+     "answer",
+     "grounded"
+    ],
+    "pass_rule": "all_required_layers",
+    "tolerance_egp": 0.01,
+    "note": null
+   },
+   "provenance": {
+    "kb_file": "data/merged-v4.json",
+    "derivation": "5.0-4 graph bucket: generated from _graph.json edges (hash 2ed708c4801e4743) by generate-graph-bucket.js",
+    "inputs": [
+     "edge successor_of prod:life-fmc-950 -> sys:we-life"
+    ]
+   }
+  },
+  {
+   "tags": [
+    "5.0-4:graph",
+    "graph:successor"
+   ],
+   "turns": [
+    "ايه بديل باقة FMC WE LIFE 1250 (قديمة)؟"
+   ],
+   "expected_query": {
+    "intent": "attribute",
+    "service_line": null,
+    "category": null,
+    "payment_type": null,
+    "system_id": "we-life",
+    "product_id": "life-fmc-1250",
+    "operation": null,
+    "metric": null
+   },
+   "expected_answer": {
+    "type": "product",
+    "product_ids": [
+     "life-375"
+    ],
+    "numbers": [
+     {
+      "value": 428,
+      "unit": "EGP",
+      "role": "price_incl",
+      "product_id": "life-375",
+      "formula": null
+     }
+    ],
+    "codes": [],
+    "must_include": [
+     "موقوفة",
+     "WE Life",
+     "428.00"
+    ],
+    "must_not_include": [
+     "أول فاتورة"
+    ],
+    "subtype": "graph_successor",
+    "successor_system_id": "we-life"
+   },
+   "source": {
+    "origin": "5.0-4-graph",
+    "date": "2026-12-12"
+   },
+   "id": "BM-GRAPH-0016",
+   "bucket": "graph",
+   "meaning_id": null,
+   "scoring": {
+    "layers": [
+     "intent",
+     "entity",
+     "answer",
+     "grounded"
+    ],
+    "pass_rule": "all_required_layers",
+    "tolerance_egp": 0.01,
+    "note": null
+   },
+   "provenance": {
+    "kb_file": "data/merged-v4.json",
+    "derivation": "5.0-4 graph bucket: generated from _graph.json edges (hash 2ed708c4801e4743) by generate-graph-bucket.js",
+    "inputs": [
+     "edge successor_of prod:life-fmc-1250 -> sys:we-life"
+    ]
+   }
+  },
+  {
+   "tags": [
+    "5.0-4:graph",
+    "graph:successor"
+   ],
+   "turns": [
+    "ايه بديل باقة FMC WE LIFE 1600 (قديمة)؟"
+   ],
+   "expected_query": {
+    "intent": "attribute",
+    "service_line": null,
+    "category": null,
+    "payment_type": null,
+    "system_id": "we-life",
+    "product_id": "life-fmc-1600",
+    "operation": null,
+    "metric": null
+   },
+   "expected_answer": {
+    "type": "product",
+    "product_ids": [
+     "life-375"
+    ],
+    "numbers": [
+     {
+      "value": 428,
+      "unit": "EGP",
+      "role": "price_incl",
+      "product_id": "life-375",
+      "formula": null
+     }
+    ],
+    "codes": [],
+    "must_include": [
+     "موقوفة",
+     "WE Life",
+     "428.00"
+    ],
+    "must_not_include": [
+     "أول فاتورة"
+    ],
+    "subtype": "graph_successor",
+    "successor_system_id": "we-life"
+   },
+   "source": {
+    "origin": "5.0-4-graph",
+    "date": "2026-12-12"
+   },
+   "id": "BM-GRAPH-0017",
+   "bucket": "graph",
+   "meaning_id": null,
+   "scoring": {
+    "layers": [
+     "intent",
+     "entity",
+     "answer",
+     "grounded"
+    ],
+    "pass_rule": "all_required_layers",
+    "tolerance_egp": 0.01,
+    "note": null
+   },
+   "provenance": {
+    "kb_file": "data/merged-v4.json",
+    "derivation": "5.0-4 graph bucket: generated from _graph.json edges (hash 2ed708c4801e4743) by generate-graph-bucket.js",
+    "inputs": [
+     "edge successor_of prod:life-fmc-1600 -> sys:we-life"
+    ]
+   }
+  },
+  {
+   "tags": [
+    "5.0-4:graph",
+    "graph:successor"
+   ],
+   "turns": [
+    "ايه بديل باقة FMC WE LIFE 2500 (قديمة)؟"
+   ],
+   "expected_query": {
+    "intent": "attribute",
+    "service_line": null,
+    "category": null,
+    "payment_type": null,
+    "system_id": "we-life",
+    "product_id": "life-fmc-2500",
+    "operation": null,
+    "metric": null
+   },
+   "expected_answer": {
+    "type": "product",
+    "product_ids": [
+     "life-375"
+    ],
+    "numbers": [
+     {
+      "value": 428,
+      "unit": "EGP",
+      "role": "price_incl",
+      "product_id": "life-375",
+      "formula": null
+     }
+    ],
+    "codes": [],
+    "must_include": [
+     "موقوفة",
+     "WE Life",
+     "428.00"
+    ],
+    "must_not_include": [
+     "أول فاتورة"
+    ],
+    "subtype": "graph_successor",
+    "successor_system_id": "we-life"
+   },
+   "source": {
+    "origin": "5.0-4-graph",
+    "date": "2026-12-12"
+   },
+   "id": "BM-GRAPH-0018",
+   "bucket": "graph",
+   "meaning_id": null,
+   "scoring": {
+    "layers": [
+     "intent",
+     "entity",
+     "answer",
+     "grounded"
+    ],
+    "pass_rule": "all_required_layers",
+    "tolerance_egp": 0.01,
+    "note": null
+   },
+   "provenance": {
+    "kb_file": "data/merged-v4.json",
+    "derivation": "5.0-4 graph bucket: generated from _graph.json edges (hash 2ed708c4801e4743) by generate-graph-bucket.js",
+    "inputs": [
+     "edge successor_of prod:life-fmc-2500 -> sys:we-life"
+    ]
+   }
+  },
+  {
+   "tags": [
+    "5.0-4:graph",
+    "graph:code_lookup"
+   ],
+   "turns": [
+    "الكود *990*29# ده بتاع ايه؟"
+   ],
+   "expected_query": {
+    "intent": "code",
+    "service_line": null,
+    "category": null,
+    "payment_type": null,
+    "system_id": null,
+    "product_id": null,
+    "operation": null,
+    "metric": null
+   },
+   "expected_answer": {
+    "type": "code",
+    "product_ids": [
+     "nitrox-social-29"
+    ],
+    "numbers": [],
+    "codes": [
+     "*990*29#"
+    ],
+    "must_include": [
+     "*990*29#",
+     "اشتراك X Bundle"
+    ],
+    "must_not_include": [],
+    "subtype": "graph_code_lookup",
+    "successor_system_id": null
+   },
+   "source": {
+    "origin": "5.0-4-graph",
+    "date": "2026-12-12"
+   },
+   "id": "BM-GRAPH-0019",
+   "bucket": "graph",
+   "meaning_id": null,
+   "scoring": {
+    "layers": [
+     "intent",
+     "entity",
+     "answer",
+     "grounded"
+    ],
+    "pass_rule": "all_required_layers",
+    "tolerance_egp": 0.01,
+    "note": null
+   },
+   "provenance": {
+    "kb_file": "data/merged-v4.json",
+    "derivation": "5.0-4 graph bucket: generated from _graph.json edges (hash 2ed708c4801e4743) by generate-graph-bucket.js",
+    "inputs": [
+     "edge code_link prod:nitrox-social-29 -> code:code:nitro-x:2"
+    ]
+   }
+  },
+  {
+   "tags": [
+    "5.0-4:graph",
+    "graph:code_lookup"
+   ],
+   "turns": [
+    "الكود *990*75# ده بتاع ايه؟"
+   ],
+   "expected_query": {
+    "intent": "code",
+    "service_line": null,
+    "category": null,
+    "payment_type": null,
+    "system_id": null,
+    "product_id": null,
+    "operation": null,
+    "metric": null
+   },
+   "expected_answer": {
+    "type": "code",
+    "product_ids": [
+     "nitrox-plus-75"
+    ],
+    "numbers": [],
+    "codes": [
+     "*990*75#"
+    ],
+    "must_include": [
+     "*990*75#",
+     "اشتراك X Plus Bundle"
+    ],
+    "must_not_include": [],
+    "subtype": "graph_code_lookup",
+    "successor_system_id": null
+   },
+   "source": {
+    "origin": "5.0-4-graph",
+    "date": "2026-12-12"
+   },
+   "id": "BM-GRAPH-0020",
+   "bucket": "graph",
+   "meaning_id": null,
+   "scoring": {
+    "layers": [
+     "intent",
+     "entity",
+     "answer",
+     "grounded"
+    ],
+    "pass_rule": "all_required_layers",
+    "tolerance_egp": 0.01,
+    "note": null
+   },
+   "provenance": {
+    "kb_file": "data/merged-v4.json",
+    "derivation": "5.0-4 graph bucket: generated from _graph.json edges (hash 2ed708c4801e4743) by generate-graph-bucket.js",
+    "inputs": [
+     "edge code_link prod:nitrox-plus-75 -> code:code:nitro-x:3"
+    ]
+   }
+  },
+  {
+   "tags": [
+    "5.0-4:graph",
+    "graph:code_lookup"
+   ],
+   "turns": [
+    "الكود *999*15# ده بتاع ايه؟"
+   ],
+   "expected_query": {
+    "intent": "code",
+    "service_line": null,
+    "category": null,
+    "payment_type": null,
+    "system_id": null,
+    "product_id": null,
+    "operation": null,
+    "metric": null
+   },
+   "expected_answer": {
+    "type": "code",
+    "product_ids": [
+     "nitro-15"
+    ],
+    "numbers": [],
+    "codes": [
+     "*999*15#"
+    ],
+    "must_include": [
+     "*999*15#",
+     "اشتراك Nitro 15"
+    ],
+    "must_not_include": [],
+    "subtype": "graph_code_lookup",
+    "successor_system_id": null
+   },
+   "source": {
+    "origin": "5.0-4-graph",
+    "date": "2026-12-12"
+   },
+   "id": "BM-GRAPH-0021",
+   "bucket": "graph",
+   "meaning_id": null,
+   "scoring": {
+    "layers": [
+     "intent",
+     "entity",
+     "answer",
+     "grounded"
+    ],
+    "pass_rule": "all_required_layers",
+    "tolerance_egp": 0.01,
+    "note": null
+   },
+   "provenance": {
+    "kb_file": "data/merged-v4.json",
+    "derivation": "5.0-4 graph bucket: generated from _graph.json edges (hash 2ed708c4801e4743) by generate-graph-bucket.js",
+    "inputs": [
+     "edge code_link prod:nitro-15 -> code:code:nitro:10"
+    ]
+   }
+  },
+  {
+   "tags": [
+    "5.0-4:graph",
+    "graph:code_lookup"
+   ],
+   "turns": [
+    "الكود *999*29# ده بتاع ايه؟"
+   ],
+   "expected_query": {
+    "intent": "code",
+    "service_line": null,
+    "category": null,
+    "payment_type": null,
+    "system_id": null,
+    "product_id": null,
+    "operation": null,
+    "metric": null
+   },
+   "expected_answer": {
+    "type": "code",
+    "product_ids": [
+     "nitro-29"
+    ],
+    "numbers": [],
+    "codes": [
+     "*999*29#"
+    ],
+    "must_include": [
+     "*999*29#",
+     "اشتراك Nitro 29"
+    ],
+    "must_not_include": [],
+    "subtype": "graph_code_lookup",
+    "successor_system_id": null
+   },
+   "source": {
+    "origin": "5.0-4-graph",
+    "date": "2026-12-12"
+   },
+   "id": "BM-GRAPH-0022",
+   "bucket": "graph",
+   "meaning_id": null,
+   "scoring": {
+    "layers": [
+     "intent",
+     "entity",
+     "answer",
+     "grounded"
+    ],
+    "pass_rule": "all_required_layers",
+    "tolerance_egp": 0.01,
+    "note": null
+   },
+   "provenance": {
+    "kb_file": "data/merged-v4.json",
+    "derivation": "5.0-4 graph bucket: generated from _graph.json edges (hash 2ed708c4801e4743) by generate-graph-bucket.js",
+    "inputs": [
+     "edge code_link prod:nitro-29 -> code:code:nitro:11"
+    ]
+   }
+  },
+  {
+   "tags": [
+    "5.0-4:graph",
+    "graph:code_lookup"
+   ],
+   "turns": [
+    "الكود *999*58# ده بتاع ايه؟"
+   ],
+   "expected_query": {
+    "intent": "code",
+    "service_line": null,
+    "category": null,
+    "payment_type": null,
+    "system_id": null,
+    "product_id": null,
+    "operation": null,
+    "metric": null
+   },
+   "expected_answer": {
+    "type": "code",
+    "product_ids": [
+     "nitro-58"
+    ],
+    "numbers": [],
+    "codes": [
+     "*999*58#"
+    ],
+    "must_include": [
+     "*999*58#",
+     "اشتراك Nitro 58"
+    ],
+    "must_not_include": [],
+    "subtype": "graph_code_lookup",
+    "successor_system_id": null
+   },
+   "source": {
+    "origin": "5.0-4-graph",
+    "date": "2026-12-12"
+   },
+   "id": "BM-GRAPH-0023",
+   "bucket": "graph",
+   "meaning_id": null,
+   "scoring": {
+    "layers": [
+     "intent",
+     "entity",
+     "answer",
+     "grounded"
+    ],
+    "pass_rule": "all_required_layers",
+    "tolerance_egp": 0.01,
+    "note": null
+   },
+   "provenance": {
+    "kb_file": "data/merged-v4.json",
+    "derivation": "5.0-4 graph bucket: generated from _graph.json edges (hash 2ed708c4801e4743) by generate-graph-bucket.js",
+    "inputs": [
+     "edge code_link prod:nitro-58 -> code:code:nitro:12"
+    ]
+   }
+  },
+  {
+   "tags": [
+    "5.0-4:graph",
+    "graph:code_lookup"
+   ],
+   "turns": [
+    "الكود *999*105# ده بتاع ايه؟"
+   ],
+   "expected_query": {
+    "intent": "code",
+    "service_line": null,
+    "category": null,
+    "payment_type": null,
+    "system_id": null,
+    "product_id": null,
+    "operation": null,
+    "metric": null
+   },
+   "expected_answer": {
+    "type": "code",
+    "product_ids": [
+     "nitro-105"
+    ],
+    "numbers": [],
+    "codes": [
+     "*999*105#"
+    ],
+    "must_include": [
+     "*999*105#",
+     "اشتراك Nitro 105"
+    ],
+    "must_not_include": [],
+    "subtype": "graph_code_lookup",
+    "successor_system_id": null
+   },
+   "source": {
+    "origin": "5.0-4-graph",
+    "date": "2026-12-12"
+   },
+   "id": "BM-GRAPH-0024",
+   "bucket": "graph",
+   "meaning_id": null,
+   "scoring": {
+    "layers": [
+     "intent",
+     "entity",
+     "answer",
+     "grounded"
+    ],
+    "pass_rule": "all_required_layers",
+    "tolerance_egp": 0.01,
+    "note": null
+   },
+   "provenance": {
+    "kb_file": "data/merged-v4.json",
+    "derivation": "5.0-4 graph bucket: generated from _graph.json edges (hash 2ed708c4801e4743) by generate-graph-bucket.js",
+    "inputs": [
+     "edge code_link prod:nitro-105 -> code:code:nitro:13"
+    ]
+   }
+  },
+  {
+   "tags": [
+    "5.0-4:graph",
+    "graph:code_unconfirmed"
+   ],
+   "turns": [
+    "الكود *600*4# ده بتاع ايه؟"
+   ],
+   "expected_query": {
+    "intent": "code",
+    "service_line": null,
+    "category": null,
+    "payment_type": null,
+    "system_id": null,
+    "product_id": null,
+    "operation": null,
+    "metric": null
+   },
+   "expected_answer": {
+    "type": "code",
+    "product_ids": [],
+    "numbers": [],
+    "codes": [
+     "*600*4#"
+    ],
+    "must_include": [
+     "*600*4#",
+     "قيد التأكيد"
+    ],
+    "must_not_include": [],
+    "subtype": "graph_code_unconfirmed",
+    "successor_system_id": null
+   },
+   "source": {
+    "origin": "5.0-4-graph",
+    "date": "2026-12-12"
+   },
+   "id": "BM-GRAPH-0025",
+   "bucket": "graph",
+   "meaning_id": null,
+   "scoring": {
+    "layers": [
+     "intent",
+     "entity",
+     "answer",
+     "grounded"
+    ],
+    "pass_rule": "all_required_layers",
+    "tolerance_egp": 0.01,
+    "note": null
+   },
+   "provenance": {
+    "kb_file": "data/merged-v4.json",
+    "derivation": "5.0-4 graph bucket: generated from _graph.json edges (hash 2ed708c4801e4743) by generate-graph-bucket.js",
+    "inputs": [
+     "code entity gencode:29 approval_status=قيد التأكيد"
+    ]
+   }
+  },
+  {
+   "tags": [
+    "5.0-4:graph",
+    "graph:system_of"
+   ],
+   "turns": [
+    "باقة WE Gold Home 600 تبع نظام ايه؟"
+   ],
+   "expected_query": {
+    "intent": "attribute",
+    "service_line": null,
+    "category": null,
+    "payment_type": null,
+    "system_id": "we-gold",
+    "product_id": "gold-home-600",
+    "operation": null,
+    "metric": null
+   },
+   "expected_answer": {
+    "type": "product",
+    "product_ids": [
+     "gold-home-600"
+    ],
+    "numbers": [
+     {
+      "value": 751.86,
+      "unit": "EGP",
+      "role": "price_incl",
+      "product_id": "gold-home-600",
+      "formula": null
+     }
+    ],
+    "codes": [],
+    "must_include": [
+     "WE Gold",
+     "WE Gold Home 600"
+    ],
+    "must_not_include": [],
+    "subtype": "graph_system_of",
+    "successor_system_id": null
+   },
+   "source": {
+    "origin": "5.0-4-graph",
+    "date": "2026-12-12"
+   },
+   "id": "BM-GRAPH-0026",
+   "bucket": "graph",
+   "meaning_id": null,
+   "scoring": {
+    "layers": [
+     "intent",
+     "entity",
+     "answer",
+     "grounded"
+    ],
+    "pass_rule": "all_required_layers",
+    "tolerance_egp": 0.01,
+    "note": null
+   },
+   "provenance": {
+    "kb_file": "data/merged-v4.json",
+    "derivation": "5.0-4 graph bucket: generated from _graph.json edges (hash 2ed708c4801e4743) by generate-graph-bucket.js",
+    "inputs": [
+     "edge belongs_to prod:gold-home-600 -> sys:we-gold"
+    ]
+   }
+  },
+  {
+   "tags": [
+    "5.0-4:graph",
+    "graph:system_of"
+   ],
+   "turns": [
+    "باقة SUPER 250GB تبع نظام ايه؟"
+   ],
+   "expected_query": {
+    "intent": "attribute",
+    "service_line": null,
+    "category": null,
+    "payment_type": null,
+    "system_id": "we-space",
+    "product_id": "space-super-250",
+    "operation": null,
+    "metric": null
+   },
+   "expected_answer": {
+    "type": "product",
+    "product_ids": [
+     "space-super-250"
+    ],
+    "numbers": [
+     {
+      "value": 450.3,
+      "unit": "EGP",
+      "role": "price_incl",
+      "product_id": "space-super-250",
+      "formula": null
+     }
+    ],
+    "codes": [],
+    "must_include": [
+     "WE Space",
+     "SUPER 250GB"
+    ],
+    "must_not_include": [],
+    "subtype": "graph_system_of",
+    "successor_system_id": null
+   },
+   "source": {
+    "origin": "5.0-4-graph",
+    "date": "2026-12-12"
+   },
+   "id": "BM-GRAPH-0027",
+   "bucket": "graph",
+   "meaning_id": null,
+   "scoring": {
+    "layers": [
+     "intent",
+     "entity",
+     "answer",
+     "grounded"
+    ],
+    "pass_rule": "all_required_layers",
+    "tolerance_egp": 0.01,
+    "note": null
+   },
+   "provenance": {
+    "kb_file": "data/merged-v4.json",
+    "derivation": "5.0-4 graph bucket: generated from _graph.json edges (hash 2ed708c4801e4743) by generate-graph-bucket.js",
+    "inputs": [
+     "edge belongs_to prod:space-super-250 -> sys:we-space"
+    ]
+   }
+  },
+  {
+   "tags": [
+    "5.0-4:graph",
+    "graph:system_of"
+   ],
+   "turns": [
+    "باقة WE Mix Plus 400 تبع نظام ايه؟"
+   ],
+   "expected_query": {
+    "intent": "attribute",
+    "service_line": null,
+    "category": null,
+    "payment_type": null,
+    "system_id": "we-mix-plus",
+    "product_id": "mixplus-400",
+    "operation": null,
+    "metric": null
+   },
+   "expected_answer": {
+    "type": "product",
+    "product_ids": [
+     "mixplus-400"
+    ],
+    "numbers": [
+     {
+      "value": 802.7,
+      "unit": "EGP",
+      "role": "price_incl",
+      "product_id": "mixplus-400",
+      "formula": null
+     }
+    ],
+    "codes": [],
+    "must_include": [
+     "WE Mix Plus",
+     "WE Mix Plus 400"
+    ],
+    "must_not_include": [],
+    "subtype": "graph_system_of",
+    "successor_system_id": null
+   },
+   "source": {
+    "origin": "5.0-4-graph",
+    "date": "2026-12-12"
+   },
+   "id": "BM-GRAPH-0028",
+   "bucket": "graph",
+   "meaning_id": null,
+   "scoring": {
+    "layers": [
+     "intent",
+     "entity",
+     "answer",
+     "grounded"
+    ],
+    "pass_rule": "all_required_layers",
+    "tolerance_egp": 0.01,
+    "note": null
+   },
+   "provenance": {
+    "kb_file": "data/merged-v4.json",
+    "derivation": "5.0-4 graph bucket: generated from _graph.json edges (hash 2ed708c4801e4743) by generate-graph-bucket.js",
+    "inputs": [
+     "edge belongs_to prod:mixplus-400 -> sys:we-mix-plus"
+    ]
+   }
+  },
+  {
+   "tags": [
+    "5.0-4:graph",
+    "graph:system_of"
+   ],
+   "turns": [
+    "باقة WE Ardy 40 (آجل شهري) تبع نظام ايه؟"
+   ],
+   "expected_query": {
+    "intent": "attribute",
+    "service_line": null,
+    "category": null,
+    "payment_type": null,
+    "system_id": "we-ardy-home",
+    "product_id": "ardy-40-m",
+    "operation": null,
+    "metric": null
+   },
+   "expected_answer": {
+    "type": "product",
+    "product_ids": [
+     "ardy-40-m"
+    ],
+    "numbers": [
+     {
+      "value": 45.6,
+      "unit": "EGP",
+      "role": "price_incl",
+      "product_id": "ardy-40-m",
+      "formula": null
+     }
+    ],
+    "codes": [],
+    "must_include": [
+     "WE أرضي منزلي",
+     "WE Ardy 40 (آجل شهري)"
+    ],
+    "must_not_include": [],
+    "subtype": "graph_system_of",
+    "successor_system_id": null
+   },
+   "source": {
+    "origin": "5.0-4-graph",
+    "date": "2026-12-12"
+   },
+   "id": "BM-GRAPH-0029",
+   "bucket": "graph",
+   "meaning_id": null,
+   "scoring": {
+    "layers": [
+     "intent",
+     "entity",
+     "answer",
+     "grounded"
+    ],
+    "pass_rule": "all_required_layers",
+    "tolerance_egp": 0.01,
+    "note": null
+   },
+   "provenance": {
+    "kb_file": "data/merged-v4.json",
+    "derivation": "5.0-4 graph bucket: generated from _graph.json edges (hash 2ed708c4801e4743) by generate-graph-bucket.js",
+    "inputs": [
+     "edge belongs_to prod:ardy-40-m -> sys:we-ardy-home"
+    ]
+   }
+  },
+  {
+   "tags": [
+    "5.0-4:graph",
+    "graph:system_of"
+   ],
+   "turns": [
+    "باقة Nitro 29 تبع نظام ايه؟"
+   ],
+   "expected_query": {
+    "intent": "attribute",
+    "service_line": null,
+    "category": null,
+    "payment_type": null,
+    "system_id": "nitro",
+    "product_id": "nitro-29",
+    "operation": null,
+    "metric": null
+   },
+   "expected_answer": {
+    "type": "product",
+    "product_ids": [
+     "nitro-29"
+    ],
+    "numbers": [
+     {
+      "value": 41.43,
+      "unit": "EGP",
+      "role": "price_incl",
+      "product_id": "nitro-29",
+      "formula": null
+     }
+    ],
+    "codes": [],
+    "must_include": [
+     "Nitro",
+     "Nitro 29"
+    ],
+    "must_not_include": [],
+    "subtype": "graph_system_of",
+    "successor_system_id": null
+   },
+   "source": {
+    "origin": "5.0-4-graph",
+    "date": "2026-12-12"
+   },
+   "id": "BM-GRAPH-0030",
+   "bucket": "graph",
+   "meaning_id": null,
+   "scoring": {
+    "layers": [
+     "intent",
+     "entity",
+     "answer",
+     "grounded"
+    ],
+    "pass_rule": "all_required_layers",
+    "tolerance_egp": 0.01,
+    "note": null
+   },
+   "provenance": {
+    "kb_file": "data/merged-v4.json",
+    "derivation": "5.0-4 graph bucket: generated from _graph.json edges (hash 2ed708c4801e4743) by generate-graph-bucket.js",
+    "inputs": [
+     "edge belongs_to prod:nitro-29 -> sys:nitro"
+    ]
+   }
+  },
+  {
+   "tags": [
+    "5.0-4:graph",
+    "graph:system_of"
+   ],
+   "turns": [
+    "باقة WE Life 375 تبع نظام ايه؟"
+   ],
+   "expected_query": {
+    "intent": "attribute",
+    "service_line": null,
+    "category": null,
+    "payment_type": null,
+    "system_id": "we-life",
+    "product_id": "life-375",
+    "operation": null,
+    "metric": null
+   },
+   "expected_answer": {
+    "type": "product",
+    "product_ids": [
+     "life-375"
+    ],
+    "numbers": [
+     {
+      "value": 428,
+      "unit": "EGP",
+      "role": "price_incl",
+      "product_id": "life-375",
+      "formula": null
+     }
+    ],
+    "codes": [],
+    "must_include": [
+     "WE Life",
+     "WE Life 375"
+    ],
+    "must_not_include": [],
+    "subtype": "graph_system_of",
+    "successor_system_id": null
+   },
+   "source": {
+    "origin": "5.0-4-graph",
+    "date": "2026-12-12"
+   },
+   "id": "BM-GRAPH-0031",
+   "bucket": "graph",
+   "meaning_id": null,
+   "scoring": {
+    "layers": [
+     "intent",
+     "entity",
+     "answer",
+     "grounded"
+    ],
+    "pass_rule": "all_required_layers",
+    "tolerance_egp": 0.01,
+    "note": null
+   },
+   "provenance": {
+    "kb_file": "data/merged-v4.json",
+    "derivation": "5.0-4 graph bucket: generated from _graph.json edges (hash 2ed708c4801e4743) by generate-graph-bucket.js",
+    "inputs": [
+     "edge belongs_to prod:life-375 -> sys:we-life"
+    ]
+   }
+  },
+  {
+   "tags": [
+    "5.0-4:graph",
+    "graph:same_system"
+   ],
+   "turns": [
+    "سعر WE Gold 600",
+    "ايه الباقات اللي على نفس النظام؟"
+   ],
+   "expected_query": {
+    "intent": "list",
+    "service_line": null,
+    "category": null,
+    "payment_type": null,
+    "system_id": "we-gold",
+    "product_id": null,
+    "operation": null,
+    "metric": null
+   },
+   "expected_answer": {
+    "type": "product",
+    "product_ids": [
+     "gold-home-300"
+    ],
+    "numbers": [
+     {
+      "value": 383,
+      "unit": "EGP",
+      "role": "price_incl",
+      "product_id": "gold-home-300",
+      "formula": null
+     }
+    ],
+    "codes": [],
+    "must_include": [
+     "WE Gold",
+     "383.00"
+    ],
+    "must_not_include": [],
+    "subtype": "graph_same_system",
+    "successor_system_id": null
+   },
+   "source": {
+    "origin": "5.0-4-graph",
+    "date": "2026-12-12"
+   },
+   "id": "BM-GRAPH-0032",
+   "bucket": "graph",
+   "meaning_id": null,
+   "scoring": {
+    "layers": [
+     "intent",
+     "entity",
+     "answer",
+     "grounded"
+    ],
+    "pass_rule": "all_required_layers",
+    "tolerance_egp": 0.01,
+    "note": null
+   },
+   "provenance": {
+    "kb_file": "data/merged-v4.json",
+    "derivation": "5.0-4 graph bucket: generated from _graph.json edges (hash 2ed708c4801e4743) by generate-graph-bucket.js",
+    "inputs": [
+     "edges belongs_to -> sys:we-gold (cheapest current = gold-home-300)"
+    ]
+   }
+  },
+  {
+   "tags": [
+    "5.0-4:graph",
+    "graph:same_system"
+   ],
+   "turns": [
+    "سعر WE Space SUPER 250GB",
+    "ايه الباقات اللي على نفس النظام؟"
+   ],
+   "expected_query": {
+    "intent": "list",
+    "service_line": null,
+    "category": null,
+    "payment_type": null,
+    "system_id": "we-space",
+    "product_id": null,
+    "operation": null,
+    "metric": null
+   },
+   "expected_answer": {
+    "type": "product",
+    "product_ids": [
+     "space-super-100"
+    ],
+    "numbers": [
+     {
+      "value": 171,
+      "unit": "EGP",
+      "role": "price_incl",
+      "product_id": "space-super-100",
+      "formula": null
+     }
+    ],
+    "codes": [],
+    "must_include": [
+     "WE Space",
+     "171.00"
+    ],
+    "must_not_include": [],
+    "subtype": "graph_same_system",
+    "successor_system_id": null
+   },
+   "source": {
+    "origin": "5.0-4-graph",
+    "date": "2026-12-12"
+   },
+   "id": "BM-GRAPH-0033",
+   "bucket": "graph",
+   "meaning_id": null,
+   "scoring": {
+    "layers": [
+     "intent",
+     "entity",
+     "answer",
+     "grounded"
+    ],
+    "pass_rule": "all_required_layers",
+    "tolerance_egp": 0.01,
+    "note": null
+   },
+   "provenance": {
+    "kb_file": "data/merged-v4.json",
+    "derivation": "5.0-4 graph bucket: generated from _graph.json edges (hash 2ed708c4801e4743) by generate-graph-bucket.js",
+    "inputs": [
+     "edges belongs_to -> sys:we-space (cheapest current = space-super-100)"
+    ]
+   }
+  },
+  {
+   "tags": [
+    "5.0-4:graph",
+    "graph:device"
+   ],
+   "turns": [
+    "جهاز Huawei CAT4 Router B320-923 بيتركب مع ايه؟"
+   ],
+   "expected_query": {
+    "intent": "attribute",
+    "service_line": null,
+    "category": null,
+    "payment_type": null,
+    "system_id": "we-air",
+    "product_id": "dev-huawei-cat4-router-b320-923",
+    "operation": null,
+    "metric": null
+   },
+   "expected_answer": {
+    "type": "product",
+    "product_ids": [
+     "dev-huawei-cat4-router-b320-923"
+    ],
+    "numbers": [
+     {
+      "value": 113.33,
+      "unit": "EGP",
+      "role": "price_incl",
+      "product_id": "dev-huawei-cat4-router-b320-923",
+      "formula": null
+     }
+    ],
+    "codes": [],
+    "must_include": [
+     "WE Air",
+     "تقسيط",
+     "113.33"
+    ],
+    "must_not_include": [],
+    "subtype": "graph_device",
+    "successor_system_id": null
+   },
+   "source": {
+    "origin": "5.0-4-graph",
+    "date": "2026-12-12"
+   },
+   "id": "BM-GRAPH-0034",
+   "bucket": "graph",
+   "meaning_id": null,
+   "scoring": {
+    "layers": [
+     "intent",
+     "entity",
+     "answer",
+     "grounded"
+    ],
+    "pass_rule": "all_required_layers",
+    "tolerance_egp": 0.01,
+    "note": null
+   },
+   "provenance": {
+    "kb_file": "data/merged-v4.json",
+    "derivation": "5.0-4 graph bucket: generated from _graph.json edges (hash 2ed708c4801e4743) by generate-graph-bucket.js",
+    "inputs": [
+     "edge belongs_to prod:dev-huawei-cat4-router-b320-923 -> sys:we-air (kind=device)"
+    ]
+   }
+  },
+  {
+   "tags": [
+    "5.0-4:graph",
+    "graph:device"
+   ],
+   "turns": [
+    "جهاز ZTE CAT6 Router MF296R بيتركب مع ايه؟"
+   ],
+   "expected_query": {
+    "intent": "attribute",
+    "service_line": null,
+    "category": null,
+    "payment_type": null,
+    "system_id": "we-air",
+    "product_id": "dev-zte-cat6-router-mf296r",
+    "operation": null,
+    "metric": null
+   },
+   "expected_answer": {
+    "type": "product",
+    "product_ids": [
+     "dev-zte-cat6-router-mf296r"
+    ],
+    "numbers": [
+     {
+      "value": 113.33,
+      "unit": "EGP",
+      "role": "price_incl",
+      "product_id": "dev-zte-cat6-router-mf296r",
+      "formula": null
+     }
+    ],
+    "codes": [],
+    "must_include": [
+     "WE Air",
+     "تقسيط",
+     "113.33"
+    ],
+    "must_not_include": [],
+    "subtype": "graph_device",
+    "successor_system_id": null
+   },
+   "source": {
+    "origin": "5.0-4-graph",
+    "date": "2026-12-12"
+   },
+   "id": "BM-GRAPH-0035",
+   "bucket": "graph",
+   "meaning_id": null,
+   "scoring": {
+    "layers": [
+     "intent",
+     "entity",
+     "answer",
+     "grounded"
+    ],
+    "pass_rule": "all_required_layers",
+    "tolerance_egp": 0.01,
+    "note": null
+   },
+   "provenance": {
+    "kb_file": "data/merged-v4.json",
+    "derivation": "5.0-4 graph bucket: generated from _graph.json edges (hash 2ed708c4801e4743) by generate-graph-bucket.js",
+    "inputs": [
+     "edge belongs_to prod:dev-zte-cat6-router-mf296r -> sys:we-air (kind=device)"
+    ]
+   }
+  },
+  {
+   "tags": [
+    "5.0-4:graph",
+    "graph:procedures"
+   ],
+   "turns": [
+    "ايه الإجراءات المرتبطة بنظام WE أرضي منزلي؟"
+   ],
+   "expected_query": {
+    "intent": "procedure",
+    "service_line": null,
+    "category": null,
+    "payment_type": null,
+    "system_id": "we-ardy-home",
+    "product_id": null,
+    "operation": null,
+    "metric": null
+   },
+   "expected_answer": {
+    "type": "product",
+    "product_ids": [],
+    "numbers": [],
+    "codes": [],
+    "must_include": [
+     "التعاقد على خط أرضي جديد (منزلي)"
+    ],
+    "must_not_include": [],
+    "subtype": "graph_procedures",
+    "successor_system_id": null
+   },
+   "source": {
+    "origin": "5.0-4-graph",
+    "date": "2026-12-12"
+   },
+   "id": "BM-GRAPH-0036",
+   "bucket": "graph",
+   "meaning_id": null,
+   "scoring": {
+    "layers": [
+     "intent",
+     "entity",
+     "answer",
+     "grounded"
+    ],
+    "pass_rule": "all_required_layers",
+    "tolerance_egp": 0.01,
+    "note": null
+   },
+   "provenance": {
+    "kb_file": "data/merged-v4.json",
+    "derivation": "5.0-4 graph bucket: generated from _graph.json edges (hash 2ed708c4801e4743) by generate-graph-bucket.js",
+    "inputs": [
+     "edges procedure_of -> sys:we-ardy-home"
+    ]
+   }
+  },
+  {
+   "tags": [
+    "5.0-4:graph",
+    "graph:fees"
+   ],
+   "turns": [
+    "ايه الرسوم المرتبطة بنظام WE أرضي منزلي؟"
+   ],
+   "expected_query": {
+    "intent": "price",
+    "service_line": null,
+    "category": null,
+    "payment_type": null,
+    "system_id": "we-ardy-home",
+    "product_id": null,
+    "operation": null,
+    "metric": null
+   },
+   "expected_answer": {
+    "type": "product",
+    "product_ids": [],
+    "numbers": [],
+    "codes": [],
+    "must_include": [
+     "ضريبة دمغة الخط (سنوية)"
+    ],
+    "must_not_include": [],
+    "subtype": "graph_fees",
+    "successor_system_id": null
+   },
+   "source": {
+    "origin": "5.0-4-graph",
+    "date": "2026-12-12"
+   },
+   "id": "BM-GRAPH-0037",
+   "bucket": "graph",
+   "meaning_id": null,
+   "scoring": {
+    "layers": [
+     "intent",
+     "entity",
+     "answer",
+     "grounded"
+    ],
+    "pass_rule": "all_required_layers",
+    "tolerance_egp": 0.01,
+    "note": null
+   },
+   "provenance": {
+    "kb_file": "data/merged-v4.json",
+    "derivation": "5.0-4 graph bucket: generated from _graph.json edges (hash 2ed708c4801e4743) by generate-graph-bucket.js",
+    "inputs": [
+     "edges fee_of -> sys:we-ardy-home"
+    ]
+   }
+  },
+  {
+   "tags": [
+    "5.0-4:graph",
+    "graph:franco"
+   ],
+   "turns": [
+    "eh badil telephonet?"
+   ],
+   "expected_query": {
+    "intent": "attribute",
+    "service_line": null,
+    "category": null,
+    "payment_type": null,
+    "system_id": "telephonet",
+    "product_id": null,
+    "operation": null,
+    "metric": null
+   },
+   "expected_answer": {
+    "type": "product",
+    "product_ids": [
+     "onehome-super-150"
+    ],
+    "numbers": [
+     {
+      "value": 342,
+      "unit": "EGP",
+      "role": "price_incl",
+      "product_id": "onehome-super-150",
+      "formula": null
+     }
+    ],
+    "codes": [],
+    "must_include": [
+     "موقوفة",
+     "OneHome"
+    ],
+    "must_not_include": [
+     "أول فاتورة"
+    ],
+    "subtype": "graph_successor_franco",
+    "successor_system_id": "we-onehome"
+   },
+   "source": {
+    "origin": "5.0-4-graph",
+    "date": "2026-12-12"
+   },
+   "id": "BM-GRAPH-0038",
+   "bucket": "graph",
+   "meaning_id": null,
+   "scoring": {
+    "layers": [
+     "intent",
+     "entity",
+     "answer",
+     "grounded"
+    ],
+    "pass_rule": "all_required_layers",
+    "tolerance_egp": 0.01,
+    "note": null
+   },
+   "provenance": {
+    "kb_file": "data/merged-v4.json",
+    "derivation": "5.0-4 graph bucket: generated from _graph.json edges (hash 2ed708c4801e4743) by generate-graph-bucket.js",
+    "inputs": [
+     "edge successor_of sys:telephonet -> sys:we-onehome (Franco phrasing)"
+    ]
+   }
+  },
+  {
+   "tags": [
+    "5.0-4:graph",
+    "graph:franco"
+   ],
+   "turns": [
+    "el code *707*29# da beta3 eh?"
+   ],
+   "expected_query": {
+    "intent": "attribute",
+    "service_line": null,
+    "category": null,
+    "payment_type": null,
+    "system_id": null,
+    "product_id": null,
+    "operation": null,
+    "metric": null
+   },
+   "expected_answer": {
+    "type": "code",
+    "product_ids": [
+     "superkix-29"
+    ],
+    "numbers": [],
+    "codes": [
+     "*707*29#"
+    ],
+    "must_include": [
+     "*707*29#",
+     "Super Kix"
+    ],
+    "must_not_include": [],
+    "subtype": "graph_code_franco",
+    "successor_system_id": null
+   },
+   "source": {
+    "origin": "5.0-4-graph",
+    "date": "2026-12-12"
+   },
+   "id": "BM-GRAPH-0039",
+   "bucket": "graph",
+   "meaning_id": null,
+   "scoring": {
+    "layers": [
+     "intent",
+     "entity",
+     "answer",
+     "grounded"
+    ],
+    "pass_rule": "all_required_layers",
+    "tolerance_egp": 0.01,
+    "note": null
+   },
+   "provenance": {
+    "kb_file": "data/merged-v4.json",
+    "derivation": "5.0-4 graph bucket: generated from _graph.json edges (hash 2ed708c4801e4743) by generate-graph-bucket.js",
+    "inputs": [
+     "edge code_link prod:superkix-29 -> code:code:super-kix:1 (Franco phrasing)"
+    ]
+   }
+  }
+ ]
+}
