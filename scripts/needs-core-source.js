@@ -44,6 +44,7 @@
     'kol': 'كل', 'shakhs': 'شخص', 'ashkhas': 'اشخاص', 'gaming': 'جيمنج', 'games': 'العاب', 'la3b': 'لعب',
     'sari3': 'سريع', 'sare3': 'سريع', 'sor3a': 'سرعه', 'sor3a': 'سرعه', 'giga': 'جيجا', 'gbs': 'جيجا',
     'shoghl': 'شغل', 'shoghl': 'شغل', 'elshoghl': 'الشغل', 'mahall': 'محل', 'elmahall': 'المحل',
+    'ma7al': 'محل', 'elma7al': 'المحل', 'ma7all': 'محل', 'maktab': 'مكتب', 'elMaktab': 'المكتب', 'sherka': 'شركه', 'sharka': 'شركه', 'elsharka': 'الشركه', 'business': 'بيزنس',
     'fatura': 'فاتوره', 'elfatura': 'الفاتوره', 'adfa3': 'ادفع', 'yedfa3': 'يدفع', 'akher': 'اخر',
     'we7dat': 'وحدات', 'wehdadat': 'وحدات', 'keteer': 'كتير', 'kteer': 'كتير', 'mokalmat': 'مكالمات',
     'a2al': 'اقل', 'arkhas': 'ارخص', 'ahsan': 'احسن', 'afdal': 'افضل', 'kwayes': 'كويس',
@@ -62,7 +63,15 @@
     'bel': 'بال', 'felsor3a': 'بالسرعة', 'mezanety': 'ميزانيتي', 'mezaneti': 'ميزانيتي', 'mezaneya': 'ميزانية',
     'zadet': 'زادت', 'b2et': 'بقت', 'ba2et': 'بقت', 'lo': 'لو', 'law': 'لو', 'a7san': 'احسن',
     'akbar': 'اكبر', 'a3la': 'اعلي', 'asra3': 'اسرع', 'sare3': 'سريع', 'sor3a': 'سرعه', 'fihom': 'فيهم',
-    'menhom': 'منهم', 'nerga3': 'نرجع', 'erga3': 'ارجع', 'mawdo3': 'موضوع', 'elmawdo3': 'الموضوع'
+    'menhom': 'منهم', 'nerga3': 'نرجع', 'erga3': 'ارجع', 'mawdo3': 'موضوع', 'elmawdo3': 'الموضوع',
+    /* 5.0-4 Franco graph vocabulary: «eh badil X» / «el code da
+       beta3 eh» / «el ba2a di tab3 nezam eh» / «eh el ba2at elly
+       3ala nafs el nezam» / «el gehaz da byerkeb ma3 eh» */
+    'eh': 'ايه', 'beta3': 'بتاع', 'bta3': 'بتاع', 'tab3': 'تبع', 'nezam': 'نظام', 'elnezam': 'النظام',
+    'gehaz': 'جهاز', 'elgehaz': 'الجهاز', 'byerkeb': 'بيتركب', 'byrkeb': 'بيتركب', 'nafs': 'نفس',
+    'elly': 'اللي', '3ala': 'على', 'ma3': 'مع', 'elcode': 'الكود', 'elkod': 'الكود',
+    'ba2at': 'باقات', 'elba2at': 'الباقات', 'elba2a': 'الباقه', 'badilo': 'بديله', 'badilha': 'بديلها',
+    'eghra2at': 'اجراءات', 'elrosom': 'الرسوم', 'rosom': 'رسوم', 'mortabta': 'مرتبطه', 'mortabt': 'مرتبط'
   };
   var ARABIZI_DIGIT = { '2': 'ا', '3': 'ع', '5': 'خ', '6': 'ط', '7': 'ح', '8': 'غ' };
   function isArabizi(raw) {
@@ -74,7 +83,7 @@
     return hits >= 1 && hits / toks.length >= 0.3;
   }
   function arabiziToArabic(raw) {
-    return String(raw || '').toLowerCase().split(/(\s+)/).map(function (part) {
+    var mapped = String(raw || '').toLowerCase().split(/(\s+)/).map(function (part) {
       if (!/\S/.test(part)) return part;
       var core = part.replace(/[^a-z0-9]/g, '');
       if (ARABIZI[core]) return part.replace(core, ARABIZI[core]);
@@ -83,6 +92,10 @@
       }
       return part;
     }).join('');
+    /* «lel ma7al» maps token-wise to «لل محل» — the Arabic
+       preposition joins its noun («للمحل»); downstream customer/
+       category patterns expect the joined form */
+    return mapped.replace(/(^|\s)لل\s+(محل|بيت|مكتب|شركه|موبايل|كافيه|مطعم)/g, '$1لل$2');
   }
 
   /* ---------- evidence spans ---------- */
