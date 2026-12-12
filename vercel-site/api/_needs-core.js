@@ -64,7 +64,15 @@
     'bel': 'بال', 'felsor3a': 'بالسرعة', 'mezanety': 'ميزانيتي', 'mezaneti': 'ميزانيتي', 'mezaneya': 'ميزانية',
     'zadet': 'زادت', 'b2et': 'بقت', 'ba2et': 'بقت', 'lo': 'لو', 'law': 'لو', 'a7san': 'احسن',
     'akbar': 'اكبر', 'a3la': 'اعلي', 'asra3': 'اسرع', 'sare3': 'سريع', 'sor3a': 'سرعه', 'fihom': 'فيهم',
-    'menhom': 'منهم', 'nerga3': 'نرجع', 'erga3': 'ارجع', 'mawdo3': 'موضوع', 'elmawdo3': 'الموضوع'
+    'menhom': 'منهم', 'nerga3': 'نرجع', 'erga3': 'ارجع', 'mawdo3': 'موضوع', 'elmawdo3': 'الموضوع',
+    /* 5.0-4 Franco graph vocabulary: «eh badil X» / «el code da
+       beta3 eh» / «el ba2a di tab3 nezam eh» / «eh el ba2at elly
+       3ala nafs el nezam» / «el gehaz da byerkeb ma3 eh» */
+    'eh': 'ايه', 'beta3': 'بتاع', 'bta3': 'بتاع', 'tab3': 'تبع', 'nezam': 'نظام', 'elnezam': 'النظام',
+    'gehaz': 'جهاز', 'elgehaz': 'الجهاز', 'byerkeb': 'بيتركب', 'byrkeb': 'بيتركب', 'nafs': 'نفس',
+    'elly': 'اللي', '3ala': 'على', 'ma3': 'مع', 'elcode': 'الكود', 'elkod': 'الكود',
+    'ba2at': 'باقات', 'elba2at': 'الباقات', 'elba2a': 'الباقه', 'badilo': 'بديله', 'badilha': 'بديلها',
+    'eghra2at': 'اجراءات', 'elrosom': 'الرسوم', 'rosom': 'رسوم', 'mortabta': 'مرتبطه', 'mortabt': 'مرتبط'
   };
   var ARABIZI_DIGIT = { '2': 'ا', '3': 'ع', '5': 'خ', '6': 'ط', '7': 'ح', '8': 'غ' };
   function isArabizi(raw) {
