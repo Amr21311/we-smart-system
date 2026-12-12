@@ -767,7 +767,7 @@
        never guess a package from a generic token. A named system in
        the same question («جولد 600 سعرها كام») sets systemId and
        suppresses the ambiguity below. */
-    var pronounDeictic = /(سعرها|سرعتها|سعتها|دقايقها|دقائقها|كودها|اشتراكها|الغايها|الغائها|الغاءها|فيها كام|فيه كام جيجا)/.test(q);
+    var pronounDeictic = /(سعرها|سرعتها|سعتها|دقايقها|دقائقها|كودها|اشتراكها|الغايها|الغائها|الغاءها|سعره|سرعته|سعته|دقايقه|كوده|اشتراكه|تمنه|تمنها|ثمنه|ثمنها|فيها كام|فيه كام جيجا)/.test(q);
     /* glued conjunction forms («طب ودي بكام؟») are deictic too */
     var deictic = /(^|\s)(دي|ده|دول|ودي|وده)(\s|$|؟|\?)/.test(q) || /(الباقه دي|النظام ده|العرض ده|الباقة دي)/.test(q) || toks.indexOf('دي') !== -1 || toks.indexOf('ده') !== -1 || toks.indexOf('ودي') !== -1 || toks.indexOf('وده') !== -1 || pronounDeictic
       /* 5.0-3: comparison-set references are deictic («قارنهم»,

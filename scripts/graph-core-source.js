@@ -449,6 +449,78 @@
     });
     return out;
   }
+  /* bare digit code variants («990 51», «الكود ٩٩٠»): reconstruct a
+     code string ONLY when the ask is code-like (no service-name
+     descriptor tokens beyond كود+digits+scaffolding — «كود 500
+     دقيقة» is a service ask, never a digit variant) and the
+     reconstructed code exists in the graph */
+  function codeVariant(g, rawText) {
+    var t = normalize(rawText);
+    var rest = t.replace(/(كود|الكود)/g, '').replace(/\d+/g, '').replace(/[*#؟?]/g, '').replace(/(ده|بتاع|ايه|معني|معناه|يعني|بيعمل|لايه)/g, '').trim();
+    if (rest) return null;
+    var pair = t.match(/(\d{3})\s+(\d{1,3})/);
+    if (pair) { var pc = '*' + pair[1] + '*' + pair[2] + '#'; if (codeLookup(g, pc).length) return pc; }
+    var dig = t.match(/(?:كود|الكود)\s*\*?\s*(\d{3,5})\s*#?/);
+    if (dig) { var dc = '*' + dig[1] + '#'; if (codeLookup(g, dc).length) return dc; if (codeLookup(g, dig[1]).length) return dig[1]; }
+    return null;
+  }
+  /* two systems named in one text, first-mentioned first */
+  function twoSystems(g, text) {
+    var qt = tokensOf(text), hits = [];
+    (g.nodes || []).forEach(function (n) {
+      if (n.type !== 'system') return;
+      var dt = distinctive(tokensOf((n.name_en || '') + ' ' + String(n.label || '').split('—')[0])).filter(function (x) { return x.length >= 3; });
+      if (dt.length && dt.every(function (x) { return qt.indexOf(x) !== -1; })) hits.push({ system_id: n.system_id, label: n.label, pos: Math.min.apply(null, dt.map(function (x) { return qt.indexOf(x); })) });
+    });
+    hits.sort(function (a, b) { return a.pos - b.pos; });
+    return hits;
+  }
+  function relationOf(g, aId, bId) {
+    var relA = relatedSystems(g, aId), relB = relatedSystems(g, bId);
+    return { direct: relA.some(function (r) { return r.system_id === bId; }), relA: relA, relB: relB, shared: relA.filter(function (r) { return relB.some(function (x) { return x.system_id === r.system_id; }); }) };
+  }
+  /* answer-text builders live here (lazy-loaded core) so the
+     precached chat bundle stays inside its weight cap; labels are
+     escaped here, numbers never enter (exHtml is composed by the
+     caller from KB-locked values) */
+  function escHtml(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+  function currentSuccessorHtml(label, code, prodName, exHtml) {
+    var h = '📌 <b>' + escHtml(label) + '</b> نظام حالي شغال — مفيش بديل (خليفة) مسجل له؛ البديل المسجل للأنظمة الموقوفة بس.';
+    if (code) h += '<br>الكود ده (<b dir="ltr">' + escHtml(code) + '</b>) تبع النظام الحالي ده' + (prodName ? ' ومرتبط بباقة <b>' + escHtml(prodName) + '</b>' : '') + '.';
+    if (exHtml) h += '<br>أقرب باقة في نفس النظام: ' + exHtml;
+    h += '<br>لو قصدك بديل باقة معينة قولي اسمها وأرشحلك بدائلها.';
+    return h;
+  }
+  function successorHtml(label, sucLabel, exName, exPriceTxt) {
+    var h = '<div class="chat-warn">🕰️ <b>' + escHtml(label) + '</b> من باقات Grandfather <b>الموقوفة</b> — مش متاحة للبيع أو التحويل إليها، والمعلومات مرجع للمشتركين فيها فعليًا بس.</div>';
+    h += 'البديل الحالي المسجل: <b>' + escHtml(sucLabel) + '</b>' + (exName ? ' — يبدأ من <b>' + escHtml(exName) + '</b> بـ' + exPriceTxt + '/شهر بالمكافئ الشهري شامل الضريبة' : '') + '.';
+    return h;
+  }
+  var OP_AR = { activation: 'اشتراك/تفعيل', cancellation: 'إلغاء', inquiry: 'استعلام', renewal: 'تجديد', modification: 'تعديل', other: 'خدمة' };
+  function codeRowHtml(x, sysLabel, prodName, sucLabel, level) {
+    var row = '<div class="chat-item">📟 <b dir="ltr">' + escHtml(x.code) + '</b> — ' + escHtml(x.usage || '') + (x.operation ? ' (' + escHtml(OP_AR[x.operation] || x.operation) + ')' : '') + (sysLabel ? ' <span class="badge">' + escHtml(sysLabel) + '</span>' : '') + (level ? ' <span class="badge">' + escHtml(level) + '</span>' : '') + (prodName ? '<br>مرتبط بباقة: <b>' + escHtml(prodName) + '</b>' : '');
+    if (x.approval_status === 'قيد التأكيد') row += '<br><span class="badge amber">قيد التأكيد — نوع العملية لسه مش مؤكد نهائيًا، أكّده من السيستم الحي قبل التنفيذ</span>';
+    if (x.approval_status === 'conflict') row += '<br><span class="badge amber">متعارض في البيانات — أكّد من السيستم الحي قبل التنفيذ</span>';
+    if (sucLabel !== null && sucLabel !== undefined) row += '<br>🕰️ نظام Grandfather <b>موقوف</b> — الكود مرجع للمشتركين فيه فعليًا بس' + (sucLabel ? '. البديل الحالي: <b>' + escHtml(sucLabel) + '</b>' : '') + '.';
+    return row + '</div>';
+  }
+  function sameSystemHeadHtml(sysLabel, count, isGF) {
+    if (isGF) return '<div class="chat-warn">🕰️ نظام <b>' + escHtml(sysLabel) + '</b> من باقات Grandfather <b>الموقوفة</b> — باقاته مرجع للمشتركين فيه فعليًا بس، ومش متاح الاشتراك أو التحويل إليه:</div>';
+    return '🗂️ باقات نظام <b>' + escHtml(sysLabel) + '</b> الحالية (' + count + ' باقة):<br>';
+  }
+  function deviceInstallmentHtml(down20, monthly20, down50, monthly50, note) {
+    return '<br>🧾 تقسيط مسجل في بيانات الشركة: مقدم 20% (' + down20 + ') وقسط ' + monthly20 + '/شهر على 12 شهر، أو مقدم 50% (' + down50 + ') وقسط ' + monthly50 + '/شهر على 12 شهر.' + (note ? '<br>⚠️ ' + escHtml(note) : '');
+  }
+  function relationHtml(aLabel, bLabel, R) {
+    var nA = '<b>' + escHtml(aLabel) + '</b>', nB = '<b>' + escHtml(bLabel) + '</b>';
+    var relLine = function (n, rel) { return '<br>• ارتباطات ' + n + ': ' + (rel.length ? rel.slice(0, 4).map(function (r) { return '<b>' + escHtml(r.label) + '</b>'; }).join('، ') : 'مفيش ارتباطات مسجلة') + '.'; };
+    var h = R.direct
+      ? '🔗 فيه ارتباط مسجل بين ' + nA + ' و' + nB + ' (مرجع متقاطع في بيانات الشركة).'
+      : '🔗 مفيش علاقة مباشرة مسجلة بين ' + nA + ' و' + nB + ' — ارتباطات كل نظام المسجلة:';
+    h += relLine(nA, R.relA) + relLine(nB, R.relB);
+    if (!R.direct && R.shared.length) h += '<br>والاتنين مرتبطين بـ: ' + R.shared.slice(0, 3).map(function (r) { return '<b>' + escHtml(r.label) + '</b>'; }).join('، ') + ' (ارتباطات منفصلة).';
+    return h;
+  }
   function validateGraph(g) {
     var ids = {}; (g.nodes || []).forEach(function (n) { ids[n.id] = 1; });
     var dangling = (g.edges || []).filter(function (e) { return !ids[e.from] || !ids[e.to]; });
@@ -492,6 +564,15 @@
     feesFor: feesFor,
     conflictsFor: conflictsFor,
     relatedSystems: relatedSystems,
+    codeVariant: codeVariant,
+    twoSystems: twoSystems,
+    relationOf: relationOf,
+    currentSuccessorHtml: currentSuccessorHtml,
+    relationHtml: relationHtml,
+    successorHtml: successorHtml,
+    codeRowHtml: codeRowHtml,
+    sameSystemHeadHtml: sameSystemHeadHtml,
+    deviceInstallmentHtml: deviceInstallmentHtml,
     validateGraph: validateGraph,
     verifyClaim: verifyClaim,
     nodeOf: nodeOf,
