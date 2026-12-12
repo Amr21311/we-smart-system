@@ -24,7 +24,7 @@
     { id: 'budget_honesty', label_ar: 'صدق الميزانية', source_ar: 'حالات الميزانية — لا تجاوز غير مُعلن' },
     { id: 'context_followup', label_ar: 'متابعة السياق', source_ar: 'محادثات متعددة الأدوار — صحة إجابة المتابعة' },
     { id: 'franco', label_ar: 'دقة الفرانكو', source_ar: 'أسئلة فرانكو (حروف لاتينية) — صحة الإجابة' },
-    { id: 'latency', label_ar: 'زمن الاستجابة', source_ar: 'قياس زمن المساعد p50/p95 بالملي ثانية' }
+    { id: 'latency', label_ar: 'زمن الاستجابة', source_ar: 'أساس مثبت لزمن المساعد p50/p95 بالملي ثانية — يعاد قياسه في كل بوابة جودة' }
   ];
 
   function ratio(x) {
@@ -48,12 +48,26 @@
     var ca = t.correct_abstention || { num: 0, den: 0 };
     var fa = t.false_abstention || { num: 0, den: 0 };
     var abst = ratio({ num: ca.num + (fa.den - fa.num), den: ca.den + fa.den });
+    /* Sub-metric detail is part of the metric, never hidden behind
+       the headline: entity per-slot (weakest slot visible) and
+       numeric per-number + code accuracy ride along when measured. */
+    var entityDetail = null;
+    if (t.entity_slots) {
+      entityDetail = { slots: {} };
+      Object.keys(t.entity_slots).forEach(function (k) { entityDetail.slots[k] = ratio(t.entity_slots[k]); });
+    }
+    var numericDetail = null;
+    if (t.numeric_number || t.code) {
+      numericDetail = {};
+      if (t.numeric_number) numericDetail.per_number = ratio(t.numeric_number);
+      if (t.code) numericDetail.code = ratio(t.code);
+    }
     var out = [
       metric(byId.intent, ratio(t.intent)),
-      metric(byId.entity, ratio(t.entity_all_slots)),
+      metric(byId.entity, ratio(t.entity_all_slots), entityDetail),
       metric(byId.retrieval_recall3, ratio(t.retrieval_recall3)),
       metric(byId.answer, ratio(t.answer)),
-      metric(byId.numeric, ratio(t.numeric_case)),
+      metric(byId.numeric, ratio(t.numeric_case), numericDetail),
       metric(byId.groundedness, ratio(t.grounded)),
       metric(byId.abstention, abst, { correct_abstention: ratio(ca), false_abstention: ratio(fa) }),
       metric(byId.gf_guard, ratio(s.gf_guard), s.gf_guard && s.gf_guard.detail ? s.gf_guard.detail : null),
@@ -73,19 +87,49 @@
      is a HARD drop (gate fails via tests/quality-center-test.js);
      latency p95 above 1.2x baseline is a loud WARNING (the existing
      benchmark-test latency convention), never silent. */
+  /* Denominator integrity (adversarial review 2026-12-12): the guard
+     iterates the PINNED baselines, so a metric that is missing,
+     zeroed, denominator-shrunk, or inflated (num>den) is a HARD
+     drop — shrinking the case set can never manufacture a pass.
+     Latency warns on missing p50/p95, >1.2x on either, or a shrunk
+     sample; silence is never an option. */
   function compareBaselines(metrics, baselines) {
     var drops = [], warnings = [];
-    (metrics || []).forEach(function (m) {
-      var b = (baselines || {})[m.id];
-      if (!b) return;
-      if (m.id === 'latency') {
-        if (b.p95_ms != null && m.p95_ms != null && m.p95_ms > b.p95_ms * 1.2) {
-          warnings.push({ id: m.id, from_p95_ms: b.p95_ms, to_p95_ms: m.p95_ms });
+    var byId = {};
+    (metrics || []).forEach(function (m) { if (m && m.id) byId[m.id] = m; });
+    Object.keys(baselines || {}).forEach(function (id) {
+      var b = baselines[id], m = byId[id];
+      if (id === 'latency') {
+        if (!m) { warnings.push({ id: id, reason: 'missing' }); return; }
+        if (b.p95_ms != null && (m.p95_ms == null || m.p95_ms > b.p95_ms * 1.2)) {
+          warnings.push({ id: id, reason: m.p95_ms == null ? 'p95_missing' : 'p95_slow',
+            from_p95_ms: b.p95_ms, to_p95_ms: m.p95_ms != null ? m.p95_ms : null });
+        }
+        if (b.p50_ms != null && (m.p50_ms == null || m.p50_ms > b.p50_ms * 1.2)) {
+          warnings.push({ id: id, reason: m.p50_ms == null ? 'p50_missing' : 'p50_slow',
+            from_p50_ms: b.p50_ms, to_p50_ms: m.p50_ms != null ? m.p50_ms : null });
+        }
+        if (b.n > 0 && !(m.den >= b.n)) {
+          warnings.push({ id: id, reason: 'sample_shrink', from_n: b.n, to_n: m.den || 0 });
         }
         return;
       }
-      if (b.den > 0 && m.den > 0 && (m.num / m.den) < (b.num / b.den) - 1e-9) {
-        drops.push({ id: m.id, from: { num: b.num, den: b.den }, to: { num: m.num, den: m.den } });
+      if (!m) {
+        drops.push({ id: id, reason: 'missing', from: { num: b.num, den: b.den }, to: null });
+        return;
+      }
+      if (!(m.den > 0) || m.num == null || m.num < 0 || m.num > m.den) {
+        drops.push({ id: id, reason: 'invalid', from: { num: b.num, den: b.den },
+          to: { num: m.num != null ? m.num : null, den: m.den || 0 } });
+        return;
+      }
+      if (b.den > 0 && m.den < b.den) {
+        drops.push({ id: id, reason: 'denominator_shrink',
+          from: { num: b.num, den: b.den }, to: { num: m.num, den: m.den } });
+        return;
+      }
+      if (b.den > 0 && (m.num / m.den) < (b.num / b.den) - 1e-9) {
+        drops.push({ id: id, reason: 'ratio_drop', from: { num: b.num, den: b.den }, to: { num: m.num, den: m.den } });
       }
     });
     return { drops: drops, warnings: warnings };

@@ -3652,6 +3652,7 @@ async function qualityHandler(req, res) {
     }
     if (op === 'record-run') {
       const run = await qualitystore.recordRun(qualitySnapshot, auth.role);
+      if (run.error) { res.status(409).json({ ok: false, reason: 'cap_reached', error: run.error }); return; }
       await audit.log(auth.role, 'quality_record_run', run.id, {});
       res.status(200).json({ ok: true, run: run });
       return;

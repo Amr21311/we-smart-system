@@ -118,7 +118,9 @@ async function deleteField(field) {
 function toLatinDigits(s) {
   return String(s == null ? '' : s)
     .replace(/[٠-٩]/g, function (d) { return String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)); })
-    .replace(/[۰-۹]/g, function (d) { return String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)); });
+    .replace(/[۰-۹]/g, function (d) { return String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)); })
+    .replace(/[０-９]/g, function (d) { return String('０１２３４５６７８９'.indexOf(d)); })
+    .replace(/[⓪①-⑨]/g, function (d) { return String('⓪①②③④⑤⑥⑦⑧⑨'.indexOf(d)); });
 }
 /* Redact customer PII (Phase 9 M10 — formatting-proof):
    - emails
@@ -132,6 +134,7 @@ function toLatinDigits(s) {
    Prices/codes/dates are short digit groups and survive. */
 function isPiiDigits(digits) {
   if (/^(?:0020|20)?01[0125]\d{8}$/.test(digits)) return true;
+  if (/^1[0125]\d{8}$/.test(digits)) return true; /* mobile without trunk 0 */
   if (/^(?:0020|20)?0?[23]\d{7,8}$/.test(digits) && digits.length >= 9) return true;
   if (/^\d{14}$/.test(digits)) return true;
   if (digits.length >= 11) return true;
@@ -140,14 +143,40 @@ function isPiiDigits(digits) {
 function redactPii(text) {
   let s = toLatinDigits(text);
   let hit = false;
-  s = s.replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g, function () { hit = true; return '[بريد محذوف]'; });
-  s = s.replace(/\+?\d[\d\s.\-]{6,}\d/g, function (seq) {
+  s = s.replace(/[A-Za-z0-9._%+-]+\s*@\s*[A-Za-z0-9.-]+\s*\.\s*[A-Za-z]{2,}/g, function () { hit = true; return '[بريد محذوف]'; });
+  /* separators include parentheses/slash/underscore/comma/Arabic comma
+     and zero-width chars — formatting must not bypass redaction
+     (adversarial review 2026-12-12). Prices/dates/codes are short
+     groups and still survive via isPiiDigits. */
+  s = s.replace(/\+?\d[\d\s.\-_\/(),،\u200b-\u200f\ufeff]{6,}\d/g, function (seq) {
     const digits = seq.replace(/\D/g, '');
     if (isPiiDigits(digits)) { hit = true; return '[رقم محذوف]'; }
     return seq;
   });
   s = s.replace(/\b\d{11,}\b/g, function () { hit = true; return '[رقم محذوف]'; });
   return { text: s, redacted: hit };
+}
+/* Cross-field PII: a number split across text fields (tail of one,
+   head of another) must not survive in pieces. If the full
+   concatenation or any ordered pair exposes a PII sequence that no
+   single field exposes alone, hard-scrub digit runs in EVERY field
+   (partial digits are the leak). Returns {texts, redacted}. */
+function scrubCrossField(texts) {
+  const arr = (texts || []).map(function (x) { return String(x == null ? '' : x); });
+  const singles = arr.map(function (x) { return redactPii(x).redacted; });
+  let cross = false;
+  const combos = [arr.join(' ')];
+  for (let i = 0; i < arr.length; i++) {
+    for (let j = 0; j < arr.length; j++) {
+      if (i !== j) combos.push(arr[i] + ' ' + arr[j]);
+    }
+  }
+  for (const c of combos) { if (redactPii(c).redacted) { cross = true; break; } }
+  if (!cross || singles.every(Boolean)) return { texts: arr, redacted: false };
+  const hard = function (s) {
+    return s.replace(/\d[\d\s.\-_\/(),،\u200b-\u200f\ufeff]{1,}\d|\d{2,}/g, '[رقم محذوف]');
+  };
+  return { texts: arr.map(hard), redacted: true };
 }
 function cleanText(v, max) {
   const raw = String(v == null ? '' : v).replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max || 500);
@@ -171,14 +200,9 @@ function sanitizeFeedback(body, role) {
   /* M10: a number split across fields (question tail + note head)
      must not survive — re-check the concatenated text and redact
      every field again if the combination exposes a PII sequence. */
-  const combined = redactPii(q.text + ' ' + a.text + ' ' + n.text);
-  let crossRedacted = false;
-  if (combined.redacted && !q.redacted && !a.redacted && !n.redacted) {
-    crossRedacted = true;
-    q.text = redactPii(q.text).text;
-    a.text = redactPii(a.text).text;
-    n.text = redactPii(n.text).text;
-  }
+  const cross = scrubCrossField([q.text, a.text, n.text]);
+  const crossRedacted = cross.redacted;
+  if (crossRedacted) { q.text = cross.texts[0]; a.text = cross.texts[1]; n.text = cross.texts[2]; }
   const hint = DEFECT_CLASSES.indexOf(body.class_hint) !== -1 ? body.class_hint : null;
   const now = new Date().toISOString();
   return {
@@ -411,7 +435,7 @@ function _reset() { mem.feedback = {}; mem.events = {}; mem.snapshots = {}; mem.
 
 module.exports = {
   backend: backend, DEFECT_CLASSES: DEFECT_CLASSES, FEEDBACK_STATUSES: FEEDBACK_STATUSES, EVENT_TYPES: EVENT_TYPES,
-  sanitizeFeedback: sanitizeFeedback, sanitizeEvent: sanitizeEvent, redactPii: redactPii, cleanText: cleanText, qhashOf: qhashOf,
+  sanitizeFeedback: sanitizeFeedback, sanitizeEvent: sanitizeEvent, redactPii: redactPii, scrubCrossField: scrubCrossField, cleanText: cleanText, qhashOf: qhashOf,
   putFeedback: putFeedback, putEvent: putEvent, getFeedback: getFeedback, updateFeedback: updateFeedback,
   listFeedback: listFeedback, listEvents: listEvents, findDuplicate: findDuplicate, findEventDuplicate: findEventDuplicate,
   digest: digest, summary: summary, _reset: _reset,

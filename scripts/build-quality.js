@@ -89,8 +89,11 @@ function buildQualitySnapshot() {
     numeric: r => r.num_results.length > 0 && !r.numeric_ok,
     groundedness: r => !r.grounded_ok,
     abstention: r => !r.abstention_ok,
-    gf_guard: r => isGf(byId[r.id]) && !r.must_not_ok,
-    budget_honesty: r => isBudget(byId[r.id]) && !r.must_not_ok,
+    /* drill-down counts wrong ANSWERS too, not only guard
+       violations — a 100% honesty headline must not show 0 failing
+       while most answers in the slice are wrong. */
+    gf_guard: r => isGf(byId[r.id]) && (!r.must_not_ok || !r.answer_ok),
+    budget_honesty: r => isBudget(byId[r.id]) && (!r.must_not_ok || !r.answer_ok),
     context_followup: r => isContext(byId[r.id]) && !r.answer_ok,
     franco: r => isFranco(byId[r.id]) && !r.answer_ok,
     latency: () => false

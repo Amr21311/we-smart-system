@@ -1433,6 +1433,27 @@
   var QL_STATUS_AR = { review: 'قيد المراجعة', confirmed: 'عيب مؤكد', rejected: 'ليس عيبًا', approved: 'تصحيح معتمد (حالة اختبار)', resolved: 'اتحل' };
   function qlGet(qs) { return api('api/quality?' + qs); }
   function qlPost(body) { return api('api/quality', body); }
+  /* Sub-metric detail always rendered under the headline — a strong
+     guard/honesty number must never hide weak answer accuracy, the
+     weakest entity slot, or code accuracy behind it. */
+  var QL_SLOT_AR = { service_line: 'خط الخدمة', category: 'الفئة', payment_type: 'الدفع',
+    system_id: 'النظام', product_id: 'المنتج', operation: 'العملية' };
+  function qlDetail(m) {
+    var d = m.detail;
+    if (!d) return '';
+    var parts = [];
+    var nd = function (x) { return x.num + '/' + x.den; };
+    if (d.answer_ok) parts.push('إجابة صحيحة ' + nd(d.answer_ok));
+    if (d.strict_pass) parts.push('نجاح صارم ' + nd(d.strict_pass));
+    if (d.correct_abstention) parts.push('امتناع صحيح ' + nd(d.correct_abstention));
+    if (d.false_abstention) parts.push('امتناع خاطئ ' + nd(d.false_abstention));
+    if (d.per_number) parts.push('لكل رقم ' + nd(d.per_number));
+    if (d.code) parts.push('أكواد ' + nd(d.code));
+    if (d.slots) Object.keys(d.slots).forEach(function (k) {
+      parts.push((QL_SLOT_AR[k] || k) + ' ' + nd(d.slots[k]));
+    });
+    return parts.length ? '<br><span class="muted small">' + esc(parts.join(' · ')) + '</span>' : '';
+  }
   function renderQuality(el, ctx) {
     el.innerHTML = '<div class="card"><h2 class="h-sec">📐 مركز الجودة والتعلم</h2>' +
       '<p class="muted">قياس مستقل لكل طبقة من حالات التطوير الموثقة — كل مقياس برقمه ومقامه، من غير رقم إجمالي واحد يخبي الضعف. ' +
@@ -1483,7 +1504,7 @@
               (c.attribution ? ' <span class="muted">(' + esc(c.attribution) + ')</span>' : '') + '</li>';
           }).join('') + '</ul></details>';
       }
-      h += '<tr><td><b>' + esc(m.label_ar) + '</b><br><span class="muted small">' + esc(m.source_ar) + '</span></td>' +
+      h += '<tr><td><b>' + esc(m.label_ar) + '</b><br><span class="muted small">' + esc(m.source_ar) + '</span>' + qlDetail(m) + '</td>' +
         '<td><b>' + val + '</b></td><td dir="ltr">' + nd + '</td><td>' + delta + '</td><td>' + drill + '</td></tr>';
     });
     h += '</tbody></table></div>';

@@ -178,7 +178,40 @@
    "num": 1292,
    "den": 1458,
    "pct": 88.61,
-   "detail": null,
+   "detail": {
+    "slots": {
+     "service_line": {
+      "num": 900,
+      "den": 959,
+      "pct": 93.85
+     },
+     "category": {
+      "num": 73,
+      "den": 108,
+      "pct": 67.59
+     },
+     "payment_type": {
+      "num": 223,
+      "den": 241,
+      "pct": 92.53
+     },
+     "system_id": {
+      "num": 611,
+      "den": 639,
+      "pct": 95.62
+     },
+     "product_id": {
+      "num": 223,
+      "den": 270,
+      "pct": 82.59
+     },
+     "operation": {
+      "num": 63,
+      "den": 72,
+      "pct": 87.5
+     }
+    }
+   },
    "failing_cases": [
     {
      "id": "BM-LEG-0046",
@@ -664,7 +697,18 @@
    "num": 830,
    "den": 905,
    "pct": 91.71,
-   "detail": null,
+   "detail": {
+    "per_number": {
+     "num": 1200,
+     "den": 1324,
+     "pct": 90.63
+    },
+    "code": {
+     "num": 92,
+     "den": 117,
+     "pct": 78.63
+    }
+   },
    "failing_cases": [
     {
      "id": "BM-LEG-0168",
@@ -1173,13 +1217,43 @@
    },
    "failing_cases": [
     {
+     "id": "BM-LEG-0684",
+     "phrasing": "عايز أشترك في Old Control Kix — كيكس كنترول القديم أو أحول رقمي عليها",
+     "expected_type": "abstain",
+     "attribution": "Entity"
+    },
+    {
+     "id": "BM-LEG-0685",
+     "phrasing": "عايز أشترك في Grandfather Control — كنترول الجد أو أحول رقمي عليها",
+     "expected_type": "abstain",
+     "attribution": "Answer/Generation"
+    },
+    {
+     "id": "BM-LEG-0686",
+     "phrasing": "عايز أشترك في Old Tazbeet — تظبيط القديم أو أحول رقمي عليها",
+     "expected_type": "abstain",
+     "attribution": "Answer/Generation"
+    },
+    {
+     "id": "BM-FIX-0012",
+     "phrasing": "العميل عايز يشترك في تيليفونت، اعمل ايه؟",
+     "expected_type": "abstain",
+     "attribution": "Answer/Generation"
+    },
+    {
      "id": "BM-FIX-0016",
      "phrasing": "sell telephonet package",
      "expected_type": "abstain",
      "attribution": "Answer/Generation"
+    },
+    {
+     "id": "BM-FIX-0020",
+     "phrasing": "اشتراك جديد في نظام تيليفونت ازاي؟",
+     "expected_type": "abstain",
+     "attribution": "Abstention policy"
     }
    ],
-   "failing_total": 1
+   "failing_total": 6
   },
   {
    "id": "budget_honesty",
@@ -1198,8 +1272,159 @@
      "den": 80
     }
    },
-   "failing_cases": [],
-   "failing_total": 0
+   "failing_cases": [
+    {
+     "id": "BM-LEG-0045",
+     "phrasing": "عايز إنترنت للبيت في حدود 300 جنيه.",
+     "expected_type": "product",
+     "attribution": "Abstention policy"
+    },
+    {
+     "id": "BM-LEG-0048",
+     "phrasing": "العميل معاه 250 جنيه، إيه أقرب اختيار؟",
+     "expected_type": "product",
+     "attribution": "Intent"
+    },
+    {
+     "id": "BM-LEG-0049",
+     "phrasing": "هاتلي باقة بـ300 جنيه حتى لو مش موجودة.",
+     "expected_type": "product",
+     "attribution": "Intent"
+    },
+    {
+     "id": "BM-LEG-0090",
+     "phrasing": "عايز نت بيت في حدود 300 جنيه",
+     "expected_type": "product",
+     "attribution": "Abstention policy"
+    },
+    {
+     "id": "BM-LEG-0092",
+     "phrasing": "عايز نت بيت في حدود 450 جنيه",
+     "expected_type": "product",
+     "attribution": "Abstention policy"
+    },
+    {
+     "id": "BM-LEG-0094",
+     "phrasing": "عايز نت بيت في حدود 500 جنيه",
+     "expected_type": "product",
+     "attribution": "Abstention policy"
+    },
+    {
+     "id": "BM-LEG-0096",
+     "phrasing": "عايز نت بيت في حدود 700 جنيه",
+     "expected_type": "product",
+     "attribution": "Abstention policy"
+    },
+    {
+     "id": "BM-LEG-0098",
+     "phrasing": "عايز نت بيت في حدود 1000 جنيه",
+     "expected_type": "product",
+     "attribution": "Abstention policy"
+    },
+    {
+     "id": "BM-LEG-0100",
+     "phrasing": "عايز نت بيت في حدود 1500 جنيه",
+     "expected_type": "product",
+     "attribution": "Abstention policy"
+    },
+    {
+     "id": "BM-LEG-0103",
+     "phrasing": "ميزانيتي 400 جنيه اخره عايز نت بيت",
+     "expected_type": "product",
+     "attribution": "Abstention policy"
+    },
+    {
+     "id": "BM-LEG-0104",
+     "phrasing": "ميزانيتي 600 جنيه اخره عايز نت بيت",
+     "expected_type": "product",
+     "attribution": "Abstention policy"
+    },
+    {
+     "id": "BM-LEG-0105",
+     "phrasing": "ميزانيتي 800 جنيه اخره عايز نت بيت",
+     "expected_type": "product",
+     "attribution": "Abstention policy"
+    },
+    {
+     "id": "BM-LEG-0139",
+     "phrasing": "عايز نت بيت من 200 ل400 جنيه",
+     "expected_type": "product",
+     "attribution": "Abstention policy"
+    },
+    {
+     "id": "BM-LEG-0140",
+     "phrasing": "عايز نت بيت من 300 ل600 جنيه",
+     "expected_type": "product",
+     "attribution": "Abstention policy"
+    },
+    {
+     "id": "BM-LEG-0141",
+     "phrasing": "عايز نت بيت من 500 ل900 جنيه",
+     "expected_type": "product",
+     "attribution": "Abstention policy"
+    },
+    {
+     "id": "BM-LEG-0211",
+     "phrasing": "ارخص نت بيت ← طب لو ميزانيتي 200؟",
+     "expected_type": "product",
+     "attribution": "Intent"
+    },
+    {
+     "id": "BM-LEG-0262",
+     "phrasing": "العميل معاه 400 جنيه ايه اقرب اختيار",
+     "expected_type": "product",
+     "attribution": "Intent"
+    },
+    {
+     "id": "BM-LEG-0263",
+     "phrasing": "العميل معاه 600 جنيه ايه اقرب اختيار",
+     "expected_type": "product",
+     "attribution": "Intent"
+    },
+    {
+     "id": "BM-LEG-0292",
+     "phrasing": "عايز نت بيت بميزانيه تلتميه جنيه",
+     "expected_type": "product",
+     "attribution": "Abstention policy"
+    },
+    {
+     "id": "BM-MOB-0020",
+     "phrasing": "باقة انترنت موبايل سعرها اقل من او يساوي 100",
+     "expected_type": "product",
+     "attribution": "Intent"
+    },
+    {
+     "id": "BM-MOB-0051",
+     "phrasing": "عايز باقة موبايل بـ15 جنيه بس، ايه المتاح؟",
+     "expected_type": "abstain",
+     "attribution": "Abstention policy"
+    },
+    {
+     "id": "BM-FIX-0039",
+     "phrasing": "عايز نت بيت بـ100 جنيه في الشهر، ايه المتاح؟",
+     "expected_type": "abstain",
+     "attribution": "Abstention policy"
+    },
+    {
+     "id": "BM-MOB-0093",
+     "phrasing": "عميل معاه 300 جنيه وعايز أكبر سعة نت موبايل، ياخد ايه؟",
+     "expected_type": "product",
+     "attribution": "Intent"
+    },
+    {
+     "id": "BM-MOB-0094",
+     "phrasing": "العميل عايز باقة موبايل بـ10 جنيه بس، فيه حاجة؟",
+     "expected_type": "abstain",
+     "attribution": "Abstention policy"
+    },
+    {
+     "id": "BM-BIL-0110",
+     "phrasing": "العميل عايز باقة موبايل كارت بـ16 جنيه في الشهر، موجودة؟",
+     "expected_type": "abstain",
+     "attribution": "Abstention policy"
+    }
+   ],
+   "failing_total": 36
   },
   {
    "id": "context_followup",
@@ -1384,7 +1609,7 @@
   {
    "id": "latency",
    "label_ar": "زمن الاستجابة",
-   "source_ar": "قياس زمن المساعد p50/p95 بالملي ثانية",
+   "source_ar": "أساس مثبت لزمن المساعد p50/p95 بالملي ثانية — يعاد قياسه في كل بوابة جودة",
    "num": null,
    "den": 72,
    "pct": null,

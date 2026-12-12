@@ -22,6 +22,14 @@ const KV_ERRORS = 'we:errors';
 const MAX_ERRORS = 2000;
 const MAX_RUNS = 100;
 const mem = { errors: {}, runs: {}, qcCounter: 0 };
+/* Caps are enforced on write (adversarial review 2026-12-12: they
+   were declared but never checked, so the queue/runs grew without
+   bound and every read scans the whole hash). Test-only shrink. */
+let limits = { maxErrors: MAX_ERRORS, maxRuns: MAX_RUNS };
+function _setLimitsForTest(v) {
+  limits = v ? { maxErrors: v.maxErrors || MAX_ERRORS, maxRuns: v.maxRuns || MAX_RUNS }
+             : { maxErrors: MAX_ERRORS, maxRuns: MAX_RUNS };
+}
 
 function backend() { return storage.backend(); }
 function clone(x) { return x == null ? x : JSON.parse(JSON.stringify(x)); }
@@ -97,8 +105,21 @@ async function nextQcId() {
 }
 
 function scrub(v, max) {
-  const raw = String(v == null ? '' : v).replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max || 800);
-  return healthstore.redactPii(raw);
+  /* redact BEFORE truncating: a phone straddling the cap must not
+     leak its first 10 digits as a sub-threshold partial. */
+  const raw = String(v == null ? '' : v).replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
+  const r = healthstore.redactPii(raw);
+  return { text: r.text.slice(0, max || 800), redacted: r.redacted };
+}
+/* A number split across the 4 text fields is scrubbed in pieces. */
+function scrubRecordFields(rec) {
+  const cross = healthstore.scrubCrossField([rec.phrasing, rec.expected, rec.actual, rec.root_cause]);
+  if (cross.redacted) {
+    rec.phrasing = cross.texts[0]; rec.expected = cross.texts[1];
+    rec.actual = cross.texts[2]; rec.root_cause = cross.texts[3];
+    rec.pii_redacted = true;
+  }
+  return rec;
 }
 
 /* Build a validated 9-field error record from untrusted input.
@@ -110,6 +131,11 @@ function sanitizeError(input, opts) {
   if (!phrasing.text) return { error: 'الصياغة مطلوبة عشان الخطأ يبقى قابل للمراجعة' };
   const layer = QC.ERROR_LAYERS.indexOf(input.layer) !== -1 ? input.layer : null;
   if (input.layer != null && input.layer !== '' && !layer) return { error: 'طبقة الفشل غير صالحة' };
+  /* approved/resolved are reachable only through the approve flow /
+     lifecycle, never stamped at creation (approve-bypass guard). */
+  if (input.status === 'approved' || input.status === 'resolved') {
+    return { error: 'الحالة دي ما تتسجلش عند الإنشاء — الاعتماد من مسار اعتماد التصحيح بس' };
+  }
   const status = QC.ERROR_STATUSES.indexOf(input.status) !== -1 ? input.status : 'review';
   const shape = QC.CONVERSATION_SHAPES.indexOf(input.conversation_shape) !== -1 ? input.conversation_shape : 'unknown';
   const expected = scrub(input.expected, 800);
@@ -126,13 +152,15 @@ function sanitizeError(input, opts) {
     root_cause: rootCause.text,
     layer: layer || 'unclassified',
     status: status,
-    feedback_id: opts.feedback_id || null,
-    source: opts.source || 'manual',
+    feedback_id: /^fb-[a-z0-9-]+$/i.test(String(opts.feedback_id || '')) ? String(opts.feedback_id) : null,
+    source: opts.source === 'feedback' ? 'feedback' : 'manual',
     pii_redacted: !!(phrasing.redacted || expected.redacted || actual.redacted || rootCause.redacted),
     regression_test_id: null,
     test_case: null,
-    history: [{ at: now, by: opts.by || 'admin', action: 'created', detail: opts.source || 'manual' }]
+    history: [{ at: now, by: opts.by === 'viewer' ? 'viewer' : 'admin', action: 'created',
+      detail: opts.source === 'feedback' ? 'feedback' : 'manual' }]
   };
+  scrubRecordFields(rec);
   const v = QC.validateErrorRecord(rec);
   if (!v.ok) return { error: 'سجل خطأ غير صالح: ' + v.errors.join(', ') };
   return { record: rec };
@@ -141,6 +169,10 @@ function sanitizeError(input, opts) {
 async function createError(input, opts) {
   const built = sanitizeError(input, opts);
   if (built.error) return built;
+  const cur = await readErrors();
+  if (Object.keys(cur.errors).length >= limits.maxErrors) {
+    return { error: 'سجل الأخطاء وصل للحد الأقصى — راجع واقفل القديم الأول' };
+  }
   await writeError(built.record);
   return { record: built.record };
 }
@@ -177,11 +209,23 @@ async function listErrors(filter) {
 }
 async function getError(id) {
   const cur = await readErrors();
-  return cur.errors[id] || null;
+  return Object.prototype.hasOwnProperty.call(cur.errors, id) ? cur.errors[id] : null;
 }
-async function updateError(id, patch, by, action) {
+async function updateError(id, patch, by, action, opts) {
   const rec = await getError(id);
   if (!rec) return null;
+  patch = patch || {};
+  /* approved is minted only by approveCorrection (internal flag);
+     an approved record's text is immutable — it is the permanent
+     test case's source, only lifecycle status may move. */
+  if (patch.status === 'approved' && !(opts && opts.internalApprove)) {
+    return { error: 'الاعتماد من مسار اعتماد التصحيح بس، مش تعديل حالة مباشر' };
+  }
+  if (rec.status === 'approved' &&
+      ['phrasing', 'expected', 'actual', 'root_cause', 'layer', 'conversation_shape']
+        .some(function (f) { return patch[f] !== undefined; })) {
+    return { error: 'سجل معتمد — نصه ثابت لأنه مصدر حالة اختبار دائمة' };
+  }
   const next = clone(rec);
   ['expected', 'actual', 'root_cause'].forEach(function (f) {
     if (patch[f] !== undefined) next[f] = scrub(patch[f], 800).text;
@@ -199,9 +243,11 @@ async function updateError(id, patch, by, action) {
     if (QC.ERROR_STATUSES.indexOf(patch.status) === -1) return { error: 'الحالة غير صالحة' };
     next.status = patch.status;
   }
+  scrubRecordFields(next);
   const v = QC.validateErrorRecord(next);
   if (!v.ok) return { error: 'سجل خطأ غير صالح: ' + v.errors.join(', ') };
-  next.history = (next.history || []).concat([{ at: new Date().toISOString(), by: by || 'admin', action: action || 'updated', detail: next.status }]);
+  next.history = (next.history || []).concat([{ at: new Date().toISOString(),
+    by: by === 'viewer' ? 'viewer' : 'admin', action: action || 'updated', detail: next.status }]);
   await writeError(next);
   return { record: next };
 }
@@ -212,6 +258,12 @@ async function updateError(id, patch, by, action) {
 async function approveCorrection(id, by) {
   const rec = await getError(id);
   if (!rec) return null;
+  if (rec.status === 'approved' && rec.test_case) {
+    return { record: rec, test_case: rec.test_case }; /* idempotent */
+  }
+  if (rec.status !== 'review' && rec.status !== 'confirmed') {
+    return { error: 'الخطأ ده حالته «' + rec.status + '» — الاعتماد للمراجعة/المؤكد بس' };
+  }
   if (!rec.expected || !rec.expected.trim()) return { error: 'اكتب الإجابة المتوقعة قبل اعتماد التصحيح' };
   const qcId = rec.regression_test_id || (await nextQcId());
   const testCase = {
@@ -222,9 +274,9 @@ async function approveCorrection(id, by) {
     layer: rec.layer,
     source_error_id: rec.id,
     approved_at: new Date().toISOString(),
-    approved_by: by || 'admin'
+    approved_by: by === 'viewer' ? 'viewer' : 'admin'
   };
-  const out = await updateError(id, { status: 'approved' }, by, 'approve-correction');
+  const out = await updateError(id, { status: 'approved' }, by, 'approve-correction', { internalApprove: true });
   if (!out || out.error) return out;
   out.record.regression_test_id = qcId;
   out.record.test_case = testCase;
@@ -233,10 +285,14 @@ async function approveCorrection(id, by) {
 }
 
 async function recordRun(snapshot, by) {
+  const existing = await readRuns();
+  if (Object.keys(existing).length >= limits.maxRuns) {
+    return { error: 'سجل تشغيلات القياس وصل للحد الأقصى' };
+  }
   const run = {
     id: 'run-' + Date.now().toString(36) + '-' + crypto.randomBytes(3).toString('hex'),
     at: new Date().toISOString(),
-    by: by || 'admin',
+    by: by === 'viewer' ? 'viewer' : 'admin',
     benchmark_pass: snapshot.benchmark_pass,
     metrics: (snapshot.metrics || []).map(function (m) {
       return { id: m.id, num: m.num, den: m.den, pct: m.pct, p50_ms: m.p50_ms || null, p95_ms: m.p95_ms || null };
@@ -258,5 +314,6 @@ module.exports = {
   queueFromFeedback: queueFromFeedback, listErrors: listErrors, getError: getError,
   updateError: updateError, approveCorrection: approveCorrection,
   recordRun: recordRun, listRuns: listRuns, _reset: _reset,
-  MAX_ERRORS: MAX_ERRORS
+  _setLimitsForTest: _setLimitsForTest,
+  MAX_ERRORS: MAX_ERRORS, MAX_RUNS: MAX_RUNS
 };
