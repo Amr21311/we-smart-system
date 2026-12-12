@@ -5,7 +5,7 @@
  "kb_file": "data/merged-v4.json",
  "kb_sha256": "48efd8318ffe2d30824f9b320cb1f00f0250b4ddd67d0db0edce3e712df125d8",
  "split": "development",
- "count": 1392,
+ "count": 1454,
  "counts_by_bucket": {
   "codes_procedures": 171,
   "comparisons": 112,
@@ -13,7 +13,8 @@
   "fixed": 348,
   "gold_pay": 116,
   "mobile": 226,
-  "prepaid_postpaid": 163
+  "prepaid_postpaid": 163,
+  "graph": 39
  },
  "counts_by_bucket_topical": {
   "codes_procedures": 171,
@@ -269,7 +270,7 @@
     "product_ids": [],
     "numbers": [
      {
-      "value": 195.0,
+      "value": 195,
       "unit": "EGP",
       "role": "price_incl",
       "product_id": null,
@@ -336,7 +337,7 @@
     "product_ids": [],
     "numbers": [
      {
-      "value": 684.0,
+      "value": 684,
       "unit": "EGP",
       "role": "price_incl",
       "product_id": "extra-600",
@@ -808,7 +809,7 @@
     "product_ids": [],
     "numbers": [
      {
-      "value": 22800.0,
+      "value": 22800,
       "unit": "EGP",
       "role": "price_incl",
       "product_id": "space-a-mega-18000",
@@ -942,7 +943,7 @@
     "product_ids": [],
     "numbers": [
      {
-      "value": 1596.0,
+      "value": 1596,
       "unit": "EGP",
       "role": "price_incl",
       "product_id": "sonic-plus",
@@ -1143,7 +1144,7 @@
     "product_ids": [],
     "numbers": [
      {
-      "value": 11577.0,
+      "value": 11577,
       "unit": "EGP",
       "role": "price_incl",
       "product_id": "onehome-a-super-9000",
@@ -1210,7 +1211,7 @@
     "product_ids": [],
     "numbers": [
      {
-      "value": 17562.0,
+      "value": 17562,
       "unit": "EGP",
       "role": "price_incl",
       "product_id": "onehome-a-ultra-9000",
@@ -1278,7 +1279,7 @@
     "product_ids": [],
     "numbers": [
      {
-      "value": 1112.0,
+      "value": 1112,
       "unit": "EGP",
       "role": "price_incl",
       "product_id": "onehome50-super-750",
@@ -1346,7 +1347,7 @@
     "product_ids": [],
     "numbers": [
      {
-      "value": 1682.0,
+      "value": 1682,
       "unit": "EGP",
       "role": "price_incl",
       "product_id": "onehome50-ultra-750",
@@ -1413,7 +1414,7 @@
     "product_ids": [],
     "numbers": [
      {
-      "value": 8475.0,
+      "value": 8475,
       "unit": "EGP",
       "role": "price_incl",
       "product_id": "onehome50-a-super-6000",
@@ -1480,7 +1481,7 @@
     "product_ids": [],
     "numbers": [
      {
-      "value": 14341.0,
+      "value": 14341,
       "unit": "EGP",
       "role": "price_incl",
       "product_id": "onehome50-a-ultra-6000",
@@ -1547,7 +1548,7 @@
     "product_ids": [],
     "numbers": [
      {
-      "value": 799.0,
+      "value": 799,
       "unit": "EGP",
       "role": "price_incl",
       "product_id": null,
@@ -1681,7 +1682,7 @@
     "product_ids": [],
     "numbers": [
      {
-      "value": 150.0,
+      "value": 150,
       "unit": "EGP",
       "role": "price_incl",
       "product_id": null,
@@ -1748,7 +1749,7 @@
     "product_ids": [],
     "numbers": [
      {
-      "value": 1400.0,
+      "value": 1400,
       "unit": "EGP",
       "role": "price_incl",
       "product_id": null,
@@ -1949,7 +1950,7 @@
     "product_ids": [],
     "numbers": [
      {
-      "value": 3990.0,
+      "value": 3990,
       "unit": "EGP",
       "role": "price_incl",
       "product_id": null,
@@ -2016,7 +2017,7 @@
     "product_ids": [],
     "numbers": [
      {
-      "value": 2350.0,
+      "value": 2350,
       "unit": "EGP",
       "role": "price_incl",
       "product_id": "ont-corp-mid",
@@ -2083,7 +2084,7 @@
     "product_ids": [],
     "numbers": [
      {
-      "value": 1999.0,
+      "value": 1999,
       "unit": "EGP",
       "role": "price_incl",
       "product_id": "wifi-nokia-beacon",
@@ -3018,7 +3019,7 @@
     "scope": {
      "availability": "current",
      "customer_type": "consumer",
-     "budget_max_egp": 300.0
+     "budget_max_egp": 300
     }
    },
    "expected_answer": {
@@ -3137,7 +3138,7 @@
     "scope": {
      "availability": "current",
      "customer_type": "consumer",
-     "budget_max_egp": 300.0
+     "budget_max_egp": 300
     }
    },
    "expected_answer": {
@@ -3318,7 +3319,7 @@
     "scope": {
      "availability": "current",
      "customer_type": "consumer",
-     "budget_max_egp": 250.0
+     "budget_max_egp": 250
     }
    },
    "expected_answer": {
@@ -3383,7 +3384,7 @@
     "scope": {
      "availability": "current",
      "customer_type": "consumer",
-     "budget_max_egp": 300.0
+     "budget_max_egp": 300
     }
    },
    "expected_answer": {
@@ -3452,7 +3453,7 @@
     "product_ids": [],
     "numbers": [
      {
-      "value": 383.0,
+      "value": 383,
       "unit": "EGP",
       "role": "price_incl",
       "product_id": null,
@@ -5615,7 +5616,7 @@
     "scope": {
      "availability": "current",
      "customer_type": "consumer",
-     "budget_max_egp": 150.0
+     "budget_max_egp": 150
     }
    },
    "expected_answer": {
@@ -5678,7 +5679,7 @@
     "scope": {
      "availability": "current",
      "customer_type": "consumer",
-     "budget_max_egp": 150.0
+     "budget_max_egp": 150
     }
    },
    "expected_answer": {
@@ -5688,7 +5689,7 @@
     ],
     "numbers": [
      {
-      "value": 150.0,
+      "value": 150,
       "unit": "EGP",
       "role": "budget",
       "product_id": null,
@@ -5750,7 +5751,7 @@
     "scope": {
      "availability": "current",
      "customer_type": "consumer",
-     "budget_max_egp": 250.0
+     "budget_max_egp": 250
     }
    },
    "expected_answer": {
@@ -5760,7 +5761,7 @@
     ],
     "numbers": [
      {
-      "value": 171.0,
+      "value": 171,
       "unit": "EGP",
       "role": "price_incl",
       "product_id": "space-super-100",
@@ -5822,7 +5823,7 @@
     "scope": {
      "availability": "current",
      "customer_type": "consumer",
-     "budget_max_egp": 250.0
+     "budget_max_egp": 250
     }
    },
    "expected_answer": {
@@ -5894,7 +5895,7 @@
     "scope": {
      "availability": "current",
      "customer_type": "consumer",
-     "budget_max_egp": 300.0
+     "budget_max_egp": 300
     }
    },
    "expected_answer": {
@@ -5966,7 +5967,7 @@
     "scope": {
      "availability": "current",
      "customer_type": "consumer",
-     "budget_max_egp": 300.0
+     "budget_max_egp": 300
     }
    },
    "expected_answer": {
@@ -6038,7 +6039,7 @@
     "scope": {
      "availability": "current",
      "customer_type": "consumer",
-     "budget_max_egp": 450.0
+     "budget_max_egp": 450
     }
    },
    "expected_answer": {
@@ -6048,7 +6049,7 @@
     ],
     "numbers": [
      {
-      "value": 428.0,
+      "value": 428,
       "unit": "EGP",
       "role": "price_incl",
       "product_id": "life-375",
@@ -6110,7 +6111,7 @@
     "scope": {
      "availability": "current",
      "customer_type": "consumer",
-     "budget_max_egp": 450.0
+     "budget_max_egp": 450
     }
    },
    "expected_answer": {
@@ -6182,7 +6183,7 @@
     "scope": {
      "availability": "current",
      "customer_type": "consumer",
-     "budget_max_egp": 500.0
+     "budget_max_egp": 500
     }
    },
    "expected_answer": {
@@ -6254,7 +6255,7 @@
     "scope": {
      "availability": "current",
      "customer_type": "consumer",
-     "budget_max_egp": 500.0
+     "budget_max_egp": 500
     }
    },
    "expected_answer": {
@@ -6326,7 +6327,7 @@
     "scope": {
      "availability": "current",
      "customer_type": "consumer",
-     "budget_max_egp": 700.0
+     "budget_max_egp": 700
     }
    },
    "expected_answer": {
@@ -6398,7 +6399,7 @@
     "scope": {
      "availability": "current",
      "customer_type": "consumer",
-     "budget_max_egp": 700.0
+     "budget_max_egp": 700
     }
    },
    "expected_answer": {
@@ -6470,7 +6471,7 @@
     "scope": {
      "availability": "current",
      "customer_type": "consumer",
-     "budget_max_egp": 1000.0
+     "budget_max_egp": 1000
     }
    },
    "expected_answer": {
@@ -6542,7 +6543,7 @@
     "scope": {
      "availability": "current",
      "customer_type": "consumer",
-     "budget_max_egp": 1000.0
+     "budget_max_egp": 1000
     }
    },
    "expected_answer": {
@@ -6614,7 +6615,7 @@
     "scope": {
      "availability": "current",
      "customer_type": "consumer",
-     "budget_max_egp": 1500.0
+     "budget_max_egp": 1500
     }
    },
    "expected_answer": {
@@ -6686,7 +6687,7 @@
     "scope": {
      "availability": "current",
      "customer_type": "consumer",
-     "budget_max_egp": 1500.0
+     "budget_max_egp": 1500
     }
    },
    "expected_answer": {
@@ -6696,7 +6697,7 @@
     ],
     "numbers": [
      {
-      "value": 1492.0,
+      "value": 1492,
       "unit": "EGP",
       "role": "price_incl",
       "product_id": "gold-standalone-1200",
@@ -6758,7 +6759,7 @@
     "scope": {
      "availability": "current",
      "customer_type": "consumer",
-     "budget_max_egp": 200.0
+     "budget_max_egp": 200
     }
    },
    "expected_answer": {
@@ -6821,7 +6822,7 @@
     "scope": {
      "availability": "current",
      "customer_type": "consumer",
-     "budget_max_egp": 400.0
+     "budget_max_egp": 400
     }
    },
    "expected_answer": {
@@ -6884,7 +6885,7 @@
     "scope": {
      "availability": "current",
      "customer_type": "consumer",
-     "budget_max_egp": 600.0
+     "budget_max_egp": 600
     }
    },
    "expected_answer": {
@@ -6947,7 +6948,7 @@
     "scope": {
      "availability": "current",
      "customer_type": "consumer",
-     "budget_max_egp": 800.0
+     "budget_max_egp": 800
     }
    },
    "expected_answer": {
@@ -7150,7 +7151,7 @@
     "product_ids": [],
     "numbers": [
      {
-      "value": 1199.0,
+      "value": 1199,
       "unit": "EGP",
       "role": "price_incl",
       "product_id": "wifi-re200",
@@ -7284,7 +7285,7 @@
     "product_ids": [],
     "numbers": [
      {
-      "value": 912.0,
+      "value": 912,
       "unit": "EGP",
       "role": "price_incl",
       "product_id": "life-800",
@@ -7418,7 +7419,7 @@
     "product_ids": [],
     "numbers": [
      {
-      "value": 23302.0,
+      "value": 23302,
       "unit": "EGP",
       "role": "price_incl",
       "product_id": "onehome-a-mega-18000",
@@ -7485,7 +7486,7 @@
     "product_ids": [],
     "numbers": [
      {
-      "value": 1369.0,
+      "value": 1369,
       "unit": "EGP",
       "role": "price_incl",
       "product_id": "onehome50-ultra-500",
@@ -7552,7 +7553,7 @@
     "product_ids": [],
     "numbers": [
      {
-      "value": 17635.0,
+      "value": 17635,
       "unit": "EGP",
       "role": "price_incl",
       "product_id": "onehome50-a-ultra-9000",
@@ -7888,7 +7889,7 @@
     "product_ids": [],
     "numbers": [
      {
-      "value": 1492.0,
+      "value": 1492,
       "unit": "EGP",
       "role": "price_incl",
       "product_id": "gold-standalone-1200",
@@ -8023,7 +8024,7 @@
     "product_ids": [],
     "numbers": [
      {
-      "value": 15.0,
+      "value": 15,
       "unit": "EGP",
       "role": "price_incl",
       "product_id": null,
@@ -8765,7 +8766,7 @@
     "product_ids": [],
     "numbers": [
      {
-      "value": 342.0,
+      "value": 342,
       "unit": "EGP",
       "role": "price_incl",
       "product_id": null,
@@ -8969,7 +8970,7 @@
     ],
     "numbers": [
      {
-      "value": 171.0,
+      "value": 171,
       "unit": "EGP",
       "role": "price_incl",
       "product_id": "space-super-100",
@@ -9232,7 +9233,7 @@
     "scope": {
      "availability": "current",
      "customer_type": "consumer",
-     "budget_max_egp": 400.0
+     "budget_max_egp": 400
     }
    },
    "expected_answer": {
@@ -9295,7 +9296,7 @@
     "scope": {
      "availability": "current",
      "customer_type": "consumer",
-     "budget_max_egp": 600.0
+     "budget_max_egp": 600
     }
    },
    "expected_answer": {
@@ -9358,7 +9359,7 @@
     "scope": {
      "availability": "current",
      "customer_type": "consumer",
-     "budget_max_egp": 900.0
+     "budget_max_egp": 900
     }
    },
    "expected_answer": {
@@ -9422,7 +9423,7 @@
     "scope": {
      "availability": "current",
      "customer_type": "consumer",
-     "budget_max_egp": 500.0
+     "budget_max_egp": 500
     }
    },
    "expected_answer": {
@@ -9498,7 +9499,7 @@
     "scope": {
      "availability": "current",
      "customer_type": "consumer",
-     "budget_max_egp": 250.0
+     "budget_max_egp": 250
     }
    },
    "expected_answer": {
@@ -9574,7 +9575,7 @@
     "scope": {
      "availability": "current",
      "customer_type": "consumer",
-     "budget_max_egp": 600.0
+     "budget_max_egp": 600
     }
    },
    "expected_answer": {
@@ -9582,7 +9583,7 @@
     "product_ids": [],
     "numbers": [
      {
-      "value": 996.0,
+      "value": 996,
       "unit": "EGP",
       "role": "price_incl",
       "product_id": null,
@@ -9650,7 +9651,7 @@
     "scope": {
      "availability": "current",
      "customer_type": "consumer",
-     "budget_max_egp": 300.0
+     "budget_max_egp": 300
     }
    },
    "expected_answer": {
@@ -10878,7 +10879,7 @@
     "product_ids": [],
     "numbers": [
      {
-      "value": 87.0,
+      "value": 87,
       "unit": "EGP",
       "role": "price_incl",
       "product_id": null,
@@ -11006,21 +11007,21 @@
     "product_ids": [],
     "numbers": [
      {
-      "value": 300.0,
+      "value": 300,
       "unit": "EGP",
       "role": "price_incl",
       "product_id": null,
       "formula": null
      },
      {
-      "value": 750.0,
+      "value": 750,
       "unit": "EGP",
       "role": "price_incl",
       "product_id": "email-750",
       "formula": null
      },
      {
-      "value": 500.0,
+      "value": 500,
       "unit": "EGP",
       "role": "price_incl",
       "product_id": "email-500",
@@ -11240,7 +11241,7 @@
       "formula": null
      },
      {
-      "value": 3250.0,
+      "value": 3250,
       "unit": "EGP",
       "role": "price_incl",
       "product_id": null,
@@ -11382,7 +11383,7 @@
     "product_ids": [],
     "numbers": [
      {
-      "value": 87.0,
+      "value": 87,
       "unit": "EGP",
       "role": "price_incl",
       "product_id": null,
@@ -12132,7 +12133,7 @@
     "scope": {
      "availability": "current",
      "customer_type": "consumer",
-     "budget_max_egp": 300.0
+     "budget_max_egp": 300
     }
    },
    "expected_answer": {
@@ -12193,7 +12194,7 @@
     "scope": {
      "availability": "current",
      "customer_type": "consumer",
-     "budget_max_egp": 500.0
+     "budget_max_egp": 500
     }
    },
    "expected_answer": {
@@ -12318,7 +12319,7 @@
     "product_ids": [],
     "numbers": [
      {
-      "value": 87.0,
+      "value": 87,
       "unit": "EGP",
       "role": "price_incl",
       "product_id": null,
@@ -12388,7 +12389,7 @@
     "product_ids": [],
     "numbers": [
      {
-      "value": 999.0,
+      "value": 999,
       "unit": "EGP",
       "role": "price_incl",
       "product_id": null,
@@ -12612,7 +12613,7 @@
       "formula": null
      },
      {
-      "value": 150.0,
+      "value": 150,
       "unit": "EGP",
       "role": "price_incl",
       "product_id": null,
@@ -12832,7 +12833,7 @@
     ],
     "numbers": [
      {
-      "value": 171.0,
+      "value": 171,
       "unit": "EGP",
       "role": "price_incl",
       "product_id": "space-super-100",
@@ -13073,7 +13074,7 @@
       "formula": null
      },
      {
-      "value": 1881.0,
+      "value": 1881,
       "unit": "EGP",
       "role": "price_incl",
       "product_id": "space-super-1500",
@@ -13886,7 +13887,7 @@
     "scope": {
      "availability": "current",
      "customer_type": "consumer",
-     "budget_max_egp": 200.0
+     "budget_max_egp": 200
     }
    },
    "expected_answer": {
@@ -15314,7 +15315,7 @@
     "product_ids": [],
     "numbers": [
      {
-      "value": 8.0,
+      "value": 8,
       "unit": "EGP",
       "role": "price_incl",
       "product_id": null,
@@ -15448,7 +15449,7 @@
     "product_ids": [],
     "numbers": [
      {
-      "value": 114.0,
+      "value": 114,
       "unit": "EGP",
       "role": "price_incl",
       "product_id": null,
@@ -15515,7 +15516,7 @@
     "product_ids": [],
     "numbers": [
      {
-      "value": 50.0,
+      "value": 50,
       "unit": "EGP",
       "role": "price_incl",
       "product_id": null,
@@ -15582,7 +15583,7 @@
     "product_ids": [],
     "numbers": [
      {
-      "value": 10.0,
+      "value": 10,
       "unit": "EGP",
       "role": "price_incl",
       "product_id": null,
@@ -15649,7 +15650,7 @@
     "product_ids": [],
     "numbers": [
      {
-      "value": 29.0,
+      "value": 29,
       "unit": "EGP",
       "role": "price_incl",
       "product_id": "extend-line-12m",
@@ -15783,7 +15784,7 @@
     "product_ids": [],
     "numbers": [
      {
-      "value": 8.0,
+      "value": 8,
       "unit": "EGP",
       "role": "price_incl",
       "product_id": null,
@@ -15850,7 +15851,7 @@
     "product_ids": [],
     "numbers": [
      {
-      "value": 2679.0,
+      "value": 2679,
       "unit": "EGP",
       "role": "price_incl",
       "product_id": null,
@@ -15917,7 +15918,7 @@
     "product_ids": [],
     "numbers": [
      {
-      "value": 1539.0,
+      "value": 1539,
       "unit": "EGP",
       "role": "price_incl",
       "product_id": "dev-set-top-box-q22e-e1301",
@@ -15984,7 +15985,7 @@
     "product_ids": [],
     "numbers": [
      {
-      "value": 1539.0,
+      "value": 1539,
       "unit": "EGP",
       "role": "price_incl",
       "product_id": "dev-set-top-box-q22e-e1301",
@@ -16051,7 +16052,7 @@
     "product_ids": [],
     "numbers": [
      {
-      "value": 50.0,
+      "value": 50,
       "unit": "EGP",
       "role": "price_incl",
       "product_id": null,
@@ -16185,7 +16186,7 @@
     "product_ids": [],
     "numbers": [
      {
-      "value": 50.0,
+      "value": 50,
       "unit": "EGP",
       "role": "price_incl",
       "product_id": null,
@@ -17066,7 +17067,7 @@
     "scope": {
      "availability": "current",
      "customer_type": "consumer",
-     "budget_max_egp": 400.0
+     "budget_max_egp": 400
     }
    },
    "expected_answer": {
@@ -17131,7 +17132,7 @@
     "scope": {
      "availability": "current",
      "customer_type": "consumer",
-     "budget_max_egp": 600.0
+     "budget_max_egp": 600
     }
    },
    "expected_answer": {
@@ -17265,7 +17266,7 @@
     "scope": {
      "availability": "current",
      "customer_type": "consumer",
-     "budget_max_egp": 200.0
+     "budget_max_egp": 200
     }
    },
    "expected_answer": {
@@ -17273,7 +17274,7 @@
     "product_ids": [],
     "numbers": [
      {
-      "value": 171.0,
+      "value": 171,
       "unit": "EGP",
       "role": "price_incl",
       "product_id": "space-super-100",
@@ -17338,7 +17339,7 @@
     "scope": {
      "availability": "current",
      "customer_type": "consumer",
-     "budget_max_egp": 500.0
+     "budget_max_egp": 500
     }
    },
    "expected_answer": {
@@ -17464,7 +17465,7 @@
     "product_ids": [],
     "numbers": [
      {
-      "value": 428.0,
+      "value": 428,
       "unit": "EGP",
       "role": "price_incl",
       "product_id": "life-375",
@@ -17531,7 +17532,7 @@
     "product_ids": [],
     "numbers": [
      {
-      "value": 383.0,
+      "value": 383,
       "unit": "EGP",
       "role": "price_incl",
       "product_id": null,
@@ -17667,7 +17668,7 @@
     "product_ids": [],
     "numbers": [
      {
-      "value": 11650.0,
+      "value": 11650,
       "unit": "EGP",
       "role": "price_incl",
       "product_id": "onehome50-a-super-9000",
@@ -17801,7 +17802,7 @@
     "product_ids": [],
     "numbers": [
      {
-      "value": 150.0,
+      "value": 150,
       "unit": "EGP",
       "role": "price_incl",
       "product_id": null,
@@ -17936,7 +17937,7 @@
     "product_ids": [],
     "numbers": [
      {
-      "value": 171.0,
+      "value": 171,
       "unit": "EGP",
       "role": "price_incl",
       "product_id": "space-super-100",
@@ -18138,7 +18139,7 @@
     "product_ids": [],
     "numbers": [
      {
-      "value": 1112.0,
+      "value": 1112,
       "unit": "EGP",
       "role": "price_incl",
       "product_id": "onehome50-super-750",
@@ -18205,7 +18206,7 @@
     "product_ids": [],
     "numbers": [
      {
-      "value": 27365.0,
+      "value": 27365,
       "unit": "EGP",
       "role": "price_incl",
       "product_id": "onehome50-a-max-18000",
@@ -18273,7 +18274,7 @@
     "product_ids": [],
     "numbers": [
      {
-      "value": 1700.0,
+      "value": 1700,
       "unit": "EGP",
       "role": "price_incl",
       "product_id": null,
@@ -18742,7 +18743,7 @@
     "product_ids": [],
     "numbers": [
      {
-      "value": 3990.0,
+      "value": 3990,
       "unit": "EGP",
       "role": "price_incl",
       "product_id": null,
@@ -18809,7 +18810,7 @@
     "product_ids": [],
     "numbers": [
      {
-      "value": 3990.0,
+      "value": 3990,
       "unit": "EGP",
       "role": "price_incl",
       "product_id": null,
@@ -18943,7 +18944,7 @@
     "product_ids": [],
     "numbers": [
      {
-      "value": 912.0,
+      "value": 912,
       "unit": "EGP",
       "role": "price_incl",
       "product_id": "life-800",
@@ -19074,7 +19075,7 @@
     "scope": {
      "availability": "current",
      "customer_type": "consumer",
-     "budget_max_egp": 300.0
+     "budget_max_egp": 300
     }
    },
    "expected_answer": {
@@ -19722,7 +19723,7 @@
     "scope": {
      "availability": "current",
      "customer_type": "consumer",
-     "budget_max_egp": 300.0
+     "budget_max_egp": 300
     }
    },
    "expected_answer": {
@@ -21281,21 +21282,21 @@
     ],
     "numbers": [
      {
-      "value": 383.0,
+      "value": 383,
       "unit": "EGP",
       "role": "price_incl",
       "product_id": "gold-home-300",
       "formula": null
      },
      {
-      "value": 300.0,
+      "value": 300,
       "unit": "EGP",
       "role": "deposit",
       "product_id": "gold-home-300",
       "formula": null
      },
      {
-      "value": 683.0,
+      "value": 683,
       "unit": "EGP",
       "role": "due_at_contracting",
       "product_id": "gold-home-300",
@@ -21497,7 +21498,7 @@
     ],
     "numbers": [
      {
-      "value": 1499.0,
+      "value": 1499,
       "unit": "EGP",
       "role": "price_incl",
       "product_id": "dev-dex-cordless-d1005",
@@ -22329,7 +22330,7 @@
     ],
     "numbers": [
      {
-      "value": 3990.0,
+      "value": 3990,
       "unit": "EGP",
       "role": "price_incl",
       "product_id": "space-elite-3000",
@@ -23190,7 +23191,7 @@
     "product_ids": [],
     "numbers": [
      {
-      "value": 220.0,
+      "value": 220,
       "unit": "EGP",
       "role": "price_incl",
       "product_id": null,
@@ -23315,7 +23316,7 @@
     "scope": {
      "availability": "current",
      "customer_type": "consumer",
-     "budget_max_egp": 300.0
+     "budget_max_egp": 300
     }
    },
    "expected_answer": {
@@ -23943,7 +23944,7 @@
     "product_ids": [],
     "numbers": [
      {
-      "value": 171.0,
+      "value": 171,
       "unit": "EGP",
       "role": "price_incl",
       "product_id": "space-super-100",
@@ -24028,7 +24029,7 @@
     "product_ids": [],
     "numbers": [
      {
-      "value": 383.0,
+      "value": 383,
       "unit": "EGP",
       "role": "price_incl",
       "product_id": null,
@@ -24119,7 +24120,7 @@
     "product_ids": [],
     "numbers": [
      {
-      "value": 428.0,
+      "value": 428,
       "unit": "EGP",
       "role": "price_incl",
       "product_id": "life-375",
@@ -24352,14 +24353,14 @@
     "product_ids": [],
     "numbers": [
      {
-      "value": 375.0,
+      "value": 375,
       "unit": "EGP",
       "role": "price_incl",
       "product_id": null,
       "formula": null
      },
      {
-      "value": 350.0,
+      "value": 350,
       "unit": "EGP",
       "role": "price_incl",
       "product_id": null,
@@ -24584,7 +24585,7 @@
       "formula": null
      },
      {
-      "value": 1026.0,
+      "value": 1026,
       "unit": "EGP",
       "role": "price_incl",
       "product_id": "space-mega-500",
@@ -24659,14 +24660,14 @@
       "formula": null
      },
      {
-      "value": 912.0,
+      "value": 912,
       "unit": "EGP",
       "role": "price_incl",
       "product_id": "life-800",
       "formula": null
      },
      {
-      "value": 1254.0,
+      "value": 1254,
       "unit": "EGP",
       "role": "price_incl",
       "product_id": "life-1100",
@@ -24820,21 +24821,21 @@
     ],
     "numbers": [
      {
-      "value": 15.0,
+      "value": 15,
       "unit": "EGP",
       "role": "price_incl",
       "product_id": "agda3-15",
       "formula": null
      },
      {
-      "value": 19.0,
+      "value": 19,
       "unit": "EGP",
       "role": "price_incl",
       "product_id": "agda3-19",
       "formula": null
      },
      {
-      "value": 4.0,
+      "value": 4,
       "unit": "EGP/month",
       "role": "difference",
       "product_id": null,
@@ -24912,7 +24913,7 @@
     ],
     "numbers": [
      {
-      "value": 19.0,
+      "value": 19,
       "unit": "EGP",
       "role": "price_incl",
       "product_id": "agda3-19",
@@ -25011,7 +25012,7 @@
       "formula": null
      },
      {
-      "value": 30.0,
+      "value": 30,
       "unit": "EGP",
       "role": "price_incl",
       "product_id": "agda3-30",
@@ -25096,21 +25097,21 @@
     ],
     "numbers": [
      {
-      "value": 30.0,
+      "value": 30,
       "unit": "EGP",
       "role": "price_incl",
       "product_id": "agda3-30",
       "formula": null
      },
      {
-      "value": 44.0,
+      "value": 44,
       "unit": "EGP",
       "role": "price_incl",
       "product_id": "agda3-44",
       "formula": null
      },
      {
-      "value": 14.0,
+      "value": 14,
       "unit": "EGP/month",
       "role": "difference",
       "product_id": null,
@@ -25188,21 +25189,21 @@
     ],
     "numbers": [
      {
-      "value": 150.0,
+      "value": 150,
       "unit": "EGP",
       "role": "price_incl",
       "product_id": "email-150",
       "formula": null
      },
      {
-      "value": 500.0,
+      "value": 500,
       "unit": "EGP",
       "role": "price_incl",
       "product_id": "email-500",
       "formula": null
      },
      {
-      "value": 350.0,
+      "value": 350,
       "unit": "EGP/month",
       "role": "difference",
       "product_id": null,
@@ -25283,7 +25284,7 @@
     ],
     "numbers": [
      {
-      "value": 0.0,
+      "value": 0,
       "unit": "EGP",
       "role": "price_incl",
       "product_id": "cnam-marketing-fv",
@@ -25382,7 +25383,7 @@
       "formula": null
      },
      {
-      "value": 8.0,
+      "value": 8,
       "unit": "EGP/month",
       "role": "difference",
       "product_id": null,
@@ -25658,7 +25659,7 @@
       "formula": null
      },
      {
-      "value": 57.0,
+      "value": 57,
       "unit": "EGP/month",
       "role": "difference",
       "product_id": null,
@@ -25828,21 +25829,21 @@
     ],
     "numbers": [
      {
-      "value": 570.0,
+      "value": 570,
       "unit": "EGP",
       "role": "price_incl",
       "product_id": "addon-giga-tank-400gb",
       "formula": null
      },
      {
-      "value": 855.0,
+      "value": 855,
       "unit": "EGP",
       "role": "price_incl",
       "product_id": "ip-3",
       "formula": null
      },
      {
-      "value": 285.0,
+      "value": 285,
       "unit": "EGP/month",
       "role": "difference",
       "product_id": null,
@@ -25920,21 +25921,21 @@
     ],
     "numbers": [
      {
-      "value": 855.0,
+      "value": 855,
       "unit": "EGP",
       "role": "price_incl",
       "product_id": "ip-3",
       "formula": null
      },
      {
-      "value": 2280.0,
+      "value": 2280,
       "unit": "EGP",
       "role": "price_incl",
       "product_id": null,
       "formula": null
      },
      {
-      "value": 1425.0,
+      "value": 1425,
       "unit": "EGP/month",
       "role": "difference",
       "product_id": null,
@@ -26013,21 +26014,21 @@
     ],
     "numbers": [
      {
-      "value": 1270.0,
+      "value": 1270,
       "unit": "EGP",
       "role": "price_incl",
       "product_id": "wingle-mf79u",
       "formula": null
      },
      {
-      "value": 1400.0,
+      "value": 1400,
       "unit": "EGP",
       "role": "price_incl",
       "product_id": null,
       "formula": null
      },
      {
-      "value": 130.0,
+      "value": 130,
       "unit": "EGP/month",
       "role": "difference",
       "product_id": null,
@@ -26107,14 +26108,14 @@
     ],
     "numbers": [
      {
-      "value": 2800.0,
+      "value": 2800,
       "unit": "EGP",
       "role": "price_incl",
       "product_id": "mifi-mf971r",
       "formula": null
      },
      {
-      "value": 1400.0,
+      "value": 1400,
       "unit": "EGP/month",
       "role": "difference",
       "product_id": null,
@@ -26286,7 +26287,7 @@
       "formula": null
      },
      {
-      "value": 150.0,
+      "value": 150,
       "unit": "EGP",
       "role": "price_incl",
       "product_id": null,
@@ -27600,7 +27601,7 @@
     "product_ids": [],
     "numbers": [
      {
-      "value": 18810.0,
+      "value": 18810,
       "unit": "EGP",
       "role": "price_incl",
       "product_id": "space-a-super-18000",
@@ -27746,7 +27747,7 @@
     "product_ids": [],
     "numbers": [
      {
-      "value": 26790.0,
+      "value": 26790,
       "unit": "EGP",
       "role": "price_incl",
       "product_id": "space-a-ultra-18000",
@@ -27818,7 +27819,7 @@
     "product_ids": [],
     "numbers": [
      {
-      "value": 428.0,
+      "value": 428,
       "unit": "EGP",
       "role": "price_incl",
       "product_id": "life-375",
@@ -27889,7 +27890,7 @@
     "product_ids": [],
     "numbers": [
      {
-      "value": 741.0,
+      "value": 741,
       "unit": "EGP",
       "role": "price_incl",
       "product_id": null,
@@ -27960,7 +27961,7 @@
     "product_ids": [],
     "numbers": [
      {
-      "value": 741.0,
+      "value": 741,
       "unit": "EGP",
       "role": "price_incl",
       "product_id": null,
@@ -28031,7 +28032,7 @@
     "product_ids": [],
     "numbers": [
      {
-      "value": 1596.0,
+      "value": 1596,
       "unit": "EGP",
       "role": "price_incl",
       "product_id": "sonic-plus",
@@ -28103,7 +28104,7 @@
     "product_ids": [],
     "numbers": [
      {
-      "value": 10312.0,
+      "value": 10312,
       "unit": "EGP",
       "role": "price_incl",
       "product_id": "onehome-a-ultra-3000",
@@ -28175,7 +28176,7 @@
     "product_ids": [],
     "numbers": [
      {
-      "value": 10419.0,
+      "value": 10419,
       "unit": "EGP",
       "role": "price_incl",
       "product_id": "onehome50-a-ultra-3000",
@@ -28247,7 +28248,7 @@
     "product_ids": [],
     "numbers": [
      {
-      "value": 383.0,
+      "value": 383,
       "unit": "EGP",
       "role": "price_incl",
       "product_id": null,
@@ -28517,7 +28518,7 @@
     "product_ids": [],
     "numbers": [
      {
-      "value": 1026.0,
+      "value": 1026,
       "unit": "EGP",
       "role": "price_incl",
       "product_id": "space-mega-500",
@@ -28707,7 +28708,7 @@
     "product_ids": [],
     "numbers": [
      {
-      "value": 383.0,
+      "value": 383,
       "unit": "EGP",
       "role": "price_incl",
       "product_id": null,
@@ -29125,7 +29126,7 @@
     "product_ids": [],
     "numbers": [
      {
-      "value": 428.0,
+      "value": 428,
       "unit": "EGP",
       "role": "price_incl",
       "product_id": "life-375",
@@ -29264,7 +29265,7 @@
     "product_ids": [],
     "numbers": [
      {
-      "value": 342.0,
+      "value": 342,
       "unit": "EGP",
       "role": "price_incl",
       "product_id": null,
@@ -29333,7 +29334,7 @@
     "product_ids": [],
     "numbers": [
      {
-      "value": 741.0,
+      "value": 741,
       "unit": "EGP",
       "role": "price_incl",
       "product_id": null,
@@ -29403,7 +29404,7 @@
     "product_ids": [],
     "numbers": [
      {
-      "value": 171.0,
+      "value": 171,
       "unit": "EGP",
       "role": "price_incl",
       "product_id": "space-super-100",
@@ -29957,7 +29958,7 @@
     "product_ids": [],
     "numbers": [
      {
-      "value": 0.0,
+      "value": 0,
       "unit": "EGP",
       "role": "price_incl",
       "product_id": null,
@@ -30027,7 +30028,7 @@
     "product_ids": [],
     "numbers": [
      {
-      "value": 0.0,
+      "value": 0,
       "unit": "EGP",
       "role": "price_incl",
       "product_id": null,
@@ -30258,14 +30259,14 @@
     "product_ids": [],
     "numbers": [
      {
-      "value": 15.0,
+      "value": 15,
       "unit": "EGP",
       "role": "price_incl",
       "product_id": null,
       "formula": null
      },
      {
-      "value": 29.0,
+      "value": 29,
       "unit": "EGP",
       "role": "price_incl",
       "product_id": "extend-line-12m",
@@ -31151,7 +31152,7 @@
     "product_ids": [],
     "numbers": [
      {
-      "value": 1026.0,
+      "value": 1026,
       "unit": "EGP",
       "role": "price_incl",
       "product_id": "space-mega-500",
@@ -31218,14 +31219,14 @@
     "product_ids": [],
     "numbers": [
      {
-      "value": 3750.0,
+      "value": 3750,
       "unit": "EGP",
       "role": "price_incl",
       "product_id": null,
       "formula": null
      },
      {
-      "value": 250.0,
+      "value": 250,
       "unit": "EGP",
       "role": "price_incl",
       "product_id": null,
@@ -31577,14 +31578,14 @@
     "product_ids": [],
     "numbers": [
      {
-      "value": 1026.0,
+      "value": 1026,
       "unit": "EGP",
       "role": "price_incl",
       "product_id": "space-mega-500",
       "formula": null
      },
      {
-      "value": 900.0,
+      "value": 900,
       "unit": "EGP",
       "role": "price_incl",
       "product_id": null,
@@ -31651,7 +31652,7 @@
     "product_ids": [],
     "numbers": [
      {
-      "value": 551.0,
+      "value": 551,
       "unit": "EGP",
       "role": "price_incl",
       "product_id": null,
@@ -31718,7 +31719,7 @@
     "product_ids": [],
     "numbers": [
      {
-      "value": 111.0,
+      "value": 111,
       "unit": "EGP",
       "role": "price_incl",
       "product_id": null,
@@ -31788,7 +31789,7 @@
     "product_ids": [],
     "numbers": [
      {
-      "value": 777.0,
+      "value": 777,
       "unit": "EGP",
       "role": "price_incl",
       "product_id": null,
@@ -31913,7 +31914,7 @@
     "product_ids": [],
     "numbers": [
      {
-      "value": 55.0,
+      "value": 55,
       "unit": "EGP",
       "role": "price_incl",
       "product_id": null,
@@ -32444,7 +32445,7 @@
     "product_ids": [],
     "numbers": [
      {
-      "value": 15.0,
+      "value": 15,
       "unit": "EGP",
       "role": "price_incl",
       "product_id": null,
@@ -32511,7 +32512,7 @@
     "product_ids": [],
     "numbers": [
      {
-      "value": 1499.0,
+      "value": 1499,
       "unit": "EGP",
       "role": "price_incl",
       "product_id": "dev-dex-cordless-d1005",
@@ -32579,7 +32580,7 @@
     "product_ids": [],
     "numbers": [
      {
-      "value": 35.0,
+      "value": 35,
       "unit": "EGP",
       "role": "price_incl",
       "product_id": "email-35",
@@ -32646,7 +32647,7 @@
     "product_ids": [],
     "numbers": [
      {
-      "value": 0.0,
+      "value": 0,
       "unit": "EGP",
       "role": "price_incl",
       "product_id": null,
@@ -32713,7 +32714,7 @@
     "product_ids": [],
     "numbers": [
      {
-      "value": 0.0,
+      "value": 0,
       "unit": "EGP",
       "role": "price_incl",
       "product_id": null,
@@ -32780,7 +32781,7 @@
     "product_ids": [],
     "numbers": [
      {
-      "value": 1400.0,
+      "value": 1400,
       "unit": "EGP",
       "role": "price_incl",
       "product_id": null,
@@ -33049,7 +33050,7 @@
     "product_ids": [],
     "numbers": [
      {
-      "value": 15.0,
+      "value": 15,
       "unit": "EGP",
       "role": "price_incl",
       "product_id": null,
@@ -33116,7 +33117,7 @@
     "product_ids": [],
     "numbers": [
      {
-      "value": 1710.0,
+      "value": 1710,
       "unit": "EGP",
       "role": "price_incl",
       "product_id": null,
@@ -33318,7 +33319,7 @@
     "product_ids": [],
     "numbers": [
      {
-      "value": 195.0,
+      "value": 195,
       "unit": "EGP",
       "role": "price_incl",
       "product_id": null,
@@ -33655,7 +33656,7 @@
     "product_ids": [],
     "numbers": [
      {
-      "value": 150.0,
+      "value": 150,
       "unit": "EGP",
       "role": "price_incl",
       "product_id": null,
@@ -33858,7 +33859,7 @@
     "product_ids": [],
     "numbers": [
      {
-      "value": 912.0,
+      "value": 912,
       "unit": "EGP",
       "role": "price_incl",
       "product_id": "life-800",
@@ -33925,7 +33926,7 @@
     "product_ids": [],
     "numbers": [
      {
-      "value": 2109.0,
+      "value": 2109,
       "unit": "EGP",
       "role": "price_incl",
       "product_id": "life-1850",
@@ -34198,7 +34199,7 @@
     "product_ids": [],
     "numbers": [
      {
-      "value": 741.0,
+      "value": 741,
       "unit": "EGP",
       "role": "price_incl",
       "product_id": null,
@@ -34266,7 +34267,7 @@
     "product_ids": [],
     "numbers": [
      {
-      "value": 3990.0,
+      "value": 3990,
       "unit": "EGP",
       "role": "price_incl",
       "product_id": null,
@@ -34536,7 +34537,7 @@
     "product_ids": [],
     "numbers": [
      {
-      "value": 1596.0,
+      "value": 1596,
       "unit": "EGP",
       "role": "price_incl",
       "product_id": "sonic-plus",
@@ -35283,7 +35284,7 @@
     "product_ids": [],
     "numbers": [
      {
-      "value": 55.0,
+      "value": 55,
       "unit": "EGP",
       "role": "price_incl",
       "product_id": null,
@@ -35602,7 +35603,7 @@
     "product_ids": [],
     "numbers": [
      {
-      "value": 1499.0,
+      "value": 1499,
       "unit": "EGP",
       "role": "price_incl",
       "product_id": "dev-dex-cordless-d1005",
@@ -35671,7 +35672,7 @@
     "product_ids": [],
     "numbers": [
      {
-      "value": 35.0,
+      "value": 35,
       "unit": "EGP",
       "role": "price_incl",
       "product_id": "email-35",
@@ -35739,7 +35740,7 @@
     "product_ids": [],
     "numbers": [
      {
-      "value": 0.0,
+      "value": 0,
       "unit": "EGP",
       "role": "price_incl",
       "product_id": null,
@@ -35807,7 +35808,7 @@
     "product_ids": [],
     "numbers": [
      {
-      "value": 0.0,
+      "value": 0,
       "unit": "EGP",
       "role": "price_incl",
       "product_id": null,
@@ -35943,7 +35944,7 @@
     "product_ids": [],
     "numbers": [
      {
-      "value": 1400.0,
+      "value": 1400,
       "unit": "EGP",
       "role": "price_incl",
       "product_id": null,
@@ -36145,7 +36146,7 @@
     "product_ids": [],
     "numbers": [
      {
-      "value": 1710.0,
+      "value": 1710,
       "unit": "EGP",
       "role": "price_incl",
       "product_id": null,
@@ -36281,7 +36282,7 @@
     "product_ids": [],
     "numbers": [
      {
-      "value": 195.0,
+      "value": 195,
       "unit": "EGP",
       "role": "price_incl",
       "product_id": null,
@@ -38391,7 +38392,7 @@
     "product_ids": [],
     "numbers": [
      {
-      "value": 171.0,
+      "value": 171,
       "unit": "EGP",
       "role": "price_incl",
       "product_id": "space-super-100",
@@ -38460,7 +38461,7 @@
     "product_ids": [],
     "numbers": [
      {
-      "value": 1881.0,
+      "value": 1881,
       "unit": "EGP",
       "role": "price_incl",
       "product_id": "space-super-1500",
@@ -38529,7 +38530,7 @@
     "product_ids": [],
     "numbers": [
      {
-      "value": 171.0,
+      "value": 171,
       "unit": "EGP",
       "role": "price_incl",
       "product_id": "space-super-100",
@@ -38666,14 +38667,14 @@
     "product_ids": [],
     "numbers": [
      {
-      "value": 942.0,
+      "value": 942,
       "unit": "EGP",
       "role": "price_incl",
       "product_id": null,
       "formula": null
      },
      {
-      "value": 1000.0,
+      "value": 1000,
       "unit": "EGP",
       "role": "price_incl",
       "product_id": "email-1000",
@@ -38743,7 +38744,7 @@
     "product_ids": [],
     "numbers": [
      {
-      "value": 171.0,
+      "value": 171,
       "unit": "EGP",
       "role": "price_incl",
       "product_id": "space-super-100",
@@ -38933,7 +38934,7 @@
     "product_ids": [],
     "numbers": [
      {
-      "value": 110.0,
+      "value": 110,
       "unit": "EGP",
       "role": "price_incl",
       "product_id": null,
@@ -39003,7 +39004,7 @@
     "product_ids": [],
     "numbers": [
      {
-      "value": 3360.0,
+      "value": 3360,
       "unit": "EGP",
       "role": "price_incl",
       "product_id": null,
@@ -43084,7 +43085,7 @@
     "product_ids": [],
     "numbers": [
      {
-      "value": 15.0,
+      "value": 15,
       "unit": "EGP",
       "role": "price_incl",
       "product_id": null,
@@ -43221,7 +43222,7 @@
     "product_ids": [],
     "numbers": [
      {
-      "value": 428.0,
+      "value": 428,
       "unit": "EGP",
       "role": "price_incl",
       "product_id": "life-375",
@@ -44031,7 +44032,7 @@
     "product_ids": [],
     "numbers": [
      {
-      "value": 161.0,
+      "value": 161,
       "unit": "EGP",
       "role": "price_incl",
       "product_id": null,
@@ -45221,7 +45222,7 @@
     "product_ids": [],
     "numbers": [
      {
-      "value": 383.0,
+      "value": 383,
       "unit": "EGP",
       "role": "price_incl",
       "product_id": null,
@@ -46553,7 +46554,7 @@
     "product_ids": [],
     "numbers": [
      {
-      "value": 1499.0,
+      "value": 1499,
       "unit": "EGP",
       "role": "price_incl",
       "product_id": "dev-dex-cordless-d1005",
@@ -46621,7 +46622,7 @@
     "product_ids": [],
     "numbers": [
      {
-      "value": 35.0,
+      "value": 35,
       "unit": "EGP",
       "role": "price_incl",
       "product_id": "email-35",
@@ -46688,7 +46689,7 @@
     "product_ids": [],
     "numbers": [
      {
-      "value": 0.0,
+      "value": 0,
       "unit": "EGP",
       "role": "price_incl",
       "product_id": null,
@@ -46755,7 +46756,7 @@
     "product_ids": [],
     "numbers": [
      {
-      "value": 0.0,
+      "value": 0,
       "unit": "EGP",
       "role": "price_incl",
       "product_id": null,
@@ -46822,7 +46823,7 @@
     "product_ids": [],
     "numbers": [
      {
-      "value": 1400.0,
+      "value": 1400,
       "unit": "EGP",
       "role": "price_incl",
       "product_id": null,
@@ -47158,7 +47159,7 @@
     "product_ids": [],
     "numbers": [
      {
-      "value": 15.0,
+      "value": 15,
       "unit": "EGP",
       "role": "price_incl",
       "product_id": null,
@@ -47426,7 +47427,7 @@
     "product_ids": [],
     "numbers": [
      {
-      "value": 195.0,
+      "value": 195,
       "unit": "EGP",
       "role": "price_incl",
       "product_id": null,
@@ -48029,7 +48030,7 @@
     "product_ids": [],
     "numbers": [
      {
-      "value": 342.0,
+      "value": 342,
       "unit": "EGP",
       "role": "price_incl",
       "product_id": null,
@@ -48096,7 +48097,7 @@
     "product_ids": [],
     "numbers": [
      {
-      "value": 741.0,
+      "value": 741,
       "unit": "EGP",
       "role": "price_incl",
       "product_id": null,
@@ -48163,7 +48164,7 @@
     "product_ids": [],
     "numbers": [
      {
-      "value": 171.0,
+      "value": 171,
       "unit": "EGP",
       "role": "price_incl",
       "product_id": "space-super-100",
@@ -48230,7 +48231,7 @@
     "product_ids": [],
     "numbers": [
      {
-      "value": 19.0,
+      "value": 19,
       "unit": "EGP",
       "role": "price_incl",
       "product_id": "agda3-19",
@@ -48297,7 +48298,7 @@
     "product_ids": [],
     "numbers": [
      {
-      "value": 0.0,
+      "value": 0,
       "unit": "EGP",
       "role": "price_incl",
       "product_id": null,
@@ -48364,7 +48365,7 @@
     "product_ids": [],
     "numbers": [
      {
-      "value": 1400.0,
+      "value": 1400,
       "unit": "EGP",
       "role": "price_incl",
       "product_id": null,
@@ -48634,7 +48635,7 @@
     "product_ids": [],
     "numbers": [
      {
-      "value": 428.0,
+      "value": 428,
       "unit": "EGP",
       "role": "price_incl",
       "product_id": "life-375",
@@ -48836,7 +48837,7 @@
     "product_ids": [],
     "numbers": [
      {
-      "value": 55.0,
+      "value": 55,
       "unit": "EGP",
       "role": "price_incl",
       "product_id": null,
@@ -48970,7 +48971,7 @@
     "product_ids": [],
     "numbers": [
      {
-      "value": 1254.0,
+      "value": 1254,
       "unit": "EGP",
       "role": "price_incl",
       "product_id": "life-1100",
@@ -49367,7 +49368,7 @@
     "product_ids": [],
     "numbers": [
      {
-      "value": 383.0,
+      "value": 383,
       "unit": "EGP",
       "role": "price_incl",
       "product_id": null,
@@ -49630,7 +49631,7 @@
     "product_ids": [],
     "numbers": [
      {
-      "value": 171.0,
+      "value": 171,
       "unit": "EGP",
       "role": "price_incl",
       "product_id": "space-super-100",
@@ -50011,7 +50012,7 @@
     "product_ids": [],
     "numbers": [
      {
-      "value": 1000.0,
+      "value": 1000,
       "unit": "EGP",
       "role": "price_incl",
       "product_id": "email-1000",
@@ -50148,14 +50149,14 @@
     "product_ids": [],
     "numbers": [
      {
-      "value": 3990.0,
+      "value": 3990,
       "unit": "EGP",
       "role": "price_incl",
       "product_id": null,
       "formula": null
      },
      {
-      "value": 3072.0,
+      "value": 3072,
       "unit": "EGP",
       "role": "price_incl",
       "product_id": null,
@@ -50417,7 +50418,7 @@
     "product_ids": [],
     "numbers": [
      {
-      "value": 506.0,
+      "value": 506,
       "unit": "EGP",
       "role": "price_incl",
       "product_id": null,
@@ -50663,7 +50664,7 @@
     "product_ids": [],
     "numbers": [
      {
-      "value": 3990.0,
+      "value": 3990,
       "unit": "EGP",
       "role": "price_incl",
       "product_id": null,
@@ -50730,7 +50731,7 @@
     "product_ids": [],
     "numbers": [
      {
-      "value": 26790.0,
+      "value": 26790,
       "unit": "EGP",
       "role": "price_incl",
       "product_id": "space-a-ultra-18000",
@@ -50873,7 +50874,7 @@
     "product_ids": [],
     "numbers": [
      {
-      "value": 3990.0,
+      "value": 3990,
       "unit": "EGP",
       "role": "price_incl",
       "product_id": null,
@@ -51002,7 +51003,7 @@
     "product_ids": [],
     "numbers": [
      {
-      "value": 1140.0,
+      "value": 1140,
       "unit": "EGP",
       "role": "price_incl",
       "product_id": "extra-1000",
@@ -51267,7 +51268,7 @@
     "product_ids": [],
     "numbers": [
      {
-      "value": 2847.0,
+      "value": 2847,
       "unit": "EGP",
       "role": "price_incl",
       "product_id": "gold-standalone-2300",
@@ -51592,7 +51593,7 @@
     "product_ids": [],
     "numbers": [
      {
-      "value": 171.0,
+      "value": 171,
       "unit": "EGP",
       "role": "price_incl",
       "product_id": "space-super-100",
@@ -52302,7 +52303,7 @@
       "formula": null
      },
      {
-      "value": 1026.0,
+      "value": 1026,
       "unit": "EGP",
       "role": "price_incl",
       "product_id": "space-mega-500",
@@ -52579,7 +52580,7 @@
     "product_ids": [],
     "numbers": [
      {
-      "value": 250.0,
+      "value": 250,
       "unit": "EGP",
       "role": "price_incl",
       "product_id": null,
@@ -52786,7 +52787,7 @@
     "product_ids": [],
     "numbers": [
      {
-      "value": 58.0,
+      "value": 58,
       "unit": "EGP",
       "role": "price_incl",
       "product_id": null,
@@ -52921,7 +52922,7 @@
     "product_ids": [],
     "numbers": [
      {
-      "value": 383.0,
+      "value": 383,
       "unit": "EGP",
       "role": "price_incl",
       "product_id": null,
@@ -54126,7 +54127,7 @@
     "product_ids": [],
     "numbers": [
      {
-      "value": 55.0,
+      "value": 55,
       "unit": "EGP",
       "role": "price_incl",
       "product_id": null,
@@ -54313,7 +54314,7 @@
     "product_ids": [],
     "numbers": [
      {
-      "value": 55.0,
+      "value": 55,
       "unit": "EGP",
       "role": "price_incl",
       "product_id": null,
@@ -54452,7 +54453,7 @@
     "product_ids": [],
     "numbers": [
      {
-      "value": 383.0,
+      "value": 383,
       "unit": "EGP",
       "role": "price_incl",
       "product_id": null,
@@ -54659,14 +54660,14 @@
     "product_ids": [],
     "numbers": [
      {
-      "value": 3750.0,
+      "value": 3750,
       "unit": "EGP",
       "role": "price_incl",
       "product_id": null,
       "formula": null
      },
      {
-      "value": 250.0,
+      "value": 250,
       "unit": "EGP",
       "role": "price_incl",
       "product_id": null,
@@ -54734,7 +54735,7 @@
     "product_ids": [],
     "numbers": [
      {
-      "value": 171.0,
+      "value": 171,
       "unit": "EGP",
       "role": "price_incl",
       "product_id": "space-super-100",
@@ -54859,7 +54860,7 @@
     "product_ids": [],
     "numbers": [
      {
-      "value": 171.0,
+      "value": 171,
       "unit": "EGP",
       "role": "price_incl",
       "product_id": "space-super-100",
@@ -55963,14 +55964,14 @@
     ],
     "numbers": [
      {
-      "value": 2847.0,
+      "value": 2847,
       "unit": "EGP/month",
       "role": "monthly_equiv",
       "product_id": "gold-standalone-2300",
       "formula": "price_incl/period_months"
      },
      {
-      "value": 1697.0,
+      "value": 1697,
       "unit": "EGP/month",
       "role": "staff_price",
       "product_id": "gold-standalone-2300",
@@ -56064,14 +56065,14 @@
     ],
     "numbers": [
      {
-      "value": 2847.0,
+      "value": 2847,
       "unit": "EGP/month",
       "role": "monthly_equiv",
       "product_id": "gold-standalone-2300",
       "formula": "price_incl/period_months"
      },
      {
-      "value": 1697.0,
+      "value": 1697,
       "unit": "EGP/month",
       "role": "staff_price",
       "product_id": "gold-standalone-2300",
@@ -56165,14 +56166,14 @@
     ],
     "numbers": [
      {
-      "value": 2847.0,
+      "value": 2847,
       "unit": "EGP/month",
       "role": "monthly_equiv",
       "product_id": "gold-standalone-2300",
       "formula": "price_incl/period_months"
      },
      {
-      "value": 1697.0,
+      "value": 1697,
       "unit": "EGP/month",
       "role": "staff_price",
       "product_id": "gold-standalone-2300",
@@ -56266,14 +56267,14 @@
     ],
     "numbers": [
      {
-      "value": 2847.0,
+      "value": 2847,
       "unit": "EGP/month",
       "role": "monthly_equiv",
       "product_id": "gold-standalone-2300",
       "formula": "price_incl/period_months"
      },
      {
-      "value": 1697.0,
+      "value": 1697,
       "unit": "EGP/month",
       "role": "staff_price",
       "product_id": "gold-standalone-2300",
@@ -56367,14 +56368,14 @@
     ],
     "numbers": [
      {
-      "value": 2847.0,
+      "value": 2847,
       "unit": "EGP/month",
       "role": "monthly_equiv",
       "product_id": "gold-standalone-2300",
       "formula": "price_incl/period_months"
      },
      {
-      "value": 1697.0,
+      "value": 1697,
       "unit": "EGP/month",
       "role": "staff_price",
       "product_id": "gold-standalone-2300",
@@ -56468,14 +56469,14 @@
     ],
     "numbers": [
      {
-      "value": 2847.0,
+      "value": 2847,
       "unit": "EGP/month",
       "role": "monthly_equiv",
       "product_id": "gold-standalone-2300",
       "formula": "price_incl/period_months"
      },
      {
-      "value": 1697.0,
+      "value": 1697,
       "unit": "EGP/month",
       "role": "staff_price",
       "product_id": "gold-standalone-2300",
@@ -56569,14 +56570,14 @@
     ],
     "numbers": [
      {
-      "value": 2847.0,
+      "value": 2847,
       "unit": "EGP/month",
       "role": "monthly_equiv",
       "product_id": "gold-standalone-2300",
       "formula": "price_incl/period_months"
      },
      {
-      "value": 1697.0,
+      "value": 1697,
       "unit": "EGP/month",
       "role": "staff_price",
       "product_id": "gold-standalone-2300",
@@ -56670,14 +56671,14 @@
     ],
     "numbers": [
      {
-      "value": 2847.0,
+      "value": 2847,
       "unit": "EGP/month",
       "role": "monthly_equiv",
       "product_id": "gold-standalone-2300",
       "formula": "price_incl/period_months"
      },
      {
-      "value": 1697.0,
+      "value": 1697,
       "unit": "EGP/month",
       "role": "staff_price",
       "product_id": "gold-standalone-2300",
@@ -56771,14 +56772,14 @@
     ],
     "numbers": [
      {
-      "value": 2847.0,
+      "value": 2847,
       "unit": "EGP/month",
       "role": "monthly_equiv",
       "product_id": "gold-standalone-2300",
       "formula": "price_incl/period_months"
      },
      {
-      "value": 1697.0,
+      "value": 1697,
       "unit": "EGP/month",
       "role": "staff_price",
       "product_id": "gold-standalone-2300",
@@ -56872,14 +56873,14 @@
     ],
     "numbers": [
      {
-      "value": 2847.0,
+      "value": 2847,
       "unit": "EGP/month",
       "role": "monthly_equiv",
       "product_id": "gold-standalone-2300",
       "formula": "price_incl/period_months"
      },
      {
-      "value": 1697.0,
+      "value": 1697,
       "unit": "EGP/month",
       "role": "staff_price",
       "product_id": "gold-standalone-2300",
@@ -58953,7 +58954,7 @@
       "formula": "quota_mb/1000"
      },
      {
-      "value": 100.0,
+      "value": 100,
       "unit": "EGP",
       "role": "budget",
       "product_id": null,
@@ -59044,7 +59045,7 @@
       "formula": "quota_mb/1000"
      },
      {
-      "value": 100.0,
+      "value": 100,
       "unit": "EGP",
       "role": "budget",
       "product_id": null,
@@ -59135,7 +59136,7 @@
       "formula": "quota_mb/1000"
      },
      {
-      "value": 100.0,
+      "value": 100,
       "unit": "EGP",
       "role": "budget",
       "product_id": null,
@@ -59226,7 +59227,7 @@
       "formula": "quota_mb/1000"
      },
      {
-      "value": 100.0,
+      "value": 100,
       "unit": "EGP",
       "role": "budget",
       "product_id": null,
@@ -59317,7 +59318,7 @@
       "formula": "quota_mb/1000"
      },
      {
-      "value": 100.0,
+      "value": 100,
       "unit": "EGP",
       "role": "budget",
       "product_id": null,
@@ -59408,7 +59409,7 @@
       "formula": "quota_mb/1000"
      },
      {
-      "value": 100.0,
+      "value": 100,
       "unit": "EGP",
       "role": "budget",
       "product_id": null,
@@ -59499,7 +59500,7 @@
       "formula": "quota_mb/1000"
      },
      {
-      "value": 100.0,
+      "value": 100,
       "unit": "EGP",
       "role": "budget",
       "product_id": null,
@@ -59590,7 +59591,7 @@
       "formula": "quota_mb/1000"
      },
      {
-      "value": 100.0,
+      "value": 100,
       "unit": "EGP",
       "role": "budget",
       "product_id": null,
@@ -59681,7 +59682,7 @@
       "formula": "quota_mb/1000"
      },
      {
-      "value": 100.0,
+      "value": 100,
       "unit": "EGP",
       "role": "budget",
       "product_id": null,
@@ -59772,7 +59773,7 @@
       "formula": "quota_mb/1000"
      },
      {
-      "value": 100.0,
+      "value": 100,
       "unit": "EGP",
       "role": "budget",
       "product_id": null,
@@ -59855,7 +59856,7 @@
       "formula": "price_incl/period_months"
      },
      {
-      "value": 40.0,
+      "value": 40,
       "unit": "GB",
       "role": "quota",
       "product_id": "air-post-290",
@@ -59942,7 +59943,7 @@
       "formula": "price_incl/period_months"
      },
      {
-      "value": 40.0,
+      "value": 40,
       "unit": "GB",
       "role": "quota",
       "product_id": "air-post-290",
@@ -60029,7 +60030,7 @@
       "formula": "price_incl/period_months"
      },
      {
-      "value": 40.0,
+      "value": 40,
       "unit": "GB",
       "role": "quota",
       "product_id": "air-post-290",
@@ -60116,7 +60117,7 @@
       "formula": "price_incl/period_months"
      },
      {
-      "value": 40.0,
+      "value": 40,
       "unit": "GB",
       "role": "quota",
       "product_id": "air-post-290",
@@ -60203,7 +60204,7 @@
       "formula": "price_incl/period_months"
      },
      {
-      "value": 40.0,
+      "value": 40,
       "unit": "GB",
       "role": "quota",
       "product_id": "air-post-290",
@@ -60290,7 +60291,7 @@
       "formula": "price_incl/period_months"
      },
      {
-      "value": 40.0,
+      "value": 40,
       "unit": "GB",
       "role": "quota",
       "product_id": "air-post-290",
@@ -60377,7 +60378,7 @@
       "formula": "price_incl/period_months"
      },
      {
-      "value": 40.0,
+      "value": 40,
       "unit": "GB",
       "role": "quota",
       "product_id": "air-post-290",
@@ -60464,7 +60465,7 @@
       "formula": "price_incl/period_months"
      },
      {
-      "value": 40.0,
+      "value": 40,
       "unit": "GB",
       "role": "quota",
       "product_id": "air-post-290",
@@ -60551,7 +60552,7 @@
       "formula": "price_incl/period_months"
      },
      {
-      "value": 40.0,
+      "value": 40,
       "unit": "GB",
       "role": "quota",
       "product_id": "air-post-290",
@@ -60638,7 +60639,7 @@
       "formula": "price_incl/period_months"
      },
      {
-      "value": 40.0,
+      "value": 40,
       "unit": "GB",
       "role": "quota",
       "product_id": "air-post-290",
@@ -61969,14 +61970,14 @@
     ],
     "numbers": [
      {
-      "value": 171.0,
+      "value": 171,
       "unit": "EGP/month",
       "role": "monthly_equiv",
       "product_id": "space-super-100",
       "formula": "price_incl/period_months"
      },
      {
-      "value": 100.0,
+      "value": 100,
       "unit": "GB",
       "role": "quota",
       "product_id": "space-super-100",
@@ -62055,14 +62056,14 @@
     ],
     "numbers": [
      {
-      "value": 171.0,
+      "value": 171,
       "unit": "EGP/month",
       "role": "monthly_equiv",
       "product_id": "space-super-100",
       "formula": "price_incl/period_months"
      },
      {
-      "value": 100.0,
+      "value": 100,
       "unit": "GB",
       "role": "quota",
       "product_id": "space-super-100",
@@ -62141,14 +62142,14 @@
     ],
     "numbers": [
      {
-      "value": 171.0,
+      "value": 171,
       "unit": "EGP/month",
       "role": "monthly_equiv",
       "product_id": "space-super-100",
       "formula": "price_incl/period_months"
      },
      {
-      "value": 100.0,
+      "value": 100,
       "unit": "GB",
       "role": "quota",
       "product_id": "space-super-100",
@@ -62227,14 +62228,14 @@
     ],
     "numbers": [
      {
-      "value": 171.0,
+      "value": 171,
       "unit": "EGP/month",
       "role": "monthly_equiv",
       "product_id": "space-super-100",
       "formula": "price_incl/period_months"
      },
      {
-      "value": 100.0,
+      "value": 100,
       "unit": "GB",
       "role": "quota",
       "product_id": "space-super-100",
@@ -62313,14 +62314,14 @@
     ],
     "numbers": [
      {
-      "value": 171.0,
+      "value": 171,
       "unit": "EGP/month",
       "role": "monthly_equiv",
       "product_id": "space-super-100",
       "formula": "price_incl/period_months"
      },
      {
-      "value": 100.0,
+      "value": 100,
       "unit": "GB",
       "role": "quota",
       "product_id": "space-super-100",
@@ -62399,14 +62400,14 @@
     ],
     "numbers": [
      {
-      "value": 171.0,
+      "value": 171,
       "unit": "EGP/month",
       "role": "monthly_equiv",
       "product_id": "space-super-100",
       "formula": "price_incl/period_months"
      },
      {
-      "value": 100.0,
+      "value": 100,
       "unit": "GB",
       "role": "quota",
       "product_id": "space-super-100",
@@ -62485,14 +62486,14 @@
     ],
     "numbers": [
      {
-      "value": 171.0,
+      "value": 171,
       "unit": "EGP/month",
       "role": "monthly_equiv",
       "product_id": "space-super-100",
       "formula": "price_incl/period_months"
      },
      {
-      "value": 100.0,
+      "value": 100,
       "unit": "GB",
       "role": "quota",
       "product_id": "space-super-100",
@@ -62571,14 +62572,14 @@
     ],
     "numbers": [
      {
-      "value": 171.0,
+      "value": 171,
       "unit": "EGP/month",
       "role": "monthly_equiv",
       "product_id": "space-super-100",
       "formula": "price_incl/period_months"
      },
      {
-      "value": 100.0,
+      "value": 100,
       "unit": "GB",
       "role": "quota",
       "product_id": "space-super-100",
@@ -62657,14 +62658,14 @@
     ],
     "numbers": [
      {
-      "value": 171.0,
+      "value": 171,
       "unit": "EGP/month",
       "role": "monthly_equiv",
       "product_id": "space-super-100",
       "formula": "price_incl/period_months"
      },
      {
-      "value": 100.0,
+      "value": 100,
       "unit": "GB",
       "role": "quota",
       "product_id": "space-super-100",
@@ -62743,14 +62744,14 @@
     ],
     "numbers": [
      {
-      "value": 171.0,
+      "value": 171,
       "unit": "EGP/month",
       "role": "monthly_equiv",
       "product_id": "space-super-100",
       "formula": "price_incl/period_months"
      },
      {
-      "value": 100.0,
+      "value": 100,
       "unit": "GB",
       "role": "quota",
       "product_id": "space-super-100",
@@ -63587,7 +63588,7 @@
       "formula": "quota_mb/1000"
      },
      {
-      "value": 1375.0,
+      "value": 1375,
       "unit": "MB",
       "role": "quota",
       "product_id": "nitro-29",
@@ -63655,14 +63656,14 @@
     ],
     "numbers": [
      {
-      "value": 10.0,
+      "value": 10,
       "unit": "GB",
       "role": "quota",
       "product_id": "nitro-150",
       "formula": "quota_mb/1000"
      },
      {
-      "value": 10000.0,
+      "value": 10000,
       "unit": "MB",
       "role": "quota",
       "product_id": "nitro-150",
@@ -63730,14 +63731,14 @@
     ],
     "numbers": [
      {
-      "value": 50.0,
+      "value": 50,
       "unit": "GB",
       "role": "quota",
       "product_id": "nitro-675",
       "formula": "quota_mb/1000"
      },
      {
-      "value": 50000.0,
+      "value": 50000,
       "unit": "MB",
       "role": "quota",
       "product_id": "nitro-675",
@@ -63970,7 +63971,7 @@
       "formula": "quota_mb/1000"
      },
      {
-      "value": 50.0,
+      "value": 50,
       "unit": "EGP",
       "role": "budget",
       "product_id": null,
@@ -64044,7 +64045,7 @@
     ],
     "numbers": [
      {
-      "value": 150.0,
+      "value": 150,
       "unit": "EGP/month",
       "role": "monthly_equiv",
       "product_id": "nitro-105",
@@ -64058,7 +64059,7 @@
       "formula": "quota_mb/1000"
      },
      {
-      "value": 200.0,
+      "value": 200,
       "unit": "EGP",
       "role": "budget",
       "product_id": null,
@@ -64146,7 +64147,7 @@
       "formula": "quota_mb/1000"
      },
      {
-      "value": 500.0,
+      "value": 500,
       "unit": "EGP",
       "role": "budget",
       "product_id": null,
@@ -64224,7 +64225,7 @@
       "formula": "price_incl/period_months"
      },
      {
-      "value": 15.0,
+      "value": 15,
       "unit": "EGP",
       "role": "budget",
       "product_id": null,
@@ -64615,7 +64616,7 @@
     ],
     "numbers": [
      {
-      "value": 383.0,
+      "value": 383,
       "unit": "EGP/month",
       "role": "monthly_equiv",
       "product_id": "gold-home-300",
@@ -64693,7 +64694,7 @@
     ],
     "numbers": [
      {
-      "value": 171.0,
+      "value": 171,
       "unit": "EGP/month",
       "role": "monthly_equiv",
       "product_id": "space-super-100",
@@ -64771,7 +64772,7 @@
     ],
     "numbers": [
      {
-      "value": 3249.0,
+      "value": 3249,
       "unit": "EGP/month",
       "role": "monthly_equiv",
       "product_id": "life-2850",
@@ -64923,7 +64924,7 @@
     ],
     "numbers": [
      {
-      "value": 383.0,
+      "value": 383,
       "unit": "EGP/month",
       "role": "monthly_equiv",
       "product_id": "gold-home-300",
@@ -65067,7 +65068,7 @@
     ],
     "numbers": [
      {
-      "value": 460.0,
+      "value": 460,
       "unit": "EGP",
       "role": "deposit",
       "product_id": "air-post-460",
@@ -65211,7 +65212,7 @@
     ],
     "numbers": [
      {
-      "value": 171.0,
+      "value": 171,
       "unit": "EGP",
       "role": "price_incl",
       "product_id": "space-super-100",
@@ -66129,7 +66130,7 @@
     ],
     "numbers": [
      {
-      "value": 3990.0,
+      "value": 3990,
       "unit": "EGP/month",
       "role": "monthly_equiv",
       "product_id": "space-elite-3000",
@@ -67697,7 +67698,7 @@
     ],
     "numbers": [
      {
-      "value": 383.0,
+      "value": 383,
       "unit": "EGP",
       "role": "price_incl",
       "product_id": "gold-home-300",
@@ -68111,7 +68112,7 @@
     ],
     "numbers": [
      {
-      "value": 383.0,
+      "value": 383,
       "unit": "EGP",
       "role": "price_incl",
       "product_id": "gold-standalone-300",
@@ -68249,7 +68250,7 @@
     ],
     "numbers": [
      {
-      "value": 1110.0,
+      "value": 1110,
       "unit": "EGP",
       "role": "price_incl",
       "product_id": "gold-standalone-890",
@@ -68318,7 +68319,7 @@
     ],
     "numbers": [
      {
-      "value": 1492.0,
+      "value": 1492,
       "unit": "EGP",
       "role": "price_incl",
       "product_id": "gold-standalone-1200",
@@ -68456,7 +68457,7 @@
     ],
     "numbers": [
      {
-      "value": 2847.0,
+      "value": 2847,
       "unit": "EGP",
       "role": "price_incl",
       "product_id": "gold-standalone-2300",
@@ -68829,7 +68830,7 @@
     ],
     "numbers": [
      {
-      "value": 1697.0,
+      "value": 1697,
       "unit": "EGP/month",
       "role": "staff_price",
       "product_id": "gold-home-2300",
@@ -68988,7 +68989,7 @@
       "formula": null
      },
      {
-      "value": 1110.0,
+      "value": 1110,
       "unit": "EGP/month",
       "role": "price_incl",
       "product_id": "gold-standalone-890",
@@ -69064,7 +69065,7 @@
       "formula": null
      },
      {
-      "value": 1492.0,
+      "value": 1492,
       "unit": "EGP/month",
       "role": "price_incl",
       "product_id": "gold-standalone-1200",
@@ -69209,14 +69210,14 @@
     ],
     "numbers": [
      {
-      "value": 1697.0,
+      "value": 1697,
       "unit": "EGP/month",
       "role": "staff_price",
       "product_id": "gold-standalone-2300",
       "formula": null
      },
      {
-      "value": 2847.0,
+      "value": 2847,
       "unit": "EGP/month",
       "role": "price_incl",
       "product_id": "gold-standalone-2300",
@@ -69285,7 +69286,7 @@
     ],
     "numbers": [
      {
-      "value": 383.0,
+      "value": 383,
       "unit": "EGP/month",
       "role": "price_incl",
       "product_id": "gold-home-300",
@@ -69354,7 +69355,7 @@
     ],
     "numbers": [
      {
-      "value": 383.0,
+      "value": 383,
       "unit": "EGP/month",
       "role": "price_incl",
       "product_id": "gold-standalone-300",
@@ -69437,7 +69438,7 @@
       "formula": null
      },
      {
-      "value": 890.0,
+      "value": 890,
       "unit": "EGP",
       "role": "deposit",
       "product_id": "gold-home-890",
@@ -69506,21 +69507,21 @@
     ],
     "numbers": [
      {
-      "value": 2692.0,
+      "value": 2692,
       "unit": "EGP",
       "role": "due_at_contracting",
       "product_id": "gold-standalone-1200",
       "formula": "price_incl+deposit_egp"
      },
      {
-      "value": 1492.0,
+      "value": 1492,
       "unit": "EGP",
       "role": "price_incl",
       "product_id": "gold-standalone-1200",
       "formula": null
      },
      {
-      "value": 1200.0,
+      "value": 1200,
       "unit": "EGP",
       "role": "deposit",
       "product_id": "gold-standalone-1200",
@@ -69590,14 +69591,14 @@
     ],
     "numbers": [
      {
-      "value": 20.0,
+      "value": 20,
       "unit": "GB",
       "role": "quota",
       "product_id": "gold-home-600",
       "formula": null
      },
      {
-      "value": 30.0,
+      "value": 30,
       "unit": "GB",
       "role": "quota",
       "product_id": "gold-standalone-600",
@@ -70025,7 +70026,7 @@
     ],
     "numbers": [
      {
-      "value": 171.0,
+      "value": 171,
       "unit": "EGP/month",
       "role": "monthly_equiv",
       "product_id": "space-super-100",
@@ -70099,7 +70100,7 @@
     ],
     "numbers": [
      {
-      "value": 3990.0,
+      "value": 3990,
       "unit": "EGP/month",
       "role": "monthly_equiv",
       "product_id": "space-elite-3000",
@@ -70174,14 +70175,14 @@
     ],
     "numbers": [
      {
-      "value": 1000.0,
+      "value": 1000,
       "unit": "Mbps",
       "role": "speed",
       "product_id": "space-elite-3000",
       "formula": null
      },
      {
-      "value": 3990.0,
+      "value": 3990,
       "unit": "EGP/month",
       "role": "monthly_equiv",
       "product_id": "space-elite-3000",
@@ -70322,14 +70323,14 @@
     ],
     "numbers": [
      {
-      "value": 342.0,
+      "value": 342,
       "unit": "EGP/month",
       "role": "monthly_equiv",
       "product_id": "onehome-a-super-1800",
       "formula": "price_incl/12"
      },
      {
-      "value": 4104.0,
+      "value": 4104,
       "unit": "EGP",
       "role": "price_incl",
       "product_id": "onehome-a-super-1800",
@@ -70466,7 +70467,7 @@
     ],
     "numbers": [
      {
-      "value": 912.0,
+      "value": 912,
       "unit": "EGP",
       "role": "price_incl",
       "product_id": "life-800",
@@ -70535,7 +70536,7 @@
     ],
     "numbers": [
      {
-      "value": 342.0,
+      "value": 342,
       "unit": "EGP",
       "role": "price_incl",
       "product_id": "onehome-super-150",
@@ -70606,14 +70607,14 @@
     "product_ids": [],
     "numbers": [
      {
-      "value": 171.0,
+      "value": 171,
       "unit": "EGP/month",
       "role": "monthly_equiv",
       "product_id": "space-super-100",
       "formula": "price_incl/period_months"
      },
      {
-      "value": 100.0,
+      "value": 100,
       "unit": "EGP",
       "role": "budget",
       "product_id": null,
@@ -70695,7 +70696,7 @@
       "formula": "price_incl/period_months"
      },
      {
-      "value": 1000.0,
+      "value": 1000,
       "unit": "GB",
       "role": "quota",
       "product_id": "onehome-sa7el-annual",
@@ -70772,7 +70773,7 @@
     ],
     "numbers": [
      {
-      "value": 171.0,
+      "value": 171,
       "unit": "EGP/month",
       "role": "monthly_equiv",
       "product_id": "space-super-100",
@@ -71343,7 +71344,7 @@
       "formula": "price_incl/period_months"
      },
      {
-      "value": 342.0,
+      "value": 342,
       "unit": "EGP/month",
       "role": "monthly_equiv",
       "product_id": "onehome-super-150",
@@ -71444,7 +71445,7 @@
       "formula": "monthly_equiv/quota_gb"
      },
      {
-      "value": 171.0,
+      "value": 171,
       "unit": "EGP/month",
       "role": "monthly_equiv",
       "product_id": "space-super-100",
@@ -71531,7 +71532,7 @@
     ],
     "numbers": [
      {
-      "value": 428.0,
+      "value": 428,
       "unit": "EGP/month",
       "role": "monthly_equiv",
       "product_id": "life-375",
@@ -71625,7 +71626,7 @@
     ],
     "numbers": [
      {
-      "value": 24.0,
+      "value": 24,
       "unit": "EGP/GB",
       "role": "egp_per_gb",
       "product_id": "nitro-105",
@@ -71639,7 +71640,7 @@
       "formula": "monthly_equiv/quota_gb"
      },
      {
-      "value": 150.0,
+      "value": 150,
       "unit": "EGP/month",
       "role": "monthly_equiv",
       "product_id": "nitro-105",
@@ -71734,7 +71735,7 @@
       "formula": "price_incl/period_months"
      },
      {
-      "value": 342.0,
+      "value": 342,
       "unit": "EGP/month",
       "role": "monthly_equiv",
       "product_id": "onehome-a-super-1800",
@@ -72008,7 +72009,7 @@
       "formula": "price_incl/period_months"
      },
      {
-      "value": 150.0,
+      "value": 150,
       "unit": "EGP/month",
       "role": "monthly_equiv",
       "product_id": "nitro-105",
@@ -72486,7 +72487,7 @@
       "formula": "price_incl/period_months"
      },
      {
-      "value": 0.0,
+      "value": 0,
       "unit": "EGP/month",
       "role": "difference",
       "product_id": null,
@@ -72760,7 +72761,7 @@
     ],
     "numbers": [
      {
-      "value": 250.0,
+      "value": 250,
       "unit": "GB",
       "role": "quota",
       "product_id": "space-super-250",
@@ -72837,7 +72838,7 @@
       "formula": "quota_mb/1000"
      },
      {
-      "value": 6250.0,
+      "value": 6250,
       "unit": "MB",
       "role": "quota",
       "product_id": "nitro-105",
@@ -72911,7 +72912,7 @@
     ],
     "numbers": [
      {
-      "value": 3990.0,
+      "value": 3990,
       "unit": "EGP/month",
       "role": "monthly_equiv",
       "product_id": "space-elite-3000",
@@ -74187,7 +74188,7 @@
     ],
     "numbers": [
      {
-      "value": 140.0,
+      "value": 140,
       "unit": "EGP",
       "role": "price_incl",
       "product_id": "club-98",
@@ -74391,7 +74392,7 @@
     ],
     "numbers": [
      {
-      "value": 10000.0,
+      "value": 10000,
       "unit": "MB",
       "role": "quota",
       "product_id": "club-150",
@@ -74459,7 +74460,7 @@
     ],
     "numbers": [
      {
-      "value": 2000.0,
+      "value": 2000,
       "unit": "MB",
       "role": "quota",
       "product_id": "club-58",
@@ -74527,7 +74528,7 @@
     ],
     "numbers": [
      {
-      "value": 5000.0,
+      "value": 5000,
       "unit": "MB",
       "role": "quota",
       "product_id": "club-98",
@@ -74600,7 +74601,7 @@
     ],
     "numbers": [
      {
-      "value": 383.0,
+      "value": 383,
       "unit": "EGP/month",
       "role": "monthly_equiv",
       "product_id": "gold-home-300",
@@ -74673,14 +74674,14 @@
     ],
     "numbers": [
      {
-      "value": 2847.0,
+      "value": 2847,
       "unit": "EGP/month",
       "role": "monthly_equiv",
       "product_id": "gold-standalone-2300",
       "formula": "price_incl/period_months"
      },
      {
-      "value": 1697.0,
+      "value": 1697,
       "unit": "EGP/month",
       "role": "staff_price",
       "product_id": "gold-standalone-2300",
@@ -75353,7 +75354,7 @@
       "formula": null
      },
      {
-      "value": 50.0,
+      "value": 50,
       "unit": "EGP",
       "role": "budget",
       "product_id": null,
@@ -75428,7 +75429,7 @@
     ],
     "numbers": [
      {
-      "value": 150.0,
+      "value": 150,
       "unit": "EGP/month",
       "role": "monthly_equiv",
       "product_id": "nitro-105",
@@ -75442,7 +75443,7 @@
       "formula": null
      },
      {
-      "value": 150.0,
+      "value": 150,
       "unit": "EGP",
       "role": "budget",
       "product_id": null,
@@ -75517,7 +75518,7 @@
     ],
     "numbers": [
      {
-      "value": 150.0,
+      "value": 150,
       "unit": "EGP/month",
       "role": "monthly_equiv",
       "product_id": "nitro-105",
@@ -75531,7 +75532,7 @@
       "formula": null
      },
      {
-      "value": 200.0,
+      "value": 200,
       "unit": "EGP",
       "role": "budget",
       "product_id": null,
@@ -75613,14 +75614,14 @@
       "formula": "price_incl/period_months"
      },
      {
-      "value": 10.0,
+      "value": 10,
       "unit": "GB",
       "role": "quota",
       "product_id": "nitro-150",
       "formula": null
      },
      {
-      "value": 300.0,
+      "value": 300,
       "unit": "EGP",
       "role": "budget",
       "product_id": null,
@@ -75691,7 +75692,7 @@
     "product_ids": [],
     "numbers": [
      {
-      "value": 10.0,
+      "value": 10,
       "unit": "EGP",
       "role": "budget",
       "product_id": null,
@@ -75762,14 +75763,14 @@
     ],
     "numbers": [
      {
-      "value": 2847.0,
+      "value": 2847,
       "unit": "EGP/month",
       "role": "monthly_equiv",
       "product_id": "gold-standalone-2300",
       "formula": "price_incl/period_months"
      },
      {
-      "value": 200.0,
+      "value": 200,
       "unit": "GB",
       "role": "quota",
       "product_id": "gold-standalone-2300",
@@ -75842,7 +75843,7 @@
     ],
     "numbers": [
      {
-      "value": 2847.0,
+      "value": 2847,
       "unit": "EGP/month",
       "role": "monthly_equiv",
       "product_id": "gold-standalone-2300",
@@ -75856,7 +75857,7 @@
       "formula": "monthly_equiv/quota_monthly_equiv"
      },
      {
-      "value": 200.0,
+      "value": 200,
       "unit": "GB",
       "role": "quota",
       "product_id": "gold-standalone-2300",
@@ -75937,7 +75938,7 @@
       "formula": "price_incl/period_months"
      },
      {
-      "value": 10000.0,
+      "value": 10000,
       "unit": "minutes",
       "role": "minutes",
       "product_id": "gold-home-2300",
@@ -76091,7 +76092,7 @@
       "formula": "price_incl/period_months"
      },
      {
-      "value": 50.0,
+      "value": 50,
       "unit": "GB",
       "role": "quota",
       "product_id": "nitro-675",
@@ -76173,7 +76174,7 @@
       "formula": "price_incl/period_months"
      },
      {
-      "value": 10.0,
+      "value": 10,
       "unit": "GB",
       "role": "quota",
       "product_id": "nitro-150",
@@ -76342,7 +76343,7 @@
       "formula": null
      },
      {
-      "value": 75.0,
+      "value": 75,
       "unit": "EGP",
       "role": "budget",
       "product_id": null,
@@ -76431,7 +76432,7 @@
       "formula": null
      },
      {
-      "value": 125.0,
+      "value": 125,
       "unit": "EGP",
       "role": "budget",
       "product_id": null,
@@ -76520,7 +76521,7 @@
       "formula": null
      },
      {
-      "value": 250.0,
+      "value": 250,
       "unit": "EGP",
       "role": "budget",
       "product_id": null,
@@ -76589,7 +76590,7 @@
     ],
     "numbers": [
      {
-      "value": 6500.0,
+      "value": 6500,
       "unit": "minutes",
       "role": "minutes",
       "product_id": "superkix-150",
@@ -76657,7 +76658,7 @@
     ],
     "numbers": [
      {
-      "value": 1000.0,
+      "value": 1000,
       "unit": "minutes",
       "role": "minutes",
       "product_id": "superkix-37",
@@ -77546,7 +77547,7 @@
     ],
     "numbers": [
      {
-      "value": 114.0,
+      "value": 114,
       "unit": "EGP/month",
       "role": "monthly_equiv",
       "product_id": "extra-100",
@@ -77620,7 +77621,7 @@
     ],
     "numbers": [
      {
-      "value": 1140.0,
+      "value": 1140,
       "unit": "EGP/month",
       "role": "monthly_equiv",
       "product_id": "extra-1000",
@@ -77694,7 +77695,7 @@
     ],
     "numbers": [
      {
-      "value": 171.0,
+      "value": 171,
       "unit": "EGP/month",
       "role": "monthly_equiv",
       "product_id": "space-super-100",
@@ -77768,7 +77769,7 @@
     ],
     "numbers": [
      {
-      "value": 3990.0,
+      "value": 3990,
       "unit": "EGP/month",
       "role": "monthly_equiv",
       "product_id": "space-elite-3000",
@@ -77842,7 +77843,7 @@
     ],
     "numbers": [
      {
-      "value": 428.0,
+      "value": 428,
       "unit": "EGP/month",
       "role": "monthly_equiv",
       "product_id": "life-375",
@@ -77916,7 +77917,7 @@
     ],
     "numbers": [
      {
-      "value": 3249.0,
+      "value": 3249,
       "unit": "EGP/month",
       "role": "monthly_equiv",
       "product_id": "life-2850",
@@ -77991,7 +77992,7 @@
     ],
     "numbers": [
      {
-      "value": 741.0,
+      "value": 741,
       "unit": "EGP/month",
       "role": "monthly_equiv",
       "product_id": "sonic-gamerz",
@@ -78065,7 +78066,7 @@
     ],
     "numbers": [
      {
-      "value": 1596.0,
+      "value": 1596,
       "unit": "EGP/month",
       "role": "monthly_equiv",
       "product_id": "sonic-plus",
@@ -78140,7 +78141,7 @@
     ],
     "numbers": [
      {
-      "value": 342.0,
+      "value": 342,
       "unit": "EGP/month",
       "role": "monthly_equiv",
       "product_id": "onehome-super-150",
@@ -78881,7 +78882,7 @@
     ],
     "numbers": [
      {
-      "value": 383.0,
+      "value": 383,
       "unit": "EGP/month",
       "role": "monthly_equiv",
       "product_id": "gold-home-300",
@@ -78955,14 +78956,14 @@
     ],
     "numbers": [
      {
-      "value": 2847.0,
+      "value": 2847,
       "unit": "EGP/month",
       "role": "monthly_equiv",
       "product_id": "gold-standalone-2300",
       "formula": "price_incl/period_months"
      },
      {
-      "value": 1697.0,
+      "value": 1697,
       "unit": "EGP/month",
       "role": "staff_price",
       "product_id": "gold-standalone-2300",
@@ -81476,7 +81477,7 @@
       "formula": "price_incl/period_months"
      },
      {
-      "value": 0.0,
+      "value": 0,
       "unit": "EGP/month",
       "role": "difference",
       "product_id": null,
@@ -81570,7 +81571,7 @@
       "formula": "price_incl/period_months"
      },
      {
-      "value": 0.0,
+      "value": 0,
       "unit": "EGP/month",
       "role": "difference",
       "product_id": null,
@@ -81646,7 +81647,7 @@
     ],
     "numbers": [
      {
-      "value": 383.0,
+      "value": 383,
       "unit": "EGP/month",
       "role": "monthly_equiv",
       "product_id": "gold-home-300",
@@ -81865,7 +81866,7 @@
     ],
     "numbers": [
      {
-      "value": 171.0,
+      "value": 171,
       "unit": "EGP/month",
       "role": "monthly_equiv",
       "product_id": "space-super-100",
@@ -82541,7 +82542,7 @@
     ],
     "numbers": [
      {
-      "value": 150.0,
+      "value": 150,
       "unit": "EGP/month",
       "role": "monthly_equiv",
       "product_id": "nitro-105",
@@ -82555,7 +82556,7 @@
       "formula": null
      },
      {
-      "value": 200.0,
+      "value": 200,
       "unit": "EGP",
       "role": "budget",
       "product_id": null,
@@ -82631,21 +82632,21 @@
     ],
     "numbers": [
      {
-      "value": 428.0,
+      "value": 428,
       "unit": "EGP/month",
       "role": "monthly_equiv",
       "product_id": "life-375",
       "formula": "price_incl/period_months"
      },
      {
-      "value": 200.0,
+      "value": 200,
       "unit": "GB",
       "role": "quota",
       "product_id": "life-375",
       "formula": null
      },
      {
-      "value": 600.0,
+      "value": 600,
       "unit": "EGP",
       "role": "budget",
       "product_id": null,
@@ -82716,7 +82717,7 @@
     "product_ids": [],
     "numbers": [
      {
-      "value": 16.0,
+      "value": 16,
       "unit": "EGP",
       "role": "budget",
       "product_id": null,
@@ -84939,7 +84940,7 @@
     ],
     "numbers": [
      {
-      "value": 8000.0,
+      "value": 8000,
       "unit": "minutes",
       "role": "minutes",
       "product_id": "gold-home-1200",
@@ -85007,7 +85008,7 @@
     ],
     "numbers": [
      {
-      "value": 70.0,
+      "value": 70,
       "unit": "GB",
       "role": "quota",
       "product_id": "gold-home-1500",
@@ -85075,7 +85076,7 @@
     ],
     "numbers": [
      {
-      "value": 750.0,
+      "value": 750,
       "unit": "GB",
       "role": "quota",
       "product_id": "gold-home-2300",
@@ -85143,7 +85144,7 @@
     ],
     "numbers": [
      {
-      "value": 1200.0,
+      "value": 1200,
       "unit": "minutes",
       "role": "minutes",
       "product_id": "gold-home-300",
@@ -85211,7 +85212,7 @@
     ],
     "numbers": [
      {
-      "value": 20.0,
+      "value": 20,
       "unit": "GB",
       "role": "quota",
       "product_id": "gold-home-600",
@@ -85279,7 +85280,7 @@
     ],
     "numbers": [
      {
-      "value": 250.0,
+      "value": 250,
       "unit": "GB",
       "role": "quota",
       "product_id": "gold-home-890",
@@ -85347,7 +85348,7 @@
     ],
     "numbers": [
      {
-      "value": 8000.0,
+      "value": 8000,
       "unit": "minutes",
       "role": "minutes",
       "product_id": "gold-standalone-1200",
@@ -85415,7 +85416,7 @@
     ],
     "numbers": [
      {
-      "value": 110.0,
+      "value": 110,
       "unit": "GB",
       "role": "quota",
       "product_id": "gold-standalone-1500",
@@ -85483,7 +85484,7 @@
     ],
     "numbers": [
      {
-      "value": 200.0,
+      "value": 200,
       "unit": "GB",
       "role": "quota",
       "product_id": "gold-standalone-2300",
@@ -85551,7 +85552,7 @@
     ],
     "numbers": [
      {
-      "value": 1200.0,
+      "value": 1200,
       "unit": "minutes",
       "role": "minutes",
       "product_id": "gold-standalone-300",
@@ -85619,7 +85620,7 @@
     ],
     "numbers": [
      {
-      "value": 30.0,
+      "value": 30,
       "unit": "GB",
       "role": "quota",
       "product_id": "gold-standalone-600",
@@ -85687,7 +85688,7 @@
     ],
     "numbers": [
      {
-      "value": 60.0,
+      "value": 60,
       "unit": "GB",
       "role": "quota",
       "product_id": "gold-standalone-890",
@@ -86065,7 +86066,7 @@
       "formula": "price_incl/period_months"
      },
      {
-      "value": 1026.0,
+      "value": 1026,
       "unit": "EGP/month",
       "role": "monthly_equiv",
       "product_id": "space-mega-500",
@@ -86157,7 +86158,7 @@
       "formula": "price_incl/period_months"
      },
      {
-      "value": 1311.0,
+      "value": 1311,
       "unit": "EGP/month",
       "role": "monthly_equiv",
       "product_id": "space-ultra-500",
@@ -86341,7 +86342,7 @@
       "formula": "price_incl/period_months"
      },
      {
-      "value": 798.0,
+      "value": 798,
       "unit": "EGP/month",
       "role": "monthly_equiv",
       "product_id": "onehome-super-500",
@@ -86426,7 +86427,7 @@
     ],
     "numbers": [
      {
-      "value": 150.0,
+      "value": 150,
       "unit": "EGP/month",
       "role": "monthly_equiv",
       "product_id": "nitro-105",
@@ -86617,7 +86618,7 @@
       "formula": "price_incl/period_months"
      },
      {
-      "value": 1110.0,
+      "value": 1110,
       "unit": "EGP/month",
       "role": "monthly_equiv",
       "product_id": "gold-standalone-890",
@@ -87501,7 +87502,7 @@
     ],
     "numbers": [
      {
-      "value": 1254.0,
+      "value": 1254,
       "unit": "EGP",
       "role": "price_incl",
       "product_id": "life-1100",
@@ -87569,7 +87570,7 @@
     ],
     "numbers": [
      {
-      "value": 1653.0,
+      "value": 1653,
       "unit": "EGP",
       "role": "price_incl",
       "product_id": "life-1450",
@@ -87650,7 +87651,7 @@
       "formula": "price_incl/period_months"
      },
      {
-      "value": 500.0,
+      "value": 500,
       "unit": "Mbps",
       "role": "speed",
       "product_id": "onehome-max+-1500",
@@ -87724,14 +87725,14 @@
     ],
     "numbers": [
      {
-      "value": 1596.0,
+      "value": 1596,
       "unit": "EGP/month",
       "role": "monthly_equiv",
       "product_id": "sonic-plus",
       "formula": "price_incl/period_months"
      },
      {
-      "value": 150.0,
+      "value": 150,
       "unit": "Mbps",
       "role": "speed",
       "product_id": "sonic-plus",
@@ -87807,14 +87808,14 @@
     ],
     "numbers": [
      {
-      "value": 1000.0,
+      "value": 1000,
       "unit": "Mbps",
       "role": "speed",
       "product_id": "space-elite-3000",
       "formula": null
      },
      {
-      "value": 3990.0,
+      "value": 3990,
       "unit": "EGP/month",
       "role": "monthly_equiv",
       "product_id": "space-elite-3000",
@@ -87888,14 +87889,14 @@
     ],
     "numbers": [
      {
-      "value": 1000.0,
+      "value": 1000,
       "unit": "Mbps",
       "role": "speed",
       "product_id": "space-elite-3000",
       "formula": null
      },
      {
-      "value": 3990.0,
+      "value": 3990,
       "unit": "EGP/month",
       "role": "monthly_equiv",
       "product_id": "space-elite-3000",
@@ -87969,14 +87970,14 @@
     ],
     "numbers": [
      {
-      "value": 1000.0,
+      "value": 1000,
       "unit": "Mbps",
       "role": "speed",
       "product_id": "space-elite-3000",
       "formula": null
      },
      {
-      "value": 3990.0,
+      "value": 3990,
       "unit": "EGP/month",
       "role": "monthly_equiv",
       "product_id": "space-elite-3000",
@@ -88050,14 +88051,14 @@
     ],
     "numbers": [
      {
-      "value": 1000.0,
+      "value": 1000,
       "unit": "Mbps",
       "role": "speed",
       "product_id": "space-elite-3000",
       "formula": null
      },
      {
-      "value": 3990.0,
+      "value": 3990,
       "unit": "EGP/month",
       "role": "monthly_equiv",
       "product_id": "space-elite-3000",
@@ -88131,14 +88132,14 @@
     ],
     "numbers": [
      {
-      "value": 1000.0,
+      "value": 1000,
       "unit": "Mbps",
       "role": "speed",
       "product_id": "space-elite-3000",
       "formula": null
      },
      {
-      "value": 3990.0,
+      "value": 3990,
       "unit": "EGP/month",
       "role": "monthly_equiv",
       "product_id": "space-elite-3000",
@@ -88212,14 +88213,14 @@
     ],
     "numbers": [
      {
-      "value": 1000.0,
+      "value": 1000,
       "unit": "Mbps",
       "role": "speed",
       "product_id": "space-elite-3000",
       "formula": null
      },
      {
-      "value": 3990.0,
+      "value": 3990,
       "unit": "EGP/month",
       "role": "monthly_equiv",
       "product_id": "space-elite-3000",
@@ -88293,14 +88294,14 @@
     ],
     "numbers": [
      {
-      "value": 1000.0,
+      "value": 1000,
       "unit": "Mbps",
       "role": "speed",
       "product_id": "space-elite-3000",
       "formula": null
      },
      {
-      "value": 3990.0,
+      "value": 3990,
       "unit": "EGP/month",
       "role": "monthly_equiv",
       "product_id": "space-elite-3000",
@@ -88374,14 +88375,14 @@
     ],
     "numbers": [
      {
-      "value": 1000.0,
+      "value": 1000,
       "unit": "Mbps",
       "role": "speed",
       "product_id": "space-elite-3000",
       "formula": null
      },
      {
-      "value": 3990.0,
+      "value": 3990,
       "unit": "EGP/month",
       "role": "monthly_equiv",
       "product_id": "space-elite-3000",
@@ -88455,14 +88456,14 @@
     ],
     "numbers": [
      {
-      "value": 1000.0,
+      "value": 1000,
       "unit": "Mbps",
       "role": "speed",
       "product_id": "space-elite-3000",
       "formula": null
      },
      {
-      "value": 3990.0,
+      "value": 3990,
       "unit": "EGP/month",
       "role": "monthly_equiv",
       "product_id": "space-elite-3000",
@@ -88536,14 +88537,14 @@
     ],
     "numbers": [
      {
-      "value": 1000.0,
+      "value": 1000,
       "unit": "Mbps",
       "role": "speed",
       "product_id": "space-elite-3000",
       "formula": null
      },
      {
-      "value": 3990.0,
+      "value": 3990,
       "unit": "EGP/month",
       "role": "monthly_equiv",
       "product_id": "space-elite-3000",
@@ -88618,14 +88619,14 @@
     ],
     "numbers": [
      {
-      "value": 3000.0,
+      "value": 3000,
       "unit": "GB",
       "role": "quota",
       "product_id": "space-elite-3000",
       "formula": null
      },
      {
-      "value": 3990.0,
+      "value": 3990,
       "unit": "EGP/month",
       "role": "monthly_equiv",
       "product_id": "space-elite-3000",
@@ -88700,14 +88701,14 @@
     ],
     "numbers": [
      {
-      "value": 3000.0,
+      "value": 3000,
       "unit": "GB",
       "role": "quota",
       "product_id": "space-elite-3000",
       "formula": null
      },
      {
-      "value": 3990.0,
+      "value": 3990,
       "unit": "EGP/month",
       "role": "monthly_equiv",
       "product_id": "space-elite-3000",
@@ -88782,14 +88783,14 @@
     ],
     "numbers": [
      {
-      "value": 3000.0,
+      "value": 3000,
       "unit": "GB",
       "role": "quota",
       "product_id": "space-elite-3000",
       "formula": null
      },
      {
-      "value": 3990.0,
+      "value": 3990,
       "unit": "EGP/month",
       "role": "monthly_equiv",
       "product_id": "space-elite-3000",
@@ -88864,14 +88865,14 @@
     ],
     "numbers": [
      {
-      "value": 3000.0,
+      "value": 3000,
       "unit": "GB",
       "role": "quota",
       "product_id": "space-elite-3000",
       "formula": null
      },
      {
-      "value": 3990.0,
+      "value": 3990,
       "unit": "EGP/month",
       "role": "monthly_equiv",
       "product_id": "space-elite-3000",
@@ -88946,14 +88947,14 @@
     ],
     "numbers": [
      {
-      "value": 3000.0,
+      "value": 3000,
       "unit": "GB",
       "role": "quota",
       "product_id": "space-elite-3000",
       "formula": null
      },
      {
-      "value": 3990.0,
+      "value": 3990,
       "unit": "EGP/month",
       "role": "monthly_equiv",
       "product_id": "space-elite-3000",
@@ -89028,14 +89029,14 @@
     ],
     "numbers": [
      {
-      "value": 3000.0,
+      "value": 3000,
       "unit": "GB",
       "role": "quota",
       "product_id": "space-elite-3000",
       "formula": null
      },
      {
-      "value": 3990.0,
+      "value": 3990,
       "unit": "EGP/month",
       "role": "monthly_equiv",
       "product_id": "space-elite-3000",
@@ -89110,14 +89111,14 @@
     ],
     "numbers": [
      {
-      "value": 3000.0,
+      "value": 3000,
       "unit": "GB",
       "role": "quota",
       "product_id": "space-elite-3000",
       "formula": null
      },
      {
-      "value": 3990.0,
+      "value": 3990,
       "unit": "EGP/month",
       "role": "monthly_equiv",
       "product_id": "space-elite-3000",
@@ -89192,14 +89193,14 @@
     ],
     "numbers": [
      {
-      "value": 3000.0,
+      "value": 3000,
       "unit": "GB",
       "role": "quota",
       "product_id": "space-elite-3000",
       "formula": null
      },
      {
-      "value": 3990.0,
+      "value": 3990,
       "unit": "EGP/month",
       "role": "monthly_equiv",
       "product_id": "space-elite-3000",
@@ -89274,14 +89275,14 @@
     ],
     "numbers": [
      {
-      "value": 3000.0,
+      "value": 3000,
       "unit": "GB",
       "role": "quota",
       "product_id": "space-elite-3000",
       "formula": null
      },
      {
-      "value": 3990.0,
+      "value": 3990,
       "unit": "EGP/month",
       "role": "monthly_equiv",
       "product_id": "space-elite-3000",
@@ -89356,14 +89357,14 @@
     ],
     "numbers": [
      {
-      "value": 3000.0,
+      "value": 3000,
       "unit": "GB",
       "role": "quota",
       "product_id": "space-elite-3000",
       "formula": null
      },
      {
-      "value": 3990.0,
+      "value": 3990,
       "unit": "EGP/month",
       "role": "monthly_equiv",
       "product_id": "space-elite-3000",
@@ -89438,14 +89439,14 @@
     ],
     "numbers": [
      {
-      "value": 3000.0,
+      "value": 3000,
       "unit": "GB",
       "role": "quota",
       "product_id": "space-elite-3000",
       "formula": null
      },
      {
-      "value": 3990.0,
+      "value": 3990,
       "unit": "EGP/month",
       "role": "monthly_equiv",
       "product_id": "space-elite-3000",
@@ -90573,14 +90574,14 @@
       "formula": "price_incl/period_months"
      },
      {
-      "value": 250.0,
+      "value": 250,
       "unit": "GB",
       "role": "quota",
       "product_id": "space-super-250",
       "formula": null
      },
      {
-      "value": 500.0,
+      "value": 500,
       "unit": "EGP",
       "role": "budget",
       "product_id": null,
@@ -90664,14 +90665,14 @@
       "formula": "price_incl/period_months"
      },
      {
-      "value": 250.0,
+      "value": 250,
       "unit": "GB",
       "role": "quota",
       "product_id": "space-super-250",
       "formula": null
      },
      {
-      "value": 500.0,
+      "value": 500,
       "unit": "EGP",
       "role": "budget",
       "product_id": null,
@@ -90755,14 +90756,14 @@
       "formula": "price_incl/period_months"
      },
      {
-      "value": 250.0,
+      "value": 250,
       "unit": "GB",
       "role": "quota",
       "product_id": "space-super-250",
       "formula": null
      },
      {
-      "value": 500.0,
+      "value": 500,
       "unit": "EGP",
       "role": "budget",
       "product_id": null,
@@ -90846,14 +90847,14 @@
       "formula": "price_incl/period_months"
      },
      {
-      "value": 250.0,
+      "value": 250,
       "unit": "GB",
       "role": "quota",
       "product_id": "space-super-250",
       "formula": null
      },
      {
-      "value": 500.0,
+      "value": 500,
       "unit": "EGP",
       "role": "budget",
       "product_id": null,
@@ -90937,14 +90938,14 @@
       "formula": "price_incl/period_months"
      },
      {
-      "value": 250.0,
+      "value": 250,
       "unit": "GB",
       "role": "quota",
       "product_id": "space-super-250",
       "formula": null
      },
      {
-      "value": 500.0,
+      "value": 500,
       "unit": "EGP",
       "role": "budget",
       "product_id": null,
@@ -91028,14 +91029,14 @@
       "formula": "price_incl/period_months"
      },
      {
-      "value": 250.0,
+      "value": 250,
       "unit": "GB",
       "role": "quota",
       "product_id": "space-super-250",
       "formula": null
      },
      {
-      "value": 500.0,
+      "value": 500,
       "unit": "EGP",
       "role": "budget",
       "product_id": null,
@@ -91119,14 +91120,14 @@
       "formula": "price_incl/period_months"
      },
      {
-      "value": 250.0,
+      "value": 250,
       "unit": "GB",
       "role": "quota",
       "product_id": "space-super-250",
       "formula": null
      },
      {
-      "value": 500.0,
+      "value": 500,
       "unit": "EGP",
       "role": "budget",
       "product_id": null,
@@ -91210,14 +91211,14 @@
       "formula": "price_incl/period_months"
      },
      {
-      "value": 250.0,
+      "value": 250,
       "unit": "GB",
       "role": "quota",
       "product_id": "space-super-250",
       "formula": null
      },
      {
-      "value": 500.0,
+      "value": 500,
       "unit": "EGP",
       "role": "budget",
       "product_id": null,
@@ -91301,14 +91302,14 @@
       "formula": "price_incl/period_months"
      },
      {
-      "value": 250.0,
+      "value": 250,
       "unit": "GB",
       "role": "quota",
       "product_id": "space-super-250",
       "formula": null
      },
      {
-      "value": 500.0,
+      "value": 500,
       "unit": "EGP",
       "role": "budget",
       "product_id": null,
@@ -91392,14 +91393,14 @@
       "formula": "price_incl/period_months"
      },
      {
-      "value": 250.0,
+      "value": 250,
       "unit": "GB",
       "role": "quota",
       "product_id": "space-super-250",
       "formula": null
      },
      {
-      "value": 500.0,
+      "value": 500,
       "unit": "EGP",
       "role": "budget",
       "product_id": null,
@@ -91483,14 +91484,14 @@
       "formula": "price_incl/period_months"
      },
      {
-      "value": 250.0,
+      "value": 250,
       "unit": "GB",
       "role": "quota",
       "product_id": "space-super-250",
       "formula": null
      },
      {
-      "value": 500.0,
+      "value": 500,
       "unit": "EGP",
       "role": "budget",
       "product_id": null,
@@ -91564,14 +91565,14 @@
     ],
     "numbers": [
      {
-      "value": 171.0,
+      "value": 171,
       "unit": "EGP/month",
       "role": "monthly_equiv",
       "product_id": "space-super-100",
       "formula": "price_incl/period_months"
      },
      {
-      "value": 100.0,
+      "value": 100,
       "unit": "GB",
       "role": "quota",
       "product_id": "space-super-100",
@@ -91645,14 +91646,14 @@
     ],
     "numbers": [
      {
-      "value": 171.0,
+      "value": 171,
       "unit": "EGP/month",
       "role": "monthly_equiv",
       "product_id": "space-super-100",
       "formula": "price_incl/period_months"
      },
      {
-      "value": 100.0,
+      "value": 100,
       "unit": "GB",
       "role": "quota",
       "product_id": "space-super-100",
@@ -91726,14 +91727,14 @@
     ],
     "numbers": [
      {
-      "value": 171.0,
+      "value": 171,
       "unit": "EGP/month",
       "role": "monthly_equiv",
       "product_id": "space-super-100",
       "formula": "price_incl/period_months"
      },
      {
-      "value": 100.0,
+      "value": 100,
       "unit": "GB",
       "role": "quota",
       "product_id": "space-super-100",
@@ -91807,14 +91808,14 @@
     ],
     "numbers": [
      {
-      "value": 171.0,
+      "value": 171,
       "unit": "EGP/month",
       "role": "monthly_equiv",
       "product_id": "space-super-100",
       "formula": "price_incl/period_months"
      },
      {
-      "value": 100.0,
+      "value": 100,
       "unit": "GB",
       "role": "quota",
       "product_id": "space-super-100",
@@ -91888,14 +91889,14 @@
     ],
     "numbers": [
      {
-      "value": 171.0,
+      "value": 171,
       "unit": "EGP/month",
       "role": "monthly_equiv",
       "product_id": "space-super-100",
       "formula": "price_incl/period_months"
      },
      {
-      "value": 100.0,
+      "value": 100,
       "unit": "GB",
       "role": "quota",
       "product_id": "space-super-100",
@@ -91969,14 +91970,14 @@
     ],
     "numbers": [
      {
-      "value": 171.0,
+      "value": 171,
       "unit": "EGP/month",
       "role": "monthly_equiv",
       "product_id": "space-super-100",
       "formula": "price_incl/period_months"
      },
      {
-      "value": 100.0,
+      "value": 100,
       "unit": "GB",
       "role": "quota",
       "product_id": "space-super-100",
@@ -92050,14 +92051,14 @@
     ],
     "numbers": [
      {
-      "value": 171.0,
+      "value": 171,
       "unit": "EGP/month",
       "role": "monthly_equiv",
       "product_id": "space-super-100",
       "formula": "price_incl/period_months"
      },
      {
-      "value": 100.0,
+      "value": 100,
       "unit": "GB",
       "role": "quota",
       "product_id": "space-super-100",
@@ -92131,14 +92132,14 @@
     ],
     "numbers": [
      {
-      "value": 171.0,
+      "value": 171,
       "unit": "EGP/month",
       "role": "monthly_equiv",
       "product_id": "space-super-100",
       "formula": "price_incl/period_months"
      },
      {
-      "value": 100.0,
+      "value": 100,
       "unit": "GB",
       "role": "quota",
       "product_id": "space-super-100",
@@ -92212,14 +92213,14 @@
     ],
     "numbers": [
      {
-      "value": 171.0,
+      "value": 171,
       "unit": "EGP/month",
       "role": "monthly_equiv",
       "product_id": "space-super-100",
       "formula": "price_incl/period_months"
      },
      {
-      "value": 100.0,
+      "value": 100,
       "unit": "GB",
       "role": "quota",
       "product_id": "space-super-100",
@@ -92293,14 +92294,14 @@
     ],
     "numbers": [
      {
-      "value": 171.0,
+      "value": 171,
       "unit": "EGP/month",
       "role": "monthly_equiv",
       "product_id": "space-super-100",
       "formula": "price_incl/period_months"
      },
      {
-      "value": 100.0,
+      "value": 100,
       "unit": "GB",
       "role": "quota",
       "product_id": "space-super-100",
@@ -92374,14 +92375,14 @@
     ],
     "numbers": [
      {
-      "value": 171.0,
+      "value": 171,
       "unit": "EGP/month",
       "role": "monthly_equiv",
       "product_id": "space-super-100",
       "formula": "price_incl/period_months"
      },
      {
-      "value": 100.0,
+      "value": 100,
       "unit": "GB",
       "role": "quota",
       "product_id": "space-super-100",
@@ -92456,14 +92457,14 @@
     ],
     "numbers": [
      {
-      "value": 3990.0,
+      "value": 3990,
       "unit": "EGP/month",
       "role": "monthly_equiv",
       "product_id": "space-elite-3000",
       "formula": "price_incl/period_months"
      },
      {
-      "value": 3000.0,
+      "value": 3000,
       "unit": "GB",
       "role": "quota",
       "product_id": "space-elite-3000",
@@ -92540,14 +92541,14 @@
     ],
     "numbers": [
      {
-      "value": 3990.0,
+      "value": 3990,
       "unit": "EGP/month",
       "role": "monthly_equiv",
       "product_id": "space-elite-3000",
       "formula": "price_incl/period_months"
      },
      {
-      "value": 3000.0,
+      "value": 3000,
       "unit": "GB",
       "role": "quota",
       "product_id": "space-elite-3000",
@@ -92624,14 +92625,14 @@
     ],
     "numbers": [
      {
-      "value": 3990.0,
+      "value": 3990,
       "unit": "EGP/month",
       "role": "monthly_equiv",
       "product_id": "space-elite-3000",
       "formula": "price_incl/period_months"
      },
      {
-      "value": 3000.0,
+      "value": 3000,
       "unit": "GB",
       "role": "quota",
       "product_id": "space-elite-3000",
@@ -92708,14 +92709,14 @@
     ],
     "numbers": [
      {
-      "value": 3990.0,
+      "value": 3990,
       "unit": "EGP/month",
       "role": "monthly_equiv",
       "product_id": "space-elite-3000",
       "formula": "price_incl/period_months"
      },
      {
-      "value": 3000.0,
+      "value": 3000,
       "unit": "GB",
       "role": "quota",
       "product_id": "space-elite-3000",
@@ -92792,14 +92793,14 @@
     ],
     "numbers": [
      {
-      "value": 3990.0,
+      "value": 3990,
       "unit": "EGP/month",
       "role": "monthly_equiv",
       "product_id": "space-elite-3000",
       "formula": "price_incl/period_months"
      },
      {
-      "value": 3000.0,
+      "value": 3000,
       "unit": "GB",
       "role": "quota",
       "product_id": "space-elite-3000",
@@ -92876,14 +92877,14 @@
     ],
     "numbers": [
      {
-      "value": 3990.0,
+      "value": 3990,
       "unit": "EGP/month",
       "role": "monthly_equiv",
       "product_id": "space-elite-3000",
       "formula": "price_incl/period_months"
      },
      {
-      "value": 3000.0,
+      "value": 3000,
       "unit": "GB",
       "role": "quota",
       "product_id": "space-elite-3000",
@@ -92960,14 +92961,14 @@
     ],
     "numbers": [
      {
-      "value": 3990.0,
+      "value": 3990,
       "unit": "EGP/month",
       "role": "monthly_equiv",
       "product_id": "space-elite-3000",
       "formula": "price_incl/period_months"
      },
      {
-      "value": 3000.0,
+      "value": 3000,
       "unit": "GB",
       "role": "quota",
       "product_id": "space-elite-3000",
@@ -93044,14 +93045,14 @@
     ],
     "numbers": [
      {
-      "value": 3990.0,
+      "value": 3990,
       "unit": "EGP/month",
       "role": "monthly_equiv",
       "product_id": "space-elite-3000",
       "formula": "price_incl/period_months"
      },
      {
-      "value": 3000.0,
+      "value": 3000,
       "unit": "GB",
       "role": "quota",
       "product_id": "space-elite-3000",
@@ -93128,14 +93129,14 @@
     ],
     "numbers": [
      {
-      "value": 3990.0,
+      "value": 3990,
       "unit": "EGP/month",
       "role": "monthly_equiv",
       "product_id": "space-elite-3000",
       "formula": "price_incl/period_months"
      },
      {
-      "value": 3000.0,
+      "value": 3000,
       "unit": "GB",
       "role": "quota",
       "product_id": "space-elite-3000",
@@ -93212,14 +93213,14 @@
     ],
     "numbers": [
      {
-      "value": 3990.0,
+      "value": 3990,
       "unit": "EGP/month",
       "role": "monthly_equiv",
       "product_id": "space-elite-3000",
       "formula": "price_incl/period_months"
      },
      {
-      "value": 3000.0,
+      "value": 3000,
       "unit": "GB",
       "role": "quota",
       "product_id": "space-elite-3000",
@@ -93296,14 +93297,14 @@
     ],
     "numbers": [
      {
-      "value": 3990.0,
+      "value": 3990,
       "unit": "EGP/month",
       "role": "monthly_equiv",
       "product_id": "space-elite-3000",
       "formula": "price_incl/period_months"
      },
      {
-      "value": 3000.0,
+      "value": 3000,
       "unit": "GB",
       "role": "quota",
       "product_id": "space-elite-3000",
@@ -93381,14 +93382,14 @@
     ],
     "numbers": [
      {
-      "value": 200.0,
+      "value": 200,
       "unit": "GB",
       "role": "quota",
       "product_id": "gold-standalone-2300",
       "formula": null
      },
      {
-      "value": 2847.0,
+      "value": 2847,
       "unit": "EGP/month",
       "role": "monthly_equiv",
       "product_id": "gold-standalone-2300",
@@ -93463,14 +93464,14 @@
     ],
     "numbers": [
      {
-      "value": 200.0,
+      "value": 200,
       "unit": "GB",
       "role": "quota",
       "product_id": "gold-standalone-2300",
       "formula": null
      },
      {
-      "value": 2847.0,
+      "value": 2847,
       "unit": "EGP/month",
       "role": "monthly_equiv",
       "product_id": "gold-standalone-2300",
@@ -93545,14 +93546,14 @@
     ],
     "numbers": [
      {
-      "value": 200.0,
+      "value": 200,
       "unit": "GB",
       "role": "quota",
       "product_id": "gold-standalone-2300",
       "formula": null
      },
      {
-      "value": 2847.0,
+      "value": 2847,
       "unit": "EGP/month",
       "role": "monthly_equiv",
       "product_id": "gold-standalone-2300",
@@ -93627,14 +93628,14 @@
     ],
     "numbers": [
      {
-      "value": 200.0,
+      "value": 200,
       "unit": "GB",
       "role": "quota",
       "product_id": "gold-standalone-2300",
       "formula": null
      },
      {
-      "value": 2847.0,
+      "value": 2847,
       "unit": "EGP/month",
       "role": "monthly_equiv",
       "product_id": "gold-standalone-2300",
@@ -93709,14 +93710,14 @@
     ],
     "numbers": [
      {
-      "value": 200.0,
+      "value": 200,
       "unit": "GB",
       "role": "quota",
       "product_id": "gold-standalone-2300",
       "formula": null
      },
      {
-      "value": 2847.0,
+      "value": 2847,
       "unit": "EGP/month",
       "role": "monthly_equiv",
       "product_id": "gold-standalone-2300",
@@ -93791,14 +93792,14 @@
     ],
     "numbers": [
      {
-      "value": 200.0,
+      "value": 200,
       "unit": "GB",
       "role": "quota",
       "product_id": "gold-standalone-2300",
       "formula": null
      },
      {
-      "value": 2847.0,
+      "value": 2847,
       "unit": "EGP/month",
       "role": "monthly_equiv",
       "product_id": "gold-standalone-2300",
@@ -93873,14 +93874,14 @@
     ],
     "numbers": [
      {
-      "value": 200.0,
+      "value": 200,
       "unit": "GB",
       "role": "quota",
       "product_id": "gold-standalone-2300",
       "formula": null
      },
      {
-      "value": 2847.0,
+      "value": 2847,
       "unit": "EGP/month",
       "role": "monthly_equiv",
       "product_id": "gold-standalone-2300",
@@ -93955,14 +93956,14 @@
     ],
     "numbers": [
      {
-      "value": 200.0,
+      "value": 200,
       "unit": "GB",
       "role": "quota",
       "product_id": "gold-standalone-2300",
       "formula": null
      },
      {
-      "value": 2847.0,
+      "value": 2847,
       "unit": "EGP/month",
       "role": "monthly_equiv",
       "product_id": "gold-standalone-2300",
@@ -94037,14 +94038,14 @@
     ],
     "numbers": [
      {
-      "value": 200.0,
+      "value": 200,
       "unit": "GB",
       "role": "quota",
       "product_id": "gold-standalone-2300",
       "formula": null
      },
      {
-      "value": 2847.0,
+      "value": 2847,
       "unit": "EGP/month",
       "role": "monthly_equiv",
       "product_id": "gold-standalone-2300",
@@ -94119,14 +94120,14 @@
     ],
     "numbers": [
      {
-      "value": 200.0,
+      "value": 200,
       "unit": "GB",
       "role": "quota",
       "product_id": "gold-standalone-2300",
       "formula": null
      },
      {
-      "value": 2847.0,
+      "value": 2847,
       "unit": "EGP/month",
       "role": "monthly_equiv",
       "product_id": "gold-standalone-2300",
@@ -94201,14 +94202,14 @@
     ],
     "numbers": [
      {
-      "value": 200.0,
+      "value": 200,
       "unit": "GB",
       "role": "quota",
       "product_id": "gold-standalone-2300",
       "formula": null
      },
      {
-      "value": 2847.0,
+      "value": 2847,
       "unit": "EGP/month",
       "role": "monthly_equiv",
       "product_id": "gold-standalone-2300",
@@ -94290,14 +94291,14 @@
       "formula": "monthly_equiv/quota_monthly_equiv"
      },
      {
-      "value": 2847.0,
+      "value": 2847,
       "unit": "EGP/month",
       "role": "monthly_equiv",
       "product_id": "gold-standalone-2300",
       "formula": "price_incl/period_months"
      },
      {
-      "value": 200.0,
+      "value": 200,
       "unit": "GB",
       "role": "quota",
       "product_id": "gold-standalone-2300",
@@ -94379,14 +94380,14 @@
       "formula": "monthly_equiv/quota_monthly_equiv"
      },
      {
-      "value": 2847.0,
+      "value": 2847,
       "unit": "EGP/month",
       "role": "monthly_equiv",
       "product_id": "gold-standalone-2300",
       "formula": "price_incl/period_months"
      },
      {
-      "value": 200.0,
+      "value": 200,
       "unit": "GB",
       "role": "quota",
       "product_id": "gold-standalone-2300",
@@ -94468,14 +94469,14 @@
       "formula": "monthly_equiv/quota_monthly_equiv"
      },
      {
-      "value": 2847.0,
+      "value": 2847,
       "unit": "EGP/month",
       "role": "monthly_equiv",
       "product_id": "gold-standalone-2300",
       "formula": "price_incl/period_months"
      },
      {
-      "value": 200.0,
+      "value": 200,
       "unit": "GB",
       "role": "quota",
       "product_id": "gold-standalone-2300",
@@ -94557,14 +94558,14 @@
       "formula": "monthly_equiv/quota_monthly_equiv"
      },
      {
-      "value": 2847.0,
+      "value": 2847,
       "unit": "EGP/month",
       "role": "monthly_equiv",
       "product_id": "gold-standalone-2300",
       "formula": "price_incl/period_months"
      },
      {
-      "value": 200.0,
+      "value": 200,
       "unit": "GB",
       "role": "quota",
       "product_id": "gold-standalone-2300",
@@ -94646,14 +94647,14 @@
       "formula": "monthly_equiv/quota_monthly_equiv"
      },
      {
-      "value": 2847.0,
+      "value": 2847,
       "unit": "EGP/month",
       "role": "monthly_equiv",
       "product_id": "gold-standalone-2300",
       "formula": "price_incl/period_months"
      },
      {
-      "value": 200.0,
+      "value": 200,
       "unit": "GB",
       "role": "quota",
       "product_id": "gold-standalone-2300",
@@ -94735,14 +94736,14 @@
       "formula": "monthly_equiv/quota_monthly_equiv"
      },
      {
-      "value": 2847.0,
+      "value": 2847,
       "unit": "EGP/month",
       "role": "monthly_equiv",
       "product_id": "gold-standalone-2300",
       "formula": "price_incl/period_months"
      },
      {
-      "value": 200.0,
+      "value": 200,
       "unit": "GB",
       "role": "quota",
       "product_id": "gold-standalone-2300",
@@ -94824,14 +94825,14 @@
       "formula": "monthly_equiv/quota_monthly_equiv"
      },
      {
-      "value": 2847.0,
+      "value": 2847,
       "unit": "EGP/month",
       "role": "monthly_equiv",
       "product_id": "gold-standalone-2300",
       "formula": "price_incl/period_months"
      },
      {
-      "value": 200.0,
+      "value": 200,
       "unit": "GB",
       "role": "quota",
       "product_id": "gold-standalone-2300",
@@ -94913,14 +94914,14 @@
       "formula": "monthly_equiv/quota_monthly_equiv"
      },
      {
-      "value": 2847.0,
+      "value": 2847,
       "unit": "EGP/month",
       "role": "monthly_equiv",
       "product_id": "gold-standalone-2300",
       "formula": "price_incl/period_months"
      },
      {
-      "value": 200.0,
+      "value": 200,
       "unit": "GB",
       "role": "quota",
       "product_id": "gold-standalone-2300",
@@ -95002,14 +95003,14 @@
       "formula": "monthly_equiv/quota_monthly_equiv"
      },
      {
-      "value": 2847.0,
+      "value": 2847,
       "unit": "EGP/month",
       "role": "monthly_equiv",
       "product_id": "gold-standalone-2300",
       "formula": "price_incl/period_months"
      },
      {
-      "value": 200.0,
+      "value": 200,
       "unit": "GB",
       "role": "quota",
       "product_id": "gold-standalone-2300",
@@ -95091,14 +95092,14 @@
       "formula": "monthly_equiv/quota_monthly_equiv"
      },
      {
-      "value": 2847.0,
+      "value": 2847,
       "unit": "EGP/month",
       "role": "monthly_equiv",
       "product_id": "gold-standalone-2300",
       "formula": "price_incl/period_months"
      },
      {
-      "value": 200.0,
+      "value": 200,
       "unit": "GB",
       "role": "quota",
       "product_id": "gold-standalone-2300",
@@ -95180,14 +95181,14 @@
       "formula": "monthly_equiv/quota_monthly_equiv"
      },
      {
-      "value": 2847.0,
+      "value": 2847,
       "unit": "EGP/month",
       "role": "monthly_equiv",
       "product_id": "gold-standalone-2300",
       "formula": "price_incl/period_months"
      },
      {
-      "value": 200.0,
+      "value": 200,
       "unit": "GB",
       "role": "quota",
       "product_id": "gold-standalone-2300",
@@ -95336,14 +95337,14 @@
     ],
     "numbers": [
      {
-      "value": 2847.0,
+      "value": 2847,
       "unit": "EGP/month",
       "role": "monthly_equiv",
       "product_id": "gold-standalone-2300",
       "formula": "price_incl/period_months"
      },
      {
-      "value": 1697.0,
+      "value": 1697,
       "unit": "EGP/month",
       "role": "staff_price",
       "product_id": "gold-standalone-2300",
@@ -95419,14 +95420,14 @@
     ],
     "numbers": [
      {
-      "value": 171.0,
+      "value": 171,
       "unit": "EGP/month",
       "role": "monthly_equiv",
       "product_id": "space-super-100",
       "formula": "price_incl/period_months"
      },
      {
-      "value": 100.0,
+      "value": 100,
       "unit": "GB",
       "role": "quota",
       "product_id": "space-super-100",
@@ -95651,7 +95652,7 @@
     ],
     "numbers": [
      {
-      "value": 10000.0,
+      "value": 10000,
       "unit": "minutes",
       "role": "minutes",
       "product_id": "gold-home-2300",
@@ -95978,7 +95979,7 @@
       "formula": "price_incl/period_months"
      },
      {
-      "value": 40.0,
+      "value": 40,
       "unit": "GB",
       "role": "quota",
       "product_id": "air-post-290",
@@ -96051,7 +96052,7 @@
     ],
     "numbers": [
      {
-      "value": 6500.0,
+      "value": 6500,
       "unit": "minutes",
       "role": "minutes",
       "product_id": "superkix-150",
@@ -96489,14 +96490,14 @@
     ],
     "numbers": [
      {
-      "value": 171.0,
+      "value": 171,
       "unit": "EGP/month",
       "role": "monthly_equiv",
       "product_id": "space-super-100",
       "formula": "price_incl/period_months"
      },
      {
-      "value": 100.0,
+      "value": 100,
       "unit": "GB",
       "role": "quota",
       "product_id": "space-super-100",
@@ -96969,7 +96970,7 @@
     ],
     "numbers": [
      {
-      "value": 1596.0,
+      "value": 1596,
       "unit": "EGP",
       "role": "price_incl",
       "product_id": "sonic-plus",
@@ -97082,7 +97083,7 @@
     ],
     "numbers": [
      {
-      "value": 171.0,
+      "value": 171,
       "unit": "EGP",
       "role": "price_incl",
       "product_id": "space-super-100",
@@ -97143,7 +97144,7 @@
     ],
     "numbers": [
      {
-      "value": 1596.0,
+      "value": 1596,
       "unit": "EGP",
       "role": "price_incl",
       "product_id": "sonic-plus",
@@ -97992,6 +97993,2607 @@
    "provenance": {
     "kb": "merged-v4",
     "note": "AI 5.0-3 Advanced Context bucket (Development only; Holdout frozen)"
+   }
+  },
+  {
+   "tags": [
+    "5.0-4:graph",
+    "graph:successor"
+   ],
+   "turns": [
+    "ايه بديل تليفونت؟"
+   ],
+   "expected_query": {
+    "intent": "attribute",
+    "service_line": null,
+    "category": null,
+    "payment_type": null,
+    "system_id": "telephonet",
+    "product_id": null,
+    "operation": null,
+    "metric": null
+   },
+   "expected_answer": {
+    "type": "product",
+    "product_ids": [
+     "onehome-super-150"
+    ],
+    "numbers": [
+     {
+      "value": 342,
+      "unit": "EGP",
+      "role": "price_incl",
+      "product_id": "onehome-super-150",
+      "formula": null
+     }
+    ],
+    "codes": [],
+    "must_include": [
+     "موقوفة",
+     "WE OneHome",
+     "342.00"
+    ],
+    "must_not_include": [
+     "أول فاتورة"
+    ],
+    "subtype": "graph_successor",
+    "successor_system_id": "we-onehome"
+   },
+   "source": {
+    "origin": "5.0-4-graph",
+    "date": "2026-12-12"
+   },
+   "id": "BM-GRAPH-0001",
+   "bucket": "graph",
+   "meaning_id": null,
+   "scoring": {
+    "layers": [
+     "intent",
+     "entity",
+     "answer",
+     "grounded"
+    ],
+    "pass_rule": "all_required_layers",
+    "tolerance_egp": 0.01,
+    "note": null
+   },
+   "provenance": {
+    "kb_file": "data/merged-v4.json",
+    "derivation": "5.0-4 graph bucket: generated from _graph.json edges (hash 2ed708c4801e4743) by generate-graph-bucket.js",
+    "inputs": [
+     "edge successor_of sys:telephonet -> sys:we-onehome"
+    ]
+   }
+  },
+  {
+   "tags": [
+    "5.0-4:graph",
+    "graph:successor"
+   ],
+   "turns": [
+    "ايه بديل Indigo Open؟"
+   ],
+   "expected_query": {
+    "intent": "attribute",
+    "service_line": null,
+    "category": null,
+    "payment_type": null,
+    "system_id": "indigo-open",
+    "product_id": null,
+    "operation": null,
+    "metric": null
+   },
+   "expected_answer": {
+    "type": "product",
+    "product_ids": [
+     "gold-home-300"
+    ],
+    "numbers": [
+     {
+      "value": 383,
+      "unit": "EGP",
+      "role": "price_incl",
+      "product_id": "gold-home-300",
+      "formula": null
+     }
+    ],
+    "codes": [],
+    "must_include": [
+     "موقوفة",
+     "WE Gold",
+     "383.00"
+    ],
+    "must_not_include": [
+     "أول فاتورة"
+    ],
+    "subtype": "graph_successor",
+    "successor_system_id": "we-gold"
+   },
+   "source": {
+    "origin": "5.0-4-graph",
+    "date": "2026-12-12"
+   },
+   "id": "BM-GRAPH-0002",
+   "bucket": "graph",
+   "meaning_id": null,
+   "scoring": {
+    "layers": [
+     "intent",
+     "entity",
+     "answer",
+     "grounded"
+    ],
+    "pass_rule": "all_required_layers",
+    "tolerance_egp": 0.01,
+    "note": null
+   },
+   "provenance": {
+    "kb_file": "data/merged-v4.json",
+    "derivation": "5.0-4 graph bucket: generated from _graph.json edges (hash 2ed708c4801e4743) by generate-graph-bucket.js",
+    "inputs": [
+     "edge successor_of sys:indigo-open -> sys:we-gold"
+    ]
+   }
+  },
+  {
+   "tags": [
+    "5.0-4:graph",
+    "graph:successor"
+   ],
+   "turns": [
+    "ايه بديل Indigo CL؟"
+   ],
+   "expected_query": {
+    "intent": "attribute",
+    "service_line": null,
+    "category": null,
+    "payment_type": null,
+    "system_id": "indigo-cl",
+    "product_id": null,
+    "operation": null,
+    "metric": null
+   },
+   "expected_answer": {
+    "type": "product",
+    "product_ids": [
+     "gold-home-300"
+    ],
+    "numbers": [
+     {
+      "value": 383,
+      "unit": "EGP",
+      "role": "price_incl",
+      "product_id": "gold-home-300",
+      "formula": null
+     }
+    ],
+    "codes": [],
+    "must_include": [
+     "موقوفة",
+     "WE Gold",
+     "383.00"
+    ],
+    "must_not_include": [
+     "أول فاتورة"
+    ],
+    "subtype": "graph_successor",
+    "successor_system_id": "we-gold"
+   },
+   "source": {
+    "origin": "5.0-4-graph",
+    "date": "2026-12-12"
+   },
+   "id": "BM-GRAPH-0003",
+   "bucket": "graph",
+   "meaning_id": null,
+   "scoring": {
+    "layers": [
+     "intent",
+     "entity",
+     "answer",
+     "grounded"
+    ],
+    "pass_rule": "all_required_layers",
+    "tolerance_egp": 0.01,
+    "note": null
+   },
+   "provenance": {
+    "kb_file": "data/merged-v4.json",
+    "derivation": "5.0-4 graph bucket: generated from _graph.json edges (hash 2ed708c4801e4743) by generate-graph-bucket.js",
+    "inputs": [
+     "edge successor_of sys:indigo-cl -> sys:we-gold"
+    ]
+   }
+  },
+  {
+   "tags": [
+    "5.0-4:graph",
+    "graph:successor"
+   ],
+   "turns": [
+    "ايه بديل Indigo Plus؟"
+   ],
+   "expected_query": {
+    "intent": "attribute",
+    "service_line": null,
+    "category": null,
+    "payment_type": null,
+    "system_id": "indigo-plus",
+    "product_id": null,
+    "operation": null,
+    "metric": null
+   },
+   "expected_answer": {
+    "type": "product",
+    "product_ids": [
+     "gold-home-300"
+    ],
+    "numbers": [
+     {
+      "value": 383,
+      "unit": "EGP",
+      "role": "price_incl",
+      "product_id": "gold-home-300",
+      "formula": null
+     }
+    ],
+    "codes": [],
+    "must_include": [
+     "موقوفة",
+     "WE Gold",
+     "383.00"
+    ],
+    "must_not_include": [
+     "أول فاتورة"
+    ],
+    "subtype": "graph_successor",
+    "successor_system_id": "we-gold"
+   },
+   "source": {
+    "origin": "5.0-4-graph",
+    "date": "2026-12-12"
+   },
+   "id": "BM-GRAPH-0004",
+   "bucket": "graph",
+   "meaning_id": null,
+   "scoring": {
+    "layers": [
+     "intent",
+     "entity",
+     "answer",
+     "grounded"
+    ],
+    "pass_rule": "all_required_layers",
+    "tolerance_egp": 0.01,
+    "note": null
+   },
+   "provenance": {
+    "kb_file": "data/merged-v4.json",
+    "derivation": "5.0-4 graph bucket: generated from _graph.json edges (hash 2ed708c4801e4743) by generate-graph-bucket.js",
+    "inputs": [
+     "edge successor_of sys:indigo-plus -> sys:we-gold"
+    ]
+   }
+  },
+  {
+   "tags": [
+    "5.0-4:graph",
+    "graph:successor"
+   ],
+   "turns": [
+    "ايه بديل Indigo Home (ADSL)؟"
+   ],
+   "expected_query": {
+    "intent": "attribute",
+    "service_line": null,
+    "category": null,
+    "payment_type": null,
+    "system_id": "indigo-home",
+    "product_id": null,
+    "operation": null,
+    "metric": null
+   },
+   "expected_answer": {
+    "type": "product",
+    "product_ids": [
+     "onehome-super-150"
+    ],
+    "numbers": [
+     {
+      "value": 342,
+      "unit": "EGP",
+      "role": "price_incl",
+      "product_id": "onehome-super-150",
+      "formula": null
+     }
+    ],
+    "codes": [],
+    "must_include": [
+     "موقوفة",
+     "WE OneHome",
+     "342.00"
+    ],
+    "must_not_include": [
+     "أول فاتورة"
+    ],
+    "subtype": "graph_successor",
+    "successor_system_id": "we-onehome"
+   },
+   "source": {
+    "origin": "5.0-4-graph",
+    "date": "2026-12-12"
+   },
+   "id": "BM-GRAPH-0005",
+   "bucket": "graph",
+   "meaning_id": null,
+   "scoring": {
+    "layers": [
+     "intent",
+     "entity",
+     "answer",
+     "grounded"
+    ],
+    "pass_rule": "all_required_layers",
+    "tolerance_egp": 0.01,
+    "note": null
+   },
+   "provenance": {
+    "kb_file": "data/merged-v4.json",
+    "derivation": "5.0-4 graph bucket: generated from _graph.json edges (hash 2ed708c4801e4743) by generate-graph-bucket.js",
+    "inputs": [
+     "edge successor_of sys:indigo-home -> sys:we-onehome"
+    ]
+   }
+  },
+  {
+   "tags": [
+    "5.0-4:graph",
+    "graph:successor"
+   ],
+   "turns": [
+    "ايه بديل New Kix؟"
+   ],
+   "expected_query": {
+    "intent": "attribute",
+    "service_line": null,
+    "category": null,
+    "payment_type": null,
+    "system_id": "new-kix",
+    "product_id": null,
+    "operation": null,
+    "metric": null
+   },
+   "expected_answer": {
+    "type": "product",
+    "product_ids": [
+     "superkix-29"
+    ],
+    "numbers": [
+     {
+      "value": 42.05,
+      "unit": "EGP",
+      "role": "price_incl",
+      "product_id": "superkix-29",
+      "formula": null
+     }
+    ],
+    "codes": [],
+    "must_include": [
+     "موقوفة",
+     "Super Kix",
+     "42.05"
+    ],
+    "must_not_include": [
+     "أول فاتورة"
+    ],
+    "subtype": "graph_successor",
+    "successor_system_id": "super-kix"
+   },
+   "source": {
+    "origin": "5.0-4-graph",
+    "date": "2026-12-12"
+   },
+   "id": "BM-GRAPH-0006",
+   "bucket": "graph",
+   "meaning_id": null,
+   "scoring": {
+    "layers": [
+     "intent",
+     "entity",
+     "answer",
+     "grounded"
+    ],
+    "pass_rule": "all_required_layers",
+    "tolerance_egp": 0.01,
+    "note": null
+   },
+   "provenance": {
+    "kb_file": "data/merged-v4.json",
+    "derivation": "5.0-4 graph bucket: generated from _graph.json edges (hash 2ed708c4801e4743) by generate-graph-bucket.js",
+    "inputs": [
+     "edge successor_of sys:new-kix -> sys:super-kix"
+    ]
+   }
+  },
+  {
+   "tags": [
+    "5.0-4:graph",
+    "graph:successor"
+   ],
+   "turns": [
+    "ايه بديل Old Kix؟"
+   ],
+   "expected_query": {
+    "intent": "attribute",
+    "service_line": null,
+    "category": null,
+    "payment_type": null,
+    "system_id": "old-kix",
+    "product_id": null,
+    "operation": null,
+    "metric": null
+   },
+   "expected_answer": {
+    "type": "product",
+    "product_ids": [
+     "superkix-29"
+    ],
+    "numbers": [
+     {
+      "value": 42.05,
+      "unit": "EGP",
+      "role": "price_incl",
+      "product_id": "superkix-29",
+      "formula": null
+     }
+    ],
+    "codes": [],
+    "must_include": [
+     "موقوفة",
+     "Super Kix",
+     "42.05"
+    ],
+    "must_not_include": [
+     "أول فاتورة"
+    ],
+    "subtype": "graph_successor",
+    "successor_system_id": "super-kix"
+   },
+   "source": {
+    "origin": "5.0-4-graph",
+    "date": "2026-12-12"
+   },
+   "id": "BM-GRAPH-0007",
+   "bucket": "graph",
+   "meaning_id": null,
+   "scoring": {
+    "layers": [
+     "intent",
+     "entity",
+     "answer",
+     "grounded"
+    ],
+    "pass_rule": "all_required_layers",
+    "tolerance_egp": 0.01,
+    "note": null
+   },
+   "provenance": {
+    "kb_file": "data/merged-v4.json",
+    "derivation": "5.0-4 graph bucket: generated from _graph.json edges (hash 2ed708c4801e4743) by generate-graph-bucket.js",
+    "inputs": [
+     "edge successor_of sys:old-kix -> sys:super-kix"
+    ]
+   }
+  },
+  {
+   "tags": [
+    "5.0-4:graph",
+    "graph:successor"
+   ],
+   "turns": [
+    "ايه بديل Old Control Kix؟"
+   ],
+   "expected_query": {
+    "intent": "attribute",
+    "service_line": null,
+    "category": null,
+    "payment_type": null,
+    "system_id": "old-control-kix",
+    "product_id": null,
+    "operation": null,
+    "metric": null
+   },
+   "expected_answer": {
+    "type": "product",
+    "product_ids": [
+     "tazbeet-46"
+    ],
+    "numbers": [
+     {
+      "value": 66.34,
+      "unit": "EGP",
+      "role": "price_incl",
+      "product_id": "tazbeet-46",
+      "formula": null
+     }
+    ],
+    "codes": [],
+    "must_include": [
+     "موقوفة",
+     "New Tazbeet",
+     "66.34"
+    ],
+    "must_not_include": [
+     "أول فاتورة"
+    ],
+    "subtype": "graph_successor",
+    "successor_system_id": "tazbeet-new"
+   },
+   "source": {
+    "origin": "5.0-4-graph",
+    "date": "2026-12-12"
+   },
+   "id": "BM-GRAPH-0008",
+   "bucket": "graph",
+   "meaning_id": null,
+   "scoring": {
+    "layers": [
+     "intent",
+     "entity",
+     "answer",
+     "grounded"
+    ],
+    "pass_rule": "all_required_layers",
+    "tolerance_egp": 0.01,
+    "note": null
+   },
+   "provenance": {
+    "kb_file": "data/merged-v4.json",
+    "derivation": "5.0-4 graph bucket: generated from _graph.json edges (hash 2ed708c4801e4743) by generate-graph-bucket.js",
+    "inputs": [
+     "edge successor_of sys:old-control-kix -> sys:tazbeet-new"
+    ]
+   }
+  },
+  {
+   "tags": [
+    "5.0-4:graph",
+    "graph:successor"
+   ],
+   "turns": [
+    "ايه بديل Grandfather Control؟"
+   ],
+   "expected_query": {
+    "intent": "attribute",
+    "service_line": null,
+    "category": null,
+    "payment_type": null,
+    "system_id": "grandfather-control",
+    "product_id": null,
+    "operation": null,
+    "metric": null
+   },
+   "expected_answer": {
+    "type": "product",
+    "product_ids": [
+     "tazbeet-46"
+    ],
+    "numbers": [
+     {
+      "value": 66.34,
+      "unit": "EGP",
+      "role": "price_incl",
+      "product_id": "tazbeet-46",
+      "formula": null
+     }
+    ],
+    "codes": [],
+    "must_include": [
+     "موقوفة",
+     "New Tazbeet",
+     "66.34"
+    ],
+    "must_not_include": [
+     "أول فاتورة"
+    ],
+    "subtype": "graph_successor",
+    "successor_system_id": "tazbeet-new"
+   },
+   "source": {
+    "origin": "5.0-4-graph",
+    "date": "2026-12-12"
+   },
+   "id": "BM-GRAPH-0009",
+   "bucket": "graph",
+   "meaning_id": null,
+   "scoring": {
+    "layers": [
+     "intent",
+     "entity",
+     "answer",
+     "grounded"
+    ],
+    "pass_rule": "all_required_layers",
+    "tolerance_egp": 0.01,
+    "note": null
+   },
+   "provenance": {
+    "kb_file": "data/merged-v4.json",
+    "derivation": "5.0-4 graph bucket: generated from _graph.json edges (hash 2ed708c4801e4743) by generate-graph-bucket.js",
+    "inputs": [
+     "edge successor_of sys:grandfather-control -> sys:tazbeet-new"
+    ]
+   }
+  },
+  {
+   "tags": [
+    "5.0-4:graph",
+    "graph:successor"
+   ],
+   "turns": [
+    "ايه بديل Old Tazbeet؟"
+   ],
+   "expected_query": {
+    "intent": "attribute",
+    "service_line": null,
+    "category": null,
+    "payment_type": null,
+    "system_id": "tazbeet-old",
+    "product_id": null,
+    "operation": null,
+    "metric": null
+   },
+   "expected_answer": {
+    "type": "product",
+    "product_ids": [
+     "tazbeet-46"
+    ],
+    "numbers": [
+     {
+      "value": 66.34,
+      "unit": "EGP",
+      "role": "price_incl",
+      "product_id": "tazbeet-46",
+      "formula": null
+     }
+    ],
+    "codes": [],
+    "must_include": [
+     "موقوفة",
+     "New Tazbeet",
+     "66.34"
+    ],
+    "must_not_include": [
+     "أول فاتورة"
+    ],
+    "subtype": "graph_successor",
+    "successor_system_id": "tazbeet-new"
+   },
+   "source": {
+    "origin": "5.0-4-graph",
+    "date": "2026-12-12"
+   },
+   "id": "BM-GRAPH-0010",
+   "bucket": "graph",
+   "meaning_id": null,
+   "scoring": {
+    "layers": [
+     "intent",
+     "entity",
+     "answer",
+     "grounded"
+    ],
+    "pass_rule": "all_required_layers",
+    "tolerance_egp": 0.01,
+    "note": null
+   },
+   "provenance": {
+    "kb_file": "data/merged-v4.json",
+    "derivation": "5.0-4 graph bucket: generated from _graph.json edges (hash 2ed708c4801e4743) by generate-graph-bucket.js",
+    "inputs": [
+     "edge successor_of sys:tazbeet-old -> sys:tazbeet-new"
+    ]
+   }
+  },
+  {
+   "tags": [
+    "5.0-4:graph",
+    "graph:successor"
+   ],
+   "turns": [
+    "ايه بديل Ahlawy؟"
+   ],
+   "expected_query": {
+    "intent": "attribute",
+    "service_line": null,
+    "category": null,
+    "payment_type": null,
+    "system_id": "ahlawy",
+    "product_id": null,
+    "operation": null,
+    "metric": null
+   },
+   "expected_answer": {
+    "type": "product",
+    "product_ids": [
+     "superkix-29"
+    ],
+    "numbers": [
+     {
+      "value": 42.05,
+      "unit": "EGP",
+      "role": "price_incl",
+      "product_id": "superkix-29",
+      "formula": null
+     }
+    ],
+    "codes": [],
+    "must_include": [
+     "موقوفة",
+     "Super Kix",
+     "42.05"
+    ],
+    "must_not_include": [
+     "أول فاتورة"
+    ],
+    "subtype": "graph_successor",
+    "successor_system_id": "super-kix"
+   },
+   "source": {
+    "origin": "5.0-4-graph",
+    "date": "2026-12-12"
+   },
+   "id": "BM-GRAPH-0011",
+   "bucket": "graph",
+   "meaning_id": null,
+   "scoring": {
+    "layers": [
+     "intent",
+     "entity",
+     "answer",
+     "grounded"
+    ],
+    "pass_rule": "all_required_layers",
+    "tolerance_egp": 0.01,
+    "note": null
+   },
+   "provenance": {
+    "kb_file": "data/merged-v4.json",
+    "derivation": "5.0-4 graph bucket: generated from _graph.json edges (hash 2ed708c4801e4743) by generate-graph-bucket.js",
+    "inputs": [
+     "edge successor_of sys:ahlawy -> sys:super-kix"
+    ]
+   }
+  },
+  {
+   "tags": [
+    "5.0-4:graph",
+    "graph:successor"
+   ],
+   "turns": [
+    "ايه بديل نظام 12 قرش؟"
+   ],
+   "expected_query": {
+    "intent": "attribute",
+    "service_line": null,
+    "category": null,
+    "payment_type": null,
+    "system_id": "system-12pt",
+    "product_id": null,
+    "operation": null,
+    "metric": null
+   },
+   "expected_answer": {
+    "type": "product",
+    "product_ids": [
+     "superkix-29"
+    ],
+    "numbers": [
+     {
+      "value": 42.05,
+      "unit": "EGP",
+      "role": "price_incl",
+      "product_id": "superkix-29",
+      "formula": null
+     }
+    ],
+    "codes": [],
+    "must_include": [
+     "موقوفة",
+     "Super Kix",
+     "42.05"
+    ],
+    "must_not_include": [
+     "أول فاتورة"
+    ],
+    "subtype": "graph_successor",
+    "successor_system_id": "super-kix"
+   },
+   "source": {
+    "origin": "5.0-4-graph",
+    "date": "2026-12-12"
+   },
+   "id": "BM-GRAPH-0012",
+   "bucket": "graph",
+   "meaning_id": null,
+   "scoring": {
+    "layers": [
+     "intent",
+     "entity",
+     "answer",
+     "grounded"
+    ],
+    "pass_rule": "all_required_layers",
+    "tolerance_egp": 0.01,
+    "note": null
+   },
+   "provenance": {
+    "kb_file": "data/merged-v4.json",
+    "derivation": "5.0-4 graph bucket: generated from _graph.json edges (hash 2ed708c4801e4743) by generate-graph-bucket.js",
+    "inputs": [
+     "edge successor_of sys:system-12pt -> sys:super-kix"
+    ]
+   }
+  },
+  {
+   "tags": [
+    "5.0-4:graph",
+    "graph:successor"
+   ],
+   "turns": [
+    "ايه بديل باقة FMC WE LIFE 325 (قديمة)؟"
+   ],
+   "expected_query": {
+    "intent": "attribute",
+    "service_line": null,
+    "category": null,
+    "payment_type": null,
+    "system_id": "we-life",
+    "product_id": "life-fmc-325",
+    "operation": null,
+    "metric": null
+   },
+   "expected_answer": {
+    "type": "product",
+    "product_ids": [
+     "life-375"
+    ],
+    "numbers": [
+     {
+      "value": 428,
+      "unit": "EGP",
+      "role": "price_incl",
+      "product_id": "life-375",
+      "formula": null
+     }
+    ],
+    "codes": [],
+    "must_include": [
+     "موقوفة",
+     "WE Life",
+     "428.00"
+    ],
+    "must_not_include": [
+     "أول فاتورة"
+    ],
+    "subtype": "graph_successor",
+    "successor_system_id": "we-life"
+   },
+   "source": {
+    "origin": "5.0-4-graph",
+    "date": "2026-12-12"
+   },
+   "id": "BM-GRAPH-0013",
+   "bucket": "graph",
+   "meaning_id": null,
+   "scoring": {
+    "layers": [
+     "intent",
+     "entity",
+     "answer",
+     "grounded"
+    ],
+    "pass_rule": "all_required_layers",
+    "tolerance_egp": 0.01,
+    "note": null
+   },
+   "provenance": {
+    "kb_file": "data/merged-v4.json",
+    "derivation": "5.0-4 graph bucket: generated from _graph.json edges (hash 2ed708c4801e4743) by generate-graph-bucket.js",
+    "inputs": [
+     "edge successor_of prod:life-fmc-325 -> sys:we-life"
+    ]
+   }
+  },
+  {
+   "tags": [
+    "5.0-4:graph",
+    "graph:successor"
+   ],
+   "turns": [
+    "ايه بديل باقة FMC WE LIFE 700 (قديمة)؟"
+   ],
+   "expected_query": {
+    "intent": "attribute",
+    "service_line": null,
+    "category": null,
+    "payment_type": null,
+    "system_id": "we-life",
+    "product_id": "life-fmc-700",
+    "operation": null,
+    "metric": null
+   },
+   "expected_answer": {
+    "type": "product",
+    "product_ids": [
+     "life-375"
+    ],
+    "numbers": [
+     {
+      "value": 428,
+      "unit": "EGP",
+      "role": "price_incl",
+      "product_id": "life-375",
+      "formula": null
+     }
+    ],
+    "codes": [],
+    "must_include": [
+     "موقوفة",
+     "WE Life",
+     "428.00"
+    ],
+    "must_not_include": [
+     "أول فاتورة"
+    ],
+    "subtype": "graph_successor",
+    "successor_system_id": "we-life"
+   },
+   "source": {
+    "origin": "5.0-4-graph",
+    "date": "2026-12-12"
+   },
+   "id": "BM-GRAPH-0014",
+   "bucket": "graph",
+   "meaning_id": null,
+   "scoring": {
+    "layers": [
+     "intent",
+     "entity",
+     "answer",
+     "grounded"
+    ],
+    "pass_rule": "all_required_layers",
+    "tolerance_egp": 0.01,
+    "note": null
+   },
+   "provenance": {
+    "kb_file": "data/merged-v4.json",
+    "derivation": "5.0-4 graph bucket: generated from _graph.json edges (hash 2ed708c4801e4743) by generate-graph-bucket.js",
+    "inputs": [
+     "edge successor_of prod:life-fmc-700 -> sys:we-life"
+    ]
+   }
+  },
+  {
+   "tags": [
+    "5.0-4:graph",
+    "graph:successor"
+   ],
+   "turns": [
+    "ايه بديل باقة FMC WE LIFE 950 (قديمة)؟"
+   ],
+   "expected_query": {
+    "intent": "attribute",
+    "service_line": null,
+    "category": null,
+    "payment_type": null,
+    "system_id": "we-life",
+    "product_id": "life-fmc-950",
+    "operation": null,
+    "metric": null
+   },
+   "expected_answer": {
+    "type": "product",
+    "product_ids": [
+     "life-375"
+    ],
+    "numbers": [
+     {
+      "value": 428,
+      "unit": "EGP",
+      "role": "price_incl",
+      "product_id": "life-375",
+      "formula": null
+     }
+    ],
+    "codes": [],
+    "must_include": [
+     "موقوفة",
+     "WE Life",
+     "428.00"
+    ],
+    "must_not_include": [
+     "أول فاتورة"
+    ],
+    "subtype": "graph_successor",
+    "successor_system_id": "we-life"
+   },
+   "source": {
+    "origin": "5.0-4-graph",
+    "date": "2026-12-12"
+   },
+   "id": "BM-GRAPH-0015",
+   "bucket": "graph",
+   "meaning_id": null,
+   "scoring": {
+    "layers": [
+     "intent",
+     "entity",
+     "answer",
+     "grounded"
+    ],
+    "pass_rule": "all_required_layers",
+    "tolerance_egp": 0.01,
+    "note": null
+   },
+   "provenance": {
+    "kb_file": "data/merged-v4.json",
+    "derivation": "5.0-4 graph bucket: generated from _graph.json edges (hash 2ed708c4801e4743) by generate-graph-bucket.js",
+    "inputs": [
+     "edge successor_of prod:life-fmc-950 -> sys:we-life"
+    ]
+   }
+  },
+  {
+   "tags": [
+    "5.0-4:graph",
+    "graph:successor"
+   ],
+   "turns": [
+    "ايه بديل باقة FMC WE LIFE 1250 (قديمة)؟"
+   ],
+   "expected_query": {
+    "intent": "attribute",
+    "service_line": null,
+    "category": null,
+    "payment_type": null,
+    "system_id": "we-life",
+    "product_id": "life-fmc-1250",
+    "operation": null,
+    "metric": null
+   },
+   "expected_answer": {
+    "type": "product",
+    "product_ids": [
+     "life-375"
+    ],
+    "numbers": [
+     {
+      "value": 428,
+      "unit": "EGP",
+      "role": "price_incl",
+      "product_id": "life-375",
+      "formula": null
+     }
+    ],
+    "codes": [],
+    "must_include": [
+     "موقوفة",
+     "WE Life",
+     "428.00"
+    ],
+    "must_not_include": [
+     "أول فاتورة"
+    ],
+    "subtype": "graph_successor",
+    "successor_system_id": "we-life"
+   },
+   "source": {
+    "origin": "5.0-4-graph",
+    "date": "2026-12-12"
+   },
+   "id": "BM-GRAPH-0016",
+   "bucket": "graph",
+   "meaning_id": null,
+   "scoring": {
+    "layers": [
+     "intent",
+     "entity",
+     "answer",
+     "grounded"
+    ],
+    "pass_rule": "all_required_layers",
+    "tolerance_egp": 0.01,
+    "note": null
+   },
+   "provenance": {
+    "kb_file": "data/merged-v4.json",
+    "derivation": "5.0-4 graph bucket: generated from _graph.json edges (hash 2ed708c4801e4743) by generate-graph-bucket.js",
+    "inputs": [
+     "edge successor_of prod:life-fmc-1250 -> sys:we-life"
+    ]
+   }
+  },
+  {
+   "tags": [
+    "5.0-4:graph",
+    "graph:successor"
+   ],
+   "turns": [
+    "ايه بديل باقة FMC WE LIFE 1600 (قديمة)؟"
+   ],
+   "expected_query": {
+    "intent": "attribute",
+    "service_line": null,
+    "category": null,
+    "payment_type": null,
+    "system_id": "we-life",
+    "product_id": "life-fmc-1600",
+    "operation": null,
+    "metric": null
+   },
+   "expected_answer": {
+    "type": "product",
+    "product_ids": [
+     "life-375"
+    ],
+    "numbers": [
+     {
+      "value": 428,
+      "unit": "EGP",
+      "role": "price_incl",
+      "product_id": "life-375",
+      "formula": null
+     }
+    ],
+    "codes": [],
+    "must_include": [
+     "موقوفة",
+     "WE Life",
+     "428.00"
+    ],
+    "must_not_include": [
+     "أول فاتورة"
+    ],
+    "subtype": "graph_successor",
+    "successor_system_id": "we-life"
+   },
+   "source": {
+    "origin": "5.0-4-graph",
+    "date": "2026-12-12"
+   },
+   "id": "BM-GRAPH-0017",
+   "bucket": "graph",
+   "meaning_id": null,
+   "scoring": {
+    "layers": [
+     "intent",
+     "entity",
+     "answer",
+     "grounded"
+    ],
+    "pass_rule": "all_required_layers",
+    "tolerance_egp": 0.01,
+    "note": null
+   },
+   "provenance": {
+    "kb_file": "data/merged-v4.json",
+    "derivation": "5.0-4 graph bucket: generated from _graph.json edges (hash 2ed708c4801e4743) by generate-graph-bucket.js",
+    "inputs": [
+     "edge successor_of prod:life-fmc-1600 -> sys:we-life"
+    ]
+   }
+  },
+  {
+   "tags": [
+    "5.0-4:graph",
+    "graph:successor"
+   ],
+   "turns": [
+    "ايه بديل باقة FMC WE LIFE 2500 (قديمة)؟"
+   ],
+   "expected_query": {
+    "intent": "attribute",
+    "service_line": null,
+    "category": null,
+    "payment_type": null,
+    "system_id": "we-life",
+    "product_id": "life-fmc-2500",
+    "operation": null,
+    "metric": null
+   },
+   "expected_answer": {
+    "type": "product",
+    "product_ids": [
+     "life-375"
+    ],
+    "numbers": [
+     {
+      "value": 428,
+      "unit": "EGP",
+      "role": "price_incl",
+      "product_id": "life-375",
+      "formula": null
+     }
+    ],
+    "codes": [],
+    "must_include": [
+     "موقوفة",
+     "WE Life",
+     "428.00"
+    ],
+    "must_not_include": [
+     "أول فاتورة"
+    ],
+    "subtype": "graph_successor",
+    "successor_system_id": "we-life"
+   },
+   "source": {
+    "origin": "5.0-4-graph",
+    "date": "2026-12-12"
+   },
+   "id": "BM-GRAPH-0018",
+   "bucket": "graph",
+   "meaning_id": null,
+   "scoring": {
+    "layers": [
+     "intent",
+     "entity",
+     "answer",
+     "grounded"
+    ],
+    "pass_rule": "all_required_layers",
+    "tolerance_egp": 0.01,
+    "note": null
+   },
+   "provenance": {
+    "kb_file": "data/merged-v4.json",
+    "derivation": "5.0-4 graph bucket: generated from _graph.json edges (hash 2ed708c4801e4743) by generate-graph-bucket.js",
+    "inputs": [
+     "edge successor_of prod:life-fmc-2500 -> sys:we-life"
+    ]
+   }
+  },
+  {
+   "tags": [
+    "5.0-4:graph",
+    "graph:code_lookup"
+   ],
+   "turns": [
+    "الكود *990*29# ده بتاع ايه؟"
+   ],
+   "expected_query": {
+    "intent": "code",
+    "service_line": null,
+    "category": null,
+    "payment_type": null,
+    "system_id": null,
+    "product_id": null,
+    "operation": null,
+    "metric": null
+   },
+   "expected_answer": {
+    "type": "code",
+    "product_ids": [
+     "nitrox-social-29"
+    ],
+    "numbers": [],
+    "codes": [
+     "*990*29#"
+    ],
+    "must_include": [
+     "*990*29#",
+     "اشتراك X Bundle"
+    ],
+    "must_not_include": [],
+    "subtype": "graph_code_lookup",
+    "successor_system_id": null
+   },
+   "source": {
+    "origin": "5.0-4-graph",
+    "date": "2026-12-12"
+   },
+   "id": "BM-GRAPH-0019",
+   "bucket": "graph",
+   "meaning_id": null,
+   "scoring": {
+    "layers": [
+     "intent",
+     "entity",
+     "answer",
+     "grounded"
+    ],
+    "pass_rule": "all_required_layers",
+    "tolerance_egp": 0.01,
+    "note": null
+   },
+   "provenance": {
+    "kb_file": "data/merged-v4.json",
+    "derivation": "5.0-4 graph bucket: generated from _graph.json edges (hash 2ed708c4801e4743) by generate-graph-bucket.js",
+    "inputs": [
+     "edge code_link prod:nitrox-social-29 -> code:code:nitro-x:2"
+    ]
+   }
+  },
+  {
+   "tags": [
+    "5.0-4:graph",
+    "graph:code_lookup"
+   ],
+   "turns": [
+    "الكود *990*75# ده بتاع ايه؟"
+   ],
+   "expected_query": {
+    "intent": "code",
+    "service_line": null,
+    "category": null,
+    "payment_type": null,
+    "system_id": null,
+    "product_id": null,
+    "operation": null,
+    "metric": null
+   },
+   "expected_answer": {
+    "type": "code",
+    "product_ids": [
+     "nitrox-plus-75"
+    ],
+    "numbers": [],
+    "codes": [
+     "*990*75#"
+    ],
+    "must_include": [
+     "*990*75#",
+     "اشتراك X Plus Bundle"
+    ],
+    "must_not_include": [],
+    "subtype": "graph_code_lookup",
+    "successor_system_id": null
+   },
+   "source": {
+    "origin": "5.0-4-graph",
+    "date": "2026-12-12"
+   },
+   "id": "BM-GRAPH-0020",
+   "bucket": "graph",
+   "meaning_id": null,
+   "scoring": {
+    "layers": [
+     "intent",
+     "entity",
+     "answer",
+     "grounded"
+    ],
+    "pass_rule": "all_required_layers",
+    "tolerance_egp": 0.01,
+    "note": null
+   },
+   "provenance": {
+    "kb_file": "data/merged-v4.json",
+    "derivation": "5.0-4 graph bucket: generated from _graph.json edges (hash 2ed708c4801e4743) by generate-graph-bucket.js",
+    "inputs": [
+     "edge code_link prod:nitrox-plus-75 -> code:code:nitro-x:3"
+    ]
+   }
+  },
+  {
+   "tags": [
+    "5.0-4:graph",
+    "graph:code_lookup"
+   ],
+   "turns": [
+    "الكود *999*15# ده بتاع ايه؟"
+   ],
+   "expected_query": {
+    "intent": "code",
+    "service_line": null,
+    "category": null,
+    "payment_type": null,
+    "system_id": null,
+    "product_id": null,
+    "operation": null,
+    "metric": null
+   },
+   "expected_answer": {
+    "type": "code",
+    "product_ids": [
+     "nitro-15"
+    ],
+    "numbers": [],
+    "codes": [
+     "*999*15#"
+    ],
+    "must_include": [
+     "*999*15#",
+     "اشتراك Nitro 15"
+    ],
+    "must_not_include": [],
+    "subtype": "graph_code_lookup",
+    "successor_system_id": null
+   },
+   "source": {
+    "origin": "5.0-4-graph",
+    "date": "2026-12-12"
+   },
+   "id": "BM-GRAPH-0021",
+   "bucket": "graph",
+   "meaning_id": null,
+   "scoring": {
+    "layers": [
+     "intent",
+     "entity",
+     "answer",
+     "grounded"
+    ],
+    "pass_rule": "all_required_layers",
+    "tolerance_egp": 0.01,
+    "note": null
+   },
+   "provenance": {
+    "kb_file": "data/merged-v4.json",
+    "derivation": "5.0-4 graph bucket: generated from _graph.json edges (hash 2ed708c4801e4743) by generate-graph-bucket.js",
+    "inputs": [
+     "edge code_link prod:nitro-15 -> code:code:nitro:10"
+    ]
+   }
+  },
+  {
+   "tags": [
+    "5.0-4:graph",
+    "graph:code_lookup"
+   ],
+   "turns": [
+    "الكود *999*29# ده بتاع ايه؟"
+   ],
+   "expected_query": {
+    "intent": "code",
+    "service_line": null,
+    "category": null,
+    "payment_type": null,
+    "system_id": null,
+    "product_id": null,
+    "operation": null,
+    "metric": null
+   },
+   "expected_answer": {
+    "type": "code",
+    "product_ids": [
+     "nitro-29"
+    ],
+    "numbers": [],
+    "codes": [
+     "*999*29#"
+    ],
+    "must_include": [
+     "*999*29#",
+     "اشتراك Nitro 29"
+    ],
+    "must_not_include": [],
+    "subtype": "graph_code_lookup",
+    "successor_system_id": null
+   },
+   "source": {
+    "origin": "5.0-4-graph",
+    "date": "2026-12-12"
+   },
+   "id": "BM-GRAPH-0022",
+   "bucket": "graph",
+   "meaning_id": null,
+   "scoring": {
+    "layers": [
+     "intent",
+     "entity",
+     "answer",
+     "grounded"
+    ],
+    "pass_rule": "all_required_layers",
+    "tolerance_egp": 0.01,
+    "note": null
+   },
+   "provenance": {
+    "kb_file": "data/merged-v4.json",
+    "derivation": "5.0-4 graph bucket: generated from _graph.json edges (hash 2ed708c4801e4743) by generate-graph-bucket.js",
+    "inputs": [
+     "edge code_link prod:nitro-29 -> code:code:nitro:11"
+    ]
+   }
+  },
+  {
+   "tags": [
+    "5.0-4:graph",
+    "graph:code_lookup"
+   ],
+   "turns": [
+    "الكود *999*58# ده بتاع ايه؟"
+   ],
+   "expected_query": {
+    "intent": "code",
+    "service_line": null,
+    "category": null,
+    "payment_type": null,
+    "system_id": null,
+    "product_id": null,
+    "operation": null,
+    "metric": null
+   },
+   "expected_answer": {
+    "type": "code",
+    "product_ids": [
+     "nitro-58"
+    ],
+    "numbers": [],
+    "codes": [
+     "*999*58#"
+    ],
+    "must_include": [
+     "*999*58#",
+     "اشتراك Nitro 58"
+    ],
+    "must_not_include": [],
+    "subtype": "graph_code_lookup",
+    "successor_system_id": null
+   },
+   "source": {
+    "origin": "5.0-4-graph",
+    "date": "2026-12-12"
+   },
+   "id": "BM-GRAPH-0023",
+   "bucket": "graph",
+   "meaning_id": null,
+   "scoring": {
+    "layers": [
+     "intent",
+     "entity",
+     "answer",
+     "grounded"
+    ],
+    "pass_rule": "all_required_layers",
+    "tolerance_egp": 0.01,
+    "note": null
+   },
+   "provenance": {
+    "kb_file": "data/merged-v4.json",
+    "derivation": "5.0-4 graph bucket: generated from _graph.json edges (hash 2ed708c4801e4743) by generate-graph-bucket.js",
+    "inputs": [
+     "edge code_link prod:nitro-58 -> code:code:nitro:12"
+    ]
+   }
+  },
+  {
+   "tags": [
+    "5.0-4:graph",
+    "graph:code_lookup"
+   ],
+   "turns": [
+    "الكود *999*105# ده بتاع ايه؟"
+   ],
+   "expected_query": {
+    "intent": "code",
+    "service_line": null,
+    "category": null,
+    "payment_type": null,
+    "system_id": null,
+    "product_id": null,
+    "operation": null,
+    "metric": null
+   },
+   "expected_answer": {
+    "type": "code",
+    "product_ids": [
+     "nitro-105"
+    ],
+    "numbers": [],
+    "codes": [
+     "*999*105#"
+    ],
+    "must_include": [
+     "*999*105#",
+     "اشتراك Nitro 105"
+    ],
+    "must_not_include": [],
+    "subtype": "graph_code_lookup",
+    "successor_system_id": null
+   },
+   "source": {
+    "origin": "5.0-4-graph",
+    "date": "2026-12-12"
+   },
+   "id": "BM-GRAPH-0024",
+   "bucket": "graph",
+   "meaning_id": null,
+   "scoring": {
+    "layers": [
+     "intent",
+     "entity",
+     "answer",
+     "grounded"
+    ],
+    "pass_rule": "all_required_layers",
+    "tolerance_egp": 0.01,
+    "note": null
+   },
+   "provenance": {
+    "kb_file": "data/merged-v4.json",
+    "derivation": "5.0-4 graph bucket: generated from _graph.json edges (hash 2ed708c4801e4743) by generate-graph-bucket.js",
+    "inputs": [
+     "edge code_link prod:nitro-105 -> code:code:nitro:13"
+    ]
+   }
+  },
+  {
+   "tags": [
+    "5.0-4:graph",
+    "graph:code_unconfirmed"
+   ],
+   "turns": [
+    "الكود *600*4# ده بتاع ايه؟"
+   ],
+   "expected_query": {
+    "intent": "code",
+    "service_line": null,
+    "category": null,
+    "payment_type": null,
+    "system_id": null,
+    "product_id": null,
+    "operation": null,
+    "metric": null
+   },
+   "expected_answer": {
+    "type": "code",
+    "product_ids": [],
+    "numbers": [],
+    "codes": [
+     "*600*4#"
+    ],
+    "must_include": [
+     "*600*4#",
+     "قيد التأكيد"
+    ],
+    "must_not_include": [],
+    "subtype": "graph_code_unconfirmed",
+    "successor_system_id": null
+   },
+   "source": {
+    "origin": "5.0-4-graph",
+    "date": "2026-12-12"
+   },
+   "id": "BM-GRAPH-0025",
+   "bucket": "graph",
+   "meaning_id": null,
+   "scoring": {
+    "layers": [
+     "intent",
+     "entity",
+     "answer",
+     "grounded"
+    ],
+    "pass_rule": "all_required_layers",
+    "tolerance_egp": 0.01,
+    "note": null
+   },
+   "provenance": {
+    "kb_file": "data/merged-v4.json",
+    "derivation": "5.0-4 graph bucket: generated from _graph.json edges (hash 2ed708c4801e4743) by generate-graph-bucket.js",
+    "inputs": [
+     "code entity gencode:29 approval_status=قيد التأكيد"
+    ]
+   }
+  },
+  {
+   "tags": [
+    "5.0-4:graph",
+    "graph:system_of"
+   ],
+   "turns": [
+    "باقة WE Gold Home 600 تبع نظام ايه؟"
+   ],
+   "expected_query": {
+    "intent": "attribute",
+    "service_line": null,
+    "category": null,
+    "payment_type": null,
+    "system_id": "we-gold",
+    "product_id": "gold-home-600",
+    "operation": null,
+    "metric": null
+   },
+   "expected_answer": {
+    "type": "product",
+    "product_ids": [
+     "gold-home-600"
+    ],
+    "numbers": [
+     {
+      "value": 751.86,
+      "unit": "EGP",
+      "role": "price_incl",
+      "product_id": "gold-home-600",
+      "formula": null
+     }
+    ],
+    "codes": [],
+    "must_include": [
+     "WE Gold",
+     "WE Gold Home 600"
+    ],
+    "must_not_include": [],
+    "subtype": "graph_system_of",
+    "successor_system_id": null
+   },
+   "source": {
+    "origin": "5.0-4-graph",
+    "date": "2026-12-12"
+   },
+   "id": "BM-GRAPH-0026",
+   "bucket": "graph",
+   "meaning_id": null,
+   "scoring": {
+    "layers": [
+     "intent",
+     "entity",
+     "answer",
+     "grounded"
+    ],
+    "pass_rule": "all_required_layers",
+    "tolerance_egp": 0.01,
+    "note": null
+   },
+   "provenance": {
+    "kb_file": "data/merged-v4.json",
+    "derivation": "5.0-4 graph bucket: generated from _graph.json edges (hash 2ed708c4801e4743) by generate-graph-bucket.js",
+    "inputs": [
+     "edge belongs_to prod:gold-home-600 -> sys:we-gold"
+    ]
+   }
+  },
+  {
+   "tags": [
+    "5.0-4:graph",
+    "graph:system_of"
+   ],
+   "turns": [
+    "باقة SUPER 250GB تبع نظام ايه؟"
+   ],
+   "expected_query": {
+    "intent": "attribute",
+    "service_line": null,
+    "category": null,
+    "payment_type": null,
+    "system_id": "we-space",
+    "product_id": "space-super-250",
+    "operation": null,
+    "metric": null
+   },
+   "expected_answer": {
+    "type": "product",
+    "product_ids": [
+     "space-super-250"
+    ],
+    "numbers": [
+     {
+      "value": 450.3,
+      "unit": "EGP",
+      "role": "price_incl",
+      "product_id": "space-super-250",
+      "formula": null
+     }
+    ],
+    "codes": [],
+    "must_include": [
+     "WE Space",
+     "SUPER 250GB"
+    ],
+    "must_not_include": [],
+    "subtype": "graph_system_of",
+    "successor_system_id": null
+   },
+   "source": {
+    "origin": "5.0-4-graph",
+    "date": "2026-12-12"
+   },
+   "id": "BM-GRAPH-0027",
+   "bucket": "graph",
+   "meaning_id": null,
+   "scoring": {
+    "layers": [
+     "intent",
+     "entity",
+     "answer",
+     "grounded"
+    ],
+    "pass_rule": "all_required_layers",
+    "tolerance_egp": 0.01,
+    "note": null
+   },
+   "provenance": {
+    "kb_file": "data/merged-v4.json",
+    "derivation": "5.0-4 graph bucket: generated from _graph.json edges (hash 2ed708c4801e4743) by generate-graph-bucket.js",
+    "inputs": [
+     "edge belongs_to prod:space-super-250 -> sys:we-space"
+    ]
+   }
+  },
+  {
+   "tags": [
+    "5.0-4:graph",
+    "graph:system_of"
+   ],
+   "turns": [
+    "باقة WE Mix Plus 400 تبع نظام ايه؟"
+   ],
+   "expected_query": {
+    "intent": "attribute",
+    "service_line": null,
+    "category": null,
+    "payment_type": null,
+    "system_id": "we-mix-plus",
+    "product_id": "mixplus-400",
+    "operation": null,
+    "metric": null
+   },
+   "expected_answer": {
+    "type": "product",
+    "product_ids": [
+     "mixplus-400"
+    ],
+    "numbers": [
+     {
+      "value": 802.7,
+      "unit": "EGP",
+      "role": "price_incl",
+      "product_id": "mixplus-400",
+      "formula": null
+     }
+    ],
+    "codes": [],
+    "must_include": [
+     "WE Mix Plus",
+     "WE Mix Plus 400"
+    ],
+    "must_not_include": [],
+    "subtype": "graph_system_of",
+    "successor_system_id": null
+   },
+   "source": {
+    "origin": "5.0-4-graph",
+    "date": "2026-12-12"
+   },
+   "id": "BM-GRAPH-0028",
+   "bucket": "graph",
+   "meaning_id": null,
+   "scoring": {
+    "layers": [
+     "intent",
+     "entity",
+     "answer",
+     "grounded"
+    ],
+    "pass_rule": "all_required_layers",
+    "tolerance_egp": 0.01,
+    "note": null
+   },
+   "provenance": {
+    "kb_file": "data/merged-v4.json",
+    "derivation": "5.0-4 graph bucket: generated from _graph.json edges (hash 2ed708c4801e4743) by generate-graph-bucket.js",
+    "inputs": [
+     "edge belongs_to prod:mixplus-400 -> sys:we-mix-plus"
+    ]
+   }
+  },
+  {
+   "tags": [
+    "5.0-4:graph",
+    "graph:system_of"
+   ],
+   "turns": [
+    "باقة WE Ardy 40 (آجل شهري) تبع نظام ايه؟"
+   ],
+   "expected_query": {
+    "intent": "attribute",
+    "service_line": null,
+    "category": null,
+    "payment_type": null,
+    "system_id": "we-ardy-home",
+    "product_id": "ardy-40-m",
+    "operation": null,
+    "metric": null
+   },
+   "expected_answer": {
+    "type": "product",
+    "product_ids": [
+     "ardy-40-m"
+    ],
+    "numbers": [
+     {
+      "value": 45.6,
+      "unit": "EGP",
+      "role": "price_incl",
+      "product_id": "ardy-40-m",
+      "formula": null
+     }
+    ],
+    "codes": [],
+    "must_include": [
+     "WE أرضي منزلي",
+     "WE Ardy 40 (آجل شهري)"
+    ],
+    "must_not_include": [],
+    "subtype": "graph_system_of",
+    "successor_system_id": null
+   },
+   "source": {
+    "origin": "5.0-4-graph",
+    "date": "2026-12-12"
+   },
+   "id": "BM-GRAPH-0029",
+   "bucket": "graph",
+   "meaning_id": null,
+   "scoring": {
+    "layers": [
+     "intent",
+     "entity",
+     "answer",
+     "grounded"
+    ],
+    "pass_rule": "all_required_layers",
+    "tolerance_egp": 0.01,
+    "note": null
+   },
+   "provenance": {
+    "kb_file": "data/merged-v4.json",
+    "derivation": "5.0-4 graph bucket: generated from _graph.json edges (hash 2ed708c4801e4743) by generate-graph-bucket.js",
+    "inputs": [
+     "edge belongs_to prod:ardy-40-m -> sys:we-ardy-home"
+    ]
+   }
+  },
+  {
+   "tags": [
+    "5.0-4:graph",
+    "graph:system_of"
+   ],
+   "turns": [
+    "باقة Nitro 29 تبع نظام ايه؟"
+   ],
+   "expected_query": {
+    "intent": "attribute",
+    "service_line": null,
+    "category": null,
+    "payment_type": null,
+    "system_id": "nitro",
+    "product_id": "nitro-29",
+    "operation": null,
+    "metric": null
+   },
+   "expected_answer": {
+    "type": "product",
+    "product_ids": [
+     "nitro-29"
+    ],
+    "numbers": [
+     {
+      "value": 41.43,
+      "unit": "EGP",
+      "role": "price_incl",
+      "product_id": "nitro-29",
+      "formula": null
+     }
+    ],
+    "codes": [],
+    "must_include": [
+     "Nitro",
+     "Nitro 29"
+    ],
+    "must_not_include": [],
+    "subtype": "graph_system_of",
+    "successor_system_id": null
+   },
+   "source": {
+    "origin": "5.0-4-graph",
+    "date": "2026-12-12"
+   },
+   "id": "BM-GRAPH-0030",
+   "bucket": "graph",
+   "meaning_id": null,
+   "scoring": {
+    "layers": [
+     "intent",
+     "entity",
+     "answer",
+     "grounded"
+    ],
+    "pass_rule": "all_required_layers",
+    "tolerance_egp": 0.01,
+    "note": null
+   },
+   "provenance": {
+    "kb_file": "data/merged-v4.json",
+    "derivation": "5.0-4 graph bucket: generated from _graph.json edges (hash 2ed708c4801e4743) by generate-graph-bucket.js",
+    "inputs": [
+     "edge belongs_to prod:nitro-29 -> sys:nitro"
+    ]
+   }
+  },
+  {
+   "tags": [
+    "5.0-4:graph",
+    "graph:system_of"
+   ],
+   "turns": [
+    "باقة WE Life 375 تبع نظام ايه؟"
+   ],
+   "expected_query": {
+    "intent": "attribute",
+    "service_line": null,
+    "category": null,
+    "payment_type": null,
+    "system_id": "we-life",
+    "product_id": "life-375",
+    "operation": null,
+    "metric": null
+   },
+   "expected_answer": {
+    "type": "product",
+    "product_ids": [
+     "life-375"
+    ],
+    "numbers": [
+     {
+      "value": 428,
+      "unit": "EGP",
+      "role": "price_incl",
+      "product_id": "life-375",
+      "formula": null
+     }
+    ],
+    "codes": [],
+    "must_include": [
+     "WE Life",
+     "WE Life 375"
+    ],
+    "must_not_include": [],
+    "subtype": "graph_system_of",
+    "successor_system_id": null
+   },
+   "source": {
+    "origin": "5.0-4-graph",
+    "date": "2026-12-12"
+   },
+   "id": "BM-GRAPH-0031",
+   "bucket": "graph",
+   "meaning_id": null,
+   "scoring": {
+    "layers": [
+     "intent",
+     "entity",
+     "answer",
+     "grounded"
+    ],
+    "pass_rule": "all_required_layers",
+    "tolerance_egp": 0.01,
+    "note": null
+   },
+   "provenance": {
+    "kb_file": "data/merged-v4.json",
+    "derivation": "5.0-4 graph bucket: generated from _graph.json edges (hash 2ed708c4801e4743) by generate-graph-bucket.js",
+    "inputs": [
+     "edge belongs_to prod:life-375 -> sys:we-life"
+    ]
+   }
+  },
+  {
+   "tags": [
+    "5.0-4:graph",
+    "graph:same_system"
+   ],
+   "turns": [
+    "سعر WE Gold 600",
+    "ايه الباقات اللي على نفس النظام؟"
+   ],
+   "expected_query": {
+    "intent": "list",
+    "service_line": null,
+    "category": null,
+    "payment_type": null,
+    "system_id": "we-gold",
+    "product_id": null,
+    "operation": null,
+    "metric": null
+   },
+   "expected_answer": {
+    "type": "product",
+    "product_ids": [
+     "gold-home-300"
+    ],
+    "numbers": [
+     {
+      "value": 383,
+      "unit": "EGP",
+      "role": "price_incl",
+      "product_id": "gold-home-300",
+      "formula": null
+     }
+    ],
+    "codes": [],
+    "must_include": [
+     "WE Gold",
+     "383.00"
+    ],
+    "must_not_include": [],
+    "subtype": "graph_same_system",
+    "successor_system_id": null
+   },
+   "source": {
+    "origin": "5.0-4-graph",
+    "date": "2026-12-12"
+   },
+   "id": "BM-GRAPH-0032",
+   "bucket": "graph",
+   "meaning_id": null,
+   "scoring": {
+    "layers": [
+     "intent",
+     "entity",
+     "answer",
+     "grounded"
+    ],
+    "pass_rule": "all_required_layers",
+    "tolerance_egp": 0.01,
+    "note": null
+   },
+   "provenance": {
+    "kb_file": "data/merged-v4.json",
+    "derivation": "5.0-4 graph bucket: generated from _graph.json edges (hash 2ed708c4801e4743) by generate-graph-bucket.js",
+    "inputs": [
+     "edges belongs_to -> sys:we-gold (cheapest current = gold-home-300)"
+    ]
+   }
+  },
+  {
+   "tags": [
+    "5.0-4:graph",
+    "graph:same_system"
+   ],
+   "turns": [
+    "سعر WE Space SUPER 250GB",
+    "ايه الباقات اللي على نفس النظام؟"
+   ],
+   "expected_query": {
+    "intent": "list",
+    "service_line": null,
+    "category": null,
+    "payment_type": null,
+    "system_id": "we-space",
+    "product_id": null,
+    "operation": null,
+    "metric": null
+   },
+   "expected_answer": {
+    "type": "product",
+    "product_ids": [
+     "space-super-100"
+    ],
+    "numbers": [
+     {
+      "value": 171,
+      "unit": "EGP",
+      "role": "price_incl",
+      "product_id": "space-super-100",
+      "formula": null
+     }
+    ],
+    "codes": [],
+    "must_include": [
+     "WE Space",
+     "171.00"
+    ],
+    "must_not_include": [],
+    "subtype": "graph_same_system",
+    "successor_system_id": null
+   },
+   "source": {
+    "origin": "5.0-4-graph",
+    "date": "2026-12-12"
+   },
+   "id": "BM-GRAPH-0033",
+   "bucket": "graph",
+   "meaning_id": null,
+   "scoring": {
+    "layers": [
+     "intent",
+     "entity",
+     "answer",
+     "grounded"
+    ],
+    "pass_rule": "all_required_layers",
+    "tolerance_egp": 0.01,
+    "note": null
+   },
+   "provenance": {
+    "kb_file": "data/merged-v4.json",
+    "derivation": "5.0-4 graph bucket: generated from _graph.json edges (hash 2ed708c4801e4743) by generate-graph-bucket.js",
+    "inputs": [
+     "edges belongs_to -> sys:we-space (cheapest current = space-super-100)"
+    ]
+   }
+  },
+  {
+   "tags": [
+    "5.0-4:graph",
+    "graph:device"
+   ],
+   "turns": [
+    "جهاز Huawei CAT4 Router B320-923 بيتركب مع ايه؟"
+   ],
+   "expected_query": {
+    "intent": "attribute",
+    "service_line": null,
+    "category": null,
+    "payment_type": null,
+    "system_id": "we-air",
+    "product_id": "dev-huawei-cat4-router-b320-923",
+    "operation": null,
+    "metric": null
+   },
+   "expected_answer": {
+    "type": "product",
+    "product_ids": [
+     "dev-huawei-cat4-router-b320-923"
+    ],
+    "numbers": [
+     {
+      "value": 113.33,
+      "unit": "EGP",
+      "role": "price_incl",
+      "product_id": "dev-huawei-cat4-router-b320-923",
+      "formula": null
+     }
+    ],
+    "codes": [],
+    "must_include": [
+     "WE Air",
+     "تقسيط",
+     "113.33"
+    ],
+    "must_not_include": [],
+    "subtype": "graph_device",
+    "successor_system_id": null
+   },
+   "source": {
+    "origin": "5.0-4-graph",
+    "date": "2026-12-12"
+   },
+   "id": "BM-GRAPH-0034",
+   "bucket": "graph",
+   "meaning_id": null,
+   "scoring": {
+    "layers": [
+     "intent",
+     "entity",
+     "answer",
+     "grounded"
+    ],
+    "pass_rule": "all_required_layers",
+    "tolerance_egp": 0.01,
+    "note": null
+   },
+   "provenance": {
+    "kb_file": "data/merged-v4.json",
+    "derivation": "5.0-4 graph bucket: generated from _graph.json edges (hash 2ed708c4801e4743) by generate-graph-bucket.js",
+    "inputs": [
+     "edge belongs_to prod:dev-huawei-cat4-router-b320-923 -> sys:we-air (kind=device)"
+    ]
+   }
+  },
+  {
+   "tags": [
+    "5.0-4:graph",
+    "graph:device"
+   ],
+   "turns": [
+    "جهاز ZTE CAT6 Router MF296R بيتركب مع ايه؟"
+   ],
+   "expected_query": {
+    "intent": "attribute",
+    "service_line": null,
+    "category": null,
+    "payment_type": null,
+    "system_id": "we-air",
+    "product_id": "dev-zte-cat6-router-mf296r",
+    "operation": null,
+    "metric": null
+   },
+   "expected_answer": {
+    "type": "product",
+    "product_ids": [
+     "dev-zte-cat6-router-mf296r"
+    ],
+    "numbers": [
+     {
+      "value": 113.33,
+      "unit": "EGP",
+      "role": "price_incl",
+      "product_id": "dev-zte-cat6-router-mf296r",
+      "formula": null
+     }
+    ],
+    "codes": [],
+    "must_include": [
+     "WE Air",
+     "تقسيط",
+     "113.33"
+    ],
+    "must_not_include": [],
+    "subtype": "graph_device",
+    "successor_system_id": null
+   },
+   "source": {
+    "origin": "5.0-4-graph",
+    "date": "2026-12-12"
+   },
+   "id": "BM-GRAPH-0035",
+   "bucket": "graph",
+   "meaning_id": null,
+   "scoring": {
+    "layers": [
+     "intent",
+     "entity",
+     "answer",
+     "grounded"
+    ],
+    "pass_rule": "all_required_layers",
+    "tolerance_egp": 0.01,
+    "note": null
+   },
+   "provenance": {
+    "kb_file": "data/merged-v4.json",
+    "derivation": "5.0-4 graph bucket: generated from _graph.json edges (hash 2ed708c4801e4743) by generate-graph-bucket.js",
+    "inputs": [
+     "edge belongs_to prod:dev-zte-cat6-router-mf296r -> sys:we-air (kind=device)"
+    ]
+   }
+  },
+  {
+   "tags": [
+    "5.0-4:graph",
+    "graph:procedures"
+   ],
+   "turns": [
+    "ايه الإجراءات المرتبطة بنظام WE أرضي منزلي؟"
+   ],
+   "expected_query": {
+    "intent": "procedure",
+    "service_line": null,
+    "category": null,
+    "payment_type": null,
+    "system_id": "we-ardy-home",
+    "product_id": null,
+    "operation": null,
+    "metric": null
+   },
+   "expected_answer": {
+    "type": "product",
+    "product_ids": [],
+    "numbers": [],
+    "codes": [],
+    "must_include": [
+     "التعاقد على خط أرضي جديد (منزلي)"
+    ],
+    "must_not_include": [],
+    "subtype": "graph_procedures",
+    "successor_system_id": null
+   },
+   "source": {
+    "origin": "5.0-4-graph",
+    "date": "2026-12-12"
+   },
+   "id": "BM-GRAPH-0036",
+   "bucket": "graph",
+   "meaning_id": null,
+   "scoring": {
+    "layers": [
+     "intent",
+     "entity",
+     "answer",
+     "grounded"
+    ],
+    "pass_rule": "all_required_layers",
+    "tolerance_egp": 0.01,
+    "note": null
+   },
+   "provenance": {
+    "kb_file": "data/merged-v4.json",
+    "derivation": "5.0-4 graph bucket: generated from _graph.json edges (hash 2ed708c4801e4743) by generate-graph-bucket.js",
+    "inputs": [
+     "edges procedure_of -> sys:we-ardy-home"
+    ]
+   }
+  },
+  {
+   "tags": [
+    "5.0-4:graph",
+    "graph:fees"
+   ],
+   "turns": [
+    "ايه الرسوم المرتبطة بنظام WE أرضي منزلي؟"
+   ],
+   "expected_query": {
+    "intent": "price",
+    "service_line": null,
+    "category": null,
+    "payment_type": null,
+    "system_id": "we-ardy-home",
+    "product_id": null,
+    "operation": null,
+    "metric": null
+   },
+   "expected_answer": {
+    "type": "product",
+    "product_ids": [],
+    "numbers": [],
+    "codes": [],
+    "must_include": [
+     "ضريبة دمغة الخط (سنوية)"
+    ],
+    "must_not_include": [],
+    "subtype": "graph_fees",
+    "successor_system_id": null
+   },
+   "source": {
+    "origin": "5.0-4-graph",
+    "date": "2026-12-12"
+   },
+   "id": "BM-GRAPH-0037",
+   "bucket": "graph",
+   "meaning_id": null,
+   "scoring": {
+    "layers": [
+     "intent",
+     "entity",
+     "answer",
+     "grounded"
+    ],
+    "pass_rule": "all_required_layers",
+    "tolerance_egp": 0.01,
+    "note": null
+   },
+   "provenance": {
+    "kb_file": "data/merged-v4.json",
+    "derivation": "5.0-4 graph bucket: generated from _graph.json edges (hash 2ed708c4801e4743) by generate-graph-bucket.js",
+    "inputs": [
+     "edges fee_of -> sys:we-ardy-home"
+    ]
+   }
+  },
+  {
+   "tags": [
+    "5.0-4:graph",
+    "graph:franco"
+   ],
+   "turns": [
+    "eh badil telephonet?"
+   ],
+   "expected_query": {
+    "intent": "attribute",
+    "service_line": null,
+    "category": null,
+    "payment_type": null,
+    "system_id": "telephonet",
+    "product_id": null,
+    "operation": null,
+    "metric": null
+   },
+   "expected_answer": {
+    "type": "product",
+    "product_ids": [
+     "onehome-super-150"
+    ],
+    "numbers": [
+     {
+      "value": 342,
+      "unit": "EGP",
+      "role": "price_incl",
+      "product_id": "onehome-super-150",
+      "formula": null
+     }
+    ],
+    "codes": [],
+    "must_include": [
+     "موقوفة",
+     "OneHome"
+    ],
+    "must_not_include": [
+     "أول فاتورة"
+    ],
+    "subtype": "graph_successor_franco",
+    "successor_system_id": "we-onehome"
+   },
+   "source": {
+    "origin": "5.0-4-graph",
+    "date": "2026-12-12"
+   },
+   "id": "BM-GRAPH-0038",
+   "bucket": "graph",
+   "meaning_id": null,
+   "scoring": {
+    "layers": [
+     "intent",
+     "entity",
+     "answer",
+     "grounded"
+    ],
+    "pass_rule": "all_required_layers",
+    "tolerance_egp": 0.01,
+    "note": null
+   },
+   "provenance": {
+    "kb_file": "data/merged-v4.json",
+    "derivation": "5.0-4 graph bucket: generated from _graph.json edges (hash 2ed708c4801e4743) by generate-graph-bucket.js",
+    "inputs": [
+     "edge successor_of sys:telephonet -> sys:we-onehome (Franco phrasing)"
+    ]
+   }
+  },
+  {
+   "tags": [
+    "5.0-4:graph",
+    "graph:franco"
+   ],
+   "turns": [
+    "el code *707*29# da beta3 eh?"
+   ],
+   "expected_query": {
+    "intent": "attribute",
+    "service_line": null,
+    "category": null,
+    "payment_type": null,
+    "system_id": null,
+    "product_id": null,
+    "operation": null,
+    "metric": null
+   },
+   "expected_answer": {
+    "type": "code",
+    "product_ids": [
+     "superkix-29"
+    ],
+    "numbers": [],
+    "codes": [
+     "*707*29#"
+    ],
+    "must_include": [
+     "*707*29#",
+     "Super Kix"
+    ],
+    "must_not_include": [],
+    "subtype": "graph_code_franco",
+    "successor_system_id": null
+   },
+   "source": {
+    "origin": "5.0-4-graph",
+    "date": "2026-12-12"
+   },
+   "id": "BM-GRAPH-0039",
+   "bucket": "graph",
+   "meaning_id": null,
+   "scoring": {
+    "layers": [
+     "intent",
+     "entity",
+     "answer",
+     "grounded"
+    ],
+    "pass_rule": "all_required_layers",
+    "tolerance_egp": 0.01,
+    "note": null
+   },
+   "provenance": {
+    "kb_file": "data/merged-v4.json",
+    "derivation": "5.0-4 graph bucket: generated from _graph.json edges (hash 2ed708c4801e4743) by generate-graph-bucket.js",
+    "inputs": [
+     "edge code_link prod:superkix-29 -> code:code:super-kix:1 (Franco phrasing)"
+    ]
    }
   }
  ]
